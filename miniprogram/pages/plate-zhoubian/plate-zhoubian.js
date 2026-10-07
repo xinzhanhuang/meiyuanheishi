@@ -204,16 +204,16 @@ Page({
     //判断是否为分享来的！！！！！！！！！！！！！
     if (isSharedEntry) {
       this.jiazai(id)
-      if (app.userInfo._openid) {
-        this.setData({ _openid: app.userInfo._openid, id, _id: app.userInfo._id })
+      if (app.userInfo._id) {
+        this.setData({ _openid: '', id, _id: app.userInfo._id })
       } else {
         app.ensureCurrentUser({ create: true }).then((user) => {
         if (user) {
           app.applyCurrentUser(user)
           app.startUserWatcher()
         }
-        if (app.userInfo._openid) {
-          this.setData({ _openid: app.userInfo._openid, id, _id: app.userInfo._id })
+        if (app.userInfo._id) {
+          this.setData({ _openid: '', id, _id: app.userInfo._id })
           return
         }
         app.setPendingPostTarget(Object.assign({}, target, { source: target.source || 'share' }))
@@ -226,7 +226,7 @@ Page({
       })
       }
     } else {
-      var _openid = app.userInfo._openid
+      var _openid = ''
       this.setData({
         _openid: _openid,
         _id: app.userInfo._id
@@ -1718,8 +1718,7 @@ Page({
           wx.showToast({ title: '已接单', icon: 'none' });
           return;
         } else {
-          var phone = app.userInfo.phone;
-          wx.showModal({
+          userService.getSelfContact().then(phone => wx.showModal({
             title: "接单人联系方式",
             editable: true,
             placeholderText: '请输入你的电话',
@@ -1747,7 +1746,7 @@ Page({
                 // Notification logic omitted for brevity, can be added if needed
               }
             }
-          });
+          })).catch(err => console.error('获取本人联系方式失败', err));
         }
       })
     } else {

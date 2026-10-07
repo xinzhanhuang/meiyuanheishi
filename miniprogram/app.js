@@ -64,7 +64,6 @@ App({
       userId: '',
       ban: false,
       msgnb: [0, 0],
-      _openid: "",
       _id: "",
       wenzhang: [],
       message: [],
@@ -81,8 +80,7 @@ App({
 
     }
 
-    // Keep the watcher payload intact so switching schools can re-filter it
-    // without another user query. Pages only receive the visible projection.
+    // 消息来自服务端当前用户白名单，按用户身份缓存。
     this._messageSource = { message: [], dzmessage: [] }
     schoolContext.subscribe(this, () => this.refreshVisibleMessages())
     this.ensureCurrentUser({ create: true }).catch(err => console.warn('静默建立用户身份失败', err))
@@ -98,7 +96,7 @@ App({
 
   },
   onShow() {
-    this.startUserWatcher()
+    this.ensureCurrentUser({ create: true, refresh: true }).catch(err => console.warn('刷新当前用户失败', err))
     this.checkUpdate()
     this.updateOnlineState(true)
   },
@@ -238,10 +236,14 @@ App({
 
   applyCurrentUser(user) {
     if (!user) return null
+    require('./services/user-service').bindCurrentUser(user._id)
+    require('./services/config-service').bindCurrentUser(user._id)
     var defaults = this.userInfo || {}
     this.userInfo = Object.assign({}, defaults, user, {
-      userinfo: Object.assign({}, defaults.userinfo || {}, user.userinfo || {})
+      userinfo: Object.assign({ userphoto: '/images/message/touxiang1.png', username: '校园用户' }, user.userinfo || {})
     })
+    delete this.userInfo._openid
+    delete this.userInfo.phone
     this.homeSchoolId = user.homeSchoolId || user.schoolId || ''
     this.mainSchoolId = this.homeSchoolId
     this.userInfo.homeSchoolId = this.homeSchoolId
@@ -307,29 +309,18 @@ App({
     this.jianting = true
     this.userWatcherUnavailable = false
     var that = this
-    this.userWatcher = wx.cloud.database().collection('users').doc(userId).watch({
-      onChange(event) {
-        var user = event.docs && event.docs[0]
-        if (!user) return
+    const userService = require('./services/user-service')
+    this.userWatcher = userService.subscribeCurrentUser(
+      user => {
         that.applyCurrentUser(user)
         that.userWatcherListeners.forEach(listener => listener(that.userInfo))
       },
-      onError(err) {
+      err => {
         console.error('用户消息监听出现问题！', err)
-        that.userWatcher = null
-        that.jianting = false
-        if (that.userWatcherRetryTimer) return
-        if (retryCount >= 3) {
-          that.userWatcherUnavailable = true
-          console.warn('用户消息实时监听已降级，等待下次进入前台重试')
-          return
-        }
-        that.userWatcherRetryTimer = setTimeout(() => {
-          that.userWatcherRetryTimer = null
-          that.startUserWatcher(retryCount + 1)
-        }, 5000)
-      }
-    })
+        that.userWatcherUnavailable = true
+      },
+      this.userInfo
+    )
   },
 
   stopUserWatcher() {

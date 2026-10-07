@@ -431,8 +431,7 @@ Page({
           });
           return;
         } else {
-          var phone = app.userInfo.phone;
-          wx.showModal({
+          userService.getSelfContact().then(phone => wx.showModal({
             title: "接单人联系方式",
             editable: true, // 显示输入框
             placeholderText: '请输入你的电话', // 显示输入框提示信息
@@ -499,7 +498,7 @@ Page({
                 console.log('用户点击了取消');
               }
             }
-          });
+          })).catch(err => console.error('获取本人联系方式失败', err));
         }
       });
     } else {

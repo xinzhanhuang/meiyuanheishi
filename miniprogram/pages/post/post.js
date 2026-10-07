@@ -535,7 +535,7 @@ Page({
       var neworder = options.neworder
       var posttitle = options.posttitle
       var tctitle = options.tctitle
-      var lianxi = app.userInfo.phone
+      var lianxi = ''
       var openlocationtitle = "请选择派单类型"
       // var dinyuetitle="接单提醒1次"// 订阅通知提示语
       var tmplIds = ['ZVDufG3eOY6D9c9JOJe_81ADKqBGf0-TVuALiqUTd58']
@@ -549,6 +549,9 @@ Page({
         openlocationtitle
 
       })
+      userService.getSelfContact().then(phone => {
+        if (!this.data.lianxi) this.setData({ lianxi: phone })
+      }).catch(err => console.error('获取本人联系方式失败', err))
 
     } else if (options.choosetitle) {
       var choosetitle = JSON.parse(options.choosetitle);

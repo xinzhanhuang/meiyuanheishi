@@ -25,6 +25,7 @@ Page({
 
   onShow() {
     this.loadMessages()
+    app.ensureCurrentUser({ refresh: true }).then(() => this.loadMessages()).catch(err => console.error('刷新消息失败', err))
   },
 
   loadMessages() {

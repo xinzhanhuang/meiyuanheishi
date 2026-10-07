@@ -4,10 +4,10 @@ const Module = require('node:module')
 const path = require('node:path')
 const { newUserId, newUserDocumentId, reserveUserId, isUserId } = require('../cloudfunctions/login/identity')
 
-function loadLogin(records, getOpenid) {
+function loadLogin(records, getOpenid, config = {}) {
   const originalLoad = Module._load
   const users = new Map(records.map(user => [user._id, { ...user }]))
-  const collection = () => ({
+  const collection = name => ({
     where(query) {
       return {
         limit() { return this },
@@ -19,6 +19,7 @@ function loadLogin(records, getOpenid) {
     doc(id) {
       return {
         async get() {
+          if (name === 'system') return { data: config[id] || {} }
           if (!users.has(id)) throw new Error('NOT_FOUND')
           return { data: { ...users.get(id) } }
         },
@@ -47,7 +48,7 @@ function loadLogin(records, getOpenid) {
   }
   const file = path.resolve(__dirname, '../cloudfunctions/login/index.js')
   delete require.cache[file]
-  try { return { main: require(file).main, users } } finally { Module._load = originalLoad }
+  try { const login = require(file); return { main: login.main, privateApi: login._private, users } } finally { Module._load = originalLoad }
 }
 
 test('userId is independent of document ID and OpenID', () => {
@@ -63,7 +64,8 @@ test('silent creation is stable and ignores a forged actor userId', async () => 
   const second = await main({ action: 'getCurrentUser', userId: 'other' })
   assert.equal(first.user.userId, second.user.userId)
   assert.ok(isUserId(first.user.userId))
-  assert.equal(first.user._openid, 'openid-a')
+  assert.equal(first.user._openid, undefined)
+  assert.equal(users.get(first.user._id)._openid, 'openid-a')
   assert.equal(users.size, 1)
 })
 
@@ -71,7 +73,8 @@ test('existing test user receives userId without replacing legacy ID', async () 
   const { main, users } = loadLogin([{ _id: 'legacy-doc', _openid: 'openid-a', phone: 'test', userinfo: { login: true } }], () => 'openid-a')
   const result = await main({ action: 'ensureUser' })
   assert.equal(result.user._id, 'legacy-doc')
-  assert.equal(result.user.phone, 'test')
+  assert.equal(result.user.phone, undefined)
+  assert.equal(users.get('legacy-doc').phone, 'test')
   assert.ok(isUserId(result.user.userId))
   assert.equal(users.size, 1)
 })
@@ -103,4 +106,52 @@ test('ID reservation retries an occupied random candidate', async () => {
     assert.equal(result, 'usr_' + '02'.repeat(16))
     assert.equal(user.userId, result)
   } finally { crypto.randomBytes = original }
+})
+
+test('current-user response uses an explicit whitelist', async () => {
+  const { main, privateApi } = loadLogin([{
+    _id: 'doc-a', _openid: 'openid-a', userId: 'usr_a', phone: '123', secret: 'hidden',
+    homeSchoolId: 'a', schoolId: 'a', userinfo: { login: true, username: 'A', userphone: 'secret' }
+  }], () => 'openid-a')
+  const response = await main({ action: 'getCurrentUser', userId: 'forged' })
+  assert.equal(response.user._id, 'doc-a')
+  assert.equal(response.user.userId, 'usr_a')
+  assert.equal(response.user.homeSchoolId, 'a')
+  assert.equal(response.user._openid, undefined)
+  assert.equal(response.user.phone, undefined)
+  assert.equal(response.user.secret, undefined)
+  assert.equal(response.user.userinfo.userphone, undefined)
+  const updates = await main({ action: 'getUserUpdates', userId: 'forged' })
+  assert.equal(updates.user.userId, 'usr_a')
+  assert.equal(updates.user.phone, undefined)
+  assert.equal(updates.user.wenzhang, undefined)
+  const config = privateApi.configView({ glid: 'admin', glids_openid: ['private'], system: { glids: ['doc-a', 'doc-b'], about: 'hello', secret: 'hidden' } }, 'doc-b')
+  assert.deepEqual(config.system.glids, ['doc-b'])
+  assert.equal(config.system.about, 'hello')
+  assert.equal(config.system.secret, undefined)
+  assert.deepEqual(config.glids_openid, [])
+})
+
+test('private contact resolves only the WeChat actor despite forged IDs', async () => {
+  const { main } = loadLogin([
+    { _id: 'doc-a', _openid: 'openid-a', phone: '111' },
+    { _id: 'doc-b', _openid: 'openid-b', phone: '222' }
+  ], () => 'openid-a')
+  const response = await main({ action: 'getSelfContact', userId: 'doc-b', _id: 'doc-b' })
+  assert.equal(response.phone, '111')
+})
+
+test('client config exposes only the current actor legacy admin summary', async () => {
+  const { main } = loadLogin([
+    { _id: 'doc-a', _openid: 'openid-a', userinfo: { login: true } },
+    { _id: 'doc-b', _openid: 'openid-b', userinfo: { login: true } }
+  ], () => 'openid-a', {
+    system01: { system: { glids: ['doc-b'], about: '校园说明', tpcheck: true, privateKey: 'hidden' }, glids_openid: ['secret'] },
+    '001': { glid: 'doc-b' }
+  })
+  const response = await main({ action: 'getClientConfig', _id: 'doc-b' })
+  assert.equal(response.config.system.about, '校园说明')
+  assert.deepEqual(response.config.system.glids, [])
+  assert.equal(response.config.system.privateKey, undefined)
+  assert.equal(response.config.glid, '9999')
 })

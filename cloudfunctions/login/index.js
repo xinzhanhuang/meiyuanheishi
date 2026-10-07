@@ -55,6 +55,9 @@ async function isActiveSchool(schoolId) {
 const USER_ACTIONS = new Set([
   'ensureUser',
   'getCurrentUser',
+  'getUserUpdates',
+  'getSelfContact',
+  'getClientConfig',
   'getMainSchool',
   'setMainSchool',
   'updateProfile',
@@ -71,6 +74,40 @@ const USER_ACTIONS = new Set([
 async function getUser(openid) {
   const result = await db.collection('users').where({ _openid: openid }).limit(1).get()
   return result.data[0]
+}
+
+function publicUserView(user) {
+  const info = user.userinfo || {}
+  const userinfo = {}
+  for (const key of ['userphoto', 'username', 'gender', 'anonymous', 'zhuanye', 'isVIP', 'login', 'LCU']) {
+    if (Object.prototype.hasOwnProperty.call(info, key)) userinfo[key] = info[key]
+  }
+  const view = { userinfo }
+  for (const key of ['_id', 'userId', 'homeSchoolId', 'schoolId', 'registrationCompleted', 'createdAt', 'updatedAt', 'ban', 'allow', 'online', 'logintime', 'msgnb', 'wenzhang', 'message', 'dzmessage', 'pinglunguode', 'lookhistory', 'search', 'weiguinb']) {
+    if (Object.prototype.hasOwnProperty.call(user, key)) view[key] = user[key]
+  }
+  return view
+}
+
+function userUpdatesView(user) {
+  const full = publicUserView(user)
+  const view = {}
+  for (const key of ['_id', 'userId', 'homeSchoolId', 'schoolId', 'registrationCompleted', 'ban', 'allow', 'online', 'msgnb', 'message', 'dzmessage', 'userinfo']) {
+    if (Object.prototype.hasOwnProperty.call(full, key)) view[key] = full[key]
+  }
+  return view
+}
+
+function configView(config, actorId) {
+  const system = config && config.system || {}
+  const view = { system: {} }
+  for (const key of ['about', 'tpcheck', 'ADcheck', 'lunbotu', 'lunbotutool']) {
+    if (Object.prototype.hasOwnProperty.call(system, key)) view.system[key] = system[key]
+  }
+  view.system.glids = Array.isArray(system.glids) && system.glids.includes(actorId) ? [actorId] : []
+  view.glid = view.system.glids.length && config.glid || '9999'
+  view.glids_openid = []
+  return view
 }
 
 async function createUser(openid) {
@@ -118,7 +155,7 @@ async function handleUserAction(event, openid) {
   if (!USER_ACTIONS.has(event.action)) return null
   if (!openid) return { success: false, errCode: 'UNAUTHENTICATED' }
   let user = await getUser(openid)
-  if (event.action === 'ensureUser' || event.action === 'getCurrentUser') {
+  if (['ensureUser', 'getCurrentUser', 'getUserUpdates'].includes(event.action)) {
     if (!user) {
       user = await createUser(openid)
     }
@@ -133,9 +170,23 @@ async function handleUserAction(event, openid) {
       await db.collection('users').doc(user._id).update({ data: { userinfo, online: true } })
       user = Object.assign({}, user, { userinfo, online: true })
     }
-    return { success: true, action: event.action, user }
+    return { success: true, action: event.action, user: event.action === 'getUserUpdates' ? userUpdatesView(user) : publicUserView(user) }
   }
+  if (['getClientConfig', 'getSelfContact'].includes(event.action) && !user) user = await createUser(openid)
   if (!user) return { success: false, errCode: 'USER_NOT_FOUND' }
+
+  if (event.action === 'getSelfContact') {
+    return { success: true, action: event.action, phone: user.phone || '' }
+  }
+  if (event.action === 'getClientConfig') {
+    const results = await Promise.all([
+      db.collection('system').doc('system01').get(),
+      db.collection('system').doc('001').get().catch(() => ({ data: {} }))
+    ])
+    const config = configView(results[0].data || {}, user._id)
+    config.glid = config.system.glids.length && results[1].data && results[1].data.glid || config.glid
+    return { success: true, action: event.action, config }
+  }
 
   if (event.action === 'getMainSchool') {
     const schoolId = getActorSchoolId(user)
@@ -263,3 +314,5 @@ exports.main = async (event, context) => {
     //env: wxContext.ENV,
   }
 }
+
+exports._private = { publicUserView, userUpdatesView, configView }

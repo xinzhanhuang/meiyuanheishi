@@ -159,7 +159,7 @@ module.exports = {
     var orderlzid = lzid == app.userInfo._id || takeorderid1 == app.userInfo._id;
     var mine = app.glids.indexOf(app.userInfo._id) !== -1;
     this.setData({
-      _openid: app.userInfo._openid,
+      _openid: '',
       id,
       _id: app.userInfo._id,
       orderlzid,
@@ -169,7 +169,7 @@ module.exports = {
 
   // 判断是否为分享来的
   if (options.fenxiang === "true" || options.fenxiang === "ture") {
-    if (app.userInfo._openid) {
+    if (app.userInfo._id) {
       applyUserState();
     } else {
       app.ensureCurrentUser({ create: true }).then((user) => {
@@ -177,7 +177,7 @@ module.exports = {
             app.applyCurrentUser(user);
             app.startUserWatcher();
           }
-          if (app.userInfo._openid) return applyUserState();
+          if (app.userInfo._id) return applyUserState();
           app.setPendingPostTarget(Object.assign({}, target, { source: target.source || 'share' }));
           wx.showToast({ title: '还未登录', icon: 'none', duration: 1500 });
         }).catch((err) => {

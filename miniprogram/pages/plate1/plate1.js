@@ -158,7 +158,7 @@ Page({
       app.ensureCurrentUser({ create: true }).then((user) => {
           this.jiazai()
           wx.hideLoading()
-          if (app.userInfo._openid == "") {
+          if (!app.userInfo._id) {
             /*如果没有登录信息则跳转到wd*/
             //wx.switchTab({url:"../my/wd/wd"})
             //如果没有登录信息则提示未登录

@@ -1,4 +1,3 @@
-var db = wx.cloud.database()
 var app = getApp()
 var utils = require('../../../utils/util.js')
 // let rewardedVideoAd = null
@@ -6,6 +5,7 @@ var utils = require('../../../utils/util.js')
 const defaultAvatarUrl = 'https://mmbiz.qpic.cn/mmbiz/icTdbqWNOwNRna42FI242Lcia07jQodd2FJGIYQfG0LAJGFxM4FbnQP6yfMxBgJ0F3YRqJCJ1aPAK2dQagdusBZg/0'
 const schoolSelector = require('../../../services/school-selector-service')
 const userService = require('../../../services/user-service')
+const configService = require('../../../services/config-service')
 const DEPARTMENT_OPTIONS = ['请选择学院', '造型艺术学院', '设计艺术学院', '中国画学院', '实验艺术学院', '人工智能学院', '影视与传媒学院', '环境建筑艺术学院', '国际艺术教育学院', '艺术与人文学院', '造型基础教育学院', '美术教育学院', '其他']
 const GRADE_OPTIONS = ['请选择年级', '2026级', '2025级', '2024级', '2023级', '2022级', '2021级', '2020级', '2019级', '2018级', '2017级', '2016级', '2015级', '古董']
 const DEPARTMENT_GRADE_MAP = DEPARTMENT_OPTIONS.map(() => GRADE_OPTIONS)
@@ -262,7 +262,7 @@ Page({
           var phone = res.result.phone
           // console.log(">>>",phone,"<<<")
 
-          app.userInfo.phone = phone
+          userService.setCachedSelfContact(phone)
           this.setData({ phone: phone })
 
           wx.hideLoading({})
@@ -323,15 +323,14 @@ Page({
     this.checkRegistrationStatus()
     this.loadSchools()
 
-    db.collection('system').where({ '_id': 'system01' })
-      .get().then((res) => {
-        //console.log(res)
-        app.system1 = res.data[0]
+    configService.getClientConfig()
+      .then((config) => {
+        app.system1 = config
         this.setData({
-          about: res.data[0].system.about
+          about: config.system.about
         })
 
-      })
+      }).catch(err => console.error('获取注册页配置失败', err))
 
   },
 
@@ -382,11 +381,9 @@ Page({
     userService.ensureUser().then(user => {
       if (!user || !user._id) throw new Error('USER_NOT_FOUND')
       app.applyCurrentUser(user)
-      return db.collection('users').doc(user._id).get()
+      return Promise.all([Promise.resolve(user), userService.getSelfContact()])
     })
-      .then(res => {
-        console.log('获取用户信息成功', res)
-        const userData = res.data
+      .then(([userData, phone]) => {
         // 检查是否有 registrationCompleted 字段，没有该字段说明是新用户需要答题
         const hasCompletedRegistration = !!(userData.registrationCompleted === true)
 
@@ -394,7 +391,7 @@ Page({
         const isFirstRegistration = !hasCompletedRegistration
 
         this.setData({
-          phone: userData.phone || '',
+          phone: phone || '',
           tx: userData.userinfo ? userData.userinfo.userphoto : '',
           nickname: userData.userinfo ? userData.userinfo.username : '',
           gender: userData.userinfo ? userData.userinfo.gender : '性别',
@@ -647,7 +644,7 @@ Page({
       })
     }).then(() => {
       wx.hideLoading()
-      app.userInfo.phone = that.data.phone
+      userService.setCachedSelfContact(that.data.phone)
       app.userInfo.userinfo.username = nickname
       app.userInfo.userinfo.gender = gender
       if (schoolId) {

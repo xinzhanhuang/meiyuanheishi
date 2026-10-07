@@ -1,6 +1,7 @@
 const db = wx.cloud.database()
 const command = db.command
 const schoolQueryPolicy = require('./school-query-policy')
+const configService = require('./config-service')
 
 function currentApp() {
   return typeof getApp === 'function' ? getApp() : null
@@ -24,8 +25,7 @@ function getOnlineCount(since) {
 }
 
 function getSystemConfig() {
-  return db.collection('system').doc('system01').get()
-    .then(result => result.data || null)
+  return configService.getClientConfig()
 }
 
 function getPinnedPosts(since) {

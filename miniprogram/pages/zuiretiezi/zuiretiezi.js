@@ -88,7 +88,7 @@ Page({
       app.ensureCurrentUser({ create: true }).then((user) => {
           this.jiazai()
           wx.hideLoading()
-          if (app.userInfo._openid == "") {
+          if (!app.userInfo._id) {
           } else {
             //登录上了就监听user
             console.log("已经登录，开启监听user")

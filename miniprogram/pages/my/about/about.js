@@ -1,5 +1,6 @@
-var db=wx.cloud.database()
 var app=getApp()
+const configService = require('../../../services/config-service')
+const userService = require('../../../services/user-service')
 Page({
 
   data: {
@@ -16,8 +17,9 @@ Page({
       ID:app.userInfo._id,
       userphoto:app.userInfo.userinfo.userphoto,
       name:app.userInfo.userinfo.username,
-      phone:app.userInfo.phone
+      phone: ''
     })
+    userService.getSelfContact().then(phone => this.setData({ phone })).catch(err => console.error('获取本人联系方式失败', err))
   },
   //复制邮箱
   fuzhi(e){
@@ -34,15 +36,14 @@ Page({
     console.log(app.system1)
     if(app.system1==""||app.system1==undefined){
       //获取写入
-      db.collection('system').where({'_id':'system01'})
-      .get().then((res)=>{
-        //console.log(res)
-        app.system1=res.data[0]
+      configService.getClientConfig()
+      .then((config)=>{
+        app.system1=config
         this.setData({
-          about:res.data[0].system.about
+          about:config.system.about
         })
         wx.hideLoading({})
-      })
+      }).catch(err => { console.error('获取关于配置失败', err); wx.hideLoading({}) })
     }else{
       this.setData({
         about:app.system1.system.about
