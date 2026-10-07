@@ -207,8 +207,7 @@ Page({
       if (app.userInfo._openid) {
         this.setData({ _openid: app.userInfo._openid, id, _id: app.userInfo._id })
       } else {
-        userService.getOpenId()
-          .then(openid => userService.getByOpenId(openid)).then((user) => {
+        app.ensureCurrentUser({ create: true }).then((user) => {
         if (user) {
           app.applyCurrentUser(user)
           app.startUserWatcher()

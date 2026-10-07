@@ -174,8 +174,7 @@ module.exports = {
     if (app.userInfo._openid) {
       applyUserState();
     } else {
-      userService.getOpenId()
-        .then(openid => userService.getByOpenId(openid)).then((user) => {
+      app.ensureCurrentUser({ create: true }).then((user) => {
           if (user) {
             app.applyCurrentUser(user);
             app.startUserWatcher();

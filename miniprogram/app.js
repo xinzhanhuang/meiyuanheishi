@@ -60,6 +60,7 @@ App({
     }
 
     this.userInfo = {
+      userId: '',
       ban: false,
       msgnb: [0, 0],
       _openid: "",
@@ -83,6 +84,7 @@ App({
     // without another user query. Pages only receive the visible projection.
     this._messageSource = { message: [], dzmessage: [] }
     schoolContext.subscribe(this, () => this.refreshVisibleMessages())
+    this.ensureCurrentUser({ create: true }).catch(err => console.warn('静默建立用户身份失败', err))
 
 
     //   {
@@ -254,14 +256,13 @@ App({
     if (this.userSessionPromise) return this.userSessionPromise
     var create = options.create === true
     var refresh = options.refresh === true
-    if (!refresh && this.userInfo && this.userInfo._id && this.userInfo.userinfo && this.userInfo.userinfo.login === true) {
+    if (!refresh && this.userInfo && this.userInfo._id && this.userInfo.userId && this.userInfo.userinfo && this.userInfo.userinfo.login === true) {
       this.startUserWatcher()
       return Promise.resolve(this.userInfo)
     }
     var request
     if (create) request = userService.ensureUser()
-    else if (refresh && this.userInfo && this.userInfo._id) request = userService.getById(this.userInfo._id)
-    else request = userService.getOpenId().then(openid => userService.getByOpenId(openid))
+    else request = userService.getCurrentUser()
     this.userSessionPromise = request.then(user => {
       if (!user) return null
       this.applyCurrentUser(user)

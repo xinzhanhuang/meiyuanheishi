@@ -2,6 +2,7 @@
 // 部署：在 cloud-functions/login 文件夹右击选择 “上传并部署”
 
 const cloud = require('wx-server-sdk')
+const { newUserId, newUserDocumentId, reserveUserId } = require('./identity')
 
 // 初始化 cloud
 cloud.init({
@@ -57,6 +58,7 @@ async function isActiveSchool(schoolId) {
 
 const USER_ACTIONS = new Set([
   'ensureUser',
+  'getCurrentUser',
   'getMainSchool',
   'setMainSchool',
   'updateProfile',
@@ -75,31 +77,59 @@ async function getUser(openid) {
   return result.data[0]
 }
 
+async function createUser(openid) {
+  const now = Date.now()
+  const documentId = newUserDocumentId(openid)
+  for (let attempt = 0; attempt < 5; attempt += 1) {
+    const userId = newUserId()
+    const collision = await db.collection('users').where({ userId }).limit(1).get()
+    if (collision.data && collision.data.length) continue
+    const data = {
+      _id: documentId,
+      _openid: openid,
+      userId,
+      createdAt: now,
+      updatedAt: now,
+      schoolId: DEFAULT_SCHOOL_ID,
+      logintime: now, ban: false, msgnb: [0, 0], allow: true, online: true,
+      wenzhang: [], message: [], dzmessage: [], pinglunguode: [], weiguinb: 0,
+      phone: '', registrationCompleted: false,
+      userinfo: {
+        userphoto: '/images/message/touxiang1.png', username: '校园用户', gender: '',
+        anonymous: '', zhuanye: '', isVIP: false, login: true, LCU: false
+      }
+    }
+    try {
+      await db.collection('users').add({ data })
+      return data
+    } catch (error) {
+      const sameOpenid = await getUser(openid)
+      if (sameOpenid) return sameOpenid
+      const occupied = await db.collection('users').where({ userId }).limit(1).get()
+      if (occupied.data && occupied.data.length) continue
+      throw error
+    }
+  }
+  throw new Error('USER_ID_GENERATION_FAILED')
+}
+
 function validId(value) {
   return typeof value === 'string' && value.trim().length > 0 && value.length <= 128
 }
 
 async function handleUserAction(event, openid) {
   if (!USER_ACTIONS.has(event.action)) return null
+  if (!openid) return { success: false, errCode: 'UNAUTHENTICATED' }
   let user = await getUser(openid)
-  if (event.action === 'ensureUser') {
+  if (event.action === 'ensureUser' || event.action === 'getCurrentUser') {
     if (!user) {
-      const now = Date.now()
-      const data = {
-        // 显式持久化可信身份；不能依赖云数据库自动注入，跨环境建档时尤其如此。
-        _openid: openid,
-        schoolId: DEFAULT_SCHOOL_ID,
-        logintime: now, ban: false, msgnb: [0, 0], allow: true, online: true,
-        wenzhang: [], message: [], dzmessage: [], pinglunguode: [], weiguinb: 0,
-        phone: '', registrationCompleted: false,
-        userinfo: {
-          userphoto: '/images/message/touxiang1.png', username: '校园用户', gender: '',
-          anonymous: '', zhuanye: '', isVIP: false, login: true, LCU: false
-        }
-      }
-      const added = await db.collection('users').add({ data })
-      user = Object.assign({ _id: added._id, _openid: openid }, data)
-    } else if (!user.userinfo || user.userinfo.login !== true) {
+      user = await createUser(openid)
+    }
+    if (!user.userId) {
+      const userId = await reserveUserId(db, user._id)
+      user = Object.assign({}, user, { userId })
+    }
+    if (!user.userinfo || user.userinfo.login !== true) {
       const userinfo = Object.assign({
         userphoto: '/images/message/touxiang1.png', username: '校园用户'
       }, user.userinfo, { login: true })

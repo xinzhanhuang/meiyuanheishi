@@ -85,11 +85,7 @@ Page({
     var systeminfo = wx.getWindowInfo()
 
     if (logined != true) {
-      userService.getOpenId().then((openid) => {
-        userService.getByOpenId(openid).then((user) => {
-          //console.log("首页登录取到的对应openid的信息：",res.data[0]);
-          app.userInfo = Object.assign(app.userInfo, user || {});
-
+      app.ensureCurrentUser({ create: true }).then((user) => {
           this.jiazai()
           wx.hideLoading()
           if (app.userInfo._openid == "") {
@@ -100,7 +96,6 @@ Page({
             var that = this
             app.startUserWatcher()
           }
-        })
       });
     } else {
 

@@ -1,6 +1,5 @@
 var app = getApp()
 var utils = require('../../utils/util')
-var userService = require('../../services/user-service')
 var postService = require('../../services/post-service')
 var postListService = require('../../services/post-list-service')
 var command = postListService.command
@@ -156,11 +155,7 @@ Page({
       //     title: '检查登录',
       //     mask:true
       //   })
-      userService.getOpenId().then((openid) => {
-        userService.getByOpenId(openid).then((user) => {
-          //console.log("首页登录取到的对应openid的信息：",res.data[0]);
-          app.userInfo = Object.assign(app.userInfo, user || {});
-
+      app.ensureCurrentUser({ create: true }).then((user) => {
           this.jiazai()
           wx.hideLoading()
           if (app.userInfo._openid == "") {
@@ -180,7 +175,6 @@ Page({
             var that = this
             app.startUserWatcher()
           }
-        })
       });
     } else {
 

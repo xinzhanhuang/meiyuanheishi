@@ -38,6 +38,12 @@ function ensureUser() {
   return runUserAction('ensureUser', {}).then(result => result.user || null)
 }
 
+// Current actor is resolved by the cloud function from WeChat context.
+// Future display identities can be added here without changing the business userId.
+function getCurrentUser() {
+  return runUserAction('getCurrentUser', {}).then(result => result.user || null)
+}
+
 function getMainSchool() {
   return runUserAction('getMainSchool', {}).then(result => result.schoolId || DEFAULT_SCHOOL_ID)
 }
@@ -54,6 +60,7 @@ module.exports = {
   runUserAction,
   getOpenId,
   ensureUser,
+  getCurrentUser,
   getMainSchool,
   setMainSchool
 }
