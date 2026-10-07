@@ -1,5 +1,4 @@
 const { callCloudFunction } = require('../utils/cloud-call')
-const { DEFAULT_SCHOOL_ID } = require('../config/schools')
 const schoolQueryPolicy = require('./school-query-policy')
 
 const db = wx.cloud.database()
@@ -45,11 +44,11 @@ function getCurrentUser() {
 }
 
 function getMainSchool() {
-  return runUserAction('getMainSchool', {}).then(result => result.schoolId || DEFAULT_SCHOOL_ID)
+  return runUserAction('getMainSchool', {}).then(result => result.schoolId || '')
 }
 
 function setMainSchool(schoolId) {
-  return runUserAction('setMainSchool', { schoolId }).then(result => result.schoolId || DEFAULT_SCHOOL_ID)
+  return runUserAction('setMainSchool', { schoolId }).then(result => result.schoolId || '')
 }
 
 module.exports = {

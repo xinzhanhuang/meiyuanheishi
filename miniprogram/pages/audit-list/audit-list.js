@@ -17,7 +17,7 @@ Page({
             const ids = Array.isArray(ctx.schoolIds) ? ctx.schoolIds : [];
             const app = getApp();
             const requested = app && typeof app.getCurrentSchoolId === 'function' ? app.getCurrentSchoolId() : '';
-            const schoolId = ctx.role === 'super_admin' ? (requested || 'tjarts') : (ids.indexOf(requested) !== -1 ? requested : ids[0]);
+            const schoolId = ctx.role === 'super_admin' ? requested : (ids.indexOf(requested) !== -1 ? requested : ids[0]);
             const permissions = ctx.permissions || [];
             if (!schoolId || (ctx.role !== 'super_admin' && ids.indexOf(schoolId) === -1) || !can(permissions, 'listPendingPosts')) throw new Error('无审核权限');
             this.setData({ contextReady: true, permissions, role: ctx.role || '', currentSchoolId: schoolId, canReview: can(permissions, 'reviewPost'), canDelete: can(permissions, 'softDeletePost') || can(permissions, 'hidePost') });

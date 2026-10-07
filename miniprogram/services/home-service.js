@@ -24,8 +24,8 @@ function getOnlineCount(since) {
 }
 
 function getSystemConfig() {
-  return db.collection('system').where(schoolWhere({ _id: 'system01' })).limit(1).get()
-    .then(result => result.data && result.data[0] || null)
+  return db.collection('system').doc('system01').get()
+    .then(result => result.data || null)
 }
 
 function getPinnedPosts(since) {

@@ -77,7 +77,7 @@ module.exports = {
     this._commentSubmitting = true
     this.setData({ commentSubmitState: 'loading' })
     try {
-      const result = await commentService.publishComment(pinglunnr, pd, Mazhu)
+      const result = await commentService.publishComment(pinglunnr, pd, Mazhu, this.data.schoolId)
       this.setData({ commentSubmitState: 'success' })
       return result
     } catch (error) {

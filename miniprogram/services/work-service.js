@@ -11,7 +11,7 @@ function getQueue(limit = 20) {
 function generate(data) {
   const app = getApp()
   return callCloudFunction('getworkmessage', Object.assign({}, data, {
-    schoolId: app && typeof app.getCurrentSchoolId === 'function' ? app.getCurrentSchoolId() : 'tjarts'
+    schoolId: data.schoolId || (app && typeof app.getCurrentSchoolId === 'function' ? app.getCurrentSchoolId() : '')
   })).then(result => {
     if (result.success !== true) throw new Error(result.msg || result.error || '执行失败')
     return result

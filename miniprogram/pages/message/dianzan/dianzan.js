@@ -65,7 +65,7 @@ Page({
         console.log(e.currentTarget.dataset.ssid)
         var id = e.currentTarget.dataset.id
 
-        callCloudFunction('login', { action: 'removeMessage', messageType: 'dzmessage', id, schoolId: app.getCurrentSchoolId() }).then((res) => {
+        callCloudFunction('login', { action: 'removeMessage', messageType: 'dzmessage', id }).then((res) => {
                 console.log("删消息（已读）", res)
                 app.removeVisibleMessage('dzmessage', id)
                 this.loadMessages()
@@ -80,7 +80,7 @@ Page({
         var message = this.data.message
         if (message.length > 0) {
 
-            callCloudFunction('login', { action: 'clearMessages', messageType: 'dzmessage', schoolId: app.getCurrentSchoolId() }).then((res) => {
+            callCloudFunction('login', { action: 'clearMessages', messageType: 'dzmessage' }).then((res) => {
                     console.log("删消息（已读）", res)
                     app.clearVisibleMessages('dzmessage')
                     this.loadMessages()

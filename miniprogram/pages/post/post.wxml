@@ -1,6 +1,7 @@
 <scroll-view enable-flex="true" scroll-y>
   <!--内容发布页面-->
   <view class="waiceng">
+    <view>发布到：{{publishSchoolName}}</view>
     <!-- 注意 -->
     <view wx:if="{{neworder}}" class="notice-bar-warning">
       <view class="notice-text">注意：开启订阅消息可及时获取派单情况，联系方式至少填写一个。发布后点击页面右上角仍可修改。</view>

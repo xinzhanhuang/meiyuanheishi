@@ -75,6 +75,7 @@ module.exports = {
         console.log("cc:", cc);
         try {
           await postService.reportPost({
+            schoolId: that.data.schoolId,
             id: ssid,
             time: new Date().getTime(), // 发布时间
             ywnr: cc, // 这里没有判断空文本的情况！！！
@@ -111,6 +112,7 @@ module.exports = {
   try {
     const targetIsOver = this.data.ss_xx.ss_xx.isover !== true;
     const result = await postService.managePost('toggleActivity', {
+      schoolId: this.data.schoolId,
       postId: this.data.id,
       isover: targetIsOver
     });
@@ -127,6 +129,7 @@ module.exports = {
   try {
     const targetTakeOrder = this.data.ss_xx.ss_xx.orderdetail.takeorder !== true;
     const result = await postService.managePost('toggleOrder', {
+      schoolId: this.data.schoolId,
       postId: this.data.id,
       takeorder: targetTakeOrder
     });
@@ -164,7 +167,7 @@ module.exports = {
     success(res) {
       if (res.confirm) {
         console.log('用户点击确定');
-        postService.managePost('deletePost', { postId: that.data.id }).then(() => {
+        postService.managePost('deletePost', { postId: that.data.id, schoolId: that.data.schoolId }).then(() => {
           that.setData({ ss_xx: 0 });
           app.shuaxin = true;
           wx.showToast({ title: '已删除', icon: 'none' });

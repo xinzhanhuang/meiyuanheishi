@@ -7,19 +7,17 @@ const DEFAULT_SCHOOL_ID = 'tjarts'
 
 function normalizeSchoolId(value) {
   const schoolId = typeof value === 'string' ? value.trim() : ''
-  return schoolId && schoolId.length <= 64 ? schoolId : DEFAULT_SCHOOL_ID
+  return schoolId && schoolId.length <= 64 ? schoolId : ''
 }
 
 function schoolWhere(schoolId, where) {
   const ownSchool = { schoolId }
-  const schoolFilter = schoolId === DEFAULT_SCHOOL_ID
-    ? db.command.or([ownSchool, { schoolId: db.command.exists(false) }])
-    : ownSchool
+  const schoolFilter = ownSchool
   return db.command.and([where || {}, schoolFilter])
 }
 
 function userInSchool(user, schoolId) {
-  return user && (user.schoolId ? user.schoolId === schoolId : schoolId === DEFAULT_SCHOOL_ID)
+  return user && schoolId && (user.homeSchoolId || user.schoolId) === schoolId
 }
 
 exports.main = async (event = {}) => {

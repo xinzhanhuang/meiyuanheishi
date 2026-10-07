@@ -344,6 +344,7 @@ Page({
       userinfo: Object.assign({}, app.userInfo.userinfo)
     }
     const snapshot = {
+      schoolId: this.publishSchoolId,
       form,
       pageData,
       imgs,
@@ -520,6 +521,15 @@ Page({
    * 生命周期函数--监听页面加载
    */
   onLoad: function (options) {
+    const publishSchoolId = app.getCurrentSchoolId()
+    if (!publishSchoolId) {
+      wx.showToast({ title: '请先选择学校', icon: 'none' })
+      wx.navigateTo({ url: '/pages/school-selector/school-selector' })
+      return
+    }
+    this.publishSchoolId = publishSchoolId
+    const school = app.getSchools()[publishSchoolId]
+    this.setData({ publishSchoolName: school ? school.name : publishSchoolId })
 
     if (options.neworder) {
       var neworder = options.neworder

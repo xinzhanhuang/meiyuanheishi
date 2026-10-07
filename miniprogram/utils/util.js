@@ -5,9 +5,9 @@ function getActiveSchoolId() {
     const app = typeof getApp === 'function' ? getApp() : null
     return app && typeof app.getCurrentSchoolId === 'function'
       ? app.getCurrentSchoolId()
-      : DEFAULT_SCHOOL_ID
+      : ''
   } catch (error) {
-    return DEFAULT_SCHOOL_ID
+    return ''
   }
 }
 
@@ -297,8 +297,7 @@ const util = {
       commentId: source.commentId || '',
       replyId: source.replyId || '',
       source: source.source || '',
-      // 旧链接没有 schoolId 时仍归属现有默认院校。
-      schoolId: source.schoolId || DEFAULT_SCHOOL_ID,
+      schoolId: source.schoolId || '',
       liuyan: isMessage || rawType === 'tj'
     };
   },
@@ -313,21 +312,23 @@ const util = {
     ];
     if (target.commentId) params.push(`commentId=${encodeURIComponent(target.commentId)}`);
     if (target.replyId) params.push(`replyId=${encodeURIComponent(target.replyId)}`);
-    params.push(`schoolId=${encodeURIComponent(target.schoolId || getActiveSchoolId())}`);
+    const schoolId = target.schoolId || getActiveSchoolId();
+    if (schoolId) params.push(`schoolId=${encodeURIComponent(schoolId)}`);
     if (target.restoreSchoolId) params.push(`restoreSchoolId=${encodeURIComponent(target.restoreSchoolId)}`);
     if (target.liuyan || type === 'tj') params.push('liuyan=true');
     return `${page}?${params.join('&')}`;
   },
   getPostSchoolId(post) {
     const detail = post && post.ss_xx && typeof post.ss_xx === 'object' ? post.ss_xx : {};
-    return String(post && (post.schoolId || detail.schoolId) || DEFAULT_SCHOOL_ID).trim() || DEFAULT_SCHOOL_ID;
+    return String(post && (post.schoolId || detail.schoolId) || '').trim();
   },
   getAuthorSchoolId(post) {
     const detail = post && post.ss_xx && typeof post.ss_xx === 'object' ? post.ss_xx : {};
-    return String(post && (post.authorSchoolId || detail.authorSchoolId) || DEFAULT_SCHOOL_ID).trim() || DEFAULT_SCHOOL_ID;
+    return String(post && (post.authorSchoolId || detail.authorSchoolId) || '').trim();
   },
   getSchoolLabel(schoolId) {
-    const id = String(schoolId || DEFAULT_SCHOOL_ID).trim() || DEFAULT_SCHOOL_ID;
+    const id = String(schoolId || '').trim();
+    if (!id) return '学校未确定';
     let schools = null;
     try {
       const app = typeof getApp === 'function' ? getApp() : null;
@@ -349,8 +350,8 @@ const util = {
     detail.isover = detail.isover === true;
     detail.orderdetail.takeorder = detail.orderdetail.takeorder === true;
     post.postType = post.postType || (detail.orderdetail.openlocationtitle ? 'order' : 'post');
-    post.schoolId = post.schoolId || detail.schoolId || DEFAULT_SCHOOL_ID;
-    post.authorSchoolId = post.authorSchoolId || detail.authorSchoolId || DEFAULT_SCHOOL_ID;
+    post.schoolId = post.schoolId || detail.schoolId || '';
+    post.authorSchoolId = post.authorSchoolId || detail.authorSchoolId || '';
     post.authorId = post.authorId || detail.lzid || '';
     post.status = post.status || (detail.isover || detail.orderdetail.takeorder ? 'closed' : 'active');
     post.createdAt = post.createdAt || post.time || detail.firsttime || 0;

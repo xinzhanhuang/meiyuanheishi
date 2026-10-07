@@ -741,6 +741,7 @@ Page({
       ss_xx.checked = false;
 
       postService.publishPost({
+        schoolId: this.publishSchoolId,
         postType: 'zhoubian', editId: this.data.editId, ss_xx, requestId: this._publishRequestId
       }).then(res => {
         console.log("Edit Success", res);
@@ -765,7 +766,7 @@ Page({
     }
 
     // Normal Add Logic
-    postService.publishPost({ postType: 'zhoubian', ss_xx, requestId: this._publishRequestId }).then((res) => {
+    postService.publishPost({ postType: 'zhoubian', schoolId: this.publishSchoolId, ss_xx, requestId: this._publishRequestId }).then((res) => {
       //console.log(res._id)//拿到id
       //console.log(ss_xx)
 
@@ -841,8 +842,11 @@ Page({
 
   onLoad: function (e) {
     const that = this;
-    if (e.schoolId && app.setCurrentSchoolId && app.getCurrentSchoolId() !== e.schoolId) {
-      app.setCurrentSchoolId(e.schoolId);
+    this.publishSchoolId = e.isEdit && e.schoolId ? e.schoolId : app.getCurrentSchoolId()
+    if (!this.publishSchoolId) {
+      wx.showToast({ title: '请先选择学校', icon: 'none' })
+      wx.navigateTo({ url: '/pages/school-selector/school-selector' })
+      return
     }
     // START EDIT MODE LOGIC
     if (e.isEdit && e.id) {

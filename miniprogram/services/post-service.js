@@ -41,11 +41,11 @@ function clearDraft(postType) {
   }
 }
 
-function getPost(collection, postId) {
-  if (!postId) return Promise.resolve(null)
+function getPost(collection, postId, schoolId) {
+  if (!postId || !schoolId) return Promise.resolve(null)
   const app = getApp()
   return db.collection(collection)
-    .where(schoolQueryPolicy.withSchoolFilter(schoolQueryPolicy.withPostVisibilityFilter({ _id: postId }, db.command), app, db.command))
+    .where(db.command.and([schoolQueryPolicy.withPostVisibilityFilter({ _id: postId }, db.command), { schoolId }]))
     .limit(1).get().then(result => result.data && result.data[0] || null)
 }
 
@@ -66,37 +66,37 @@ function incrementDownload(postId) {
 
 function managePost(action, data) {
   const app = getApp()
-  return callCloudFunction('delete', Object.assign({ action }, data, { schoolId: app.getCurrentSchoolId() }))
+  return callCloudFunction('delete', Object.assign({ action, schoolId: app.getCurrentSchoolId() }, data))
 }
 
 function reportPost(data) {
   const app = getApp()
-  return callCloudFunction('jubao', Object.assign({}, data, { schoolId: app.getCurrentSchoolId() }))
+  return callCloudFunction('jubao', Object.assign({ schoolId: app.getCurrentSchoolId() }, data))
 }
 
 function moderatePost(data) {
   const app = getApp()
-  return callCloudFunction('jubaoplus', Object.assign({}, data, { schoolId: app.getCurrentSchoolId() }))
+  return callCloudFunction('jubaoplus', Object.assign({ schoolId: app.getCurrentSchoolId() }, data))
 }
 
-function bookmarkPost(postId) {
+function bookmarkPost(postId, schoolId) {
   const app = getApp()
-  return callCloudFunction('dianzan', { type: 'mazhu', id: postId, schoolId: app.getCurrentSchoolId() })
+  return callCloudFunction('dianzan', { type: 'mazhu', id: postId, schoolId: schoolId || app.getCurrentSchoolId() })
 }
 
 function toggleLike(data) {
   const app = getApp()
-  return callCloudFunction('dianzan', Object.assign({ type: 'ss' }, data, { schoolId: app.getCurrentSchoolId() }))
+  return callCloudFunction('dianzan', Object.assign({ type: 'ss', schoolId: app.getCurrentSchoolId() }, data))
 }
 
 function takeOrder(data) {
   const app = getApp()
-  return callCloudFunction('ordernotice', Object.assign({}, data, { schoolId: app.getCurrentSchoolId() }))
+  return callCloudFunction('ordernotice', Object.assign({ schoolId: app.getCurrentSchoolId() }, data))
 }
 
 function publishPost(data) {
-  const app = getApp()
-  const payload = Object.assign({}, data, { schoolId: app.getCurrentSchoolId() })
+  const payload = Object.assign({}, data)
+  if (!payload.schoolId) return Promise.reject(new Error('发布学校未确定'))
   return callCloudFunction('publishPost', payload).catch(error => {
     // 旧会话可能对应新云环境中尚未创建的 users 记录；只补建后重试一次。
     const result = error && error.result
@@ -227,6 +227,7 @@ async function runPublishTask(snapshot, onProgress) {
 
   report('publishing', 90, '即将完成...')
   return publishPost({
+    schoolId: snapshot.schoolId,
     ss_xx,
     voteNumberPerPerson: snapshot.voteNumberPerPerson,
     voteOption: snapshot.voteOption,

@@ -1,17 +1,10 @@
-const { DEFAULT_SCHOOL_ID } = require('../config/schools')
-const { getSchoolQueryPolicy, matchesSchoolRecord } = require('./school-query-policy')
-
 function records(value) {
   return Array.isArray(value) ? value : []
 }
 
 function filterMessages(value, app) {
-  const policy = getSchoolQueryPolicy(app)
-  return records(value).filter(message => matchesSchoolRecord(message, policy.schoolId, {
-    // Messages are user-scoped, but the browse school is still a hard boundary.
-    strictFilterEnabled: true,
-    allowLegacyMissing: policy.schoolId === DEFAULT_SCHOOL_ID
-  }))
+  // 消息属于用户；按消息自身的内容学校跳转，不受当前浏览学校过滤。
+  return records(value).filter(message => message && typeof message.schoolId === 'string' && message.schoolId.trim())
 }
 
 function isVisibleMessage(message, app) {
@@ -19,7 +12,7 @@ function isVisibleMessage(message, app) {
 }
 
 function removeMessage(value, id, app) {
-  return records(value).filter(message => !(message && message.id === id && isVisibleMessage(message, app)))
+  return records(value).filter(message => !(message && message.id === id))
 }
 
 function clearMessages(value, app) {

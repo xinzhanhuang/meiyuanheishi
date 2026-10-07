@@ -4,11 +4,11 @@ function normalizeQuery(value) {
   return String(value || '').trim().toLowerCase()
 }
 
-function activeSchools(app) {
+function availableSchools(app) {
   const catalog = schoolContext.list(app)
   return Object.keys(catalog || {})
     .map(id => catalog[id])
-    .filter(school => school && school.status === 'active')
+    .filter(school => school && ['active', 'preparing'].includes(school.status))
 }
 
 function matches(school, query) {
@@ -19,12 +19,12 @@ function matches(school, query) {
 
 function getActiveSchools(app, keyword) {
   const query = normalizeQuery(keyword)
-  return activeSchools(app).filter(school => matches(school, query))
+  return availableSchools(app).filter(school => matches(school, query))
 }
 
 function validateSchoolSelection(app, schoolId) {
   const requestedId = String(schoolId || '').trim()
-  const school = activeSchools(app).find(item => item.id === requestedId)
+  const school = availableSchools(app).find(item => item.id === requestedId)
   if (!school) {
     return { valid: false, schoolId: requestedId, reason: '学校不存在或未启用' }
   }

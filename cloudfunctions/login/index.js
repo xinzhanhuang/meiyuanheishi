@@ -15,9 +15,7 @@ const _ = db.command
 const DEFAULT_SCHOOL_ID = 'tjarts'
 
 function getActorSchoolId(user) {
-  return user && typeof user.schoolId === 'string' && user.schoolId.trim()
-    ? user.schoolId.trim().slice(0, 64)
-    : DEFAULT_SCHOOL_ID
+  return user && (user.homeSchoolId || user.schoolId) || ''
 }
 
 function normalizeSchoolId(value) {
@@ -27,17 +25,15 @@ function normalizeSchoolId(value) {
 }
 
 async function isActiveSchool(schoolId) {
-  // 单校兼容：默认学校没有 schools 记录时仍可作为合法主学校。
-  if (schoolId === DEFAULT_SCHOOL_ID) return true
   try {
     const direct = await db.collection('schools').doc(schoolId).get()
-    if (direct.data && direct.data.status === 'active') return true
+    if (direct.data && ['active', 'preparing'].includes(direct.data.status) && (direct.data.id || direct.data.schoolId || direct.data._id) === schoolId) return true
   } catch (error) {
     // 自定义 schoolId 可能不是文档 _id，继续用字段查询确认。
   }
   try {
     const byId = await db.collection('schools')
-      .where({ id: schoolId, status: 'active' })
+      .where({ id: schoolId, status: _.in(['active', 'preparing']) })
       .limit(1)
       .get()
     if (byId.data && byId.data.length) return true
@@ -46,7 +42,7 @@ async function isActiveSchool(schoolId) {
   }
   try {
     const bySchoolId = await db.collection('schools')
-      .where({ schoolId, status: 'active' })
+      .where({ schoolId, status: _.in(['active', 'preparing']) })
       .limit(1)
       .get()
     if (bySchoolId.data && bySchoolId.data.length) return true
@@ -90,7 +86,8 @@ async function createUser(openid) {
       userId,
       createdAt: now,
       updatedAt: now,
-      schoolId: DEFAULT_SCHOOL_ID,
+      homeSchoolId: '',
+      schoolId: '',
       logintime: now, ban: false, msgnb: [0, 0], allow: true, online: true,
       wenzhang: [], message: [], dzmessage: [], pinglunguode: [], weiguinb: 0,
       phone: '', registrationCompleted: false,
@@ -141,7 +138,6 @@ async function handleUserAction(event, openid) {
   if (!user) return { success: false, errCode: 'USER_NOT_FOUND' }
 
   if (event.action === 'getMainSchool') {
-    // 旧用户缺少 schoolId 时只在返回层兼容，不做批量或隐式迁移。
     const schoolId = getActorSchoolId(user)
     return { success: true, action: event.action, schoolId, mainSchoolId: schoolId }
   }
@@ -150,7 +146,8 @@ async function handleUserAction(event, openid) {
     const schoolId = normalizeSchoolId(event.schoolId)
     if (!schoolId) return { success: false, errCode: 'INVALID_ARGUMENT' }
     if (!(await isActiveSchool(schoolId))) return { success: false, errCode: 'INVALID_SCHOOL' }
-    await db.collection('users').doc(user._id).update({ data: { schoolId } })
+    if (getActorSchoolId(user)) return { success: false, errCode: 'SCHOOL_CHANGE_REQUIRES_REVIEW' }
+    await db.collection('users').doc(user._id).update({ data: { homeSchoolId: schoolId, schoolId } })
     return { success: true, action: event.action, schoolId, mainSchoolId: schoolId }
   }
 
@@ -166,6 +163,8 @@ async function handleUserAction(event, openid) {
       registrationSchoolId = normalizeSchoolId(event.schoolId)
       if (!registrationSchoolId) return { success: false, errCode: 'INVALID_ARGUMENT' }
       if (!(await isActiveSchool(registrationSchoolId))) return { success: false, errCode: 'INVALID_SCHOOL' }
+      if (getActorSchoolId(user) && getActorSchoolId(user) !== registrationSchoolId) return { success: false, errCode: 'SCHOOL_CHANGE_REQUIRES_REVIEW' }
+      data.homeSchoolId = registrationSchoolId
       data.schoolId = registrationSchoolId
       data.registrationCompleted = true
     }
@@ -227,19 +226,11 @@ async function handleUserAction(event, openid) {
     })
   } else if (event.action === 'removeMessage' || event.action === 'clearMessages') {
     const field = event.messageType === 'dzmessage' ? 'dzmessage' : 'message'
-    const schoolId = normalizeSchoolId(event.schoolId) || getActorSchoolId(user)
     if (event.action === 'removeMessage' && !validId(event.id)) return { success: false, errCode: 'INVALID_ARGUMENT' }
     const matcher = event.action === 'clearMessages'
-      ? { schoolId: _.eq(schoolId) }
-      : { id: _.eq(event.id), schoolId: _.eq(schoolId) }
+      ? { schoolId: _.exists(true) }
+      : { id: _.eq(event.id) }
     await db.collection('users').doc(user._id).update({ data: { [field]: _.pull(matcher) } })
-    // 存量默认院校消息可能没有 schoolId；单独 pull 保持每次 update 的原子性，避免覆盖并发新增。
-    if (schoolId === DEFAULT_SCHOOL_ID) {
-      const legacyMatcher = event.action === 'clearMessages'
-        ? { schoolId: _.exists(false) }
-        : { id: _.eq(event.id), schoolId: _.exists(false) }
-      await db.collection('users').doc(user._id).update({ data: { [field]: _.pull(legacyMatcher) } })
-    }
   }
 
   return { success: true, action: event.action }

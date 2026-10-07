@@ -15,19 +15,17 @@ const DEFAULT_SCHOOL_ID = 'tjarts';
 function getPostSchoolId(post) {
     const topLevel = post && typeof post.schoolId === 'string' ? post.schoolId.trim() : '';
     const nested = post && post.ss_xx && typeof post.ss_xx.schoolId === 'string' ? post.ss_xx.schoolId.trim() : '';
-    return (topLevel || nested || DEFAULT_SCHOOL_ID).slice(0, 64);
+    return (topLevel || nested).slice(0, 64);
 }
 
 function matchesSchoolContext(event, schoolId) {
     const requested = typeof event.schoolId === 'string' ? event.schoolId.trim() : '';
-    return !requested || requested === schoolId;
+    return !!schoolId && (!requested || requested === schoolId);
 }
 
 function schoolWhere(schoolId, where) {
     const ownSchool = { schoolId };
-    const schoolFilter = schoolId === DEFAULT_SCHOOL_ID
-        ? db.command.or([ownSchool, { schoolId: db.command.exists(false) }])
-        : ownSchool;
+    const schoolFilter = ownSchool;
     return db.command.and([where || {}, schoolFilter]);
 }
 
@@ -51,7 +49,8 @@ exports.main = async (event = {}, context) => {
     }
     if (adminAction) {
         const schoolId = typeof event.schoolId === 'string' && event.schoolId.trim()
-            ? event.schoolId.trim().slice(0, 64) : DEFAULT_SCHOOL_ID;
+            ? event.schoolId.trim().slice(0, 64) : '';
+        if (!schoolId) return { success: false, errCode: 'INVALID_SCHOOL' };
         const limit = Math.min(Math.max(Number(event.limit) || 20, 1), 100);
         if (event.action === 'listQueue') {
             const result = await queueCollection.where(schoolWhere(schoolId, {}))
@@ -101,7 +100,7 @@ exports.main = async (event = {}, context) => {
             source_name: 'Manual',
             userphoto: '', // Default placeholder if needed
             title: 'Manual Task'
-            ,schoolId: typeof event.schoolId === 'string' ? event.schoolId.trim().slice(0, 64) : DEFAULT_SCHOOL_ID
+            ,schoolId: typeof event.schoolId === 'string' ? event.schoolId.trim().slice(0, 64) : ''
         };
     } else if (event.articleId) {
         // Support picking a specific task from queue by ID

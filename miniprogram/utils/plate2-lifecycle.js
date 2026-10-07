@@ -7,14 +7,12 @@ module.exports = {
 
   onLoad: function (options) {
   const target = utils.getPostTarget(options, 'ss');
-  const restoreSchoolId = String(options.restoreSchoolId || '').trim();
-  if (restoreSchoolId && restoreSchoolId !== target.schoolId) {
-    this._temporarySchoolId = target.schoolId;
-    this._restoreSchoolId = restoreSchoolId;
+  if (!target.schoolId) {
+    wx.showToast({ title: '内容学校无法确定', icon: 'none' });
+    return;
   }
-  // 分享/消息跨院校进入时只恢复浏览上下文，不改变现有数据加载策略。
-  if (app.setCurrentSchoolId && target.schoolId && app.getCurrentSchoolId() !== target.schoolId) {
-    app.setCurrentSchoolId(target.schoolId);
+  if (target.source === 'share' && app.setCurrentSchoolId && app.getCurrentSchoolId() !== target.schoolId) {
+    app.setCurrentSchoolId(target.schoolId, { reason: 'share' });
   }
   this.commentId = target.replyId || target.commentId;
   // Initialize window metrics for top-based positioning
@@ -203,13 +201,6 @@ module.exports = {
 },
 
   onUnload: function () {
-    // 仅恢复由路由临时切换的上下文；用户在详情期间主动选校后不覆盖其选择。
-    if (this._restoreSchoolId && app.getCurrentSchoolId &&
-      app.getCurrentSchoolId() === this._temporarySchoolId && app.setCurrentSchoolId) {
-      app.setCurrentSchoolId(this._restoreSchoolId);
-    }
-    this._restoreSchoolId = '';
-    this._temporarySchoolId = '';
   },
 
   onPageScroll(e) {

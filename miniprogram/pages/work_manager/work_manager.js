@@ -63,7 +63,7 @@ Page({
             const ids = Array.isArray(ctx.schoolIds) ? ctx.schoolIds : [];
             const app = getApp();
             const requested = app && typeof app.getCurrentSchoolId === 'function' ? app.getCurrentSchoolId() : '';
-            const schoolId = ctx.role === 'super_admin' ? (requested || 'tjarts') : (ids.indexOf(requested) !== -1 ? requested : ids[0]);
+            const schoolId = ctx.role === 'super_admin' ? requested : (ids.indexOf(requested) !== -1 ? requested : ids[0]);
             const permissions = ctx.permissions || [];
             const canAiManage = ctx.role === 'super_admin' || can(permissions, 'operation.ai_manage');
             const canReview = can(permissions, 'reviewPost');

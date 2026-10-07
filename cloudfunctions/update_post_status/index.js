@@ -9,19 +9,17 @@ const DEFAULT_SCHOOL_ID = 'tjarts'
 function getPostSchoolId(post) {
     const topLevel = post && typeof post.schoolId === 'string' ? post.schoolId.trim() : ''
     const nested = post && post.ss_xx && typeof post.ss_xx.schoolId === 'string' ? post.ss_xx.schoolId.trim() : ''
-    return (topLevel || nested || DEFAULT_SCHOOL_ID).slice(0, 64)
+    return (topLevel || nested).slice(0, 64)
 }
 
 function matchesSchoolContext(event, schoolId) {
     const requested = typeof event.schoolId === 'string' ? event.schoolId.trim() : ''
-    return !requested || requested === schoolId
+    return !!schoolId && (!requested || requested === schoolId)
 }
 
 function schoolWhere(schoolId, where) {
     const ownSchool = { schoolId };
-    const schoolFilter = schoolId === DEFAULT_SCHOOL_ID
-        ? db.command.or([ownSchool, { schoolId: db.command.exists(false) }])
-        : ownSchool;
+    const schoolFilter = ownSchool;
     return db.command.and([where || {}, schoolFilter]);
 }
 
@@ -43,7 +41,8 @@ exports.main = async (event = {}, context) => {
 
     if (action === 'listPending') {
         const schoolId = typeof event.schoolId === 'string' && event.schoolId.trim()
-            ? event.schoolId.trim().slice(0, 64) : DEFAULT_SCHOOL_ID;
+            ? event.schoolId.trim().slice(0, 64) : '';
+        if (!schoolId) return { errCode: -5, code: 'SCHOOL_MISSING' };
         const result = await db.collection('tianmeizhoubian')
             .where(schoolWhere(schoolId, { 'ss_xx.checked': db.command.in([false, 2]) }))
             .orderBy('time', 'desc').limit(100).get();

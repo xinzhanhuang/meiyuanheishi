@@ -19,11 +19,11 @@ function wxApi() {
 
 function readStoredSchoolId() {
   const api = wxApi()
-  if (!api || typeof api.getStorageSync !== 'function') return DEFAULT_SCHOOL_ID
+  if (!api || typeof api.getStorageSync !== 'function') return ''
   try {
-    return api.getStorageSync('currentSchoolId') || DEFAULT_SCHOOL_ID
+    return api.getStorageSync('currentSchoolId') || ''
   } catch (error) {
-    return DEFAULT_SCHOOL_ID
+    return ''
   }
 }
 
@@ -39,7 +39,7 @@ function writeStoredSchoolId(schoolId) {
 
 function get(app) {
   const current = app && app.currentSchool
-  if (current && current.id) return current
+  if (current && current.id && list(app)[current.id]) return list(app)[current.id]
   return getSchool(app && app.currentSchoolId || readStoredSchoolId())
 }
 
@@ -69,7 +69,7 @@ function contextSnapshot(app, reason) {
   const school = get(app)
   return {
     school,
-    schoolId: school.id,
+    schoolId: school ? school.id : '',
     schools: list(app),
     reason: reason || ''
   }
@@ -93,12 +93,13 @@ function set(app, schoolId, options = {}) {
   const pending = requestedId && !catalog[requestedId] && app.schoolConfigReady !== true
     ? { id: requestedId, name: requestedId, shortName: requestedId, status: 'pending' }
     : null
-  const selected = catalog[requestedId] || pending || catalog[DEFAULT_SCHOOL_ID] || getSchool(DEFAULT_SCHOOL_ID)
+  const selected = catalog[requestedId] || pending
+  if (!selected || !['active', 'preparing', 'pending'].includes(selected.status)) return null
   app.currentSchool = selected
   app.currentSchoolId = selected.id
   writeStoredSchoolId(selected.id)
 
-  if (previous.id !== selected.id) {
+  if (!previous || previous.id !== selected.id) {
     if (options.clearCache !== false) clearCaches(app)
     notify(app, options.reason || 'set')
   }
@@ -106,19 +107,21 @@ function set(app, schoolId, options = {}) {
 }
 
 function refresh(app) {
-  if (!app || typeof app !== 'object') return Promise.resolve({ schools: SCHOOLS, currentSchoolId: DEFAULT_SCHOOL_ID, source: 'local' })
+  if (!app || typeof app !== 'object') return Promise.resolve({ schools: SCHOOLS, currentSchoolId: '', source: 'local' })
   if (refreshes.has(app)) return refreshes.get(app)
   const promise = loadSchoolCatalog().then(result => {
     app.schools = result.schools || getSchools()
-    const school = set(app, readStoredSchoolId(), { reason: 'refresh' })
+    const stored = readStoredSchoolId()
+    const school = stored ? set(app, stored, { reason: 'refresh' }) : null
     app.schoolConfigReady = true
-    return Object.assign({}, result, { currentSchoolId: school.id })
+    if (!school) { app.currentSchool = null; app.currentSchoolId = '' }
+    return Object.assign({}, result, { currentSchoolId: school ? school.id : '' })
   }).catch(error => {
     console.warn('学校配置加载失败，继续使用本地默认配置', error)
     app.schools = SCHOOLS
-    const school = set(app, DEFAULT_SCHOOL_ID, { reason: 'refresh-fallback' })
+    const school = set(app, readStoredSchoolId(), { reason: 'refresh-fallback' })
     app.schoolConfigReady = true
-    return { schools: app.schools, currentSchoolId: school.id, source: 'local', reason: 'app-refresh-failed', error }
+    return { schools: app.schools, currentSchoolId: school ? school.id : '', source: 'local', reason: 'app-refresh-failed', error }
   }).finally(() => refreshes.delete(app))
   refreshes.set(app, promise)
   return promise

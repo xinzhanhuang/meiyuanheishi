@@ -42,7 +42,7 @@ function ok(data, requestId) {
 
 function schoolIdOf(value) {
   const schoolId = text(value, 64)
-  return schoolId || DEFAULT_SCHOOL_ID
+  return schoolId
 }
 
 function postSchoolId(post) {
@@ -53,16 +53,8 @@ function targetAuthorId(post) {
   return text(post && (post.authorId || (post.ss_xx && (post.ss_xx.authorId || post.ss_xx.lzid))), 128)
 }
 
-function isLegacyDefaultFilter(schoolId) {
-  return schoolId === DEFAULT_SCHOOL_ID
-}
-
 function schoolWhere(schoolId, where) {
-  const own = { schoolId }
-  const schoolFilter = isLegacyDefaultFilter(schoolId)
-    ? _.or([own, { schoolId: _.exists(false) }])
-    : own
-  return _.and([where || {}, schoolFilter])
+  return _.and([where || {}, { schoolId }])
 }
 
 // 只剔除隐私字段，不把完整 users 记录下发给管理端。
@@ -144,10 +136,11 @@ async function readRole(actor) {
 }
 
 function actionSchool(event) {
-  return text(event.schoolId, 64) || DEFAULT_SCHOOL_ID
+  return text(event.schoolId, 64)
 }
 
 function scopeError(roleRecord, action, schoolId) {
+  if (!schoolId) return 'SCHOOL_MISSING'
   if (!roleRecord || !permission(roleRecord.role, action)) return 'PERMISSION_DENIED'
   if (!scopeIncludes(roleRecord, schoolId)) return 'SCHOOL_SCOPE_DENIED'
   return ''

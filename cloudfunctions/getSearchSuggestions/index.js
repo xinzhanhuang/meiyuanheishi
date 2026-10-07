@@ -10,18 +10,18 @@ const DEFAULT_SCHOOL_ID = 'tjarts'
 
 function normalizeSchoolId(value) {
     const schoolId = typeof value === 'string' ? value.trim() : ''
-    return schoolId && schoolId.length <= 64 ? schoolId : DEFAULT_SCHOOL_ID
+    return schoolId && schoolId.length <= 64 ? schoolId : ''
 }
 
 function schoolMatch(schoolId) {
-    if (schoolId !== DEFAULT_SCHOOL_ID) return { schoolId }
-    return _.or([{ schoolId: DEFAULT_SCHOOL_ID }, { schoolId: _.exists(false) }])
+    return { schoolId }
 }
 
 // 云函数入口函数
 exports.main = async (event, context) => {
     const keyword = typeof event.keyword === 'string' ? event.keyword.trim().slice(0, 64) : ''
     const schoolId = normalizeSchoolId(event.schoolId)
+    if (!schoolId) return { list: [] }
 
     if (!keyword.trim()) {
         return { list: [] }

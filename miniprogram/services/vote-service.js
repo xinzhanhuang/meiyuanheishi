@@ -5,12 +5,12 @@ function currentSchoolId() {
   return app && typeof app.getCurrentSchoolId === 'function' ? app.getCurrentSchoolId() : 'tjarts'
 }
 
-function getVoteState(postId) {
-  return callCloudFunction('VoteOption', { action: 'getVoteState', itemid: postId, schoolId: currentSchoolId() })
+function getVoteState(postId, schoolId) {
+  return callCloudFunction('VoteOption', { action: 'getVoteState', itemid: postId, schoolId: schoolId || currentSchoolId() })
 }
 
 function submitVote(data) {
-  return callCloudFunction('VoteOption', Object.assign({ actionVersion: 2 }, data, { schoolId: currentSchoolId() }))
+  return callCloudFunction('VoteOption', Object.assign({ actionVersion: 2, schoolId: currentSchoolId() }, data))
 }
 
 module.exports = { getVoteState, submitVote }

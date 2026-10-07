@@ -8,14 +8,12 @@ const DEFAULT_SCHOOL_ID = 'tjarts'
 
 function normalizeSchoolId(value) {
   const schoolId = typeof value === 'string' ? value.trim() : ''
-  return schoolId && schoolId.length <= 64 ? schoolId : DEFAULT_SCHOOL_ID
+  return schoolId && schoolId.length <= 64 ? schoolId : ''
 }
 
 function schoolWhere(db, schoolId, where) {
   const ownSchool = { schoolId }
-  const schoolFilter = schoolId === DEFAULT_SCHOOL_ID
-    ? db.command.or([ownSchool, { schoolId: db.command.exists(false) }])
-    : ownSchool
+  const schoolFilter = ownSchool
   return db.command.and([where, schoolFilter])
 }
 
@@ -26,6 +24,7 @@ exports.main = async (event, context) => {
     ? event.tags.filter(tag => typeof tag === 'string' && tag.trim()).slice(0, 50)
     : []
   const schoolId = normalizeSchoolId(event.schoolId)
+  if (!schoolId) return { success: false, errCode: 'INVALID_SCHOOL' }
   
   try {
    // 统计每个标签的帖子数量

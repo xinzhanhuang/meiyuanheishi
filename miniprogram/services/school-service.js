@@ -3,7 +3,7 @@ const { DEFAULT_SCHOOL_ID, SCHOOLS, normalizeSchool, setSchoolCatalog } = requir
 function localFallback(reason, error) {
   return {
     schools: SCHOOLS,
-    currentSchoolId: DEFAULT_SCHOOL_ID,
+    currentSchoolId: '',
     source: 'local',
     reason: reason || 'cloud-unavailable',
     error: error || null
@@ -24,7 +24,7 @@ function loadSchoolCatalog() {
   if (!db) return Promise.resolve(localFallback('cloud-unavailable'))
   let request
   try {
-    request = db.collection('schools').where({ status: 'active' }).get()
+    request = db.collection('schools').where({ status: db.command.in(['active', 'preparing']) }).get()
   } catch (error) {
     return Promise.resolve(localFallback('cloud-read-failed', error))
   }
@@ -33,7 +33,7 @@ function loadSchoolCatalog() {
     if (!records.length) return localFallback('empty-or-invalid-cloud-config')
     return {
       schools: setSchoolCatalog(records),
-      currentSchoolId: DEFAULT_SCHOOL_ID,
+      currentSchoolId: '',
       source: 'cloud',
       reason: ''
     }

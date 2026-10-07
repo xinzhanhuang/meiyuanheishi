@@ -21,7 +21,7 @@ module.exports = {
     this._commentSubmitting = true
     this.setData({ commentSubmitState: 'loading' })
     try {
-      const result = await commentService.publishNearbyComment(pinglunnr, pd)
+      const result = await commentService.publishNearbyComment(pinglunnr, pd, this.data.schoolId)
       this.setData({ commentSubmitState: 'success' })
       return result
     } catch (err) {

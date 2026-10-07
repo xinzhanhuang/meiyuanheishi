@@ -46,6 +46,7 @@ module.exports = {
     this._commentLikeSubmitting = true;
     try {
       await commentService.toggleLike({
+        schoolId: this.data.schoolId,
         id: id,
         dzrid: _id,
         plid: plid,
@@ -124,7 +125,7 @@ module.exports = {
     if (this._bookmarkSubmitting) return;
     this._bookmarkSubmitting = true;
     try {
-      const result = await postService.bookmarkPost(this.data.id);
+      const result = await postService.bookmarkPost(this.data.id, this.data.schoolId);
       this.setData({ PDMazhu: result.bookmarked });
       wx.showToast({ title: result.bookmarked ? '已马' : '弃坑', icon: 'none', duration: 1000 });
     } catch (err) {
@@ -165,6 +166,7 @@ module.exports = {
     this._postLikeSubmitting = true;
     try {
       await postService.toggleLike({
+        schoolId: this.data.schoolId,
         id: ssid,
         dzrid: id, // 点赞人id
         name: name,

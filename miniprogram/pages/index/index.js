@@ -134,6 +134,12 @@ Page({
    * 生命周期函数--监听页面加载
    */
   onLoad: function (options) {
+    const isSharedEntry = !!(options && (options.fenxiang === 'true' || options.fenxiang === 'ture' || options.source === 'share'))
+    Promise.resolve(app.refreshSchoolConfig()).then(() => {
+      if (!app.getCurrentSchoolId() && !isSharedEntry) {
+        wx.reLaunch({ url: '/pages/school-selector/school-selector' })
+      }
+    })
     this._publishPageReady = false
     if (app.subscribePublishState) {
       this._unsubscribePublishState = app.subscribePublishState(state => this.syncPublishState(state))
@@ -223,8 +229,9 @@ Page({
 
     // 处理分享进入的参数
     if (tjid != "" && tjid != undefined && tjid != null) {
-      const target = utils.getPostTarget({ id: tjid, liuyan, source: fenxiang ? 'share' : 'home' }, 'ss')
-      wx.navigateTo({ url: utils.getPostTargetUrl(target) })
+      const target = utils.getPostTarget({ id: tjid, liuyan, schoolId: options.schoolId, source: fenxiang ? 'share' : 'home' }, 'ss')
+      if (target.schoolId) wx.navigateTo({ url: utils.getPostTargetUrl(target) })
+      else wx.showToast({ title: '内容学校无法确定', icon: 'none' })
     }
 
     // 延迟显示列表

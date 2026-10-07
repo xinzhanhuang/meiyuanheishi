@@ -66,7 +66,7 @@ Page({
     var id = e.currentTarget.dataset.id
     var that = this
 
-    callCloudFunction('login', { action: 'removeMessage', messageType: 'message', id, schoolId: app.getCurrentSchoolId() }).then((res) => {
+    callCloudFunction('login', { action: 'removeMessage', messageType: 'message', id }).then((res) => {
         console.log("删消息（已读）", res)
         app.removeVisibleMessage('message', id)
         that.loadMessages()
@@ -80,7 +80,7 @@ Page({
     var message = this.data.message
     if (message.length > 0) {
 
-      callCloudFunction('login', { action: 'clearMessages', messageType: 'message', schoolId: app.getCurrentSchoolId() }).then((res) => {
+      callCloudFunction('login', { action: 'clearMessages', messageType: 'message' }).then((res) => {
           console.log("删消息（已读）", res)
           app.clearVisibleMessages('message')
           this.loadMessages()
@@ -144,7 +144,7 @@ Page({
         schoolId: e.currentTarget.dataset.schoolId
       }, postType)
       // Delete this message from DB
-      callCloudFunction('login', { action: 'removeMessage', messageType: 'message', id, schoolId: app.getCurrentSchoolId() }).then((res) => {
+      callCloudFunction('login', { action: 'removeMessage', messageType: 'message', id }).then((res) => {
           console.log("删消息（已读-拒绝通知）", res)
           app.removeVisibleMessage('message', id)
           that.loadMessages()

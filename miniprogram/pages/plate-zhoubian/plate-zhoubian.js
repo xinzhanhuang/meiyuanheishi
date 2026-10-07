@@ -92,8 +92,8 @@ Page({
   //生命周期函数--监听页面加载
   onLoad: function (options) {
     const target = utils.getPostTarget(options, 'zhoubian');
-    // 仅切换当前浏览院校，保留现有周边数据加载和旧链接行为。
-    if (app.setCurrentSchoolId && target.schoolId && app.getCurrentSchoolId() !== target.schoolId) {
+    if (!target.schoolId) { wx.showToast({ title: '内容学校无法确定', icon: 'none' }); return }
+    if (target.source === 'share' && app.setCurrentSchoolId && app.getCurrentSchoolId() !== target.schoolId) {
       app.setCurrentSchoolId(target.schoolId)
     }
     this.commentId = target.replyId || target.commentId;
@@ -272,7 +272,7 @@ Page({
     }
     var ku = this.data.ku
     //console.log("哭哭哭：",ku)
-    postService.getPost(ku, id).then(async (post) => {
+    postService.getPost(ku, id, this.data.schoolId).then(async (post) => {
       console.log("加载的：", post)
 
 
@@ -509,6 +509,7 @@ Page({
       }
 
       postService.managePost('editPost', {
+        schoolId: that.data.schoolId,
         collection: 'tianmeizhoubian', postId: that.data.id, nr: textwbnr
       }).then(res => {
         wx.showToast({
@@ -547,6 +548,7 @@ Page({
       }
 
       postService.managePost('editPost', {
+        schoolId: that.data.schoolId,
         collection: 'tianmeizhoubian', postId: that.data.id,
         nr: textwbnr, ordertitle, phone, jg, weixin
       }).then(res => {
@@ -800,7 +802,7 @@ Page({
       lv: 0,
       huifu: [],
       tp: [],
-      path: utils.getPostTargetUrl({ postId: this.data.id, postType: 'zhoubian', source: 'comment', liuyan: this.data.liuyan })
+      path: utils.getPostTargetUrl({ postId: this.data.id, postType: 'zhoubian', source: 'comment', schoolId: this.data.schoolId, liuyan: this.data.liuyan })
     };
 
     if (this.data.liuyan == true) {
@@ -930,7 +932,7 @@ Page({
 
     //console.log(this.data.ss_xx)
     if (star_num > 0) {
-      commentService.rateNearbyPost(this.data.id, Number(this.data.star_num))
+      commentService.rateNearbyPost(this.data.id, Number(this.data.star_num), this.data.schoolId)
         .catch(err => console.log('更新评分失败', err))
     }
 
@@ -1300,7 +1302,7 @@ Page({
     return {
       title: app.ssinfo.jg,
       imageUrl: app.ssinfo.tp[0],
-      path: utils.getPostTargetUrl({ postId: this.data.id, postType: 'zhoubian', source: 'share', liuyan: this.data.liuyan }) + '&zhoubianfenxiang=true'
+      path: utils.getPostTargetUrl({ postId: this.data.id, postType: 'zhoubian', source: 'share', schoolId: this.data.schoolId, liuyan: this.data.liuyan }) + '&zhoubianfenxiang=true'
     }
   },
   //用户转发
@@ -1378,6 +1380,7 @@ Page({
     this._postLikeSubmitting = true
     try {
       await postService.toggleLike({
+        schoolId: this.data.schoolId,
         id: ssid,
         dzrid: id,//点赞人id
         type: 'tianmeizhoubian',
@@ -1643,6 +1646,7 @@ Page({
       success(res) {
         if (res.confirm) {
           postService.managePost('deletePost', {
+            schoolId: that.data.schoolId,
             collection: 'tianmeizhoubian', postId: that.data.id
           }).then(() => {
             that.setData({ ss_xx: 0 });
@@ -1668,6 +1672,7 @@ Page({
       if (openlocationtitle) {
         var targetTakeOrder = !this.data.ss_xx.ss_xx.orderdetail.takeorder;
         postService.managePost('toggleOrder', {
+          schoolId: this.data.schoolId,
           collection: 'tianmeizhoubian', postId: this.data.id,
           takeorder: targetTakeOrder
         }).then(() => {
@@ -1678,6 +1683,7 @@ Page({
       } else {
         var targetIsOver = !this.data.ss_xx.ss_xx.isover;
         postService.managePost('toggleActivity', {
+          schoolId: this.data.schoolId,
           collection: 'tianmeizhoubian', postId: this.data.id,
           isover: targetIsOver
         }).then(() => {
@@ -1705,7 +1711,7 @@ Page({
     if (!this.checkFullLogin()) return;
     var _id = app.userInfo._id;
     if (_id != this.data.ss_xx.ss_xx.lzid) {
-      postService.getPost(this.data.ku, this.data.id).then((post) => {
+      postService.getPost(this.data.ku, this.data.id, this.data.schoolId).then((post) => {
         var takeorder = post && post.ss_xx && post.ss_xx.orderdetail && post.ss_xx.orderdetail.takeorder;
         if (takeorder) {
           this.setData({ 'ss_xx.ss_xx.orderdetail.takeorder': true });
@@ -1723,6 +1729,7 @@ Page({
                 var takeorderphone = res.content;
                 var takeordername = app.userInfo.userinfo.username;
                 postService.takeOrder({
+                  schoolId: this.data.schoolId,
                   orderid: this.data.id,
                   postType: 'zhoubian',
                   ordertitle: this.data.ss_xx.ss_xx.orderdetail.ordertitle,
@@ -1777,6 +1784,7 @@ Page({
           var cc = that.data.ss_xx.ss_xx.nr || '分享内容';
           try {
             await postService.reportPost({
+              schoolId: that.data.schoolId,
               id: ssid,
               time: new Date().getTime(),
               ywnr: cc,
@@ -1821,6 +1829,7 @@ Page({
     this._commentLikeSubmitting = true;
     try {
       await commentService.toggleLike({
+        schoolId: this.data.schoolId,
         id: id,
         dzrid: _id,
         plid: plid,
@@ -1987,6 +1996,7 @@ Page({
     wx.showLoading({ title: '更新中...', mask: true });
 
     postService.managePost('editPost', {
+      schoolId: this.data.schoolId,
       collection: 'tianmeizhoubian', postId: id,
       nr: ss_xx.nr, zbtitle: ss_xx.zbtitle, link: ss_xx.link,
       lianxi: ss_xx.lianxi, weizhi: ss_xx.weizhi,
@@ -2336,6 +2346,7 @@ Page({
               time1: e.currentTarget.dataset.time1 || "",
               id: that.data.id,
               liuyan: that.data.liuyan,
+              schoolId: that.data.schoolId,
               type111: that.data.ku,
               collection: that.data.ku,
               tableName: that.data.ku,

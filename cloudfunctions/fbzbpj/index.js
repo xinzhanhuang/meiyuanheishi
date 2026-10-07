@@ -42,7 +42,8 @@ exports.main = async (event = {}, context) => {
       if (!result.data) return { success: false, errCode: 'POST_NOT_FOUND' }
       const targetSchoolId = (typeof result.data.schoolId === 'string' && result.data.schoolId.trim())
         || (result.data.ss_xx && typeof result.data.ss_xx.schoolId === 'string' && result.data.ss_xx.schoolId.trim())
-        || 'tjarts'
+        || ''
+      if (!targetSchoolId) return { success: false, errCode: 'SCHOOL_MISSING' }
       const requestedSchoolId = typeof event.schoolId === 'string' ? event.schoolId.trim() : ''
       if (requestedSchoolId && requestedSchoolId !== targetSchoolId) {
         return { success: false, errCode: 'SCHOOL_MISMATCH' }
@@ -79,12 +80,11 @@ exports.main = async (event = {}, context) => {
   var id = event.pinglunnr.ssid
   var lzid = event.pinglunnr.lzid
   var plrid = event.pinglunnr.plrid
-  var schoolId = 'tjarts'
+  var schoolId = ''
   var zilei = event.pinglunnr.zilei
   if (typeof id !== 'string' || !id || typeof event.pinglunnr.wbnr !== 'string') {
     return { success: false, errCode: 'INVALID_COMMENT' }
   }
-  var path = "pages/plate-zhoubian/plate-zhoubian?id=" + id + "&zhoubianfenxiang=true&liuyan=" + liuyan + "&schoolId=" + encodeURIComponent(schoolId)
   const _ = cloud.database().command
 
 
@@ -92,7 +92,7 @@ exports.main = async (event = {}, context) => {
     ku = 'tj',
       event.pinglunnr.ywnr = event.pinglunnr.title
   }
-  // 学校归属以云端帖子为准，不能由客户端伪造；旧帖子缺字段归入 tjarts。
+  // 学校归属以云端帖子为准，缺字段的测试内容不可归属到任何学校。
   try {
     const postResult = await cloud.database().collection(ku).doc(id).get()
     if (!postResult.data) return { success: false, errCode: 'POST_NOT_FOUND' }
@@ -100,7 +100,8 @@ exports.main = async (event = {}, context) => {
     const detail = post.ss_xx || {}
       schoolId = (typeof post.schoolId === 'string' && post.schoolId.trim())
       || (typeof detail.schoolId === 'string' && detail.schoolId.trim())
-      || 'tjarts'
+      || ''
+    if (!schoolId) return { success: false, errCode: 'SCHOOL_MISSING' }
     const requestedSchoolId = typeof event.schoolId === 'string'
       ? event.schoolId.trim()
       : (event.pinglunnr && typeof event.pinglunnr.schoolId === 'string' ? event.pinglunnr.schoolId.trim() : '')
@@ -119,6 +120,7 @@ exports.main = async (event = {}, context) => {
     return { success: false, errCode: 'POST_NOT_FOUND' }
   }
   event.pinglunnr.schoolId = schoolId
+  var path = "pages/plate-zhoubian/plate-zhoubian?id=" + id + "&zhoubianfenxiang=true&liuyan=" + liuyan + "&schoolId=" + encodeURIComponent(schoolId)
   if (pd[1] != "") {
     //这说明是回复评论
     console.log("回复评论：", id, pd)

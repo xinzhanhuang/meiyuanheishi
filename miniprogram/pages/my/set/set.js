@@ -651,9 +651,10 @@ Page({
       app.userInfo.userinfo.username = nickname
       app.userInfo.userinfo.gender = gender
       if (schoolId) {
+        app.homeSchoolId = schoolId
         app.mainSchoolId = schoolId
         app.userInfo.schoolId = schoolId
-        if (typeof app.setCurrentSchoolId === 'function') app.setCurrentSchoolId(schoolId)
+        app.userInfo.homeSchoolId = schoolId
       }
       app.zhuanye = zhuanye
       // 如果提交成功且是首次注册，更新本地状态

@@ -45,7 +45,7 @@ Page({
 
   selectSchool(event) {
     const schoolId = event.currentTarget.dataset.schoolId
-    if (!schoolId || schoolId === this.data.currentSchoolId) {
+    if (!schoolId || (schoolId === this.data.currentSchoolId && this.data.currentSchoolId)) {
       wx.showToast({ title: '当前已是该院校', icon: 'none' })
       return
     }

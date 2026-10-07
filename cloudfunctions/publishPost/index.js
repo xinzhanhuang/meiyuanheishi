@@ -5,20 +5,19 @@ cloud.init({ env: cloud.DYNAMIC_CURRENT_ENV })
 const DEFAULT_SCHOOL_ID = 'tjarts'
 
 function getActorSchoolId(actor) {
-  return actor && typeof actor.schoolId === 'string' && actor.schoolId.trim()
-    ? actor.schoolId.trim().slice(0, 64)
-    : DEFAULT_SCHOOL_ID
+  return actor && (actor.homeSchoolId || actor.schoolId) || ''
 }
 
-async function resolveActiveSchoolId(db, requestedSchoolId, actor) {
-  const schoolId = String(requestedSchoolId || getActorSchoolId(actor)).trim().slice(0, 64) || DEFAULT_SCHOOL_ID
-  if (schoolId === DEFAULT_SCHOOL_ID) return schoolId
+async function resolveActiveSchoolId(db, requestedSchoolId) {
+  const schoolId = typeof requestedSchoolId === 'string' ? requestedSchoolId.trim().slice(0, 64) : ''
+  if (!schoolId) return ''
   try {
     const result = await db.collection('schools').doc(schoolId).get()
     const school = result.data || {}
-    if (school.status === 'active') return schoolId
+    if (['active', 'preparing'].includes(school.status) && (school.id || school.schoolId || school._id) === schoolId) return schoolId
   } catch (error) {
-    console.warn('发帖学校校验失败', schoolId, error)
+    const result = await db.collection('schools').where({ id: schoolId }).limit(1).get().catch(() => ({ data: [] }))
+    if (result.data[0] && ['active', 'preparing'].includes(result.data[0].status)) return schoolId
   }
   return ''
 }
@@ -81,13 +80,11 @@ exports.main = async (event = {}) => {
     authorSchoolId
   })
   // 用户主学校与当前浏览学校分离；发帖归属前端选定且经云端验证的 active 学校。
-  const schoolId = event.postType === 'zhoubian'
-    ? String(event.schoolId || ss_xx.schoolId || '')
-    : await resolveActiveSchoolId(db, event.schoolId, actor)
-  if (event.postType !== 'zhoubian' && !schoolId) return fail('INVALID_SCHOOL', 'School is unavailable', requestId)
-  const restricted = await activeRestriction(db, actor._id, schoolId || DEFAULT_SCHOOL_ID, 'post')
+  const schoolId = await resolveActiveSchoolId(db, event.schoolId)
+  if (!schoolId) return fail('INVALID_SCHOOL', 'School is unavailable', requestId)
+  const restricted = await activeRestriction(db, actor._id, schoolId, 'post')
   if (restricted) return fail('ACCOUNT_RESTRICTED', '当前账号暂时禁止发帖', requestId)
-  if (event.postType !== 'zhoubian') ss_xx.schoolId = schoolId
+  ss_xx.schoolId = schoolId
   const orderdetail = ss_xx.orderdetail || {}
   const postType = event.postType === 'zhoubian'
     ? 'zhoubian'
@@ -189,3 +186,5 @@ exports.main = async (event = {}) => {
     return ok({ id: addResult._id, record }, requestId)
   })
 }
+
+exports._private = { resolveActiveSchoolId }

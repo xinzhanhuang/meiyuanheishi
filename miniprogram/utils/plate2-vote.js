@@ -9,6 +9,7 @@ async function submitVote(page) {
     await voteService.submitVote({
       id: page.data.option._id,
       itemid: page.data.id,
+      schoolId: page.data.schoolId,
       voteNumber: page.data.number,
       colorIndex: page.data.colorIndex
     })

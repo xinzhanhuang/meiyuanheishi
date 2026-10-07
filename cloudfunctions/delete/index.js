@@ -10,12 +10,12 @@ const DEFAULT_SCHOOL_ID = 'tjarts'
 function getPostSchoolId(post) {
   const topLevel = post && typeof post.schoolId === 'string' ? post.schoolId.trim() : ''
   const nested = post && post.ss_xx && typeof post.ss_xx.schoolId === 'string' ? post.ss_xx.schoolId.trim() : ''
-  return (topLevel || nested || DEFAULT_SCHOOL_ID).slice(0, 64)
+  return (topLevel || nested).slice(0, 64)
 }
 
 function matchesSchoolContext(event, schoolId) {
   const requested = typeof event.schoolId === 'string' ? event.schoolId.trim() : ''
-  return !requested || requested === schoolId
+  return !!schoolId && (!requested || requested === schoolId)
 }
 
 async function getActor(openid) {

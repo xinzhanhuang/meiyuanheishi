@@ -42,16 +42,15 @@ exports.main = async (event, context) => {
 
             const tasks = batch.map(async (item) => {
                 const keyword = item._id && item._id.keyword; // 关键词
-                const schoolId = item._id && item._id.schoolId || DEFAULT_SCHOOL_ID
+                const schoolId = item._id && item._id.schoolId || ''
+                if (!schoolId) return
                 const count = item.count; // 次数
 
                 if (!keyword || !keyword.trim()) return; // 跳过空关键词
 
                 try {
                     // 检查是否存在
-                    const schoolFilter = schoolId === DEFAULT_SCHOOL_ID
-                        ? db.command.or([{ schoolId }, { schoolId: db.command.exists(false) }])
-                        : { schoolId }
+                    const schoolFilter = { schoolId }
                     const checkRes = await db.collection('search_keywords').where(
                         db.command.and([{ keyword }, schoolFilter])
                     ).limit(1).get();

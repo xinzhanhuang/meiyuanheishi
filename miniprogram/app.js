@@ -23,8 +23,9 @@ App({
     this.hongdian = false//标记当前tabar上是否有红点、文本
     this.myTabIndex = 1
     this.currentSchool = schoolContext.get(this)
-    this.currentSchoolId = this.currentSchool.id
-    this.mainSchoolId = DEFAULT_SCHOOL_ID
+    this.currentSchoolId = this.currentSchool ? this.currentSchool.id : ''
+    this.homeSchoolId = ''
+    this.mainSchoolId = ''
     this.schools = schoolContext.list(this)
     this.schoolConfigReady = false
     this.refreshSchoolConfig()
@@ -159,7 +160,8 @@ App({
   },
 
   getCurrentSchoolId() {
-    return schoolContext.get(this).id
+    const school = schoolContext.get(this)
+    return school ? school.id : ''
   },
 
   getSchools() {
@@ -172,15 +174,16 @@ App({
     return this.schoolConfigPromise
   },
 
-  setCurrentSchoolId(schoolId) {
-    return schoolContext.set(this, schoolId)
+  setCurrentSchoolId(schoolId, options) {
+    return schoolContext.set(this, schoolId, options)
   },
 
   getMainSchool() {
     const userService = require('./services/user-service')
     return userService.getMainSchool().then(schoolId => {
-      this.mainSchoolId = schoolId || DEFAULT_SCHOOL_ID
-      if (this.userInfo && this.userInfo._id) this.userInfo.schoolId = this.mainSchoolId
+      this.homeSchoolId = schoolId || ''
+      this.mainSchoolId = this.homeSchoolId
+      if (this.userInfo && this.userInfo._id) this.userInfo.homeSchoolId = this.homeSchoolId
       return this.mainSchoolId
     })
   },
@@ -188,15 +191,16 @@ App({
   setMainSchool(schoolId) {
     const userService = require('./services/user-service')
     return userService.setMainSchool(schoolId).then(nextSchoolId => {
-      this.mainSchoolId = nextSchoolId || DEFAULT_SCHOOL_ID
-      if (this.userInfo && this.userInfo._id) this.userInfo.schoolId = this.mainSchoolId
+      this.homeSchoolId = nextSchoolId || ''
+      this.mainSchoolId = this.homeSchoolId
+      if (this.userInfo && this.userInfo._id) this.userInfo.homeSchoolId = this.homeSchoolId
       return this.mainSchoolId
     })
   },
 
   // ID aliases keep the service usable by the future selector without coupling it to UI.
   getMainSchoolId() {
-    return this.mainSchoolId || DEFAULT_SCHOOL_ID
+    return this.homeSchoolId || ''
   },
 
   setMainSchoolId(schoolId) {
@@ -238,11 +242,9 @@ App({
     this.userInfo = Object.assign({}, defaults, user, {
       userinfo: Object.assign({}, defaults.userinfo || {}, user.userinfo || {})
     })
-    this.mainSchoolId = typeof user.schoolId === 'string' && user.schoolId.trim()
-      ? user.schoolId.trim()
-      : DEFAULT_SCHOOL_ID
-    // 仅同步内存会话镜像；旧用户缺字段时不回写云端。
-    this.userInfo.schoolId = this.mainSchoolId
+    this.homeSchoolId = user.homeSchoolId || user.schoolId || ''
+    this.mainSchoolId = this.homeSchoolId
+    this.userInfo.homeSchoolId = this.homeSchoolId
     this._messageSource = {
       message: Object.prototype.hasOwnProperty.call(user, 'message') ? user.message : this._messageSource.message,
       dzmessage: Object.prototype.hasOwnProperty.call(user, 'dzmessage') ? user.dzmessage : this._messageSource.dzmessage

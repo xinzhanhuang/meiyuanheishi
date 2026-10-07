@@ -125,9 +125,8 @@ Page({
     //console.log(ssid)
     var ssid = e.currentTarget.dataset.ssid
     var type = e.currentTarget.dataset.type
-    // 旧的已发布记录没有学校字段时，按历史数据规则回退默认学校，
-    // 不要因为用户当前正在浏览其他学校而误打开到当前学校。
-    var schoolId = e.currentTarget.dataset.schoolId || 'tjarts'
+    var schoolId = e.currentTarget.dataset.schoolId || ''
+    if (!schoolId) { wx.showToast({ title: '内容学校无法确定', icon: 'none' }); return }
 
 
     wx.navigateTo({

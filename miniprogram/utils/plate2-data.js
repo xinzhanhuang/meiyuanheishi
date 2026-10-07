@@ -12,7 +12,7 @@ module.exports = {
     return;
   }
   var ku = this.data.ku;
-  postService.getPost(ku, id).then(async (post) => {
+  postService.getPost(ku, id, this.data.schoolId).then(async (post) => {
     let updates = {};
 
     if (post != undefined) {
@@ -26,7 +26,7 @@ module.exports = {
 
       // 普通帖没有投票选项，无需查询两个投票集合。
       if (Array.isArray(ss_xx.voteOption) && ss_xx.voteOption.length > 0) {
-        voteService.getVoteState(id).then((result) => {
+        voteService.getVoteState(id, this.data.schoolId).then((result) => {
           if (!result || result.success !== true) throw new Error('VOTE_STATE_FAILED');
           const updates = { options: result.options || [] };
           if (result.record) {

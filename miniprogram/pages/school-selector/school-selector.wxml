@@ -5,6 +5,7 @@
     <view class="school-item {{item.id === currentSchoolId ? 'active' : ''}}" wx:for="{{schools}}" wx:key="id" data-school-id="{{item.id}}" bindtap="selectSchool">
       <view>
         <view class="school-name">{{item.name}}</view>
+        <view class="school-meta" wx:if="{{item.status === 'preparing'}}">筹备中</view>
         <view class="school-meta" wx:if="{{item.city}}">{{item.city}}</view>
       </view>
       <text class="school-state">{{item.id === currentSchoolId ? '当前院校' : '切换'}}</text>

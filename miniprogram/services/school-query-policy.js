@@ -1,4 +1,3 @@
-const { DEFAULT_SCHOOL_ID } = require('../config/schools')
 const schoolContext = require('./school-context-service')
 
 // 回滚开关：跨院校隔离验证失败时改为 false，可立即恢复旧查询结果。
@@ -14,18 +13,17 @@ function isMissingSchoolId(record) {
 }
 
 function legacyMissingSchoolIdPolicy(schoolId) {
-  const applies = schoolId === DEFAULT_SCHOOL_ID
+  const applies = false
   return {
     applies,
-    mode: applies ? 'allow-default-school' : 'reject',
-    description: applies
-      ? '严格过滤启用后，天津美院允许读取缺失 schoolId 的存量记录；其他学校不兼容缺失字段。'
-      : '严格过滤启用后，缺失 schoolId 的记录不属于当前学校。'
+    mode: 'reject',
+    description: '缺失 schoolId 的记录不属于任何学校。'
   }
 }
 
 function getSchoolQueryPolicy(app) {
-  const schoolId = normalizeSchoolId(schoolContext.get(app).id) || DEFAULT_SCHOOL_ID
+  const current = schoolContext.get(app)
+  const schoolId = normalizeSchoolId(current && current.id)
   const legacyMissing = legacyMissingSchoolIdPolicy(schoolId)
   return {
     schoolId,
@@ -43,14 +41,7 @@ function getSchoolQueryFilter(app, command) {
   const policy = getSchoolQueryPolicy(app)
   if (!policy.queryFilterEnabled) return null
 
-  const ownSchool = { schoolId: policy.schoolId }
-  // 旧 ss/searchLogs/users 等存量记录缺字段时，只能归入默认天津美院；
-  // 非默认学校永远只接受精确 schoolId，避免跨校泄露。
-  if (!policy.legacyMissingSchoolId.applies) return ownSchool
-  if (!command || typeof command.or !== 'function' || typeof command.exists !== 'function') {
-    return ownSchool
-  }
-  return command.or([ownSchool, { schoolId: command.exists(false) }])
+  return { schoolId: policy.schoolId || '__unselected__' }
 }
 
 function withSchoolFilter(where, app, command) {
@@ -82,9 +73,10 @@ function matchesSchoolRecord(record, schoolId, options = {}) {
     : options.strictFilterEnabled === true
   if (!strictFilterEnabled) return true
 
-  const targetSchoolId = normalizeSchoolId(schoolId) || DEFAULT_SCHOOL_ID
+  const targetSchoolId = normalizeSchoolId(schoolId)
+  if (!targetSchoolId) return false
   if (record && normalizeSchoolId(record.schoolId) === targetSchoolId) return true
-  return targetSchoolId === DEFAULT_SCHOOL_ID && options.allowLegacyMissing !== false && isMissingSchoolId(record)
+  return false
 }
 
 function matchesCurrentSchool(record, app) {

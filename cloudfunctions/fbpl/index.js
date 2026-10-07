@@ -57,20 +57,19 @@ exports.main = async (event = {}, context) => {
   var id = event.pinglunnr.ssid
   var lzid = event.pinglunnr.lzid
   var plrid = event.pinglunnr.plrid
-  var schoolId = 'tjarts'
+  var schoolId = ''
 
   if (typeof id !== 'string' || !id || typeof event.pinglunnr.wbnr !== 'string') {
     return { success: false, errCode: 'INVALID_COMMENT' }
   }
 
-  var path = "pages/plate2/plate2?id=" + id + "&fenxiang=true&liuyan=" + liuyan + "&schoolId=" + encodeURIComponent(schoolId)
   const _ = cloud.database().command
 
   if (liuyan == true) {
     ku = 'tj',
       event.pinglunnr.ywnr = event.pinglunnr.title
   }
-  // 学校归属以云端帖子为准，不能由客户端伪造；旧帖子缺字段归入 tjarts。
+  // 学校归属以云端帖子为准，缺字段的测试内容不可归属到任何学校。
   try {
     const postResult = await cloud.database().collection(ku).doc(id).get()
     if (!postResult.data) return { success: false, errCode: 'POST_NOT_FOUND' }
@@ -78,7 +77,8 @@ exports.main = async (event = {}, context) => {
     const detail = post.ss_xx || {}
     schoolId = (typeof post.schoolId === 'string' && post.schoolId.trim())
       || (typeof detail.schoolId === 'string' && detail.schoolId.trim())
-      || 'tjarts'
+      || ''
+    if (!schoolId) return { success: false, errCode: 'SCHOOL_MISSING' }
     const requestedSchoolId = typeof event.schoolId === 'string'
       ? event.schoolId.trim()
       : (event.pinglunnr && typeof event.pinglunnr.schoolId === 'string' ? event.pinglunnr.schoolId.trim() : '')
@@ -97,6 +97,7 @@ exports.main = async (event = {}, context) => {
     return { success: false, errCode: 'POST_NOT_FOUND' }
   }
   event.pinglunnr.schoolId = schoolId
+  var path = "pages/plate2/plate2?id=" + id + "&fenxiang=true&liuyan=" + liuyan + "&schoolId=" + encodeURIComponent(schoolId)
   const restricted = await activeRestriction(cloud.database(), actor._id, schoolId, 'comment')
   if (restricted) return { success: false, code: 'ACCOUNT_RESTRICTED', errCode: 'ACCOUNT_RESTRICTED', message: '当前账号暂时禁止评论' }
   if (pd[1] != "") {

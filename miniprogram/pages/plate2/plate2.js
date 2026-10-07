@@ -297,6 +297,7 @@ Page({
     }
     try {
       await postService.managePost('editPost', {
+        schoolId: this.data.schoolId,
         postId: this.data.id,
         nr: textwbnr,
         ordertitle,
@@ -415,7 +416,7 @@ Page({
 
     var _id = app.userInfo._id;
     if (_id != this.data.ss_xx.ss_xx.lzid) {
-      postService.getPost('ss', this.data.id).then((post) => {
+      postService.getPost('ss', this.data.id, this.data.schoolId).then((post) => {
         var takeorder = post && post.ss_xx && post.ss_xx.orderdetail && post.ss_xx.orderdetail.takeorder;
 
         if (takeorder) {
@@ -474,6 +475,7 @@ Page({
 
                 console.log("sssssddddfffff", lzid, liuyan, takeorderphone, time);
                 postService.takeOrder({
+                    schoolId: this.data.schoolId,
                     orderid,
                     lzopenid,
                     ordertitle,
@@ -664,6 +666,7 @@ Page({
               time: time,
               time1: time1,
               id: that.data.id,
+              schoolId: that.data.schoolId,
               liuyan: that.data.liuyan,
             };
             try {
@@ -884,7 +887,7 @@ Page({
       lzid: this.data.ss_xx.ss_xx.lzid,
       lv: 0, // 表示对帖子的直接评论
       huifu: [],
-      path: utils.getPostTargetUrl({ postId: this.data.id, postType: 'ss', source: 'comment', liuyan: this.data.liuyan }).replace(/^\//, '')
+      path: utils.getPostTargetUrl({ postId: this.data.id, postType: 'ss', source: 'comment', schoolId: this.data.schoolId, liuyan: this.data.liuyan }).replace(/^\//, '')
     };
 
     if (this.data.liuyan == true) {
