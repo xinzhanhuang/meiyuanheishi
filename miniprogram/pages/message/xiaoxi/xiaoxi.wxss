@@ -1,0 +1,117 @@
+/* page{background-color: #EDEDED;} */
+
+.content {
+  width: 100%;
+  box-sizing: border-box;
+  background-color: var(--color-card, #fff);
+  display: flex;
+  padding: 15rpx;
+  min-height: 140rpx;
+  border-bottom: 1rpx solid var(--color-border, #EEEEEE); /* 粗线 */
+  font-size: 30rpx;
+  color: var(--color-text, #333333);
+}
+
+.left {
+  display: flex;
+  width: 100%;
+}
+
+.avatar-container {
+  display: flex;
+  align-items: flex-start;
+  margin-right: 20rpx;
+}
+
+.avatar {
+  width: 80rpx;
+  height: 80rpx;
+  border-radius: 50rpx;
+  overflow: hidden;
+}
+
+.avatar.square {
+  border-radius: 10rpx;
+}
+
+.info-container {
+  display: flex;
+  flex-direction: column;
+  flex: 1;
+  justify-content: space-around;
+}
+
+.header-row {
+  display: flex;
+  justify-content: space-between;
+  align-items: center;
+  margin-bottom: 5rpx;
+}
+
+.huifuren {
+  color: var(--color-user, #5566A3);
+  font-size: 28rpx;
+  font-weight: 700;
+}
+
+.time {
+  font-size: 22rpx;
+  color: var(--color-text-muted, #999999);
+}
+
+.action-row {
+  display: flex;
+}
+
+.wbnr {
+  white-space: nowrap;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  font-size: 24rpx;
+  color: var(--color-text-secondary, #777777);
+
+}
+
+.title {
+  color: var(--color-text, #333333);
+  font-size: 30rpx;
+  width: 100%;
+  word-break: break-all;
+  display: -webkit-box;
+  -webkit-box-orient: vertical;
+  -webkit-line-clamp: 2;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  margin-top: 10rpx;
+}
+
+.sub-title {
+  font-size: 24rpx;
+  color: var(--color-text-secondary, #777777);
+  display: -webkit-box;
+  -webkit-box-orient: vertical;
+  -webkit-line-clamp: 2;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  background-color: var(--color-border, #eeeeee);
+  border-radius: 10rpx;
+  padding: 5rpx 10rpx;
+  margin-left: -10rpx;
+ 
+}
+
+.del {
+  background-color: var(--color-border, #EEEEEE);
+  color: var(--color-text-muted, #999999);
+  border-radius: 20rpx;
+  margin: 10rpx;
+  text-align: center;
+  padding: 10rpx;
+}
+
+.empty-tip {
+  text-align: center;
+  margin: 60rpx;
+  font-size: 24rpx;
+  color: var(--color-text-secondary, #777777);
+}

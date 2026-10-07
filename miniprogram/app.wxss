@@ -1,0 +1,43 @@
+/**app.wxss**/
+@import'/pages/style/weui.wxss';
+
+page {
+  /* 兼容微信基础库 2.33：仅使用静态 CSS 变量，不依赖主题能力。 */
+  --color-primary: #384f8f;
+  --color-user: #5566A3;
+  --color-text-title: #222222;
+  --color-text: #333333;
+  --color-text-secondary: #777777;
+  --color-text-muted: #999999;
+  --color-background: #EDEDED;
+  --color-page-soft: #F6F7FB;
+  --color-card: #FFFFFF;
+  --color-border: #EEEEEE;
+  --color-danger: #DD4F4F;
+  --zhutise: #000000;
+  --zhutihui: #ffffff;
+  --qianhui: #ffffff;
+  background-color: var(--color-background);
+}
+
+.bankuai1 {
+  display: flex;
+  justify-content: space-around;
+  padding-top: 40rpx;
+  border-radius: 15rpx;
+
+  background-color: var(--color-card);
+}
+
+.bankuaiimg {
+
+  border-radius: 20%;
+  box-shadow: 0px 1px 2px 1px #DDDDDD;
+  border-width: 0rpx;
+}
+
+.wai23 {
+
+  background-color: var(--color-card);
+
+}

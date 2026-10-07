@@ -1,0 +1,17 @@
+/* miniprogram/pages/my/about/about.wxss */
+page{background-color:var(--color-page-dark, #272727);}
+.yitiao{
+    display:flex;justify-content:space-between;margin:30rpx
+}
+.zuo{
+    display:flex;flex-direction:column
+}
+.you{
+    display:flex;align-items:center
+}
+.neirong{
+    font-size:24rpx;color:var(--color-text-muted, #999)
+}
+.youbian{
+    width:50rpx;height:50rpx
+}

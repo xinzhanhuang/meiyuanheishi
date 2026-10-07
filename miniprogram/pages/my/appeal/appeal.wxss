@@ -1,0 +1,1 @@
+.container{min-height:100vh;background:#f6f7f9;padding:24rpx}.title{font-size:34rpx;font-weight:bold;margin:20rpx 0}.card{background:#fff;border-radius:16rpx;padding:24rpx;margin-bottom:20rpx;line-height:2}.card button{margin-top:12rpx}.container textarea{box-sizing:border-box;width:100%;min-height:180rpx;background:#fff;border-radius:16rpx;padding:20rpx}

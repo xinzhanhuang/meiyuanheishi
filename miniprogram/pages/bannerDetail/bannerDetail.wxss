@@ -1,0 +1,11 @@
+/* pages/bannerDetail/bannerDetail.wxss */
+
+page {
+  background-color: var(--color-background, #ededed);
+  color: var(--color-text, #333);
+}
+
+.page-body,
+.page-section {
+  background-color: var(--color-card, #fff);
+}

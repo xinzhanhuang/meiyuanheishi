@@ -1,0 +1,7 @@
+{
+  "usingComponents": {},
+  "navigationBarTitleText": "天美黑市",
+  "enablePullDownRefresh": true,
+  "backgroundColor":"#eeeeee",
+  "backgroundTextStyle":"dark"
+}
