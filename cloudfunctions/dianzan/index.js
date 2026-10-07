@@ -1,4 +1,5 @@
 const cloud = require('wx-server-sdk')
+const { bumpForDocumentId, bumpForOpenId } = require('./notification-signal')
 
 cloud.init({ env: cloud.DYNAMIC_CURRENT_ENV })
 
@@ -89,6 +90,7 @@ async function togglePostLike(event, actorId, collectionName, postType) {
     await db.collection('users').doc(toggleResult.ownerId).update({
       data: { dzmessage: _.push(notification) }
     })
+    await bumpForDocumentId(db, toggleResult.ownerId)
   } else if (toggleResult.liked && toggleResult.ownerOpenid && toggleResult.ownerOpenid !== cloud.getWXContext().OPENID) {
     // 兼容极旧帖子：仅有 _openid 时按 openid 寻找用户。
     const notification = {
@@ -111,6 +113,7 @@ async function togglePostLike(event, actorId, collectionName, postType) {
     await db.collection('users').where({ _openid: toggleResult.ownerOpenid }).update({
       data: { dzmessage: _.push(notification) }
     })
+    await bumpForOpenId(db, toggleResult.ownerOpenid)
   }
 
   return { success: true, liked: toggleResult.liked, type: event.type }
@@ -172,6 +175,7 @@ async function toggleCommentLike(event, actorId, collectionName) {
         })
       }
     })
+    await bumpForDocumentId(db, toggleResult.commentOwnerId)
   }
 
   return { success: true, liked: toggleResult.liked, type: event.type }

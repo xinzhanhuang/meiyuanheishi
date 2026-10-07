@@ -1,4 +1,5 @@
 const cloud = require('wx-server-sdk')
+const { bumpForDocumentId } = require('./notification-signal')
 
 // 初始化 cloud
 cloud.init({
@@ -115,7 +116,7 @@ exports.main = async (event = {}, context) => {
         'ss_xx.huifunr.$.huifu': _.push(event.pinglunnr),
         'ss_xx.huifunb': _.inc(1),
       }
-    }).then((res) => {
+    }).then(async (res) => {
       ////给自己加评论过记录
       var pinglunguode = {
         id: event.pinglunnr.ssid,
@@ -150,11 +151,12 @@ exports.main = async (event = {}, context) => {
       //判断是否回复的自己
       if (event.pinglunnr.bhfid != plrid) {
         //不是回复的自己
-        cloud.database().collection('users').doc(event.pinglunnr.bhfid).update({
+        await cloud.database().collection('users').doc(event.pinglunnr.bhfid).update({
           data: {
             message: _.push(newmessage)
           }
-        }).then((res) => {
+        }).then(async (res) => {
+          await bumpForDocumentId(cloud.database(), event.pinglunnr.bhfid)
           //console.log("!!!!",res)
           if (pd[0] != true && liuyan == false) {
             //首次评论加记录（最多保留 10 条）
@@ -271,7 +273,7 @@ exports.main = async (event = {}, context) => {
           "huifunb": _.inc(1)
         }
       }
-    }).then((res) => {
+    }).then(async (res) => {
       ////给自己加评论过记录
       var pinglunguode = {
         id: event.pinglunnr.ssid,
@@ -304,17 +306,16 @@ exports.main = async (event = {}, context) => {
 
       if (Mazhu.length > 0) {
         newmessage.type = "Mazhupinglun"
-        for (let i = 0; i < Mazhu.length; i++) {
-          cloud.database().collection('users').doc(Mazhu[i]).update({
-            data: {
-              message: _.push(newmessage)
-            }
-          }).then((res) => {
-            //console.log("!!!!",res)
-
-          })
-
-        }
+        await Promise.all(Mazhu.map(async recipientId => {
+          try {
+            await cloud.database().collection('users').doc(recipientId).update({
+              data: { message: _.push(newmessage) }
+            })
+            await bumpForDocumentId(cloud.database(), recipientId)
+          } catch (error) {
+            console.error('马住通知写入失败', recipientId, error)
+          }
+        }))
       }
 
 
@@ -322,11 +323,12 @@ exports.main = async (event = {}, context) => {
       //给帖子主发消息(自己不是帖子主)
       if (lzid != plrid) {
         console.log("这是给楼主发消息：", lzid)
-        cloud.database().collection('users').doc(lzid).update({
+        await cloud.database().collection('users').doc(lzid).update({
           data: {
             message: _.push(newmessage)
           }
-        }).then((res) => {
+        }).then(async (res) => {
+          await bumpForDocumentId(cloud.database(), lzid)
           //console.log("!!!!",res)
           if (pd[0] != true && liuyan == false) {
             cloud.database().collection('users').doc(plrid).update({

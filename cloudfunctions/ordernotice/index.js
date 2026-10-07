@@ -1,4 +1,5 @@
 const cloud = require('wx-server-sdk')
+const { bumpForDocumentId } = require('./notification-signal')
 
 cloud.init({ env: cloud.DYNAMIC_CURRENT_ENV })
 
@@ -87,6 +88,7 @@ exports.main = async (event = {}) => {
     return true
   })
   if (!accepted) return { success: false, errCode: 'ORDER_ALREADY_TAKEN' }
+  await bumpForDocumentId(db, ownerId)
 
   let subscriptionSent = false
   if (!owner.online && Array.isArray(owner.msgnb) && owner.msgnb[0] > 0 && owner._openid) {

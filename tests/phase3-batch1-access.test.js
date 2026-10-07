@@ -37,31 +37,78 @@ test('app and registration/about pages no longer access users or system directly
   }
 })
 
-test('message subscription reports changes and stops after close', async () => {
-  const userService = require('../miniprogram/services/user-service')
-  const initial = { _id: 'u1', message: [], dzmessage: [] }
+test('message watch fetches whitelisted updates once per version and closes cleanly', async () => {
+  const messageService = require('../miniprogram/services/message-service')
+  let watchOptions
+  let closed = 0
   let requests = 0
   const updates = []
+  global.wx.cloud.database = () => ({ collection(name) {
+    assert.equal(name, 'user_notification_signals')
+    return { doc(id) {
+      assert.equal(id, 'business-u1')
+      return { watch(options) { watchOptions = options; return { close() { closed += 1 } } } }
+    } }
+  } })
   global.wx.cloud.callFunction = ({ data }) => {
     assert.equal(data.action, 'getUserUpdates')
     requests += 1
     return Promise.resolve({ result: { success: true, user: {
-      _id: 'u1', message: requests >= 2 ? [{ id: 'm1', schoolId: 'a' }] : [], dzmessage: []
+      _id: 'legacy-doc', userId: 'business-u1',
+      message: [{ id: 'm1', schoolId: 'a' }], dzmessage: []
     } } })
   }
-  let updated
-  let timeout
-  const changed = new Promise((resolve, reject) => {
-    updated = resolve
-    timeout = setTimeout(() => reject(new Error('message update timeout')), 200)
-  })
-  const subscription = userService.subscribeCurrentUser(user => { updates.push(user); updated() }, null, initial, { intervalMs: 2 })
-  await changed
-  clearTimeout(timeout)
-  subscription.close()
+  const subscription = messageService.subscribeCurrentUser('business-u1', user => updates.push(user))
+  watchOptions.onChange({ docs: [{ userId: 'business-u1', version: 1 }] })
+  watchOptions.onChange({ docs: [{ userId: 'business-u1', version: 1 }] })
+  await new Promise(resolve => setTimeout(resolve, 5))
+  assert.equal(requests, 1)
   assert.equal(updates.length, 1)
   assert.equal(updates[0].message[0].id, 'm1')
-  const afterClose = requests
-  await new Promise(resolve => setTimeout(resolve, 8))
-  assert.equal(requests, afterClose)
+  subscription.close()
+  assert.equal(closed, 1)
+  watchOptions.onChange({ docs: [{ userId: 'business-u1', version: 2 }] })
+  await new Promise(resolve => setTimeout(resolve, 5))
+  assert.equal(requests, 1)
+})
+
+test('signal update failure is contained and preserves the message write', async () => {
+  const signal = require('../cloudfunctions/login/notification-signal')
+  let messageWritten = false
+  const db = {
+    command: { inc: value => value },
+    collection(name) {
+      if (name === 'users') return { doc() { return { get: async () => ({ data: {
+        _id: 'legacy-doc', _openid: 'owner-openid', userId: 'business-u1'
+      } }) } } }
+      assert.equal(name, 'user_notification_signals')
+      return { doc() { return {
+        get: async () => ({ data: { userId: 'business-u1' } }),
+        update: async () => { throw new Error('signal unavailable') }
+      } } }
+    }
+  }
+  messageWritten = true
+  const result = await signal.bumpForDocumentId(db, 'legacy-doc')
+  assert.equal(result, false)
+  assert.equal(messageWritten, true)
+})
+
+test('watch permission error stops when retry budget is exhausted', () => {
+  const messageService = require('../miniprogram/services/message-service')
+  let watchOptions
+  let attempts = 0
+  let closed = 0
+  let errors = 0
+  global.wx.cloud.database = () => ({ collection() { return { doc() { return { watch(options) {
+    attempts += 1
+    watchOptions = options
+    return { close() { closed += 1 } }
+  } } } } } })
+  const subscription = messageService.subscribeCurrentUser('business-u1', () => {}, () => { errors += 1 }, { maxRetries: 0 })
+  watchOptions.onError(new Error('PERMISSION_DENIED'))
+  assert.equal(attempts, 1)
+  assert.equal(closed, 1)
+  assert.equal(errors, 1)
+  subscription.close()
 })

@@ -3,6 +3,7 @@
 
 const cloud = require('wx-server-sdk')
 const { newUserId, newUserDocumentId, reserveUserId } = require('./identity')
+const { ensureSignal, bumpForUser } = require('./notification-signal')
 
 // 初始化 cloud
 cloud.init({
@@ -163,6 +164,8 @@ async function handleUserAction(event, openid) {
       const userId = await reserveUserId(db, user._id)
       user = Object.assign({}, user, { userId })
     }
+    // 集合或权限尚未配置时记录错误；登录与已有消息读取仍可继续。
+    if (event.action !== 'getUserUpdates') await ensureSignal(db, user)
     if (!user.userinfo || user.userinfo.login !== true) {
       const userinfo = Object.assign({
         userphoto: '/images/message/touxiang1.png', username: '校园用户'
@@ -282,6 +285,7 @@ async function handleUserAction(event, openid) {
       ? { schoolId: _.exists(true) }
       : { id: _.eq(event.id) }
     await db.collection('users').doc(user._id).update({ data: { [field]: _.pull(matcher) } })
+    await bumpForUser(db, user)
   }
 
   return { success: true, action: event.action }

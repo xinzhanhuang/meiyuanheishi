@@ -1,6 +1,5 @@
 const { callCloudFunction } = require('../utils/cloud-call')
 
-const POLL_INTERVAL_MS = 8000
 let contactCache = null
 let contactPromise = null
 let contactUserId = ''
@@ -52,30 +51,8 @@ function bindCurrentUser(documentId) {
   }
 }
 
-function subscribeCurrentUser(onChange, onError, initialUser, options = {}) {
-  const intervalMs = Number(options.intervalMs) > 0 ? Number(options.intervalMs) : POLL_INTERVAL_MS
-  let closed = false
-  let timer = null
-  let inFlight = false
-  let fingerprint = JSON.stringify(initialUser || {})
-  const poll = () => {
-    if (closed || inFlight) return
-    inFlight = true
-    runUserAction('getUserUpdates', {}).then(result => {
-      const user = result.user
-      if (!closed && user) {
-        const next = JSON.stringify(user)
-        if (next !== fingerprint) { fingerprint = next; onChange(user) }
-      }
-    }).catch(error => {
-      if (!closed && onError) onError(error)
-    }).finally(() => {
-      inFlight = false
-      if (!closed) timer = setTimeout(poll, intervalMs)
-    })
-  }
-  timer = setTimeout(poll, intervalMs)
-  return { close() { closed = true; if (timer) clearTimeout(timer) } }
+function getUserUpdates() {
+  return runUserAction('getUserUpdates', {}).then(result => result.user || null)
 }
 
 function getOpenId() { return callCloudFunction('login', {}).then(result => result.openid || '') }
@@ -88,5 +65,5 @@ function getAdminConfig() { return require('./config-service').getClientConfig()
 module.exports = {
   getByOpenId, getById, getSystemConfig, getAdminConfig, runUserAction,
   getOpenId, ensureUser, getCurrentUser, getSelfContact, setCachedSelfContact, bindCurrentUser,
-  subscribeCurrentUser, getMainSchool, setMainSchool
+  getUserUpdates, getMainSchool, setMainSchool
 }

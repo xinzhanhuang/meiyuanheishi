@@ -7,6 +7,7 @@ const { newUserId, newUserDocumentId, reserveUserId, isUserId } = require('../cl
 function loadLogin(records, getOpenid, config = {}) {
   const originalLoad = Module._load
   const users = new Map(records.map(user => [user._id, { ...user }]))
+  const signals = new Map()
   const collection = name => ({
     where(query) {
       return {
@@ -20,18 +21,21 @@ function loadLogin(records, getOpenid, config = {}) {
       return {
         async get() {
           if (name === 'system') return { data: config[id] || {} }
-          if (!users.has(id)) throw new Error('NOT_FOUND')
-          return { data: { ...users.get(id) } }
+          const records = name === 'user_notification_signals' ? signals : users
+          if (!records.has(id)) throw new Error('NOT_FOUND')
+          return { data: { ...records.get(id) } }
         },
         async update({ data }) {
-          if (!users.has(id)) throw new Error('NOT_FOUND')
-          users.set(id, { ...users.get(id), ...data })
+          const records = name === 'user_notification_signals' ? signals : users
+          if (!records.has(id)) throw new Error('NOT_FOUND')
+          records.set(id, { ...records.get(id), ...data })
         }
       }
     },
     async add({ data }) {
-      if (users.has(data._id)) throw new Error('DUPLICATE_ID')
-      users.set(data._id, { ...data })
+      const records = name === 'user_notification_signals' ? signals : users
+      if (records.has(data._id)) throw new Error('DUPLICATE_ID')
+      records.set(data._id, { ...data })
       return { _id: data._id }
     }
   })

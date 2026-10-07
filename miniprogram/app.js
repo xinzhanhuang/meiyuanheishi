@@ -300,26 +300,25 @@ App({
     return () => this.userWatcherListeners.delete(listener)
   },
 
-  startUserWatcher(retryCount = 0) {
-    var userId = this.userInfo && this.userInfo._id
+  startUserWatcher() {
+    var userId = this.userInfo && this.userInfo.userId
     if (!userId || (this.userWatcher && this.userWatcherId === userId) || (this.userWatcherRetryTimer && this.userWatcherId === userId)) return
-    if (retryCount > 3) return
     this.stopUserWatcher()
     this.userWatcherId = userId
     this.jianting = true
     this.userWatcherUnavailable = false
     var that = this
-    const userService = require('./services/user-service')
-    this.userWatcher = userService.subscribeCurrentUser(
+    this.userWatcher = messageService.subscribeCurrentUser(
+      userId,
       user => {
         that.applyCurrentUser(user)
+        that.userWatcherUnavailable = false
         that.userWatcherListeners.forEach(listener => listener(that.userInfo))
       },
       err => {
         console.error('用户消息监听出现问题！', err)
         that.userWatcherUnavailable = true
-      },
-      this.userInfo
+      }
     )
   },
 

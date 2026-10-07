@@ -1,4 +1,5 @@
 const cloud = require('wx-server-sdk')
+const { bumpForDocumentId } = require('./notification-signal')
 
 cloud.init({
     env: cloud.DYNAMIC_CURRENT_ENV
@@ -97,6 +98,7 @@ exports.main = async (event = {}, context) => {
                     message: db.command.push(notification)
                 }
             });
+            await bumpForDocumentId(db, authorId);
         }
 
         return { stats: updateRes.stats, notificationSent: status === 2 };

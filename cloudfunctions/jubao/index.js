@@ -1,4 +1,5 @@
 const cloud = require('wx-server-sdk')
+const { bumpForDocumentId } = require('./notification-signal')
 
 cloud.init({ env: cloud.DYNAMIC_CURRENT_ENV })
 
@@ -42,7 +43,8 @@ exports.main = async (event = {}) => {
   if (!actor) return fail('USER_NOT_FOUND')
   if (await activeGlobalRestriction(db, actor._id)) return fail('ACCOUNT_RESTRICTED')
 
-  return db.runTransaction(async transaction => {
+  let notifiedOwnerId = ''
+  const outcome = await db.runTransaction(async transaction => {
     const postResult = await transaction.collection(collectionName).doc(event.id).get()
     const post = postResult.data
     if (!post || !post.ss_xx) return fail('POST_NOT_FOUND')
@@ -83,9 +85,12 @@ exports.main = async (event = {}) => {
             ban: owner.weiguinb > 5 ? true : owner.ban === true
           }
         })
+        notifiedOwnerId = owner._id
       }
     }
 
     return { success: true, code: 'OK', message: '', data: { total: nextTotal }, total: nextTotal }
   })
+  if (outcome.success && notifiedOwnerId) await bumpForDocumentId(db, notifiedOwnerId)
+  return outcome
 }
