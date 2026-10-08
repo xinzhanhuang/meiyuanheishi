@@ -40,6 +40,7 @@ function writeStoredSchoolId(schoolId) {
 function get(app) {
   const current = app && app.currentSchool
   if (current && current.id && list(app)[current.id]) return list(app)[current.id]
+  if (current && current.status === 'pending' && app.schoolConfigReady !== true && current.id === app.currentSchoolId) return current
   return getSchool(app && app.currentSchoolId || readStoredSchoolId())
 }
 
@@ -112,15 +113,20 @@ function refresh(app) {
   const promise = loadSchoolCatalog().then(result => {
     app.schools = result.schools || getSchools()
     const stored = readStoredSchoolId()
+    // 只有云端目录成功返回，才可以据此否定分享链接中的目标学校。
+    app.schoolConfigReady = result.source === 'cloud'
     const school = stored ? set(app, stored, { reason: 'refresh' }) : null
-    app.schoolConfigReady = true
-    if (!school) { app.currentSchool = null; app.currentSchoolId = '' }
+    if (!school) {
+      app.currentSchool = null
+      app.currentSchoolId = ''
+      if (app.schoolConfigReady && stored) writeStoredSchoolId('')
+    }
     return Object.assign({}, result, { currentSchoolId: school ? school.id : '' })
   }).catch(error => {
     console.warn('学校配置加载失败，继续使用本地默认配置', error)
     app.schools = SCHOOLS
     const school = set(app, readStoredSchoolId(), { reason: 'refresh-fallback' })
-    app.schoolConfigReady = true
+    app.schoolConfigReady = false
     return { schools: app.schools, currentSchoolId: school ? school.id : '', source: 'local', reason: 'app-refresh-failed', error }
   }).finally(() => refreshes.delete(app))
   refreshes.set(app, promise)
