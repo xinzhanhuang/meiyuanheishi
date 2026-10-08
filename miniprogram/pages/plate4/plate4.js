@@ -405,11 +405,8 @@ Page({
 
 
 
-    postListService.queryPosts({ where: {
-      'ss_xx.jubao.1': _.lte(19),
-      time: _.gt(yizhou),
-      "ss_xx.orderdetail.openlocationtitle": openlocationtitle
-    }, orderBy: zuixinorzuire, skip: head }).then(async (res) => {
+    postListService.queryPosts({ scope: 'discover', contentType: this.data.zuixinorzuire == 0 ? 'all' : 'order',
+      sort: 'time', since: yizhou, skip: head, limit: 20 }).then(async (res) => {
         // console.log(res.data)
 
 
@@ -627,28 +624,8 @@ Page({
       mask: true
     })
     //console.log("查询")//
-    postListService.queryPosts({ where: _.and([
-      _.or([
-        {
-          "ss_xx.nr": {
-            $regex: '.*' + text,
-            $options: 'i'
-          }
-        },
-        {
-          "ss_xx.huifunr": _.elemMatch({
-            wbnr: {
-              $regex: '.*' + text,
-              $options: 'i'
-            }
-          })
-        }
-      ]),
-      {
-        time: _.gt(yizhou)
-      }
-
-    ]), orderBy: 'time' }).then(async (res) => {
+    postListService.queryPosts({ scope: 'globalSearch', keyword: text,
+      sort: 'time', since: yizhou, skip: 0, limit: 20 }).then(async (res) => {
       console.log(res.data)//这里一下取回了所有
 
       userService.runUserAction('recordSearch', { keyword: keywords }).then(updateRes => {
@@ -919,7 +896,8 @@ Page({
     //console.log(e)
     var l = e.length
     for (var i = 0; i < l; i++) {
-      var yn = e[i].ss_xx.dianzanid.indexOf(app.userInfo._id)
+      var yn = typeof e[i].love === 'boolean' ? (e[i].love ? 0 : -1)
+        : (e[i].ss_xx.dianzanid || []).indexOf(app.userInfo._id)
       //console.log(yn)
       if (yn == -1) {
         e[i].love = false

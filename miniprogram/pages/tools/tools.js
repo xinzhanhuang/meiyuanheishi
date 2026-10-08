@@ -1,6 +1,5 @@
 const app = getApp();
-const db = wx.cloud.database();
-const schoolQueryPolicy = require('../../services/school-query-policy');
+const postListService = require('../../services/post-list-service');
 
 Page({
   data: {
@@ -122,6 +121,7 @@ Page({
     if (!app.userInfo || !app.userInfo._id) return;
     var l = e.length;
     for (var i = 0; i < l; i++) {
+      if (typeof e[i].love === 'boolean') continue;
       if (e[i].ss_xx && e[i].ss_xx.dianzanid) {
         var yn = e[i].ss_xx.dianzanid.indexOf(app.userInfo._id);
         if (yn == -1) {
@@ -157,17 +157,6 @@ Page({
 
 
     try {
-      // Determine Sort Field
-      let orderByField = 'ss_xx.dianzannb'; // Default: Comprehensive (Heat/Likes)
-
-      if (this.data.sortType === 'rating') {
-        orderByField = 'ss_xx.remark_num'; // Rating
-      } else if (this.data.sortType === 'comments') {
-        orderByField = 'ss_xx.huifunb'; // Comments
-      } else if (this.data.sortType === 'time') {
-        orderByField = 'time'; // Time (Manual timestamp)
-      }
-
       // Pagination
       const PAGE_SIZE = 20;
       const page = this.data.pagination[tabIndex].page;
@@ -175,30 +164,10 @@ Page({
 
       // Construct Query
       // Use moduleIndex to filter by 'zilei': 0=Shops, 1=Database, 2=Courses
-      let whereClause = {
-        'ss_xx.zilei': parseFloat(this.data.moduleIndex), // Ensure it's number
-        'ss_xx.type': tabIndex, // Apply sub-type filter for ALL modules
-        'ss_xx.checked': db.command.nin([false, 2]) // Filter: Show only approved (true) or old (undefined). Hide pending (false) and rejected (2)
-      };
-
-      let query = db.collection('tianmeizhoubian')
-        .where(schoolQueryPolicy.withSchoolFilter(schoolQueryPolicy.withPostVisibilityFilter(whereClause, db.command), app, db.command));
-
-      // Apply Sort
-      // Comprehensive: Sort by Likes then Comments then Time
-      if (this.data.sortType === 'comprehensive') {
-        query = query.orderBy('ss_xx.dianzannb', 'desc')
-          .orderBy('ss_xx.huifunb', 'desc')
-          .orderBy('_createTime', 'desc');
-      } else {
-        // Specific Sort
-        query = query.orderBy(orderByField, 'desc').orderBy('_createTime', 'desc');
-      }
-
-      // Execute Query
-      let res = await query.skip(skip)
-        .limit(PAGE_SIZE)
-        .get();
+      let res = await postListService.queryAround({
+        moduleIndex: Number(this.data.moduleIndex), tabIndex,
+        sort: this.data.sortType, skip, limit: PAGE_SIZE
+      });
 
       // Process Love State
       this.love(res.data);

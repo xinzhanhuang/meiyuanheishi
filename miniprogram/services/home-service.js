@@ -2,6 +2,7 @@ const db = wx.cloud.database()
 const command = db.command
 const schoolQueryPolicy = require('./school-query-policy')
 const configService = require('./config-service')
+const contentListService = require('./content-list-service')
 
 function currentApp() {
   return typeof getApp === 'function' ? getApp() : null
@@ -29,14 +30,7 @@ function getSystemConfig() {
 }
 
 function getPinnedPosts(since) {
-  return db.collection('ss').limit(5).where(schoolWhere({
-    status: command.nin(['hidden', 'deleted']),
-    moderationStatus: command.nin(['hidden', 'deleted']),
-    'ss_xx.jubao.1': command.lte(9),
-    time: command.gt(since),
-    'ss_xx.orderdetail.openlocationtitle': command.eq('')
-  })).field({ 'ss_xx.nr': true, 'ss_xx.look': true, 'ss_xx.dianzanid': true })
-    .orderBy('ss_xx.look', 'desc').get().then(result => result.data || [])
+  return contentListService.list('pinned', { since, sort: 'likes', limit: 5, skip: 0 })
 }
 
 function getBannerConfig(schoolType) {
@@ -47,15 +41,13 @@ function getBannerConfig(schoolType) {
 function getPosts(options) {
   options = options || {}
   var orderMode = options.orderMode
-  return db.collection('ss').where(schoolWhere({
-    status: command.nin(['hidden', 'deleted']),
-    moderationStatus: command.nin(['hidden', 'deleted']),
-    'ss_xx.jubao.1': command.lte(19),
-    'ss_xx.sstype': command.neq(true),
-    time: command.gt(orderMode === 0 ? 0 : options.since),
-    'ss_xx.orderdetail.openlocationtitle': orderMode === 0 ? command.neq('111') : command.neq('')
-  })).orderBy('time', 'desc').skip(options.skip || 0).get()
-    .then(result => result.data || [])
+  return contentListService.list('home', {
+    sort: 'time',
+    contentType: orderMode === 0 ? 'all' : 'order',
+    since: orderMode === 0 ? 0 : Number(options.since) || 0,
+    skip: options.skip || 0,
+    limit: 20
+  })
 }
 
 module.exports = { getHotSearches, getOnlineCount, getSystemConfig, getPinnedPosts, getBannerConfig, getPosts }

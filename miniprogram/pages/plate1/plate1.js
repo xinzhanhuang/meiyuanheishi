@@ -56,15 +56,8 @@ Page({
       mask: true
     })
     //console.log("查询")//
-    postListService.queryPosts({ where: {
-      'ss_xx.choosetitle': this.data.choosetitle,
-      "ss_xx.nr": {
-        $regex: '.*' + text,
-        $options: 'i'
-      },
-      time: command.gt(yizhou),
-      // "ss_xx.orderdetail.openlocationtitle": openlocationtitle
-    }, orderBy: 'time', skip: 0 }).then(async (res) => {
+    postListService.queryPosts({ scope: 'boardSearch', board: this.data.choosetitle,
+      keyword: text, sort: 'time', since: yizhou, skip: 0, limit: 20 }).then(async (res) => {
       console.log(res.data)//这里一下取回了所有
       wx.hideLoading({})
       var xx = await this.love(res.data)
@@ -233,11 +226,9 @@ Page({
     }
     /////////////////
 
-    postListService.queryPosts({ where: {
-      'ss_xx.choosetitle': this.data.choosetitle,
-      'ss_xx.jubao.1': command.lte(19),
-      time: command.gt(yizhou)
-    }, orderBy: zuixinorzuire, skip: head }).then(async (res) => {
+    postListService.queryPosts({ scope: 'board', board: this.data.choosetitle,
+      sort: zuixinorzuire === 'time' ? 'time' : 'likes', since: yizhou,
+      skip: head, limit: 20 }).then(async (res) => {
       console.log(res)//这里已经取到了相应的数组
       if (res.data == "") {
         this.setData({
@@ -439,7 +430,8 @@ Page({
     console.log(e)
     var l = e.length
     for (var i = 0; i < l; i++) {
-      var yn = e[i].ss_xx.dianzanid.indexOf(app.userInfo._id)
+      var yn = typeof e[i].love === 'boolean' ? (e[i].love ? 0 : -1)
+        : (e[i].ss_xx.dianzanid || []).indexOf(app.userInfo._id)
       console.log(yn)
       if (yn == -1) {
         e[i].love = false

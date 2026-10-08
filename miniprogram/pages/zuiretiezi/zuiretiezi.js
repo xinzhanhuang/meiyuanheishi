@@ -303,19 +303,8 @@ Page({
     }
     /////////////////
     if (this.data.ss_xx1.length < 1) {
-      postListService.queryPosts({ where: {
-        'ss_xx.jubao.1': _.lte(19),
-        'time': _.gt(yizhou),
-        "ss_xx.orderdetail.openlocationtitle": openlocationtitle
-      }, orderBy: 'ss_xx.dianzannb', limit: 5, limitBeforeOrderBy: true, field: {
-          _id: true,
-          _openid: true,
-          love: true,
-          'ss_xx.nr': true,
-          'ss_xx.tp': true,
-          'ss_xx.look': true,
-          'ss_xx.orderdetail.openlocationtitle': true
-        }, skip: 0 }).then(async (res) => {
+      postListService.queryPosts({ scope: 'hot', sort: 'likes', since: yizhou,
+        limit: 5, skip: 0 }).then(async (res) => {
           console.log(res.data)
           var ss_xx1 = res.data
           this.setData({
@@ -331,30 +320,9 @@ Page({
     ///////////////////
 
 
-    postListService.queryPosts({ where: query, limit: limit, limitBeforeOrderBy: true, orderBy: zuixinorzuire, field: {
-        _id: true,
-        _openid: true,
-        love: true,
-        'ss_xx.nr': true,
-        'ss_xx.tp': true,
-        'ss_xx.look': true,
-        'ss_xx.dianzannb': true,
-        'ss_xx.huifunb': true,
-        'ss_xx.huifunr': true,
-        'ss_xx.userphoto': true,
-        'ss_xx.username': true,
-        'ss_xx.gender': true,
-        'ss_xx.niming1': true,
-        'ss_xx.isover': true,
-        'ss_xx.zhuanye': true,
-        'ss_xx.orderdetail': true,
-        'ss_xx.tuswiper': true,
-        'ss_xx.choosetitle': true,
-        'ss_xx.tp2': true,
-        'ss_xx.firsttime': true,
-        'ss_xx.dianzanid': true,
-        'voteOption': true
-      }, skip: head }).then(async (res) => {
+    postListService.queryPosts({ scope: 'hot', sort: 'comments', since: yizhou,
+      minComments: this.data.zuixinorzuire > 1 ? 20 : undefined,
+      limit, skip: head }).then(async (res) => {
         console.log(res.data)
 
 
@@ -576,7 +544,8 @@ Page({
     //console.log(e)
     var l = e.length
     for (var i = 0; i < l; i++) {
-      var yn = e[i].ss_xx.dianzanid.indexOf(app.userInfo._id)
+      var yn = typeof e[i].love === 'boolean' ? (e[i].love ? 0 : -1)
+        : (e[i].ss_xx.dianzanid || []).indexOf(app.userInfo._id)
       //console.log(yn)
       if (yn == -1) {
         e[i].love = false

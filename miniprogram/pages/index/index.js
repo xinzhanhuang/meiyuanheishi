@@ -676,7 +676,8 @@ Page({
   async love(e) {
     var l = e.length
     for (var i = 0; i < l; i++) {
-      var yn = e[i].ss_xx.dianzanid.indexOf(app.userInfo._id)
+      var yn = typeof e[i].love === 'boolean' ? (e[i].love ? 0 : -1)
+        : (e[i].ss_xx.dianzanid || []).indexOf(app.userInfo._id)
       if (yn == -1) {
         e[i].love = false
       } else {

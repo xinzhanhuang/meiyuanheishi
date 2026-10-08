@@ -1,24 +1,25 @@
 const db = wx.cloud.database()
 const command = db.command
 const { callCloudFunction } = require('../utils/cloud-call')
-const schoolQueryPolicy = require('./school-query-policy')
+const contentListService = require('./content-list-service')
 
 function currentApp() {
   return typeof getApp === 'function' ? getApp() : null
 }
 
-// Keep list-specific filters in pages; this service owns the shared ss query plumbing.
-function queryPosts(options) {
-  options = options || {}
-  let query = db.collection('ss').where(
-    schoolQueryPolicy.withSchoolFilter(schoolQueryPolicy.withPostVisibilityFilter(options.where || {}, command), currentApp(), command)
-  )
-  if (options.limit !== undefined && options.limitBeforeOrderBy) query = query.limit(options.limit)
-  if (options.orderBy) query = query.orderBy(options.orderBy, options.orderDirection || 'desc')
-  if (options.limit !== undefined && !options.limitBeforeOrderBy) query = query.limit(options.limit)
-  if (options.field) query = query.field(options.field)
-  if (options.skip !== undefined) query = query.skip(options.skip)
-  return query.get()
+function queryPosts(options = {}) {
+  const { scope, sort = 'time', skip = 0, limit = 20, since = 0, board, keyword, contentType, minComments } = options
+  if (!['board', 'boardSearch', 'discover', 'globalSearch', 'hot', 'pinned'].includes(scope)) {
+    return Promise.reject(new Error('INVALID_LIST_SCOPE'))
+  }
+  return contentListService.list(scope, {
+    sort, skip, limit, since: Number(since) || 0,
+    board, keyword, contentType, minComments
+  }).then(data => ({ data }))
+}
+
+function queryAround(options = {}) {
+  return contentListService.list('around', options).then(data => ({ data }))
 }
 
 function getSearchSuggestions(keyword) {
@@ -38,4 +39,4 @@ function getTagPostCounts(tags) {
   })
 }
 
-module.exports = { command, queryPosts, getSearchSuggestions, getTagPostCounts }
+module.exports = { command, queryPosts, queryAround, getSearchSuggestions, getTagPostCounts }
