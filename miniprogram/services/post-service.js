@@ -101,6 +101,7 @@ function publishPost(data) {
         recoveryError.result = { errCode: 'USER_NOT_FOUND' }
         throw recoveryError
       }
+      const app = getApp()
       if (typeof app.applyCurrentUser === 'function') app.applyCurrentUser(user)
       return callCloudFunction('publishPost', payload)
     })
