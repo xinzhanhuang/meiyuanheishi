@@ -1,12 +1,19 @@
 const { callCloudFunction } = require('../utils/cloud-call')
-const app = getApp()
 
-function schoolId() {
-  return app && typeof app.getCurrentSchoolId === 'function' ? app.getCurrentSchoolId() : 'tjarts'
+function missingSchool() {
+  const error = new Error('内容学校无法确定')
+  error.code = 'SCHOOL_MISSING'
+  error.errMsg = error.message
+  return Promise.reject(error)
+}
+
+function schoolIdOf(value) {
+  return typeof value === 'string' ? value.trim() : ''
 }
 
 function publishComment(pinglunnr, pd, contentSchoolId) {
-  const currentSchoolId = contentSchoolId || schoolId()
+  const currentSchoolId = schoolIdOf(contentSchoolId) || schoolIdOf(pinglunnr && pinglunnr.schoolId)
+  if (!currentSchoolId) return missingSchool()
   return callCloudFunction('fbpl', {
     schoolId: currentSchoolId,
     pinglunnr: Object.assign({}, pinglunnr, { schoolId: currentSchoolId }), pd
@@ -14,7 +21,8 @@ function publishComment(pinglunnr, pd, contentSchoolId) {
 }
 
 function publishNearbyComment(pinglunnr, pd, contentSchoolId) {
-  const currentSchoolId = contentSchoolId || schoolId()
+  const currentSchoolId = schoolIdOf(contentSchoolId) || schoolIdOf(pinglunnr && pinglunnr.schoolId)
+  if (!currentSchoolId) return missingSchool()
   return callCloudFunction('fbzbpj', {
     schoolId: currentSchoolId,
     pinglunnr: Object.assign({}, pinglunnr, { schoolId: currentSchoolId }), pd
@@ -22,15 +30,21 @@ function publishNearbyComment(pinglunnr, pd, contentSchoolId) {
 }
 
 function rateNearbyPost(postId, rating, contentSchoolId) {
-  return callCloudFunction('fbzbpj', { action: 'ratePost', id: postId, rating, schoolId: contentSchoolId || schoolId() })
+  const schoolId = schoolIdOf(contentSchoolId)
+  if (!schoolId) return missingSchool()
+  return callCloudFunction('fbzbpj', { action: 'ratePost', id: postId, rating, schoolId })
 }
 
 function deleteComment(data) {
-  return callCloudFunction('delete', { _data: Object.assign({ schoolId: schoolId() }, data), type: 'ss' })
+  const schoolId = schoolIdOf(data && data.schoolId)
+  if (!schoolId) return missingSchool()
+  return callCloudFunction('delete', { _data: Object.assign({}, data, { schoolId }), type: 'ss' })
 }
 
 function toggleLike(data) {
-  return callCloudFunction('dianzan', Object.assign({ type: 'sspinglun', schoolId: schoolId() }, data))
+  const schoolId = schoolIdOf(data && data.schoolId)
+  if (!schoolId) return missingSchool()
+  return callCloudFunction('dianzan', Object.assign({ type: 'sspinglun' }, data, { schoolId }))
 }
 
 function checkText(text) {
