@@ -20,21 +20,15 @@ module.exports = {
 
   onShareTimeline() {
     const share = shareData(this)
-    const suffix = share.order.ordertitle
-      ? `&takeorderid=${this.data.takeorderid1}&lzid=${this.data.lzid}`
-      : `&lzid=${this.data.lzid}`
-    return { title: share.title, imageUrl: share.imageUrl, query: share.query + suffix }
+    return { title: share.title, imageUrl: share.imageUrl, query: share.query }
   },
 
   onShareAppMessage() {
     const share = shareData(this)
-    const suffix = share.order.ordertitle
-      ? `&takeorderid=${this.data.takeorderid1}&lzid=${this.data.lzid}`
-      : ''
     return {
       title: share.title,
       imageUrl: share.imageUrl,
-      path: `/pages/plate2/plate2?${share.query}${suffix}`
+      path: `/pages/plate2/plate2?${share.query}`
     }
   }
 }

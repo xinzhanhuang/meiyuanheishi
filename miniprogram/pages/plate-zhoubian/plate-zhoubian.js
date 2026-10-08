@@ -271,14 +271,18 @@ Page({
       return
     }
     var ku = this.data.ku
+    const readVersion = this._detailReadVersion = (this._detailReadVersion || 0) + 1;
+    this.setData({ ss_xx: 0 });
+    app.ssinfo.ss_xx = null;
     //console.log("哭哭哭：",ku)
     postService.getPost(ku, id, this.data.schoolId).then(async (post) => {
-      console.log("加载的：", post)
+      if (readVersion !== this._detailReadVersion) return;
 
 
       if (post != undefined) {
         //var ss_xx=await this.read(res.data[0])//读缓存图
         var ss_xx = await this.readd(utils.normalizePost(post))//处理超长名
+        if (readVersion !== this._detailReadVersion) return;
 
         // Initialize tp2 for main post images
         if (ss_xx.ss_xx.tp && ss_xx.ss_xx.tp.length > 0) {
@@ -326,10 +330,8 @@ Page({
         if (dianzan != -1 && this.data.liuyan == false) {
           //非总列表进入
           console.log("非列表进入")
-          console.log("全部id", ss_xx.ss_xx.dianzanid, ss_xx)
-          console.log(this.data._openid)
 
-          var yn = ss_xx.ss_xx.dianzanid.indexOf(app.userInfo._id)
+          var yn = post.love ? 0 : -1
           console.log("非列表进入", yn)
 
           if (yn != -1) {
@@ -378,6 +380,7 @@ Page({
         })
       }
     }).catch((err) => {
+      if (readVersion !== this._detailReadVersion) return;
       console.error('加载周边帖子失败', err)
       this.setData({ ss_xx: 0 })
       wx.showToast({ title: '加载失败，请稍后重试', icon: 'none' })
@@ -1310,7 +1313,7 @@ Page({
     return {
       title: app.ssinfo.jg,
       imageUrl: app.ssinfo.tp[0],
-      query: "id=" + this.data.id + "&postId=" + this.data.id + "&postType=zhoubian&source=share&zhoubianfenxiang=true&liuyan=" + this.data.liuyan
+      query: "id=" + this.data.id + "&postId=" + this.data.id + "&postType=zhoubian&source=share&zhoubianfenxiang=true&schoolId=" + encodeURIComponent(this.data.schoolId) + "&liuyan=" + this.data.liuyan
     }
   },
 
@@ -1765,7 +1768,7 @@ Page({
     this.setData({ show: false });
     if (!this.checkFullLogin()) return;
 
-    var yn = JSON.stringify(jubao[0]).includes(id);
+    var yn = this.data.ss_xx && this.data.ss_xx.reported === true;
     if (yn) {
       wx.showToast({ title: "举报过了", icon: "none" });
       return;
@@ -1795,7 +1798,7 @@ Page({
             return
           }
           var ss_xx = that.data.ss_xx;
-          ss_xx.ss_xx.jubao[0].push(id);
+          ss_xx.reported = true;
           ss_xx.ss_xx.jubao[1]++;
           that.setData({ ss_xx: ss_xx });
           wx.showToast({ title: '举报成功', icon: "none" });
@@ -2184,7 +2187,7 @@ Page({
     for (var i = 0; i < l; i++) {
       // Safe check for dianzhanID array
       if (!e[i].dianzhanID) e[i].dianzhanID = [];
-      var yn = e[i].dianzhanID.indexOf(app.userInfo._id);
+      var yn = e[i].pllove === true ? 0 : -1;
       if (yn == -1) {
         e[i].pllove = false;
       } else {
@@ -2619,6 +2622,11 @@ Page({
       console.log("imgcheck错误", err);
       return false;
     }
+  },
+
+  onShow: function () {
+    if (this._detailShown && this.data.id && this.data.schoolId) this.jiazai(this.data.id);
+    this._detailShown = true;
   },
 
   onUnload: function () {

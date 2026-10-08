@@ -3,7 +3,6 @@ var util = require('../../utils/util.js');
 const { callCloudFunction, errorMessage } = require('../../utils/cloud-call');
 const postService = require('../../services/post-service');
 const app = getApp()
-const schoolQueryPolicy = require('../../services/school-query-policy')
 const db = wx.cloud.database()
 Page({
   data: {
@@ -858,11 +857,9 @@ Page({
       wx.showLoading({ title: '加载原帖...' });
 
       const initEditData = () => {
-        db.collection('tianmeizhoubian').where(schoolQueryPolicy.withSchoolFilter(schoolQueryPolicy.withPostVisibilityFilter({ _id: e.id }, db.command), app, db.command)).limit(1).get().then(res => {
-          const record = res.data && res.data[0]
+        postService.getEditablePost('tianmeizhoubian', e.id, this.publishSchoolId).then(record => {
           if (!record || !record.ss_xx) throw new Error('帖子不存在或不属于当前院校')
           const post = record.ss_xx;
-          console.log("Original Post Data:", post);
 
           // Determine Module from zilei (number)
           let modID = post.zilei;

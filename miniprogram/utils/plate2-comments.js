@@ -72,12 +72,12 @@ module.exports = {
     this.setData({ [`ss_xx.ss_xx.huifunr[${e.currentTarget.dataset.index}].zhankai`]: false })
   },
 
-  async fbpl(pinglunnr, pd, Mazhu) {
+  async fbpl(pinglunnr, pd) {
     if (this._commentSubmitting) return false
     this._commentSubmitting = true
     this.setData({ commentSubmitState: 'loading' })
     try {
-      const result = await commentService.publishComment(pinglunnr, pd, Mazhu, this.data.schoolId)
+      const result = await commentService.publishComment(pinglunnr, pd, this.data.schoolId)
       this.setData({ commentSubmitState: 'success' })
       return result
     } catch (error) {

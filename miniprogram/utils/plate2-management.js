@@ -43,7 +43,7 @@ module.exports = {
   }
   var glid = app.glid;
   if (id != glid) {
-    var yn = JSON.stringify(jubao[0]).includes(id);
+    var yn = this.data.ss_xx && this.data.ss_xx.reported === true;
     if (yn) {
       wx.showToast({
         title: "举报过了",
@@ -89,7 +89,7 @@ module.exports = {
 
         // 更新本地举报
         var ss_xx = that.data.ss_xx;
-        ss_xx.ss_xx.jubao[0].push(id);
+        ss_xx.reported = true;
         ss_xx.ss_xx.jubao[1]++;
         console.log(ss_xx.ss_xx.jubao);
         that.setData({

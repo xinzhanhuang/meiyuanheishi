@@ -129,6 +129,101 @@ function publicAround(row, actorId) {
   return result
 }
 
+function publicComment(comment, actorId) {
+  comment = comment || {}
+  const result = pick(comment, ['pinglunID', 'plrid', 'name', 'photo', 'gender', 'zhuanye', 'wbnr', 'tp', 'time', 'riqi', 'huifunb', 'pldianzannb', 'bhfid', 'bhfpl', 'yuanname', 'niming', 'niming1'])
+  result.pllove = !!actorId && Array.isArray(comment.dianzhanID) && comment.dianzhanID.includes(actorId)
+  result.huifu = (Array.isArray(comment.huifu) ? comment.huifu : []).map(reply =>
+    pick(reply, ['pinglunID', 'plrid', 'name', 'photo', 'gender', 'zhuanye', 'wbnr', 'tp', 'time', 'riqi', 'bhfid', 'bhfpl', 'yuanname', 'niming', 'niming1']))
+  return result
+}
+
+function detailPost(row, actorId, edit) {
+  const detail = row.ss_xx || {}
+  const owner = !!actorId && actorId === (detail.lzid || row.authorId)
+  if (edit && !owner) return null
+  const order = detail.orderdetail || {}
+  const currentTaker = !!actorId && order.takeorder === true && actorId === order.takeorderid
+  const result = pick(row, ['_id', 'schoolId', 'postType', 'time', 'authorSchoolId', 'voteOption', 'votepeopleNumber', 'isEnd', 'title'])
+  result.ss_xx = pick(detail, [
+    'schoolId', 'authorSchoolId', 'firsttime', 'nr', 'tp', 'tuswiper', 'userphoto',
+    'username', 'gender', 'zhuanye', 'niming1', 'choosetitle', 'isover', 'look',
+    'dianzannb', 'huifunb', 'lzid', 'sstype', 'urltitle', 'zoubianlook'
+  ])
+  result.ss_xx.huifunr = (Array.isArray(detail.huifunr) ? detail.huifunr : []).map(item => publicComment(item, actorId))
+  result.ss_xx.jubao = [[], Number(Array.isArray(detail.jubao) && detail.jubao[1]) || 0]
+  result.reported = !!actorId && Array.isArray(detail.jubao && detail.jubao[0]) && detail.jubao[0].includes(actorId)
+  result.love = !!actorId && Array.isArray(detail.dianzanid) && detail.dianzanid.includes(actorId)
+  result.bookmarked = !!actorId && Array.isArray(detail.Mazhu) && detail.Mazhu.includes(actorId)
+  result.isOwner = owner
+  result.isCurrentTaker = currentTaker
+  result.ss_xx.orderdetail = pick(order, ['openlocationtitle', 'ordertitle', 'jg', 'takeorder'])
+  if (owner || currentTaker) {
+    Object.assign(result.ss_xx.orderdetail, pick(order, ['starPOINT', 'endPOINT', 'lianxi', 'weixin', 'phone']))
+  }
+  if (owner) Object.assign(result.ss_xx.orderdetail, pick(order, ['takeorderphone', 'takeordername']))
+  return result
+}
+
+function detailAround(row, actorId, edit) {
+  const detail = row.ss_xx || {}
+  const owner = !!actorId && actorId === (detail.lzid || row.authorId)
+  if (edit && !owner) return null
+  const result = pick(row, ['_id', 'schoolId', 'postType', 'time', 'authorSchoolId', 'title'])
+  result.ss_xx = pick(detail, [
+    'schoolId', 'authorSchoolId', 'zilei', 'type', 'checked', 'zbtitle', 'jg', 'nr',
+    'tp', 'tuswiper', 'userphoto', 'username', 'gender', 'zhuanye', 'niming1',
+    'isover', 'look', 'dianzannb', 'huifunb', 'remark_num', 'int', 'percent',
+    'downloads', 'lzid', 'firsttime', 'urltitle', 'zoubianlook'
+  ])
+  result.ss_xx.huifunr = (Array.isArray(detail.huifunr) ? detail.huifunr : []).map(item => publicComment(item, actorId))
+  result.ss_xx.jubao = [[], Number(Array.isArray(detail.jubao) && detail.jubao[1]) || 0]
+  result.reported = !!actorId && Array.isArray(detail.jubao && detail.jubao[0]) && detail.jubao[0].includes(actorId)
+  result.love = !!actorId && Array.isArray(detail.dianzanid) && detail.dianzanid.includes(actorId)
+  result.isOwner = owner
+  const order = detail.orderdetail || {}
+  const currentTaker = !!actorId && order.takeorder === true && actorId === order.takeorderid
+  result.isCurrentTaker = currentTaker
+  result.ss_xx.orderdetail = pick(order, ['openlocationtitle', 'ordertitle', 'jg', 'takeorder'])
+  if (owner || currentTaker) Object.assign(result.ss_xx.orderdetail, pick(order, ['starPOINT', 'endPOINT', 'lianxi', 'weixin', 'phone']))
+  if (owner) Object.assign(result.ss_xx.orderdetail, pick(order, ['takeorderphone', 'takeordername']))
+  // 周边发布表单把以下字段作为公开展示信息；派单履约字段不在此处放行。
+  if (!order.openlocationtitle && [0, 1, 2].includes(Number(detail.zilei))) {
+    result.ss_xx.lianxi = detail.lianxi || ''
+    if (Number(detail.zilei) === 1) {
+      result.ss_xx.link = detail.link || ''
+    } else {
+      Object.assign(result.ss_xx, pick(detail, ['weizhi', 'latitude', 'longitude']))
+    }
+    result.ss_xx.fujian = (Array.isArray(detail.fujian) ? detail.fujian : []).map(file => pick(file, ['name', 'fileID', 'fileId']))
+  }
+  if (edit) Object.assign(result.ss_xx, pick(detail, ['link', 'weizhi', 'latitude', 'longitude', 'fujian']))
+  return result
+}
+
+async function detail(event, openid) {
+  if (!validSchoolId(event.schoolId) || typeof event.contentId !== 'string' || !event.contentId || event.contentId.length > 128 ||
+    !['ss', 'tianmeizhoubian', 'tj'].includes(event.collection)) return fail('INVALID_ARGUMENT')
+  if (!await schoolAvailable(event.schoolId)) return fail('INVALID_SCHOOL')
+  const actorId = await actorDocumentId(openid)
+  if (event.action === 'edit' && !actorId) return fail('PERMISSION_DENIED')
+  const collection = event.collection
+  let rowResult
+  try { rowResult = await db.collection(collection).doc(event.contentId).get() }
+  catch (_) { return fail('CONTENT_NOT_FOUND') }
+  const row = rowResult.data
+  const rowOwnerId = row && ((row.ss_xx && row.ss_xx.lzid) || row.authorId)
+  const isOwner = !!actorId && actorId === rowOwnerId
+  if (!row || row.schoolId !== event.schoolId || ['hidden', 'deleted'].includes(row.status) ||
+    ['hidden', 'deleted'].includes(row.moderationStatus) ||
+    (collection === 'tianmeizhoubian' && [false, 2].includes(row.ss_xx && row.ss_xx.checked) && !isOwner)) return fail('CONTENT_NOT_FOUND')
+  const projected = collection === 'tianmeizhoubian'
+    ? detailAround(row, actorId, event.action === 'edit')
+    : detailPost(row, actorId, event.action === 'edit')
+  if (!projected) return fail('PERMISSION_DENIED')
+  return { success: true, post: projected }
+}
+
 async function list(event, openid) {
   if (!SCOPES.has(event.scope) || !validSchoolId(event.schoolId)) return fail('INVALID_ARGUMENT')
   if (!await schoolAvailable(event.schoolId)) return fail('INVALID_SCHOOL')
@@ -179,12 +274,14 @@ async function list(event, openid) {
 }
 
 exports.main = async (event = {}) => {
-  if (event.action !== 'list') return fail('INVALID_ACTION')
-  try { return await list(event, cloud.getWXContext().OPENID) }
+  if (!['list', 'detail', 'edit'].includes(event.action)) return fail('INVALID_ACTION')
+  try { return event.action === 'list'
+    ? await list(event, cloud.getWXContext().OPENID)
+    : await detail(event, cloud.getWXContext().OPENID) }
   catch (error) {
-    console.error('公开内容列表读取失败', event.scope, error)
+    console.error('内容读取失败', event.action, error)
     return fail('READ_FAILED')
   }
 }
 
-exports._private = { list, publicPost, publicAround, escapeRegex }
+exports._private = { list, detail, publicPost, publicAround, detailPost, detailAround, escapeRegex }

@@ -5,11 +5,11 @@ function schoolId() {
   return app && typeof app.getCurrentSchoolId === 'function' ? app.getCurrentSchoolId() : 'tjarts'
 }
 
-function publishComment(pinglunnr, pd, Mazhu, contentSchoolId) {
+function publishComment(pinglunnr, pd, contentSchoolId) {
   const currentSchoolId = contentSchoolId || schoolId()
   return callCloudFunction('fbpl', {
     schoolId: currentSchoolId,
-    pinglunnr: Object.assign({}, pinglunnr, { schoolId: currentSchoolId }), pd, Mazhu
+    pinglunnr: Object.assign({}, pinglunnr, { schoolId: currentSchoolId }), pd
   })
 }
 

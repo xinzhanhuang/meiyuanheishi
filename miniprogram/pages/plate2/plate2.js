@@ -485,10 +485,7 @@ Page({
                     lzid
                 }).then((res) => {
                   app.shuaxin = true;
-                  this.setData({
-                    'ss_xx.ss_xx.orderdetail.takeorder': true,
-                    orderlzid: true
-                  });
+                  this.jiazai(this.data.id);
                   wx.showToast({ title: '接单成功！' });
                 }).catch((err) => {
                   wx.showToast({ title: errorMessage(err, '接单失败'), icon: 'none' });
@@ -927,12 +924,6 @@ Page({
     }
 
     // 马住回复id合集
-    var Mazhu = this.data.ss_xx.ss_xx.Mazhu;
-    var PDMazhu = this.data.PDMazhu;
-    if (PDMazhu) {
-      var Mazhu = Mazhu.filter(item => item !== app.userInfo._id);
-    }
-    console.log("MAzhu", Mazhu);
 
     // 上传图片
     var Imgs = that.data.Imgs;
@@ -973,7 +964,7 @@ Page({
         pinglunnr.tp = fileID; // ！！！说说信息中的图片写入完毕
         console.log("说说图片", fileID);
         // 带图发帖
-        var publishResult = await this.fbpl(pinglunnr, pd, Mazhu); // 云函数上传发表
+        var publishResult = await this.fbpl(pinglunnr, pd); // 云函数上传发表
       } catch (err) {
         wx.hideLoading();
         wx.showToast({
@@ -987,7 +978,7 @@ Page({
 
     } else {
       // 纯文本发帖
-      var publishResult = await this.fbpl(pinglunnr, pd, Mazhu); // 云函数上传发表
+      var publishResult = await this.fbpl(pinglunnr, pd); // 云函数上传发表
     }
 
     if (!publishResult) {
@@ -1268,7 +1259,7 @@ Page({
     console.log(e);
     var l = e.length;
     for (var i = 0; i < l; i++) {
-      var yn = e[i].dianzhanID.indexOf(app.userInfo._id);
+      var yn = e[i].pllove === true ? 0 : -1;
       // console.log(yn,"jjjjjjjjjjjjjjjjj")
       if (yn == -1) {
         e[i].pllove = false;

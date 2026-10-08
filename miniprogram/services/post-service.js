@@ -1,9 +1,6 @@
 const { callCloudFunction } = require('../utils/cloud-call')
 const commentService = require('./comment-service')
 const userService = require('./user-service')
-const schoolQueryPolicy = require('./school-query-policy')
-
-const db = wx.cloud.database()
 const DRAFT_STORAGE_KEY = 'postDraft'
 
 function getDraftStorageKey(postType) {
@@ -43,10 +40,16 @@ function clearDraft(postType) {
 
 function getPost(collection, postId, schoolId) {
   if (!postId || !schoolId) return Promise.resolve(null)
-  const app = getApp()
-  return db.collection(collection)
-    .where(db.command.and([schoolQueryPolicy.withPostVisibilityFilter({ _id: postId }, db.command), { schoolId }]))
-    .limit(1).get().then(result => result.data && result.data[0] || null)
+  return callCloudFunction('getPublicContent', {
+    action: 'detail', collection, contentId: postId, schoolId
+  }).then(result => result.post || null)
+}
+
+function getEditablePost(collection, postId, schoolId) {
+  if (!postId || !schoolId) return Promise.resolve(null)
+  return callCloudFunction('getPublicContent', {
+    action: 'edit', collection, contentId: postId, schoolId
+  }).then(result => result.post || null)
 }
 
 function getPendingPosts(limit = 20) {
@@ -237,6 +240,7 @@ async function runPublishTask(snapshot, onProgress) {
 
 module.exports = {
   getPost,
+  getEditablePost,
   getPendingPosts,
   incrementView,
   incrementDownload,

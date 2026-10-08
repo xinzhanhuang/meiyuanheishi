@@ -44,10 +44,6 @@ module.exports = {
   postService.incrementView(id, target.liuyan ? 'tj' : 'ss')
     .catch(error => console.warn('浏览计数更新失败', error));
 
-  // 分享入口需要等待登录结果前先展示帖子；普通入口在身份状态设置后加载一次。
-  if (options.fenxiang === 'true' || options.fenxiang === 'ture') {
-    this.jiazai(id);
-  }
   app.fxssid = id;
   var fenxiang = options.fenxiang || 'false';
   app.fenxiang = fenxiang;
@@ -94,11 +90,8 @@ module.exports = {
       ku: 'tj'
     });
   }
-  var orderlzid = lzid === app.userInfo._id;
-
-  if (takeorderid1 == app.userInfo._id && takeorderid1 != "") {
-    orderlzid = true;
-  }
+  // 分享参数仅用于导航，不参与权限判断；详情接口会返回可信授权状态。
+  var orderlzid = false;
 
   if (love == 'true') {
     var dianzan = true;
@@ -131,6 +124,8 @@ module.exports = {
     lzopenid,
     schoolId: target.schoolId
   });
+  // 分享入口可先看公开内容；学校上下文必须在请求前写入页面。
+  if (options.fenxiang === 'true' || options.fenxiang === 'ture') this.jiazai(id);
 
   // 键盘弹起
   this.setChatListHeight();
@@ -156,13 +151,11 @@ module.exports = {
   });
 
   const applyUserState = () => {
-    var orderlzid = lzid == app.userInfo._id || takeorderid1 == app.userInfo._id;
     var mine = app.glids.indexOf(app.userInfo._id) !== -1;
     this.setData({
       _openid: '',
       id,
       _id: app.userInfo._id,
-      orderlzid,
       isAdmin: mine
     });
   };
@@ -199,6 +192,11 @@ module.exports = {
     });
   }
 },
+
+  onShow: function () {
+    if (this._detailShown && this.data.id && this.data.schoolId) this.jiazai(this.data.id);
+    this._detailShown = true;
+  },
 
   onUnload: function () {
   },

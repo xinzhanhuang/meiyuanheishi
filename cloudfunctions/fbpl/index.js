@@ -30,6 +30,12 @@ async function activeRestriction(db, userId, schoolId, type) {
   }) || null
 }
 
+function mazhuRecipients(detail, actorId, ownerId) {
+  const saved = detail && Array.isArray(detail.Mazhu) ? detail.Mazhu : []
+  return [...new Set(saved.filter(recipientId =>
+    typeof recipientId === 'string' && recipientId && recipientId !== actorId && recipientId !== ownerId))]
+}
+
 exports.main = async (event = {}, context) => {
   const wxContext = cloud.getWXContext()
   if (!wxContext.OPENID) return { success: false, errCode: 'UNAUTHENTICATED' }
@@ -52,7 +58,7 @@ exports.main = async (event = {}, context) => {
   console.log(event.pinglunnr)
   var pinglunnr = event.pinglunnr
   var pd = event.pd
-  var Mazhu = event.Mazhu
+  var Mazhu = []
   var liuyan = pinglunnr.liuyan
   var ku = 'ss'
   var id = event.pinglunnr.ssid
@@ -76,6 +82,7 @@ exports.main = async (event = {}, context) => {
     if (!postResult.data) return { success: false, errCode: 'POST_NOT_FOUND' }
     const post = postResult.data || {}
     const detail = post.ss_xx || {}
+    Mazhu = Array.isArray(detail.Mazhu) ? detail.Mazhu : []
     schoolId = (typeof post.schoolId === 'string' && post.schoolId.trim())
       || (typeof detail.schoolId === 'string' && detail.schoolId.trim())
       || ''
@@ -304,9 +311,10 @@ exports.main = async (event = {}, context) => {
         newmessage.liuyan = false
       }
 
-      if (Mazhu.length > 0) {
+      const recipients = mazhuRecipients({ Mazhu }, plrid, lzid)
+      if (recipients.length > 0) {
         newmessage.type = "Mazhupinglun"
-        await Promise.all(Mazhu.map(async recipientId => {
+        await Promise.all(recipients.map(async recipientId => {
           try {
             await cloud.database().collection('users').doc(recipientId).update({
               data: { message: _.push(newmessage) }
@@ -444,3 +452,5 @@ exports.main = async (event = {}, context) => {
 
 
 }
+
+exports._private = { mazhuRecipients }

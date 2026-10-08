@@ -12,7 +12,10 @@ module.exports = {
     return;
   }
   var ku = this.data.ku;
+  const readVersion = this._detailReadVersion = (this._detailReadVersion || 0) + 1;
+  this.setData({ ss_xx: 0, orderlzid: false });
   postService.getPost(ku, id, this.data.schoolId).then(async (post) => {
+    if (readVersion !== this._detailReadVersion) return;
     let updates = {};
 
     if (post != undefined) {
@@ -90,7 +93,7 @@ module.exports = {
       var dianzan = this.data.dianzan;
       if (dianzan == -1 && this.data.liuyan == false) {
         // 非总列表进入
-        var yn = ss_xx.ss_xx.dianzanid.indexOf(app.userInfo._id);
+        var yn = post.love ? 0 : -1;
         console.log("非列表进入", yn);
         if (yn != -1) {
           updates.dianzan = true;
@@ -116,23 +119,13 @@ module.exports = {
         if (post.ss_xx.jubao[1] < 20) {
 
           //判断是否马住
-          let Mazhu = ss_xx.ss_xx.Mazhu
-          if (Mazhu) {
-            if (Mazhu.includes(app.userInfo._id)) {
-              var PDMazhu = true
-            } else {
-              var PDMazhu = false
-            }
-          }
+          var PDMazhu = post.bookmarked === true;
 
           updates.ss_xx = ss_xx;
           updates.PDMazhu = PDMazhu;
           updates.loadingHidden = true;
 
-          if (ss_xx.ss_xx.lzid === app.userInfo._id) {
-            var orderlzid = true
-            updates.orderlzid = orderlzid;
-          }
+          updates.orderlzid = post.isOwner === true || post.isCurrentTaker === true;
 
 
           this.addlookhistory(ss_xx)
@@ -152,6 +145,7 @@ module.exports = {
     updates.loadingHidden = true;
     this.setData(updates, () => utils.jumpToComment(this, this.commentId));
   }).catch((err) => {
+    if (readVersion !== this._detailReadVersion) return;
     console.error('加载帖子失败', err);
     this.setData({ ss_xx: 0, loadingHidden: true });
     wx.showToast({ title: '加载失败，请稍后重试', icon: 'none' });
