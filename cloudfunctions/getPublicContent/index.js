@@ -267,6 +267,15 @@ async function list(event, openid) {
   } else {
     query = db.collection('ss').where(ssWhere(input))
   }
+  if (input.scope === 'pinned') {
+    // 过滤条件由数据库在投影前处理；仅取 publicPost(pinned) 返回和计算状态所需字段。
+    query = query.field({
+      _id: true, schoolId: true, postType: true, time: true, authorSchoolId: true,
+      voteOption: true, votepeopleNumber: true, isEnd: true,
+      'ss_xx.nr': true, 'ss_xx.look': true,
+      'ss_xx.dianzanid': true, 'ss_xx.Mazhu': true
+    })
+  }
   const result = await orderFields(query, input).skip(skip).limit(limit).get()
   const rows = result.data || []
   const list = rows.map(row => input.scope === 'around' ? publicAround(row, actorId) : publicPost(row, actorId, input.scope))
