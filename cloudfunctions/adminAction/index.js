@@ -106,12 +106,19 @@ function scopeIncludes(roleRecord, schoolId) {
     (Array.isArray(roleRecord.schoolIds) && roleRecord.schoolIds.includes(schoolId))
 }
 
-// 同一用户在不同学校可拥有不同角色；合并范围时只能合并同角色记录，避免 moderator 被提升为 admin。
+function roleForSchool(roleRecord, schoolId) {
+  if (!roleRecord || !schoolId) return null
+  if (roleRecord.role === 'super_admin') return roleRecord
+  const records = roleRecord.roleRecords || [roleRecord]
+  return records.find(item => item.role === 'school_admin' && scopeIncludes(item, schoolId)) ||
+    records.find(item => item.role === 'school_moderator' && scopeIncludes(item, schoolId)) || null
+}
+
+// 保留全部学校范围；具体权限始终由目标学校的角色记录决定。
 function mergeRoleRecords(records) {
   const first = records.find(item => item.role === 'school_admin') || records[0]
-  const sameRole = records.filter(item => item.role === first.role)
-  const schoolIds = sameRole.reduce((all, item) => all.concat(Array.isArray(item.schoolIds) ? item.schoolIds : []), [])
-  return Object.assign({}, first, { schoolIds: Array.from(new Set(schoolIds)) })
+  const schoolIds = records.reduce((all, item) => all.concat(Array.isArray(item.schoolIds) ? item.schoolIds : []), [])
+  return Object.assign({}, first, { schoolIds: Array.from(new Set(schoolIds)), roleRecords: records })
 }
 
 async function readActor(openid) {
@@ -141,8 +148,10 @@ function actionSchool(event) {
 
 function scopeError(roleRecord, action, schoolId) {
   if (!schoolId) return 'SCHOOL_MISSING'
-  if (!roleRecord || !permission(roleRecord.role, action)) return 'PERMISSION_DENIED'
-  if (!scopeIncludes(roleRecord, schoolId)) return 'SCHOOL_SCOPE_DENIED'
+  if (!roleRecord) return 'PERMISSION_DENIED'
+  const schoolRole = roleForSchool(roleRecord, schoolId)
+  if (!schoolRole) return 'SCHOOL_SCOPE_DENIED'
+  if (!permission(schoolRole.role, action)) return 'PERMISSION_DENIED'
   return ''
 }
 
@@ -192,7 +201,7 @@ function logData(actor, role, action, requestId, target, before, after, schoolId
   return {
     requestId,
     actorId: actor._id,
-    actorRole: role.role,
+    actorRole: (roleForSchool(role, schoolId) || role).role,
     action,
     target: target || {},
     schoolId: schoolId || '',
@@ -217,11 +226,13 @@ function requiredReason(value, message) {
 }
 
 async function dashboard(event, role, requestId) {
-  if (!permission(role.role, 'dashboard')) return fail('PERMISSION_DENIED', '无管理权限', requestId)
   const requestedSchoolId = text(event.schoolId, 64)
-  if (role.role !== 'super_admin' && (!requestedSchoolId || !scopeIncludes(role, requestedSchoolId))) {
+  if (role.role !== 'super_admin' && !requestedSchoolId) {
     return fail('SCHOOL_SCOPE_DENIED', '请指定已授权学校', requestId)
   }
+  const denied = requestedSchoolId ? scopeError(role, 'dashboard', requestedSchoolId) : ''
+  if (denied) return fail(denied, '请指定已授权学校', requestId)
+  const selectedRole = roleForSchool(role, requestedSchoolId) || role
   const scoped = Boolean(requestedSchoolId)
   const usersWhere = scoped ? schoolWhere(requestedSchoolId, {}) : {}
   const users = await db.collection('users').where(usersWhere).count()
@@ -238,16 +249,15 @@ async function dashboard(event, role, requestId) {
     pendingPosts += (await db.collection(collectionName).where(pendingWhere).count()).total || 0
     reports += (await db.collection(collectionName).where(reportWhere).count()).total || 0
   }
-  return ok({ role: role.role, schoolIds: role.role === 'super_admin' ? ['*'] : (role.schoolIds || []), permissions: ROLE_PERMISSIONS[role.role], schoolId: requestedSchoolId || null, stats: { users: users.total || 0, todayLoginUsers: todayLoginUsers.total || 0, pendingPosts, reports }, todayLoginUsers: todayLoginUsers.total || 0 }, requestId)
+  return ok({ role: selectedRole.role, schoolIds: role.role === 'super_admin' ? ['*'] : (role.schoolIds || []), permissions: ROLE_PERMISSIONS[selectedRole.role], schoolId: requestedSchoolId || null, stats: { users: users.total || 0, todayLoginUsers: todayLoginUsers.total || 0, pendingPosts, reports }, todayLoginUsers: todayLoginUsers.total || 0 }, requestId)
 }
 
 async function checkRestriction(event, actor, role, requestId) {
   const targetId = text(event.userId || event.targetUserId, 128) || actor._id
-  if (targetId !== actor._id && (!role || role.role === 'school_moderator')) return fail('PERMISSION_DENIED', '只能查询本人限制', requestId)
+  const requestedSchoolId = text(event.schoolId, 64)
+  if (targetId !== actor._id && (!role || (role.role !== 'super_admin' && scopeError(role, 'getUser', requestedSchoolId)))) return fail('PERMISSION_DENIED', '只能查询本人限制', requestId)
   const target = await getUser(targetId)
   if (!target) return fail('USER_NOT_FOUND', '用户不存在', requestId)
-  const requestedSchoolId = text(event.schoolId, 64)
-  if (targetId !== actor._id && role.role !== 'super_admin' && (!requestedSchoolId || !scopeIncludes(role, requestedSchoolId))) return fail('SCHOOL_SCOPE_DENIED', '学校范围不匹配', requestId)
   const now = Date.now()
   const result = await db.collection('user_restrictions').where({ userId: targetId, active: true }).limit(100).get()
   const type = text(event.type, 32)
@@ -341,9 +351,12 @@ async function main(event = {}, context) {
   if (!role || role.active === false) return fail('PERMISSION_DENIED', '无管理权限', requestId)
 
   if (action === 'getContext') {
-    if (!permission(role.role, 'dashboard')) return fail('PERMISSION_DENIED', '无管理权限', requestId)
     const schools = role.role === 'super_admin' ? ['*'] : (role.schoolIds || [])
-    return ok({ role: role.role, schoolIds: schools, permissions: ROLE_PERMISSIONS[role.role] }, requestId)
+    const requestedSchoolId = actionSchool(event)
+    const selectedSchoolId = role.role === 'super_admin' ? requestedSchoolId : (schools.includes(requestedSchoolId) ? requestedSchoolId : schools[0])
+    const selectedRole = role.role === 'super_admin' ? role : roleForSchool(role, selectedSchoolId)
+    if (!selectedRole || !permission(selectedRole.role, 'dashboard')) return fail('PERMISSION_DENIED', '无管理权限', requestId)
+    return ok({ role: selectedRole.role, schoolIds: schools, permissions: ROLE_PERMISSIONS[selectedRole.role] }, requestId)
   }
   if (action === 'dashboard') return dashboard(event, role, requestId)
   if (action === 'listUsers') return listUsers(event, role, requestId)
@@ -413,7 +426,7 @@ async function main(event = {}, context) {
     const found = await getPost(event.postId || event.id)
     if (!found) return fail('POST_NOT_FOUND', '帖子不存在', requestId)
     const realSchoolId = postSchoolId(found.post)
-    if (realSchoolId !== schoolId || !scopeIncludes(role, realSchoolId)) return fail('SCHOOL_SCOPE_DENIED', '学校范围不匹配', requestId)
+    if (realSchoolId !== schoolId) return fail('SCHOOL_SCOPE_DENIED', '学校范围不匹配', requestId)
     const decision = ['resolved', 'dismissed', 'escalated'].includes(event.status) ? event.status : ''
     if (!decision) return fail('INVALID_ARGUMENT', '举报处理状态无效', requestId)
     if (!text(event.reason, 1000)) return fail('INVALID_ARGUMENT', '请填写举报处理理由', requestId)
@@ -556,9 +569,12 @@ async function main(event = {}, context) {
   }
 
   if (action === 'listLogs') {
-    if (!permission(role.role, 'listLogs')) return fail('PERMISSION_DENIED', '无权查看日志', requestId)
     const schoolId = text(event.schoolId, 64)
-    if (role.role !== 'super_admin' && (!schoolId || !scopeIncludes(role, schoolId))) return fail('SCHOOL_SCOPE_DENIED', '请指定已授权学校', requestId)
+    if (role.role !== 'super_admin' && !schoolId) return fail('SCHOOL_SCOPE_DENIED', '请指定已授权学校', requestId)
+    if (schoolId) {
+      const denied = scopeError(role, 'listLogs', schoolId)
+      if (denied) return fail(denied, '无权查看该学校日志', requestId)
+    } else if (!permission(role.role, 'listLogs')) return fail('PERMISSION_DENIED', '无权查看日志', requestId)
     const where = role.role === 'super_admin' && !schoolId ? {} : { schoolId }
     const result = await db.collection('admin_logs').where(where).orderBy('createdAt', 'desc').limit(Math.min(Math.max(Number(event.limit) || 100, 1), 100)).get()
     return ok({ logs: (result.data || []).map(safe) }, requestId)
@@ -579,22 +595,27 @@ async function main(event = {}, context) {
   }
 
   if (action === 'listUserRestrictions') {
-    if (!permission(role.role, 'getUser')) return fail('PERMISSION_DENIED', '无权查看用户限制', requestId)
     const targetUserId = text(event.userId || event.targetUserId, 128)
     const requestedSchoolId = text(event.schoolId, 64)
-    if (role.role !== 'super_admin' && requestedSchoolId && !scopeIncludes(role, requestedSchoolId)) return fail('SCHOOL_SCOPE_DENIED', '学校范围不匹配', requestId)
+    if (requestedSchoolId) {
+      const denied = scopeError(role, 'getUser', requestedSchoolId)
+      if (denied) return fail(denied, '无权查看该学校用户限制', requestId)
+    } else if (role.role !== 'super_admin' && !targetUserId) {
+      return fail('INVALID_ARGUMENT', '请指定用户或学校', requestId)
+    }
     let where = {}
     let targetSchoolId = ''
     if (targetUserId) {
       const target = await getUser(targetUserId)
       if (!target) return fail('USER_NOT_FOUND', '用户不存在', requestId)
       targetSchoolId = schoolIdOf(target.schoolId)
-      if (role.role !== 'super_admin' && !scopeIncludes(role, requestedSchoolId || schoolIdOf(target.schoolId))) return fail('SCHOOL_SCOPE_DENIED', '无权查看该用户限制', requestId)
+      if (role.role !== 'super_admin') {
+        const denied = scopeError(role, 'getUser', requestedSchoolId || schoolIdOf(target.schoolId))
+        if (denied) return fail(denied, '无权查看该用户限制', requestId)
+      }
       where.userId = targetUserId
     } else if (requestedSchoolId) {
       where.scopeSchoolId = requestedSchoolId
-    } else if (role.role !== 'super_admin') {
-      return fail('INVALID_ARGUMENT', '请指定用户或学校', requestId)
     }
     const result = await db.collection('user_restrictions').where(where).orderBy('createdAt', 'desc').limit(100).get()
     const visibleScope = requestedSchoolId || (targetUserId && role.role !== 'super_admin' ? targetSchoolId : '')
@@ -641,4 +662,4 @@ exports.main = async (event = {}, context) => {
   }
 }
 
-exports._private = { ROLE_PERMISSIONS, postSchoolId, safe, schoolIdOf, mergeRoleRecords }
+exports._private = { ROLE_PERMISSIONS, postSchoolId, safe, schoolIdOf, mergeRoleRecords, roleForSchool, scopeError }
