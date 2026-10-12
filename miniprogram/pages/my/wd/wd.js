@@ -4,6 +4,8 @@ const utils = require('../../../utils/util.js')
 const { callCloudFunction } = require('../../../utils/cloud-call')
 const userMethods = require('../../../utils/wd-user')
 const userService = require('../../../services/user-service')
+const adminService = require('../../../services/admin-service')
+const messageService = require('../../../services/message-service')
 
 Page({
   ...userMethods,
@@ -16,12 +18,14 @@ Page({
     zhuanye: "",
     isgl: false, // 是否是管理员
     messagenumber: 0,
+    systemmessagenumber: 0,
     dzmessagenumber: 0 // 点赞消息数量
   },
 
   resumePendingPost() {
     const target = app.consumePendingPostTarget()
     if (!target) return false
+    if (!target.schoolId && target.postType !== 'zhoubian') { wx.showToast({ title: '内容学校无法确定', icon: 'none' }); return true }
     wx.navigateTo({ url: utils.getPostTargetUrl(target) })
     return true
   },
@@ -35,45 +39,18 @@ Page({
     return true
   },
 
-  /**
-   * 检查是否管理员
-   */
-  isgl() {
-    var mine = false
-    var myid = app.userInfo._id
-    // 遍历管理员ID列表，检查当前用户是否在其中
-    for (var ii = 0; ii < app.glids.length; ii++) {
-      if (app.glids[ii] == myid) {
-        mine = true
-        break
-      }
-    }
-
-    // 如果是管理员，更新状态
-    if (mine == true) {
-      this.setData({
-        isgl: true
-      })
-    }
-  },
-
-  /**
-   * 获取管理员ID列表
-   */
+  /** 管理入口每次从服务端权限上下文刷新，撤职后不沿用旧缓存。 */
   getgl() {
-    if (app.system1 == "" || app.system1 == undefined) {
-      // 从数据库获取系统配置
-      userService.getAdminConfig().then((config) => {
-          if (!config) return
-          app.system1 = config
-          app.glids = config.system.glids
-          this.isgl()
-        })
-    } else {
-      // 使用全局缓存的系统配置
-      app.glids = app.system1.system.glids
-      this.isgl()
-    }
+    const userId = app.userInfo && app.userInfo.userId
+    this.setData({ isgl: false })
+    if (!userId) return Promise.resolve()
+    return adminService.getContextCached().then(ctx => {
+      if (app.userInfo && app.userInfo.userId === userId)
+        this.setData({ isgl: Boolean(ctx && (ctx.role === 'super_admin' || ctx.role === 'school_admin' ||
+          ctx.role === 'school_moderator' || ctx.role === 'hq_admin' ||
+          ctx.role === 'big_host' || ctx.role === 'small_host' ||
+          ctx.v2 && (ctx.v2.isHqAdmin || ctx.v2.schools && ctx.v2.schools.length))) })
+    }).catch(() => { if (app.userInfo && app.userInfo.userId === userId) this.setData({ isgl: false }) })
   },
 
   /**
@@ -90,13 +67,15 @@ Page({
       if (!user) throw new Error('login did not return user')
       this.applyUserState(user)
       this.bindUserWatcher()
+      this.getgl()
       wx.hideLoading()
       wx.showToast({ title: '登录成功', icon: 'success' })
 
       if (this.goToRegistration(user)) return
       if (this.resumePendingPost()) return
       if (ss_xxid !== 'nothing') {
-        wx.navigateTo({ url: utils.getPostTargetUrl({ postId: ss_xxid, postType: 'ss', source: 'login' }) })
+        if (!app.fxSchoolId) { wx.showToast({ title: '内容学校无法确定', icon: 'none' }); return }
+        wx.navigateTo({ url: utils.getPostTargetUrl({ postId: ss_xxid, postType: 'ss', source: 'login', schoolId: app.fxSchoolId }) })
       }
     } catch (err) {
       console.error('登录或创建用户失败', err)
@@ -126,12 +105,14 @@ Page({
       if (this.resumePendingPost()) return
       if (app.fenxiang == "ture" || app.fenxiang == "true") {
         app.fenxiang = "false"
-        wx.navigateTo({ url: utils.getPostTargetUrl({ postId: app.fxssid, postType: 'ss', source: 'login' }) })
+        if (!app.fxSchoolId) { wx.showToast({ title: '内容学校无法确定', icon: 'none' }); return }
+        wx.navigateTo({ url: utils.getPostTargetUrl({ postId: app.fxssid, postType: 'ss', source: 'login', schoolId: app.fxSchoolId }) })
       } else if (app.zhoubianfenxiang == "true" || app.zhoubianfenxiang == "ture") {
         app.zhoubianfenxiang = "false"
         wx.navigateTo({ url: utils.getPostTargetUrl({ postId: app.fxssid, postType: 'zhoubian', source: 'login' }) })
       } else if (ss_xxid) {
-        wx.navigateTo({ url: utils.getPostTargetUrl({ postId: ss_xxid, postType: 'ss', source: 'login' }) })
+        if (!app.fxSchoolId) { wx.showToast({ title: '内容学校无法确定', icon: 'none' }); return }
+        wx.navigateTo({ url: utils.getPostTargetUrl({ postId: ss_xxid, postType: 'ss', source: 'login', schoolId: app.fxSchoolId }) })
       }
     }).catch(err => {
       this.setData({ login: false })
@@ -190,6 +171,7 @@ Page({
     this.applyUserState(app.userInfo)
     this.bindUserWatcher()
     this.checkred()
+    this.getgl()
   },
 
   /**
@@ -224,13 +206,16 @@ Page({
    * 用于更新非tabar页面未设置的红点，以及更新页面内的数字显示
    */
   checkred() {
-    // 确保使用最新的消息数据
     var message = app.message || (app.userInfo && app.userInfo.message) || [];
     var dzmessage = app.userInfo && app.userInfo.dzmessage || []; // 获取点赞消息
 
-    var weidu = Array.isArray(message) ? message.length : 0;
-    var dzweidu = Array.isArray(dzmessage) ? dzmessage.length : 0; // 点赞消息数量
-    var totalWeidu = weidu + dzweidu; // 总未读数量
+    var visible = messageService.getVisibleUserMessages(app.userInfo || {}, app);
+    var categorized = visible.categorized || messageService.categorizeMessages(visible.message || []);
+
+    var interactiveWeidu = (categorized.interactive || []).length + (categorized.order || []).length;
+    var systemWeidu = (categorized.system || []).length;
+    var dzweidu = (visible.dzmessage || []).length;
+    var totalWeidu = (visible.message || []).length + dzweidu; // 总未读数量
 
     if (app.userInfo && app.userInfo.userinfo) {
       var LCU = app.userInfo.userinfo.LCU == true;
@@ -249,7 +234,8 @@ Page({
 
     // 更新页面数据
     this.setData({
-      messagenumber: weidu > 0 ? weidu.toString() : 0,
+      messagenumber: interactiveWeidu > 0 ? interactiveWeidu.toString() : 0,
+      systemmessagenumber: systemWeidu > 0 ? systemWeidu.toString() : 0,
       dzmessagenumber: dzweidu > 0 ? dzweidu.toString() : 0
     })
 

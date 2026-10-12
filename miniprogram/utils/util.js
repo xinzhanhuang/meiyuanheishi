@@ -312,7 +312,8 @@ const util = {
     ];
     if (target.commentId) params.push(`commentId=${encodeURIComponent(target.commentId)}`);
     if (target.replyId) params.push(`replyId=${encodeURIComponent(target.replyId)}`);
-    const schoolId = target.schoolId || getActiveSchoolId();
+    // Ordinary content links must carry the content's own school. Nearby stays on its legacy route.
+    const schoolId = target.schoolId || (type === 'zhoubian' ? getActiveSchoolId() : '');
     if (schoolId) params.push(`schoolId=${encodeURIComponent(schoolId)}`);
     if (target.restoreSchoolId) params.push(`restoreSchoolId=${encodeURIComponent(target.restoreSchoolId)}`);
     if (target.liuyan || type === 'tj') params.push('liuyan=true');

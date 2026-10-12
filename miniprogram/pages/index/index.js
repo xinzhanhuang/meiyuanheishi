@@ -99,6 +99,14 @@ Page({
     })
   },
 
+  openSchoolHome() {
+    if (!app.getCurrentSchoolId || !app.getCurrentSchoolId()) {
+      wx.showToast({ title: '请先选择学校', icon: 'none' })
+      return
+    }
+    wx.navigateTo({ url: '/pages/school-home/school-home' })
+  },
+
   /**
    * 跳转到轮播图详情页
    * @param {Object} e 事件对象
@@ -263,6 +271,10 @@ Page({
    * 管理员封贴功能
    */
   guanlifengtiezi(e) {
+    const targetId = e.currentTarget.dataset.id
+    const targetRow = (this.data.ss_xx || []).concat(this.data.ss_xx1 || []).find(item => item._id === targetId)
+    const targetSchoolId = e.currentTarget.dataset.schoolId || utils.getPostSchoolId(targetRow)
+    if (!targetSchoolId) { wx.showToast({ title: '内容学校无法确定', icon: 'none' }); return }
     if (app.userInfo.userinfo.login != true) {
       return // 没登录
     }
@@ -311,9 +323,10 @@ Page({
             // 调用举报云函数
             postService.moderatePost({
                 id: ssid,
+                schoolId: targetSchoolId,
                 time: new Date().getTime(), // 发布时间
                 ywnr: cc,
-                jbrid: app.userInfo._id, // 举报人
+                jbrid: app.userInfo.userId, // 举报人
                 type: 'ss'
             }).catch(err => console.error('封贴失败', err))
             wx.showToast({
@@ -630,8 +643,11 @@ Page({
         url: '/pages/bannerDetail/bannerDetail?title=' + title + "&type=" + type
       })
     } else {
+      const row = (this.data.ss_xx || []).concat(this.data.ss_xx1 || []).find(item => item._id === id)
+      const schoolId = e.currentTarget.dataset.schoolId || utils.getPostSchoolId(row)
+      if (!schoolId) { wx.showToast({ title: '内容学校无法确定', icon: 'none' }); return }
       wx.navigateTo({
-        url: utils.getPostTargetUrl({ postId: id, postType: 'ss', source: 'index' }),
+        url: utils.getPostTargetUrl({ postId: id, postType: 'ss', source: 'index', schoolId }),
       })
       this.setData({
         index: index
@@ -677,7 +693,7 @@ Page({
     var l = e.length
     for (var i = 0; i < l; i++) {
       var yn = typeof e[i].love === 'boolean' ? (e[i].love ? 0 : -1)
-        : (e[i].ss_xx.dianzanid || []).indexOf(app.userInfo._id)
+        : (e[i].ss_xx.dianzanid || []).indexOf(app.userInfo.userId)
       if (yn == -1) {
         e[i].love = false
       } else {
@@ -694,7 +710,7 @@ Page({
    * 点赞帖子
    */
   dianzan(e) {
-    var _id = app.userInfo._id
+    var _id = app.userInfo.userId
     var id = e.currentTarget.dataset.id
     var index = e.currentTarget.dataset.index
 
@@ -736,6 +752,7 @@ Page({
 
     postService.toggleLike({
         id: id,
+        schoolId: this.data.ss_xx[index].schoolId || this.data.ss_xx[index].ss_xx.schoolId,
         dzrid: _id,
         type: 'ss',
         name: name,
@@ -869,6 +886,7 @@ Page({
     const { item, index } = e.detail;
     const dataset = {
       id: item._id,
+      schoolId: utils.getPostSchoolId(item),
       index
     };
 

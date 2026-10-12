@@ -1,0 +1,21 @@
+{
+  "envId": "cloudbase-5gz26l7717d976f6",
+  "functionRoot": ".",
+  "functions": [
+    {
+      "name": "moderatorV12TxProbe",
+      "dir": ".",
+      "type": "Event",
+      "runtime": "Nodejs18.15",
+      "handler": "index.main",
+      "timeout": 30,
+      "ignore": ["node_modules/**", ".git/**", ".env*", "*.pem", "*.key"],
+      "installDependency": true,
+      "triggers": [],
+      "envVariables": {
+        "BM_TX_PROBE_ALLOWED_ENV_ID": "cloudbase-5gz26l7717d976f6",
+        "BM_TX_PROBE_ENABLE_WRITE": "no"
+      }
+    }
+  ]
+}

@@ -17,7 +17,7 @@ function loadDetail(row, actorId) {
           return { data: row && row._id === id ? row : null }
         } } },
         where() { return { field() { return this }, limit() { return this }, async get() {
-          return { data: actorId ? [{ _id: actorId }] : [] }
+          return { data: actorId ? [{ _id: actorId, userId: actorId }] : [] }
         } } }
       }
     }
@@ -81,6 +81,12 @@ test('edit requires server resolved owner and school match', async () => {
   assert.equal((await loadDetail(order, 'visitor').api.main(args('edit'))).errCode, 'PERMISSION_DENIED')
   assert.equal((await loadDetail(order, 'owner').api.main(args('edit'))).success, true)
   assert.equal((await loadDetail(order, 'owner').api.main({ ...args(), schoolId: 'b' })).errCode, 'CONTENT_NOT_FOUND')
+})
+
+test('ordinary ten-report post is not exposed through public detail, including to its author', async () => {
+  const reported = { ...order, postType: 'post', ss_xx: { ...order.ss_xx, orderdetail: { openlocationtitle: '' }, jubao: [[], 10] } }
+  assert.equal((await loadDetail(reported, 'visitor').api.main(args())).errCode, 'CONTENT_NOT_FOUND')
+  assert.equal((await loadDetail(reported, 'owner').api.main(args())).errCode, 'CONTENT_NOT_FOUND')
 })
 
 test('around editable fields are owner only and public listing fields keep distinct meaning', async () => {

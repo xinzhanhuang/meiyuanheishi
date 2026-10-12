@@ -37,16 +37,16 @@ exports.main = async (event, context) => {
        'ss_xx.choosetitle': tag
      })).count()
      
-     // 统计正常帖子数量（举报值<=19）
+     // 统计正常帖子数量（举报值<=9）
      const normalCount = await db.collection('ss').where(schoolWhere(db, schoolId, {
        'ss_xx.choosetitle': tag,
-       'ss_xx.jubao.1': _.lte(19)
+       'ss_xx.jubao.1': _.lte(9)
      })).count()
      
      // 统计被举报的帖子数量
      const reportedCount = await db.collection('ss').where(schoolWhere(db, schoolId, {
        'ss_xx.choosetitle': tag,
-       'ss_xx.jubao.1': _.gt(19)
+       'ss_xx.jubao.1': _.gt(9)
      })).count()
      
      result[tag] = {

@@ -41,43 +41,78 @@ exports.main = async (event = {}) => {
   const actorResult = await db.collection('users').where({ _openid: openid }).limit(1).get()
   const actor = actorResult.data[0]
   if (!actor) return fail('USER_NOT_FOUND')
-  if (await activeGlobalRestriction(db, actor._id)) return fail('ACCOUNT_RESTRICTED')
+  if (collectionName === 'ss' && !actor.userId) return fail('USER_ID_MISSING')
+  const actorId = collectionName === 'ss' ? actor.userId : actor._id
+  if (await activeGlobalRestriction(db, actorId)) return fail('ACCOUNT_RESTRICTED')
 
   let notifiedOwnerId = ''
   const outcome = await db.runTransaction(async transaction => {
     const postResult = await transaction.collection(collectionName).doc(event.id).get()
     const post = postResult.data
     if (!post || !post.ss_xx) return fail('POST_NOT_FOUND')
+    const ordinaryPost = collectionName === 'ss' && post.postType !== 'order' &&
+      !(post.ss_xx.orderdetail && post.ss_xx.orderdetail.openlocationtitle)
+    const threshold = 10
     const schoolId = getPostSchoolId(post)
     if (!matchesSchoolContext(event, schoolId)) return fail('SCHOOL_MISMATCH')
 
     const reportState = Array.isArray(post.ss_xx.jubao) ? post.ss_xx.jubao : [[], 0]
     const reporters = Array.isArray(reportState[0]) ? reportState[0].slice() : []
     const total = Number(reportState[1] || 0)
-    if (reporters.includes(actor._id)) return fail('ALREADY_REPORTED')
-    if (total > 9) return fail('REPORT_LIMIT_REACHED')
+    if (reporters.includes(actorId)) return fail('ALREADY_REPORTED')
+    if (total >= threshold ||
+        (ordinaryPost && (post.status === 'hidden' || post.moderationStatus === 'hidden')))
+      return fail('REPORT_LIMIT_REACHED')
 
     const nextTotal = total + 1
-    const ownerResult = nextTotal >= 10 && post.ss_xx.lzid
-      ? await transaction.collection('users').doc(post.ss_xx.lzid).get()
-      : { data: null }
-    reporters.push(actor._id)
-    await transaction.collection(collectionName).doc(event.id).update({ data: { 'ss_xx.jubao': [reporters, nextTotal] } })
+    const reachedThreshold = nextTotal >= threshold
+    let owner = null
+    if (reachedThreshold && post.ss_xx.lzid) {
+      if (collectionName === 'ss') {
+        const byUserId = await transaction.collection('users').where({ userId: post.ss_xx.lzid }).limit(1).get()
+        owner = byUserId.data && byUserId.data[0]
+      }
+      if (!owner && !ordinaryPost) {
+        const byDocumentId = await transaction.collection('users').doc(post.ss_xx.lzid).get()
+        owner = byDocumentId.data
+      }
+    }
+    reporters.push(actorId)
+    const postUpdate = { 'ss_xx.jubao': [reporters, nextTotal] }
+    if (ordinaryPost && reachedThreshold) Object.assign(postUpdate, {
+      status: 'hidden', moderationStatus: 'hidden', moderationSource: 'report_threshold',
+      moderationReasonPublic: '累计举报达到10次，帖子已隐藏', moderatedAt: Date.now()
+    })
+    await transaction.collection(collectionName).doc(event.id).update({ data: postUpdate })
 
-    if (nextTotal >= 10 && post.ss_xx.lzid) {
-      const owner = ownerResult.data
+    if (reachedThreshold && post.ss_xx.lzid) {
       if (owner) {
         const articles = Array.isArray(owner.wenzhang) ? owner.wenzhang.slice() : []
         const article = articles.find(item => item && item.id === event.id)
-        if (article) article.weigui = true
+        if (article) {
+          article.weigui = true
+          if (ordinaryPost) {
+            article.moderationStatus = 'hidden'
+            article.moderationReason = postUpdate.moderationReasonPublic
+          }
+        }
         const now = event.time || Date.now()
         const messages = Array.isArray(owner.message) ? owner.message.slice() : []
-        messages.push({
+        const eventId = `jubao:${event.id}:hidden`
+        const existingIdx = messages.findIndex(m => m && (m.id === eventId || (m.postId === event.id && (m.type === 'jubao' || m.type === 'post_moderation'))))
+        const notification = {
           type: 'jubao', time: now, ssid: event.id, postId: event.id,
-          postType: collectionName === 'ss' ? 'ss' : 'zhoubian', source: 'message', plnr: event.ywnr || '',
+          postType: collectionName === 'ss' ? 'ss' : 'zhoubian', source: 'message',
+          plnr: ordinaryPost ? postUpdate.moderationReasonPublic : event.ywnr || '',
           schoolId,
-          name: '帖子被封：', id: event.id + now, liuyan: false
-        })
+          name: '帖子被封：', id: eventId, liuyan: false,
+          ...(ordinaryPost ? { moderationReason: postUpdate.moderationReasonPublic } : {})
+        }
+        if (existingIdx !== -1) {
+          messages[existingIdx] = notification
+        } else {
+          messages.push(notification)
+        }
         const violationCount = Number(owner.weiguinb || 0) + 1
         await transaction.collection('users').doc(owner._id).update({
           data: {

@@ -40,13 +40,15 @@ async function isAdmin(openid) {
 }
 
 exports.main = async (event = {}, context) => {
+    const wxContext = cloud.getWXContext();
+    const timerInvocation = !wxContext.OPENID && event.Type === 'Timer' &&
+        event.TriggerName === 'process_articles_3times_daily';
+    if (!timerInvocation && !await isAdmin(wxContext.OPENID)) {
+        return { success: false, errCode: 'PERMISSION_DENIED', msg: 'Admin required.' };
+    }
     const requestedSchoolId = typeof event.schoolId === 'string' && event.schoolId.trim()
         ? event.schoolId.trim().slice(0, 64) : '';
     const adminAction = ['listQueue', 'listPendingPosts', 'deleteQueue', 'approvePost', 'deletePost'].includes(event.action);
-    const manualInvocation = Boolean(event.url || event.articleId || adminAction);
-    if (manualInvocation && !await isAdmin(cloud.getWXContext().OPENID)) {
-        return { success: false, errCode: 'PERMISSION_DENIED', msg: 'Admin required.' };
-    }
     if (adminAction) {
         const schoolId = typeof event.schoolId === 'string' && event.schoolId.trim()
             ? event.schoolId.trim().slice(0, 64) : '';

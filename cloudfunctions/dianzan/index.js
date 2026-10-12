@@ -22,9 +22,18 @@ function messageId() {
   return Date.now().toString() + Math.random().toString(36).slice(2, 11)
 }
 
-async function getActorId(openid) {
+async function getActor(openid) {
   const result = await db.collection('users').where({ _openid: openid }).limit(1).get()
-  return result.data[0] && result.data[0]._id
+  return result.data[0]
+}
+
+async function userForBusinessId(userId, collectionName) {
+  if (collectionName === 'ss') {
+    const result = await db.collection('users').where({ userId }).limit(1).get()
+    return result.data && result.data[0]
+  }
+  const result = await db.collection('users').doc(userId).get()
+  return result.data
 }
 
 async function activeGlobalRestriction(userId) {
@@ -70,6 +79,8 @@ async function togglePostLike(event, actorId, collectionName, postType) {
   if (!toggleResult.found) return { success: false, errCode: toggleResult.errCode || 'POST_NOT_FOUND', errMsg: toggleResult.errCode === 'SCHOOL_MISMATCH' ? 'School mismatch' : 'Post not found' }
 
   if (toggleResult.liked && toggleResult.ownerId && toggleResult.ownerId !== actorId) {
+    const owner = await userForBusinessId(toggleResult.ownerId, collectionName)
+    if (!owner) return { success: true, liked: toggleResult.liked, type: event.type }
     const notification = {
       name: event.name,
       photo: event.photo,
@@ -87,10 +98,10 @@ async function togglePostLike(event, actorId, collectionName, postType) {
       isorder: false
     }
     if (collectionName === 'tianmeizhoubian') notification.subtype = 'tianmeizhoubian'
-    await db.collection('users').doc(toggleResult.ownerId).update({
+    await db.collection('users').doc(owner._id).update({
       data: { dzmessage: _.push(notification) }
     })
-    await bumpForDocumentId(db, toggleResult.ownerId)
+    await bumpForDocumentId(db, owner._id)
   } else if (toggleResult.liked && toggleResult.ownerOpenid && toggleResult.ownerOpenid !== cloud.getWXContext().OPENID) {
     // 兼容极旧帖子：仅有 _openid 时按 openid 寻找用户。
     const notification = {
@@ -153,7 +164,9 @@ async function toggleCommentLike(event, actorId, collectionName) {
   }
 
   if (toggleResult.liked && toggleResult.commentOwnerId && toggleResult.commentOwnerId !== actorId) {
-    await db.collection('users').doc(toggleResult.commentOwnerId).update({
+    const owner = await userForBusinessId(toggleResult.commentOwnerId, collectionName)
+    if (!owner) return { success: true, liked: toggleResult.liked, type: event.type }
+    await db.collection('users').doc(owner._id).update({
       data: {
         dzmessage: _.push({
           name: event.name,
@@ -175,7 +188,7 @@ async function toggleCommentLike(event, actorId, collectionName) {
         })
       }
     })
-    await bumpForDocumentId(db, toggleResult.commentOwnerId)
+    await bumpForDocumentId(db, owner._id)
   }
 
   return { success: true, liked: toggleResult.liked, type: event.type }
@@ -207,21 +220,30 @@ exports.main = async (event = {}) => {
     return { success: false, errCode: 'INVALID_ID', errMsg: 'Missing post id' }
   }
 
-  const actorId = await getActorId(openid)
-  if (!actorId) return { success: false, errCode: 'USER_NOT_FOUND', errMsg: 'User not found' }
+  const actor = await getActor(openid)
+  if (!actor) return { success: false, errCode: 'USER_NOT_FOUND', errMsg: 'User not found' }
+  const collectionName = event.type === 'tianmeizhoubian' || (event.type === 'sspinglun' && event.collection === 'tianmeizhoubian') ? 'tianmeizhoubian' : 'ss'
+  if (collectionName === 'ss' && !actor.userId) return { success: false, errCode: 'USER_ID_MISSING' }
+  const actorId = collectionName === 'ss' ? actor.userId : actor._id
   if (await activeGlobalRestriction(actorId)) return { success: false, code: 'ACCOUNT_RESTRICTED', errCode: 'ACCOUNT_RESTRICTED', errMsg: 'Account restricted' }
+  const trustedEvent = collectionName === 'ss'
+    ? Object.assign({}, event, {
+      name: actor.userinfo && actor.userinfo.username || '校园用户',
+      photo: actor.userinfo && actor.userinfo.userphoto || '/images/message/touxiang1.png'
+    })
+    : event
 
-  if (event.type === 'mazhu') return toggleBookmark(event, actorId)
-  if (event.type === 'ss') return togglePostLike(event, actorId, 'ss', 'ss')
+  if (event.type === 'mazhu') return toggleBookmark(trustedEvent, actorId)
+  if (event.type === 'ss') return togglePostLike(trustedEvent, actorId, 'ss', 'ss')
   if (event.type === 'tianmeizhoubian') {
     return togglePostLike(event, actorId, 'tianmeizhoubian', 'zhoubian')
   }
   if (event.type === 'sspinglun') {
-    const collectionName = event.collection || 'ss'
-    if (!['ss', 'tianmeizhoubian'].includes(collectionName)) {
+    const commentCollection = event.collection || 'ss'
+    if (!['ss', 'tianmeizhoubian'].includes(commentCollection)) {
       return { success: false, errCode: 'INVALID_COLLECTION', errMsg: 'Unsupported collection' }
     }
-    return toggleCommentLike(event, actorId, collectionName)
+    return toggleCommentLike(trustedEvent, actorId, commentCollection)
   }
   return { success: false, errCode: 'INVALID_TYPE', errMsg: 'Unsupported like type' }
 }

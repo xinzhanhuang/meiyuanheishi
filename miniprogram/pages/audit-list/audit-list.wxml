@@ -1,4 +1,89 @@
 <view class="container">
+  <block wx:if="{{hostMode}}">
+    <picker range="{{hostSchoolNames}}" bindchange="selectHostSchool">
+      <view class="card school-switch-card">管理学校：{{currentSchoolId}}（点击切换）</view>
+    </picker>
+
+    <view class="host-tabs">
+      <view class="host-tab {{activeHostTab === 'suggestions' ? 'active' : ''}}" bindtap="switchHostTab" data-tab="suggestions">
+        {{hostCanManage ? '小主持建议' : '我的建议'}}
+      </view>
+      <view class="host-tab {{activeHostTab === 'hidden' ? 'active' : ''}}" bindtap="switchHostTab" data-tab="hidden">
+        已封禁帖子
+      </view>
+    </view>
+
+    <!-- 建议待办 Tab -->
+    <block wx:if="{{activeHostTab === 'suggestions'}}">
+      <view wx:if="{{suggestionsLoading && !suggestionsList.length}}" class="card">正在加载处理建议…</view>
+      <view wx:for="{{suggestionsList}}" wx:key="_id" class="card">
+        <view class="header">
+          <view class="info">
+            <text class="name">{{item.suggestedByName || '小主持人'}} 提交的建议</text>
+            <text class="time">{{item.formattedCreatedAt}}</text>
+          </view>
+          <view class="status-badge {{item.status === 'adopted' ? 'status-adopted' : (item.status === 'ignored' ? 'status-ignored' : 'status-pending')}}">
+            {{item.status === 'adopted' ? '已采纳' : (item.status === 'ignored' ? '已忽略' : '待处理')}}
+          </view>
+        </view>
+        <view class="reason-box">
+          <text class="reason-label">建议理由：</text>
+          <text class="reason-text">{{item.reason}}</text>
+        </view>
+
+        <view class="suggestion-post-preview" bindtap="openSuggestionPost" data-post-id="{{item.postId}}">
+          <view class="post-preview-text">📌 原帖内容：{{item.postSummary.nr || '[无文本]'}}</view>
+          <view class="post-preview-author">作者：{{item.postSummary.authorName || '匿名'}} · 点击查看帖子</view>
+        </view>
+
+        <view wx:if="{{item.status !== 'pending' && item.reviewReason}}" class="post-preview-author" style="margin-top: 10rpx;">
+          处理备注：{{item.reviewReason}}
+        </view>
+
+        <view wx:if="{{hostCanManage && item.status === 'pending'}}" class="actions" style="margin-top: 15rpx;">
+          <button class="btn reject" size="mini" catchtap="ignoreSuggestion" data-id="{{item._id}}">忽略保留</button>
+          <button class="btn pass" size="mini" catchtap="adoptSuggestion" data-id="{{item._id}}">采纳隐藏</button>
+        </view>
+      </view>
+      <view wx:if="{{!suggestionsLoading && !suggestionsList.length}}" class="empty">暂无处理建议</view>
+      <button wx:if="{{suggestionsHasMore}}" class="load-more-btn" disabled="{{suggestionsLoading}}" bindtap="loadMoreSuggestions">加载更多</button>
+    </block>
+
+    <!-- 已封禁帖子 Tab -->
+    <block wx:else>
+      <button class="logs-btn" bindtap="showHostLogs">查看处理记录</button>
+      <view wx:if="{{hostLoading && !list.length}}" class="card">正在加载已封禁帖子…</view>
+      <view wx:for="{{hostLogs}}" wx:key="index" class="card log-card">{{item.action}} · {{item.postId}} · {{item.createdAt}}</view>
+      <view wx:for="{{list}}" wx:key="_id" class="card post-card">
+        <view class="card-body" bindtap="openHostHiddenPost" data-id="{{item._id}}">
+          <view class="header">
+            <image class="avatar" src="{{item.ss_xx.userphoto || '/images/message/touxiang1.png'}}" mode="aspectFill"></image>
+            <view class="info">
+              <text class="name">{{item.ss_xx.username || '匿名用户'}}</text>
+              <text class="time">{{item.formattedModeratedAt || item.formattedTime}}</text>
+            </view>
+            <view class="tag danger-tag">
+              已隐藏
+            </view>
+          </view>
+          <view class="content">
+            <view class="text">{{item.ss_xx.nr || '[无文本内容]'}}</view>
+            <image wx:if="{{item.ss_xx.tp && item.ss_xx.tp.length}}" class="thumb" src="{{item.ss_xx.tp[0]}}" mode="aspectFill"></image>
+          </view>
+          <view wx:if="{{item.moderationReasonPublic}}" class="reason-box">
+            <text class="reason-label">封禁原因：</text>
+            <text class="reason-text">{{item.moderationReasonPublic}}</text>
+          </view>
+        </view>
+        <view wx:if="{{hostCanManage && item.canRestore}}" class="actions">
+          <button class="btn pass" size="mini" data-action="restoreHostPost" data-id="{{item._id}}" catchtap="handleHostPost">恢复帖子</button>
+        </view>
+      </view>
+      <view wx:if="{{!hostLoading && !list.length}}" class="empty">暂无已封禁/隐藏帖子</view>
+      <button wx:if="{{hostHasMore}}" class="load-more-btn" disabled="{{hostLoading}}" bindtap="loadMoreHost">加载更多</button>
+    </block>
+  </block>
+  <block wx:else>
   <block wx:if="{{list.length > 0}}">
     <view class="card" wx:for="{{list}}" wx:key="_id">
       <view class="card-body" bindtap="goDetail" data-id="{{item._id}}" data-type="{{item.postType || (item.collectionName == 'tianmeizhoubian' ? 'zhoubian' : 'ss')}}">
@@ -36,4 +121,5 @@
   <view wx:else class="empty">
     <text>暂无待审核帖子</text>
   </view>
+  </block>
 </view>

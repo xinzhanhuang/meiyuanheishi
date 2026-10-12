@@ -179,7 +179,10 @@ Page({
     quizAnswers: {},
     multiArray: [DEPARTMENT_OPTIONS.slice(), GRADE_OPTIONS.slice()],
     multiIndex: [0, 0],
-    gradeOptionsByDepartment: DEPARTMENT_GRADE_MAP
+    gradeOptionsByDepartment: DEPARTMENT_GRADE_MAP,
+    selectionPanel: '',
+    selectionTitle: '',
+    selectionOptions: []
   },
   //更新微信头像与昵称
 
@@ -212,6 +215,10 @@ Page({
       }
     })
 
+  },
+
+  onAvatarLoadError() {
+    this.setData({ tx: '' })
   },
 
   ////////////////头像上传云端
@@ -373,6 +380,40 @@ Page({
       schoolIndex: Number(event.detail.value),
       selectedSchoolName: school.name
     }, () => this.syncFirstRegistrationQuiz())
+  },
+
+  openSchoolOptions() {
+    const schools = this.data.schools || []
+    if (!schools.length) {
+      wx.showToast({ title: '学校列表加载中，请稍后重试', icon: 'none' })
+      this.loadSchools()
+      return
+    }
+    this.setData({ selectionPanel: 'school', selectionTitle: '请选择院校', selectionOptions: schools.map(item => item.name) })
+  },
+
+  openDepartmentOptions() {
+    this.setData({ selectionPanel: 'department', selectionTitle: '请选择学院', selectionOptions: this.data.multiArray[0] })
+  },
+
+  openGradeOptions() {
+    this.setData({ selectionPanel: 'grade', selectionTitle: '请选择年级', selectionOptions: this.data.multiArray[1] })
+  },
+
+  closeSelectionPanel() {
+    this.setData({ selectionPanel: '', selectionTitle: '', selectionOptions: [] })
+  },
+
+  noop() {},
+
+  selectOption(event) {
+    const index = Number(event.currentTarget.dataset.index)
+    const panel = this.data.selectionPanel
+    if (!Number.isInteger(index) || index < 0 || index >= this.data.selectionOptions.length) return
+    if (panel === 'school') this.onSchoolChange({ detail: { value: index } })
+    if (panel === 'department') this.onDepartmentChange({ detail: { value: index } })
+    if (panel === 'grade') this.onGradeChange({ detail: { value: index } })
+    this.closeSelectionPanel()
   },
 
   // 检查用户是否已完成注册，没有完成注册说明是新用户需要答题
@@ -670,15 +711,18 @@ Page({
 
       var target = app.consumePendingPostTarget()
       if (target) {
+        if (!target.schoolId && target.postType !== 'zhoubian') { wx.showToast({ title: '内容学校无法确定', icon: 'none' }); return }
         wx.navigateTo({ url: utils.getPostTargetUrl(target) })
       } else if (app.fenxiang == "ture" || app.fenxiang == "true") {
         app.fenxiang = "false"
-        wx.navigateTo({ url: utils.getPostTargetUrl({ postId: app.fxssid, postType: 'ss', source: 'login' }) })
+        if (!app.fxSchoolId) { wx.showToast({ title: '内容学校无法确定', icon: 'none' }); return }
+        wx.navigateTo({ url: utils.getPostTargetUrl({ postId: app.fxssid, postType: 'ss', source: 'login', schoolId: app.fxSchoolId }) })
       } else if (app.zhoubianfenxiang == "true" || app.zhoubianfenxiang == "ture") {
         app.zhoubianfenxiang = "false"
         wx.navigateTo({ url: utils.getPostTargetUrl({ postId: app.fxssid, postType: 'zhoubian', source: 'login' }) })
       } else if (ss_xxid != "nothing") {
-        wx.navigateTo({ url: utils.getPostTargetUrl({ postId: ss_xxid, postType: 'ss', source: 'login' }) })
+        if (!app.fxSchoolId) { wx.showToast({ title: '内容学校无法确定', icon: 'none' }); return }
+        wx.navigateTo({ url: utils.getPostTargetUrl({ postId: ss_xxid, postType: 'ss', source: 'login', schoolId: app.fxSchoolId }) })
       } else {
         wx.switchTab({ url: '/pages/index/index' })
       }
@@ -739,6 +783,18 @@ Page({
   PickerChange(e) {
     this.setData({
       multiIndex: e.detail.value
+    })
+  },
+
+  onDepartmentChange(e) {
+    this.setData({
+      'multiIndex[0]': Number(e.detail.value)
+    })
+  },
+
+  onGradeChange(e) {
+    this.setData({
+      'multiIndex[1]': Number(e.detail.value)
     })
   },
 

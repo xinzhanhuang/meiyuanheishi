@@ -33,7 +33,7 @@ function loadCloudFunction(rows, schoolStatus = 'active') {
             skip(value) { offset = value; calls.push(['skip', value]); return chain },
             orderBy(field) { calls.push(['orderBy', field]); return chain },
             async get() {
-              if (name === 'users') return { data: [{ _id: 'legacy-actor' }] }
+              if (name === 'users') return { data: [{ _id: 'actor-document', userId: 'legacy-actor' }] }
               return { data: rows.filter(row => row.schoolId === query.schoolId).slice(offset, offset + pageSize) }
             }
           }

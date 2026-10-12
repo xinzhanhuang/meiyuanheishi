@@ -4,7 +4,10 @@ function shareData(page) {
   const detail = page.data.ss_xx.ss_xx
   const order = detail.orderdetail || {}
   const schoolId = page.data.schoolId || ''
-  const query = `id=${encodeURIComponent(page.data.id)}&postId=${encodeURIComponent(page.data.id)}&postType=ss&source=share&schoolId=${encodeURIComponent(schoolId)}&fenxiang=ture&liuyan=${page.data.liuyan}`
+  let query = `id=${encodeURIComponent(page.data.id)}&postId=${encodeURIComponent(page.data.id)}&postType=ss&source=share&schoolId=${encodeURIComponent(schoolId)}&fenxiang=ture&liuyan=${page.data.liuyan}`
+  if (app && app.userInfo && app.userInfo.userId) {
+    query += `&inviterUserId=${encodeURIComponent(app.userInfo.userId)}`
+  }
   return {
     order,
     query,

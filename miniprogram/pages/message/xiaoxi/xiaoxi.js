@@ -6,7 +6,10 @@ const messageService = require('../../../services/message-service')
 Page({
 
   data: {
-
+    activeTab: 'interactive', // 'interactive' | 'order' | 'system'
+    counts: { interactive: 0, order: 0, system: 0 },
+    categorized: { interactive: [], order: [], system: [] },
+    message: [],
     slideButtons: [{
       text: '删除',
       type: 'warn',
@@ -17,9 +20,10 @@ Page({
     startY: 0, // 开始Y坐标
   },
 
-
-  async onLoad() {
-
+  async onLoad(options) {
+    if (options && options.tab && ['interactive', 'order', 'system'].includes(options.tab)) {
+      this.setData({ activeTab: options.tab })
+    }
     this.loadMessages()
   },
 
@@ -28,22 +32,39 @@ Page({
     app.ensureCurrentUser({ refresh: true }).then(() => this.loadMessages()).catch(err => console.error('刷新消息失败', err))
   },
 
+  switchTab(e) {
+    const tab = e.currentTarget.dataset.tab
+    if (!tab || tab === this.data.activeTab) return
+    const messages = (this.data.categorized && this.data.categorized[tab]) || []
+    this.setData({
+      activeTab: tab,
+      message: messages
+    })
+  },
+
   loadMessages() {
     const visible = messageService.getVisibleUserMessages(app.userInfo || {}, app)
-    const message = visible.message
+    const categorized = visible.categorized || messageService.categorizeMessages(visible.message || [])
 
-    // Sort messages by time (newest first)
-    if (message.length > 0) {
-      message.sort((a, b) => {
-        return new Date(b.time).getTime() - new Date(a.time).getTime();
-      });
+    const sortByTime = list => (list || []).slice().sort((a, b) => new Date(b.time).getTime() - new Date(a.time).getTime())
+    const interactive = sortByTime(categorized.interactive)
+    const order = sortByTime(categorized.order)
+    const system = sortByTime(categorized.system)
+
+    const counts = {
+      interactive: interactive.length,
+      order: order.length,
+      system: system.length
     }
 
-    this.setData({
-      message,
+    const currentTab = this.data.activeTab || 'interactive'
+    const activeList = currentTab === 'system' ? system : currentTab === 'order' ? order : interactive
 
+    this.setData({
+      categorized: { interactive, order, system },
+      counts,
+      message: activeList
     })
-    console.log("😄", message)
   },
 
   /* WeUI Slideview Button Tap */
@@ -116,24 +137,56 @@ Page({
 
   //查看评论的说说
   chakan(e) {
-    //要查看的说说的id
-    console.log("e:", e)
     var ssid = e.currentTarget.dataset.ssid
     var id = e.currentTarget.dataset.id
     var liuyan = e.currentTarget.dataset.liuyan
     var type = e.currentTarget.dataset.type
     var postType = e.currentTarget.dataset.postType || (type == 'zhoubiantype' ? 'zhoubian' : 'ss')
+
+    // 1. 帖子封禁/恢复通知：精准携带 postId 跳转 plate3 并自动展示原因与申诉状态
+    if (!e.currentTarget.dataset.isorder && postType === 'ss' &&
+        ['jubao', 'jubaoplus', 'post_moderation'].includes(type)) {
+      const targetPostId = e.currentTarget.dataset.postId || ssid
+      wx.navigateTo({ url: `/pages/plate3/plate3?postId=${encodeURIComponent(targetPostId)}` })
+      return
+    }
+
+    // 2. 账号处罚通知：跳转账号处罚与申诉页
+    if (type === 'user_restriction') {
+      wx.navigateTo({ url: '/pages/my/appeal/appeal' })
+      return
+    }
+
+    // 3. 申诉结果通知：有 postId 则定位到已发布，否则跳转申诉中心
+    if (type === 'appeal_result') {
+      const targetPostId = e.currentTarget.dataset.postId || ssid
+      if (targetPostId) {
+        wx.navigateTo({ url: `/pages/plate3/plate3?postId=${encodeURIComponent(targetPostId)}` })
+      } else {
+        wx.navigateTo({ url: '/pages/my/appeal/appeal' })
+      }
+      return
+    }
+
+    // 4. 系统公告/活动通知：无目标页时提供完整文本可读弹窗兜底
+    if (type === 'announcement') {
+      const msgItem = (this.data.message || []).find(m => m.id === id) || {}
+      wx.showModal({
+        title: msgItem.name || '系统公告',
+        content: msgItem.plnr || msgItem.content || '暂无详细内容',
+        showCancel: false,
+        confirmText: '知道了'
+      })
+      return
+    }
+
+    if (!e.currentTarget.dataset.schoolId) { wx.showToast({ title: '内容学校无法确定', icon: 'none' }); return }
     var legacyCommentTypes = ['pinglun', 'huifu', 'zhoubiantype', 'Mazhupinglun']
     var commentId = e.currentTarget.dataset.commentId || (legacyCommentTypes.includes(type) ? id : '')
 
-    console.log("id:", id, type)
-    //console.log(ssid)
     this.setData({
       id: id
     })
-
-    // Auto-delete removed per user request. 
-    // Messages persist until explicitly deleted.
 
     // EXCEPTION: Rejection notifications should be removed upon handling (editing)
     if (type === 'reject') {
@@ -144,9 +197,7 @@ Page({
         source: 'message',
         schoolId: e.currentTarget.dataset.schoolId
       }, postType)
-      // Delete this message from DB
       callCloudFunction('login', { action: 'removeMessage', messageType: 'message', id }).then((res) => {
-          console.log("删消息（已读-拒绝通知）", res)
           app.removeVisibleMessage('message', id)
           that.loadMessages()
         }).catch(err => console.error('删除拒绝通知失败', err))

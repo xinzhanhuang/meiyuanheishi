@@ -54,7 +54,8 @@ async function managePost(event, actor) {
   const schoolId = getPostSchoolId(post)
   if (!matchesSchoolContext(event, schoolId)) return { success: false, errCode: 'SCHOOL_MISMATCH' }
   const detail = post.ss_xx || {}
-  if (actor._id !== detail.lzid && !(await isAdmin(actor._id))) {
+  const actorId = collectionName === 'ss' ? actor.userId : actor._id
+  if (!actorId || actorId !== detail.lzid && !(await isAdmin(actor._id))) {
     return { success: false, errCode: 'PERMISSION_DENIED' }
   }
 
@@ -96,9 +97,14 @@ async function managePost(event, actor) {
   }
 
   if (event.action === 'deletePost') {
+    const authorResult = collectionName === 'ss'
+      ? await db.collection('users').where({ userId: detail.lzid }).limit(1).get()
+      : await db.collection('users').doc(detail.lzid).get()
+    const author = collectionName === 'ss' ? authorResult.data && authorResult.data[0] : authorResult.data
+    if (!author) return { success: false, errCode: 'AUTHOR_NOT_FOUND' }
     await db.runTransaction(async (transaction) => {
       await transaction.collection(collectionName).doc(event.postId).remove()
-      await transaction.collection('users').doc(detail.lzid).update({
+      await transaction.collection('users').doc(author._id).update({
         data: { wenzhang: _.pull({ id: _.eq(event.postId) }) }
       })
     })
@@ -117,7 +123,7 @@ exports.main = async (event = {}) => {
   if (!openid) return { success: false, errCode: 'UNAUTHENTICATED' }
   const actor = await getActor(openid)
   if (!actor) return { success: false, errCode: 'USER_NOT_FOUND' }
-  if (!await isAdmin(actor._id) && await activeGlobalRestriction(actor._id)) return { success: false, code: 'ACCOUNT_RESTRICTED', errCode: 'ACCOUNT_RESTRICTED', errMsg: 'Account restricted' }
+  if (!await isAdmin(actor._id) && await activeGlobalRestriction(actor.userId || actor._id)) return { success: false, code: 'ACCOUNT_RESTRICTED', errCode: 'ACCOUNT_RESTRICTED', errMsg: 'Account restricted' }
 
   if (['editPost', 'toggleActivity', 'toggleOrder', 'deletePost'].includes(event.action)) {
     return managePost(event, actor)
@@ -132,6 +138,8 @@ exports.main = async (event = {}) => {
     ? 'tj'
     : (data.type111 === 'tianmeizhoubian' ? 'tianmeizhoubian' : 'ss')
   const admin = await isAdmin(actor._id)
+  const actorId = collectionName === 'tianmeizhoubian' ? actor._id : actor.userId
+  if (!actorId) return { success: false, errCode: 'USER_ID_MISSING' }
 
   return db.runTransaction(async (transaction) => {
     const postResult = await transaction.collection(collectionName).doc(data.id).get()
@@ -160,7 +168,8 @@ exports.main = async (event = {}) => {
       })
       if (replyIndex < 0) return { success: false, errCode: 'REPLY_NOT_FOUND' }
       targetAuthorId = replies[replyIndex].plrid
-      if (!admin && actor._id !== targetAuthorId && actor._id !== detail.lzid) {
+      if (!admin && actorId !== targetAuthorId && actorId !== detail.lzid &&
+          !(collectionName === 'tj' && (actor._id === targetAuthorId || actor._id === detail.lzid))) {
         return { success: false, errCode: 'PERMISSION_DENIED' }
       }
       replies.splice(replyIndex, 1)
@@ -168,7 +177,8 @@ exports.main = async (event = {}) => {
       parent.huifunb = Math.max(0, Number(parent.huifunb || 0) - 1)
       comments[parentIndex] = parent
     } else {
-      if (!admin && actor._id !== targetAuthorId && actor._id !== detail.lzid) {
+      if (!admin && actorId !== targetAuthorId && actorId !== detail.lzid &&
+          !(collectionName === 'tj' && (actor._id === targetAuthorId || actor._id === detail.lzid))) {
         return { success: false, errCode: 'PERMISSION_DENIED' }
       }
       removedCount += Number(parent.huifunb || 0)

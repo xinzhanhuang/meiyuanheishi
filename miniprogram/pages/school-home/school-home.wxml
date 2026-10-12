@@ -1,0 +1,113 @@
+<view class="page">
+  <view class="back" bindtap="goBack">‹ 返回</view>
+  <view wx:if="{{loading}}" class="state">正在加载学校信息…</view>
+  <view wx:elif="{{error}}" class="state">
+    <view>{{error}}</view>
+    <button size="mini" bindtap="loadSchool">重试</button>
+    <button size="mini" bindtap="chooseSchool">选择学校</button>
+  </view>
+  <block wx:else>
+    <view class="card school-head">
+      <image wx:if="{{school.logo}}" class="school-logo" src="{{school.logo}}" mode="aspectFill" />
+      <view class="school-title">
+        <view class="school-name">{{school.name}}</view>
+        <view class="school-status">{{school.status === 'preparing' ? '筹备中' : '已开放'}}</view>
+      </view>
+    </view>
+    <view class="card">
+      <view class="section-title">学校简介</view>
+      <view class="body">{{school.description || '学校简介暂未配置'}}</view>
+    </view>
+    <view class="card">
+      <view class="section-title">学校公告</view>
+      <view wx:if="{{!announcements.length}}" class="empty">暂无学校公告</view>
+      <view wx:for="{{announcements}}" wx:key="index" class="announcement">{{item}}</view>
+    </view>
+    <view class="card">
+      <view class="section-title-row">
+        <view class="section-title">本校主持人</view>
+        <view class="apply-link" bindtap="showApplyModal">申请小主持 ›</view>
+      </view>
+      <view wx:if="{{!hosts.length}}" class="empty">本校暂无主持人，欢迎申请加入建设！</view>
+      <view wx:else class="host-list">
+        <view wx:for="{{hosts}}" wx:key="userId" class="host-item">
+          <image class="host-avatar" src="{{item.userphoto || '/images/default_avatar.png'}}" mode="aspectFill" />
+          <view class="host-info">
+            <view class="host-name">{{item.username}}</view>
+            <view class="host-badge {{item.role}}">{{item.roleName}}</view>
+          </view>
+        </view>
+      </view>
+      <view wx:if="{{!election || election.status !== 'open'}}" class="election-link-row" bindtap="goToElection">
+        <text class="election-tip">📢 换届与竞选通道</text>
+        <text class="election-arrow">›</text>
+      </view>
+    </view>
+    <view wx:if="{{election && election.status === 'open'}}" class="card election-card">
+      <view class="section-title-row">
+        <view class="section-title">🗳️ {{election.title || '大主持人全校竞选'}}</view>
+        <view class="election-badge">进行中</view>
+      </view>
+      <view class="election-desc">本校大主持人换届投票，候选人均由考核达标的小主持产生。每位认证学生限投1票：</view>
+      <view class="candidate-list">
+        <view wx:for="{{election.candidates}}" wx:key="userId" class="candidate-item">
+          <image class="candidate-avatar" src="{{item.userphoto || '/images/default_avatar.png'}}" mode="aspectFill" />
+          <view class="candidate-info">
+            <view class="candidate-name">{{item.username}}</view>
+            <view class="candidate-votes">{{item.voteCount || 0}} 票</view>
+          </view>
+          <button wx:if="{{!election.hasVoted}}" class="vote-btn" size="mini" bindtap="voteCandidate" data-user-id="{{item.userId}}" loading="{{voting}}">投TA一票</button>
+          <view wx:elif="{{election.votedCandidateUserId === item.userId}}" class="voted-tag">已投TA</view>
+          <view wx:else class="voted-disabled-tag">已投票</view>
+        </view>
+      </view>
+    </view>
+    <view wx:if="{{school.status === 'active'}}" class="card">
+      <view class="section-title">校园社群</view>
+      <view wx:if="{{!communityQrCode}}" class="empty">社群暂未开放</view>
+      <image wx:else class="community-code" src="{{communityQrCode}}" mode="widthFix" bindtap="previewCommunity" />
+    </view>
+    <view wx:if="{{school.status === 'preparing'}}" class="card preparing-panel">
+      <view class="section-title">学校筹备中</view>
+      <view class="body">黑市是本校学生分享信息、交流和互助的校园社区。</view>
+      <view class="body preparing-copy">我们正在筹备本校的校园社区，欢迎对校园运营、内容建设、社群管理感兴趣的同学参与。</view>
+      <view class="section-subtitle">参与方向</view>
+      <view class="body">· 参与校园内容建设</view>
+      <view class="body">· 参与校园运营筹备</view>
+      <view class="section-subtitle">加入筹备群</view>
+      <view wx:if="{{!communityQrCode}}" class="empty">筹备群暂未开放</view>
+      <image wx:else class="community-code" src="{{communityQrCode}}" mode="widthFix" bindtap="previewCommunity" />
+      <view class="section-subtitle">联系工作人员</view>
+      <view wx:if="{{!school.contact}}" class="empty">联系方式暂未开放</view>
+      <view wx:else class="contact" bindtap="copySchoolContact">{{school.contact}}　点击复制</view>
+    </view>
+    <button class="primary-action" bindtap="browsePosts">浏览本校帖子</button>
+    <button class="secondary-action" bindtap="chooseSchool">切换学校</button>
+
+    <view wx:if="{{showApplyModal}}" class="modal-mask" bindtap="closeApplyModal">
+      <view class="modal-box" catchtap="true">
+        <view class="modal-title">申请成为小主持人</view>
+        <view class="modal-body">
+          <view class="modal-section-title">📌 职责说明</view>
+          <view class="modal-text">1. 积极发现本校违规内容并提交处理建议；</view>
+          <view class="modal-text">2. 活跃本校社区，积极发布优质校园生活帖；</view>
+          <view class="modal-text">3. 引导和拉新本校同学加入黑市交流。</view>
+          
+          <view class="modal-section-title">🎯 考核标准（月度）</view>
+          <view class="modal-text">· 有效拉新新注册同学</view>
+          <view class="modal-text">· 发布本校未违规普通帖</view>
+          <view class="modal-text">· 提交有效内容治理建议</view>
+
+          <view class="modal-section-title">💬 报名方式</view>
+          <view class="modal-text">添加总部工作人员微信进行人工审核与沟通：</view>
+          <view class="contact-box" bindtap="copyApplyContact">
+            微信号：{{applyContact}}（点击复制）
+          </view>
+        </view>
+        <view class="modal-actions">
+          <button class="modal-btn-confirm" bindtap="closeApplyModal">我知道了</button>
+        </view>
+      </view>
+    </view>
+  </block>
+</view>

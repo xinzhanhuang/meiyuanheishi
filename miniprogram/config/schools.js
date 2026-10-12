@@ -30,7 +30,9 @@ function normalizeSchool(record) {
     shortName: String(record.shortName || name).trim(),
     status: record.status,
     city: String(record.city || '').trim(),
-    logo: String(record.logo || '').trim()
+    logo: String(record.logo || '').trim(),
+    description: String(record.description || '').trim(),
+    contact: typeof record.contact === 'string' ? record.contact.trim() : ''
   }
 }
 

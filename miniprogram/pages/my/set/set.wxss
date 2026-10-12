@@ -117,6 +117,16 @@
     margin-right: 20rpx;
 }
 
+.picker-arrow {
+    width: 16rpx;
+    height: 16rpx;
+    margin-right: 22rpx;
+    border-right: 3rpx solid currentColor;
+    border-bottom: 3rpx solid currentColor;
+    transform: rotate(45deg) translateY(-4rpx);
+    flex-shrink: 0;
+}
+
 .contact {
     margin-top: 24rpx;
     width: 100%;
@@ -338,3 +348,37 @@ page {
     border: none;
 }
 } */
+
+.selection-mask {
+    position: fixed;
+    top: 0;
+    right: 0;
+    bottom: 0;
+    left: 0;
+    z-index: 999;
+    background: rgba(0, 0, 0, 0.45);
+    display: flex;
+    align-items: flex-end;
+}
+.selection-dialog {
+    width: 100%;
+    background: #fff;
+    border-radius: 24rpx 24rpx 0 0;
+    padding-bottom: env(safe-area-inset-bottom);
+}
+.selection-title, .selection-cancel {
+    padding: 28rpx;
+    text-align: center;
+    font-size: 30rpx;
+}
+.selection-list {
+    height: 55vh;
+}
+.selection-item {
+    padding: 26rpx 36rpx;
+    border-top: 1rpx solid #eee;
+    font-size: 30rpx;
+}
+.selection-cancel {
+    border-top: 12rpx solid #f1f3f8;
+}

@@ -236,6 +236,10 @@ App({
 
   applyCurrentUser(user) {
     if (!user) return null
+    const previousUserId = this.userInfo && this.userInfo.userId
+    if (previousUserId && (previousUserId !== user.userId ||
+        this.userInfo.registrationCompleted !== user.registrationCompleted))
+      require('./services/admin-service').clearContextCache()
     require('./services/user-service').bindCurrentUser(user._id)
     require('./services/config-service').bindCurrentUser(user._id)
     var defaults = this.userInfo || {}
@@ -252,6 +256,8 @@ App({
       dzmessage: Object.prototype.hasOwnProperty.call(user, 'dzmessage') ? user.dzmessage : this._messageSource.dzmessage
     }
     this.refreshVisibleMessages(false)
+    if (this.userInfo.userId)
+      require('./services/admin-service').getContextCached().catch(() => {})
     return this.userInfo
   },
 
@@ -279,8 +285,7 @@ App({
   setPendingPostTarget(target) {
     if (!target || !target.postId) return
     this.pendingPostTarget = Object.assign({}, target, {
-      // 登录返回必须恢复进入目标所属院校；旧调用方没有传值时使用当前院校。
-      schoolId: target.schoolId || this.getCurrentSchoolId(),
+      schoolId: target.schoolId || (target.postType === 'zhoubian' ? this.getCurrentSchoolId() : ''),
       expiresAt: Date.now() + 30 * 60 * 1000
     })
     wx.setStorageSync('pendingPostTarget', this.pendingPostTarget)

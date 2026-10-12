@@ -27,13 +27,14 @@ function callCloudFunction(name, data) {
   return wx.cloud.callFunction({ name, data }).then((response) => {
     const rawResult = response.result
     if (rawResult === false) {
-      const error = new Error('CLOUD_FUNCTION_FAILED')
+      const error = new Error(response.errMsg || 'CLOUD_FUNCTION_FAILED')
       error.requestId = response.requestID || ''
       throw error
     }
     const result = rawResult || {}
     if (result.success === false || (result.success !== true && result.errCode !== undefined && result.errCode !== 0)) {
-      const error = new Error(result.errMsg || result.errCode || 'CLOUD_FUNCTION_FAILED')
+      const error = new Error(result.message || result.errMsg || result.errCode || result.code || 'CLOUD_FUNCTION_FAILED')
+      error.code = result.code || result.errCode || 'CLOUD_FUNCTION_FAILED'
       error.result = result
       error.requestId = response.requestID || result.requestId || ''
       throw error

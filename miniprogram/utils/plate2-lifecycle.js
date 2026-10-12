@@ -45,6 +45,7 @@ module.exports = {
     .catch(error => console.warn('浏览计数更新失败', error));
 
   app.fxssid = id;
+  app.fxSchoolId = target.schoolId;
   var fenxiang = options.fenxiang || 'false';
   app.fenxiang = fenxiang;
   var love = options.love || '';
@@ -122,7 +123,8 @@ module.exports = {
     lzid,
     orderlzid,
     lzopenid,
-    schoolId: target.schoolId
+    schoolId: target.schoolId,
+    hostEntry: target.source === 'admin'
   });
   // 分享入口可先看公开内容；学校上下文必须在请求前写入页面。
   if (options.fenxiang === 'true' || options.fenxiang === 'ture') this.jiazai(id);
@@ -151,7 +153,7 @@ module.exports = {
   });
 
   const applyUserState = () => {
-    var mine = app.glids.indexOf(app.userInfo._id) !== -1;
+    var mine = Array.isArray(app.glids) && app.glids.indexOf(app.userInfo._id) !== -1;
     this.setData({
       _openid: '',
       id,

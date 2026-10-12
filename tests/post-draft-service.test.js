@@ -22,21 +22,21 @@ function withDraftStorage(run) {
   }
 }
 
-test('draft key preserves the legacy type, school and document-ID format', () => {
+test('new drafts use permanent userId and require a resolved identity and school', () => {
   withDraftStorage(({ app }) => {
-    assert.equal(draftService.getDraftStorageKey('post'), 'postDraft:post:school-a:legacy-user-a')
-    assert.equal(draftService.getDraftStorageKey(), 'postDraft:ss:school-a:legacy-user-a')
+    assert.equal(draftService.getDraftStorageKey('post'), 'postDraft:post:school-a:business-user-a')
+    assert.equal(draftService.getDraftStorageKey(), 'postDraft:ss:school-a:business-user-a')
     app.userInfo = {}
     delete app.getCurrentSchoolId
-    assert.equal(draftService.getDraftStorageKey('post'), 'postDraft:post:default:anonymous')
+    assert.equal(draftService.getDraftStorageKey('post'), '')
   })
 })
 
-test('post-service keeps synchronous save, read and clear behavior and existing drafts', () => {
+test('post-service keeps synchronous save, read and clear behavior without loading old document-ID drafts', () => {
   withDraftStorage(({ storage }) => {
-    const key = 'postDraft:post:school-a:legacy-user-a'
-    storage.set(key, { text: 'already saved', postType: 'post' })
-    assert.equal(postService.getDraft('post').text, 'already saved')
+    const key = 'postDraft:post:school-a:business-user-a'
+    storage.set('postDraft:post:school-a:legacy-user-a', { text: 'old draft' })
+    assert.equal(postService.getDraft('post'), null)
     assert.equal(postService.saveDraft('post', { text: 'new text' }), undefined)
     assert.equal(storage.get(key).text, 'new text')
     assert.equal(storage.get(key).postType, 'post')
@@ -44,6 +44,7 @@ test('post-service keeps synchronous save, read and clear behavior and existing 
     assert.equal(postService.getDraft('post').text, 'new text')
     assert.equal(postService.clearDraft('post'), undefined)
     assert.equal(postService.getDraft('post'), null)
+    assert.equal(storage.get('postDraft:post:school-a:legacy-user-a').text, 'old draft')
   })
 })
 
@@ -80,8 +81,22 @@ test('storage and key failures preserve logging, return values and containment',
       app.userInfo = null
       assert.equal(postService.getDraft('post'), null)
       assert.deepEqual(warnings.map(item => item[0]), [
-        '保存发帖草稿失败', '读取发帖草稿失败', '清理发帖草稿失败', '读取发帖草稿失败'
+        '保存发帖草稿失败', '读取发帖草稿失败', '清理发帖草稿失败'
       ])
     } finally { console.warn = previousWarn }
+  })
+})
+
+test('unresolved identity cannot read, overwrite or remove another user draft', () => {
+  withDraftStorage(({ app, storage }) => {
+    postService.saveDraft('post', { text: 'A draft' })
+    const key = draftService.getDraftStorageKey('post')
+    app.userInfo = { _id: 'legacy-user-a' }
+    assert.equal(postService.getDraft('post'), null)
+    postService.saveDraft('post', { text: 'anonymous write' })
+    postService.clearDraft('post')
+    assert.equal(storage.get(key).text, 'A draft')
+    app.userInfo = { _id: 'legacy-user-b', userId: 'business-user-b' }
+    assert.equal(postService.getDraft('post'), null)
   })
 })

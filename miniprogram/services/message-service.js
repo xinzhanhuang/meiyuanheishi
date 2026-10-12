@@ -19,10 +19,36 @@ function clearMessages(value, app) {
   return records(value).filter(message => !isVisibleMessage(message, app))
 }
 
+const SYSTEM_TYPES = new Set([
+  'jubao', 'jubaoplus', 'post_moderation', 'appeal_result',
+  'user_restriction', 'announcement', 'host_grant', 'reject'
+])
+const ORDER_TYPES = new Set(['takeorder'])
+
+function categorizeMessages(messages) {
+  const interactive = []
+  const order = []
+  const system = []
+  records(messages).forEach(msg => {
+    if (!msg) return
+    if (SYSTEM_TYPES.has(msg.type)) {
+      system.push(msg)
+    } else if (ORDER_TYPES.has(msg.type) || msg.isorder) {
+      order.push(msg)
+    } else {
+      interactive.push(msg)
+    }
+  })
+  return { interactive, order, system }
+}
+
 function getVisibleUserMessages(user, app) {
+  const visible = filterMessages(user && user.message, app)
+  const categorized = categorizeMessages(visible)
   return {
-    message: filterMessages(user && user.message, app),
-    dzmessage: filterMessages(user && user.dzmessage, app)
+    message: visible,
+    dzmessage: filterMessages(user && user.dzmessage, app),
+    categorized
   }
 }
 
@@ -110,4 +136,4 @@ function subscribeCurrentUser(userId, onChange, onError, options = {}) {
   }
 }
 
-module.exports = { filterMessages, getVisibleUserMessages, removeMessage, clearMessages, subscribeCurrentUser }
+module.exports = { filterMessages, getVisibleUserMessages, removeMessage, clearMessages, subscribeCurrentUser, categorizeMessages, SYSTEM_TYPES, ORDER_TYPES }

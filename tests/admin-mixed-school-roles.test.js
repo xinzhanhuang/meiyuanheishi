@@ -3,13 +3,13 @@ const assert = require('node:assert/strict')
 const Module = require('node:module')
 
 const originalLoad = Module._load
-const actor = { _id: 'legacy-user-document', _openid: 'trusted-openid' }
+const actor = { _id: 'legacy-user-document', userId: 'permanent-user-id', _openid: 'trusted-openid' }
 let assignments = []
 let roleQueries = 0
 let legacyIds = []
 
 const db = {
-  command: {},
+  command: { in: value => ({ in: value }) },
   collection(name) {
     if (name === 'system') return { doc() { return { get: async () => ({ data: { system: { glids: legacyIds } } }) } } }
     if (name === 'users') return { where(query) {
@@ -17,9 +17,10 @@ const db = {
       return { limit() { return { get: async () => ({ data: [actor] }) } } }
     } }
     if (name === 'admin_roles') return { where(query) {
-      assert.deepEqual(query, { userId: actor._id, active: true })
+      assert.deepEqual(query, { userId: actor.userId, active: true })
       roleQueries += 1
-      return { limit() { return { get: async () => ({ data: assignments }) } } }
+      let offset = 0
+      return { orderBy() { return this }, skip(value) { offset = value; return this }, limit(size) { return { get: async () => ({ data: assignments.filter(item => item.userId === query.userId && item.active === query.active).slice(offset, offset + size) }) } } }
     } }
     throw new Error(`Unexpected collection: ${name}`)
   }
@@ -39,11 +40,11 @@ let admin
 try { admin = require('../cloudfunctions/adminAction/index.js') } finally { Module._load = originalLoad }
 
 const { mergeRoleRecords, roleForSchool, scopeError } = admin._private
-const grant = (role, schoolIds) => ({ userId: actor._id, role, schoolIds, active: true })
+const grant = (role, schoolIds) => ({ userId: actor.userId, role, schoolIds, active: true })
 
 test('school permissions allow only the assigned role in each school', () => {
   const cases = [
-    { name: 'single admin', grants: [grant('school_admin', ['A'])], allowed: [['A', 'listUsers'], ['A', 'reviewPost']], denied: [['B', 'listUsers'], ['B', 'reviewPost']] },
+    { name: 'single admin', grants: [grant('school_admin', ['A'])], allowed: [['A', 'listUsers'], ['A', 'reviewPost']], denied: [['A', 'emergencyFreeze'], ['B', 'listUsers'], ['B', 'reviewPost']] },
     { name: 'single moderator', grants: [grant('school_moderator', ['A'])], allowed: [['A', 'reviewPost']], denied: [['A', 'listUsers'], ['B', 'reviewPost']] },
     { name: 'same role across schools', grants: [grant('school_admin', ['A']), grant('school_admin', ['B'])], allowed: [['A', 'listUsers'], ['B', 'listUsers']], denied: [['C', 'listUsers']] },
     { name: 'admin A moderator B', grants: [grant('school_admin', ['A']), grant('school_moderator', ['B'])], allowed: [['A', 'listUsers'], ['A', 'reviewPost'], ['B', 'reviewPost']], denied: [['B', 'listUsers'], ['B', 'restrictUser'], ['C', 'reviewPost']] },
@@ -82,13 +83,35 @@ test('getContext selects target school role without another role query', async (
   assert.equal(roleQueries, 2)
 })
 
-test('legacy system.glids grants global context without reading admin_roles', async () => {
+test('legacy system.glids grants global context while the shared role read can include v2 context', async () => {
   legacyIds = [actor._id]
   roleQueries = 0
   const result = await admin.main({ action: 'getContext', schoolId: 'unassigned' })
   assert.equal(result.success, true)
   assert.equal(result.data.role, 'super_admin')
   assert.deepEqual(result.data.schoolIds, ['*'])
-  assert.equal(roleQueries, 0)
+  assert.equal(roleQueries, 1)
   legacyIds = []
+})
+
+test('a legacy document-id role is not treated as a permanent userId grant', async () => {
+  legacyIds = []
+  assignments = [{ userId: actor._id, role: 'school_admin', schoolIds: ['A'], active: true }]
+  const oldRole = await admin.main({ action: 'getContext', schoolId: 'A' })
+  assert.equal(oldRole.code, 'PERMISSION_DENIED')
+  assignments = [grant('school_admin', ['A'])]
+  const currentRole = await admin.main({ action: 'getContext', schoolId: 'A' })
+  assert.equal(currentRole.success, true)
+  assert.equal(currentRole.data.role, 'school_admin')
+})
+
+test('permanent super_admin can enter HQ context; school admin cannot grant roles', async () => {
+  legacyIds = []
+  assignments = [grant('school_admin', ['A'])]
+  const denied = await admin.main({ action: 'createAdminRole', userId: 'target-user', role: 'school_admin', schoolIds: ['B'] })
+  assert.equal(denied.code, 'PERMISSION_DENIED')
+  assignments = [grant('super_admin', [])]
+  const hq = await admin.main({ action: 'getContext', schoolId: 'B' })
+  assert.equal(hq.success, true)
+  assert.equal(hq.data.role, 'super_admin')
 })

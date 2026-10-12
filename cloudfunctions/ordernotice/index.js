@@ -36,25 +36,30 @@ exports.main = async (event = {}) => {
   const actorResult = await db.collection('users').where({ _openid: openid }).limit(1).get()
   const actor = actorResult.data[0]
   if (!actor) return { success: false, errCode: 'USER_NOT_FOUND' }
-  if (await activeGlobalRestriction(actor._id)) return { success: false, code: 'ACCOUNT_RESTRICTED', errCode: 'ACCOUNT_RESTRICTED', errMsg: 'Account restricted' }
-
   const collectionName = event.liuyan
     ? 'tj'
     : (event.postType === 'zhoubian' ? 'tianmeizhoubian' : 'ss')
+  if (collectionName === 'ss' && !actor.userId) return { success: false, errCode: 'USER_ID_MISSING' }
+  const actorId = collectionName === 'ss' ? actor.userId : actor._id
+  if (await activeGlobalRestriction(actorId)) return { success: false, code: 'ACCOUNT_RESTRICTED', errCode: 'ACCOUNT_RESTRICTED', errMsg: 'Account restricted' }
   const postResult = await db.collection(collectionName).doc(event.orderid).get()
   if (!postResult.data) return { success: false, errCode: 'POST_NOT_FOUND' }
   const post = postResult.data
   const detail = post.ss_xx || {}
   const schoolId = getPostSchoolId(post)
   if (!matchesSchoolContext(event, schoolId)) return { success: false, errCode: 'SCHOOL_MISMATCH' }
+  if (collectionName === 'ss' && post.postType !== 'order' && !(detail.orderdetail && detail.orderdetail.openlocationtitle)) return { success: false, errCode: 'NOT_ORDER' }
   const ownerId = detail.lzid
-  if (!ownerId || ownerId === actor._id) return { success: false, errCode: 'INVALID_RECIPIENT' }
+  if (!ownerId || ownerId === actorId) return { success: false, errCode: 'INVALID_RECIPIENT' }
 
-  const ownerResult = await db.collection('users').doc(ownerId).get()
-  const owner = ownerResult.data || {}
+  const ownerResult = collectionName === 'ss'
+    ? await db.collection('users').where({ userId: ownerId }).limit(1).get()
+    : await db.collection('users').doc(ownerId).get()
+  const owner = (collectionName === 'ss' ? ownerResult.data && ownerResult.data[0] : ownerResult.data) || {}
+  if (!owner._id) return { success: false, errCode: 'OWNER_NOT_FOUND' }
   const profile = actor.userinfo || {}
-  const takeordername = profile.username || event.takeordername || '校园用户'
-  const takeorderphoto = profile.userphoto || event.takeorderphoto || '/images/message/touxiang1.png'
+  const takeordername = collectionName === 'ss' ? (profile.username || '校园用户') : (profile.username || event.takeordername || '校园用户')
+  const takeorderphoto = collectionName === 'ss' ? (profile.userphoto || '/images/message/touxiang1.png') : (profile.userphoto || event.takeorderphoto || '/images/message/touxiang1.png')
   const takeorderphone = event.takeorderphone || profile.userphone || ''
   const ordertitle = (detail.orderdetail && detail.orderdetail.ordertitle) || event.ordertitle || '派单'
   const message = {
@@ -76,19 +81,23 @@ exports.main = async (event = {}) => {
 
   const accepted = await db.runTransaction(async (transaction) => {
     const latestResult = await transaction.collection(collectionName).doc(event.orderid).get()
+    if (collectionName === 'ss' && (!latestResult.data || getPostSchoolId(latestResult.data) !== schoolId)) return 'SCHOOL_MISMATCH'
     const latestDetail = (latestResult.data && latestResult.data.ss_xx) || {}
+    if (collectionName === 'ss' && latestResult.data.postType !== 'order' && !(latestDetail.orderdetail && latestDetail.orderdetail.openlocationtitle)) return 'NOT_ORDER'
+    if (collectionName === 'ss' && latestDetail.lzid !== ownerId) return 'OWNER_CHANGED'
     if (latestDetail.orderdetail && latestDetail.orderdetail.takeorder) return false
     await transaction.collection(collectionName).doc(event.orderid).update({ data: {
       'ss_xx.orderdetail.takeorder': true,
-      'ss_xx.orderdetail.takeorderid': actor._id,
+      'ss_xx.orderdetail.takeorderid': actorId,
       'ss_xx.orderdetail.takeorderphone': takeorderphone,
       'ss_xx.orderdetail.takeordername': takeordername
     } })
-    await transaction.collection('users').doc(ownerId).update({ data: { message: _.push(message) } })
+    await transaction.collection('users').doc(owner._id).update({ data: { message: _.push(message) } })
     return true
   })
+  if (typeof accepted === 'string') return { success: false, errCode: accepted }
   if (!accepted) return { success: false, errCode: 'ORDER_ALREADY_TAKEN' }
-  await bumpForDocumentId(db, ownerId)
+  await bumpForDocumentId(db, owner._id)
 
   let subscriptionSent = false
   if (!owner.online && Array.isArray(owner.msgnb) && owner.msgnb[0] > 0 && owner._openid) {
@@ -110,7 +119,7 @@ exports.main = async (event = {}) => {
         templateId: 'ZVDufG3eOY6D9c9JOJe_81ADKqBGf0-TVuALiqUTd58',
         miniprogramState: 'formal'
       })
-      await db.collection('users').doc(ownerId).update({ data: { 'msgnb.0': _.inc(-1) } })
+      await db.collection('users').doc(owner._id).update({ data: { 'msgnb.0': _.inc(-1) } })
       subscriptionSent = true
     } catch (error) {
       console.error('派单订阅消息发送失败', error)

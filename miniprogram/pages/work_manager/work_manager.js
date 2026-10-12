@@ -213,7 +213,9 @@ Page({
     onPostTap(e) {
         const item = e.detail.item || e.currentTarget.dataset.item;
         const id = item._id;
-        wx.navigateTo({ url: utils.getPostTargetUrl({ postId: id, postType: 'ss', source: 'work_manager' }) });
+        const schoolId = utils.getPostSchoolId(item);
+        if (!schoolId) { wx.showToast({ title: '内容学校无法确定', icon: 'none' }); return; }
+        wx.navigateTo({ url: utils.getPostTargetUrl({ postId: id, postType: 'ss', source: 'work_manager', schoolId }) });
     },
 
 

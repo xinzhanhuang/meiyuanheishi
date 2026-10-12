@@ -51,13 +51,16 @@
   font-size: 30rpx;
   color: var(--color-text, #333);
   background-color: rgb(255, 255, 255);
-  height: 200rpx;
+  min-height: 200rpx;
+  height: auto;
+  box-sizing: border-box;
 }
 
 .item-layout {
   display: flex;
   width: 720rpx;
-  height: 140rpx;
+  min-height: 140rpx;
+  height: auto;
   padding: 15rpx;
 }
 
@@ -72,6 +75,62 @@
   margin: 0 20rpx;
   justify-content: space-around;
   flex: 1;
+}
+
+.moderation-bar {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  background-color: #fff5f5;
+  border-radius: 8rpx;
+  padding: 8rpx 14rpx;
+  margin-top: 10rpx;
+}
+
+.moderation-desc {
+  flex: 1;
+  font-size: 22rpx;
+  color: #dd4f4f;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+  margin-right: 12rpx;
+}
+
+.appeal-action-box {
+  flex-shrink: 0;
+}
+
+.appeal-btn {
+  margin: 0 !important;
+  padding: 0 18rpx !important;
+  height: 44rpx !important;
+  line-height: 44rpx !important;
+  font-size: 22rpx !important;
+  background-color: #384f8f !important;
+  color: #fff !important;
+  border-radius: 22rpx !important;
+}
+
+.appeal-status-tag {
+  font-size: 20rpx;
+  padding: 4rpx 12rpx;
+  border-radius: 16rpx;
+}
+
+.appeal-pending {
+  background-color: #fff0db;
+  color: #e67e22;
+}
+
+.appeal-approved {
+  background-color: #eafaf1;
+  color: #27ae60;
+}
+
+.appeal-rejected {
+  background-color: #f2f3f4;
+  color: #7f8c8d;
 }
 
 .header-row {

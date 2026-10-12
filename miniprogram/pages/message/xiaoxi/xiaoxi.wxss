@@ -1,4 +1,70 @@
-/* page{background-color: #EDEDED;} */
+/* 消息中心分类选项卡 */
+.msg-tabs {
+  display: flex;
+  background-color: var(--color-card, #fff);
+  border-bottom: 1rpx solid var(--color-border, #eee);
+  position: sticky;
+  top: 0;
+  z-index: 10;
+}
+
+.tab-item {
+  flex: 1;
+  text-align: center;
+  padding: 22rpx 0;
+  font-size: 28rpx;
+  color: var(--color-text-secondary, #777);
+  position: relative;
+  display: flex;
+  justify-content: center;
+  align-items: center;
+}
+
+.tab-item.active {
+  color: var(--color-primary, #384f8f);
+  font-weight: bold;
+  border-bottom: 4rpx solid var(--color-primary, #384f8f);
+}
+
+.badge {
+  background-color: #ff4d49;
+  color: #fff;
+  font-size: 20rpx;
+  min-width: 28rpx;
+  height: 28rpx;
+  line-height: 28rpx;
+  padding: 0 8rpx;
+  border-radius: 14rpx;
+  margin-left: 8rpx;
+}
+
+.badge.danger-badge {
+  background-color: #d63031;
+}
+
+.top-bar {
+  display: flex;
+  justify-content: space-between;
+  align-items: center;
+  padding: 16rpx 20rpx;
+  font-size: 24rpx;
+  color: var(--color-text-muted, #999);
+}
+
+.tab-summary {
+  font-size: 24rpx;
+  color: var(--color-text-muted, #999);
+}
+
+.danger-text {
+  color: #d63031 !important;
+  font-weight: 500;
+}
+
+.success-text {
+  color: #27ae60 !important;
+  font-weight: 500;
+}
 
 .content {
   width: 100%;

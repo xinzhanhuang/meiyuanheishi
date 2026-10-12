@@ -6,7 +6,7 @@ const { errorMessage } = require('./cloud-call');
 module.exports = {
   // 点赞帖子(这里得加index)
   async pldianzan(e) {
-    var _id = app.userInfo._id;
+    var userId = app.userInfo.userId;
     var id = e.currentTarget.dataset.id;
     var plid = e.currentTarget.dataset.plid;
     var index0 = e.currentTarget.dataset.index0;
@@ -48,7 +48,7 @@ module.exports = {
       await commentService.toggleLike({
         schoolId: this.data.schoolId,
         id: id,
-        dzrid: _id,
+        dzrid: userId,
         plid: plid,
         name: name,
         photo: photo,
@@ -89,7 +89,7 @@ module.exports = {
 
     // 未登录
     if (app.userInfo.userinfo.login != true) {
-      const loginTarget = { postId: this.data.id, postType: 'ss', source: 'login' };
+      const loginTarget = { postId: this.data.id, postType: 'ss', source: 'login', schoolId: this.data.schoolId };
       wx.showModal({
         title: '💡',
         content: '登录可进行操作，是否授权登录？',
@@ -118,7 +118,7 @@ module.exports = {
     if (!this.checkFullLogin()) return;
 
 
-    if (app.userInfo._id == this.data.ss_xx.ss_xx.lzid) {
+    if (app.userInfo.userId == this.data.ss_xx.ss_xx.lzid) {
       wx.showToast({ title: '自己的帖子无需马住', icon: 'none' });
       return;
     }
@@ -138,7 +138,7 @@ module.exports = {
 
   // 点赞帖子
   async dianzan(e) {
-    var id = app.userInfo._id;
+    var id = app.userInfo.userId;
     var ssid = e.currentTarget.dataset.id;
     var obj = wx.getLaunchOptionsSync();
     console.log('用户', app.userInfo);

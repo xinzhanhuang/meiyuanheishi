@@ -75,15 +75,29 @@ module.exports = {
     const postId = this.data.id
     const schoolId = this.data.schoolId
 
-    // small_host 建议处理：P0-5 完成前为占位
+    // small_host 建议处理
     if (action === 'suggestionHostPost') {
+      this.setData({ show: false })
       wx.showModal({
         title: '建议处理',
-        content: '建议处理功能正在建设中，目前请通过「举报」渠道提交，大主持人会优先处理来自小主持人的举报。',
-        showCancel: false,
-        confirmText: '知道了'
+        content: '',
+        editable: true,
+        placeholderText: '请填写建议处理原因（提交大主持人审核）',
+        success: modal => {
+          if (!modal.confirm) return
+          const reason = String(modal.content || '').trim()
+          if (!reason) return wx.showToast({ title: '建议原因必填', icon: 'none' })
+          adminService.suggestHostPost(postId, schoolId, reason).then(res => {
+            if (res && res.duplicate) {
+              wx.showToast({ title: '建议已在处理中', icon: 'none' })
+            } else {
+              wx.showToast({ title: '建议已提交', icon: 'success' })
+            }
+          }).catch(err => {
+            wx.showToast({ title: err && err.message || '提交失败', icon: 'none' })
+          })
+        }
       })
-      this.setData({ show: false })
       return
     }
 

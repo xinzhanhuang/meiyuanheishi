@@ -41,8 +41,8 @@
   <view class="container">
     <view class="nav-container" style="height:{{navHeight+5}}px;">
 
-      <view wx:if="{{schoolSelectorVisible}}" class="school-switch" style="top:{{searchMarginTop+5}}px;height:{{searchHeight}}px;left:15rpx;right:auto;width:{{searchWidth}}px;" bindtap="openSchoolSelector">
-        <text>{{currentSchoolName}}</text><text class="school-switch-arrow">👈</text>
+      <view wx:if="{{currentSchoolName}}" class="school-switch" style="top:{{searchMarginTop+5}}px;height:{{searchHeight}}px;left:15rpx;right:auto;width:{{searchWidth}}px;">
+        <text bindtap="openSchoolHome">{{currentSchoolName}}</text><text wx:if="{{schoolSelectorVisible}}" class="school-switch-arrow" catchtap="openSchoolSelector">切换 👈</text>
       </view>
       <view catchtap="zhankaisearch" class="search-bar" style="margin-top:{{searchMarginTop+schoolNavOffset+5}}px;height:{{searchHeight}}px;">
         <swiper class="broadcastList" vertical="true" autoplay="true" circular="true" interval="3000">

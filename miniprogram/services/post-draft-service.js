@@ -2,14 +2,17 @@ const DRAFT_STORAGE_KEY = 'postDraft'
 
 function getDraftStorageKey(postType) {
   const app = getApp()
-  const userId = app.userInfo && app.userInfo._id || 'anonymous'
-  const schoolId = app.getCurrentSchoolId ? app.getCurrentSchoolId() : 'default'
+  const userId = app && app.userInfo && app.userInfo.userId
+  const schoolId = app && app.getCurrentSchoolId && app.getCurrentSchoolId()
+  if (!userId || !schoolId) return ''
   return `${DRAFT_STORAGE_KEY}:${postType || 'ss'}:${schoolId}:${userId}`
 }
 
 function saveDraft(postType, draft) {
   try {
-    wx.setStorageSync(getDraftStorageKey(postType), Object.assign({}, draft, {
+    const key = getDraftStorageKey(postType)
+    if (!key) return
+    wx.setStorageSync(key, Object.assign({}, draft, {
       postType: postType || 'ss',
       savedAt: Date.now()
     }))
@@ -20,7 +23,8 @@ function saveDraft(postType, draft) {
 
 function getDraft(postType) {
   try {
-    return wx.getStorageSync(getDraftStorageKey(postType)) || null
+    const key = getDraftStorageKey(postType)
+    return key ? wx.getStorageSync(key) || null : null
   } catch (error) {
     console.warn('读取发帖草稿失败', error)
     return null
@@ -29,7 +33,8 @@ function getDraft(postType) {
 
 function clearDraft(postType) {
   try {
-    wx.removeStorageSync(getDraftStorageKey(postType))
+    const key = getDraftStorageKey(postType)
+    if (key) wx.removeStorageSync(key)
   } catch (error) {
     console.warn('清理发帖草稿失败', error)
   }

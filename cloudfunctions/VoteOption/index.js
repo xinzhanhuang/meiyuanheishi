@@ -4,7 +4,12 @@ cloud.init({ env: cloud.DYNAMIC_CURRENT_ENV })
 
 const db = cloud.database()
 const _ = db.command
-const DEFAULT_SCHOOL_ID = 'tjarts'
+
+async function currentUser(openid) {
+  if (!openid) return null
+  const result = await db.collection('users').where({ _openid: openid }).limit(1).get()
+  return result.data && result.data[0] || null
+}
 
 function getPostSchoolId(post) {
   const topLevel = post && typeof post.schoolId === 'string' ? post.schoolId.trim() : ''
@@ -57,9 +62,10 @@ async function getVoteState(event) {
   const schoolId = getPostSchoolId(postResult.data)
   if (!matchesSchoolContext(event, schoolId)) return { success: false, errCode: 'SCHOOL_MISMATCH', errMsg: 'School mismatch' }
   const openid = cloud.getWXContext().OPENID
+  const actor = await currentUser(openid)
   const optionResult = await db.collection('VoteOption').where({ id: event.itemid }).get()
-  const recordResult = openid
-    ? await db.collection('VoteRecord').where({ voteItemId: event.itemid, voterId: openid }).get()
+  const recordResult = actor && actor.userId
+    ? await db.collection('VoteRecord').where({ voteItemId: event.itemid, voterId: actor.userId }).get()
     : { data: [] }
   return {
     success: true,
@@ -72,19 +78,17 @@ async function getVoteState(event) {
 exports.main = async (event = {}) => {
   if (event.action === 'getVoteState') return getVoteState(event)
   const openid = cloud.getWXContext().OPENID
-  if (openid) {
-    const actorResult = await db.collection('users').where({ _openid: openid }).limit(1).get()
-    const actor = actorResult.data && actorResult.data[0]
-    if (actor && await activeGlobalRestriction(actor._id)) return { success: false, code: 'ACCOUNT_RESTRICTED', errCode: 'ACCOUNT_RESTRICTED', errMsg: 'Account restricted' }
-  }
-  // 旧客户端会先直写 VoteRecord，再调用本函数；部署过渡期必须保留原计数协议。
-  if (event.actionVersion !== 2) return legacyVote(event)
+  const actor = await currentUser(openid)
+  if (actor && await activeGlobalRestriction(actor.userId)) return { success: false, code: 'ACCOUNT_RESTRICTED', errCode: 'ACCOUNT_RESTRICTED', errMsg: 'Account restricted' }
+  // 当前小程序统一使用事务投票协议；旧直写计数入口无法保证用户唯一性。
+  if (event.actionVersion !== 2) return { success: false, errCode: 'VOTE_CLIENT_UPGRADE_REQUIRED', errMsg: '请更新小程序后投票' }
 
   const optionId = event.id
   const itemId = event.itemid
   const voteNumber = Number(event.voteNumber || 1)
   const colorIndex = Number(event.colorIndex)
   if (!openid) return { success: false, errCode: 'UNAUTHENTICATED', errMsg: 'Missing OPENID' }
+  if (!actor || !actor.userId) return { success: false, errCode: 'USER_ID_MISSING', errMsg: 'User identity is unavailable' }
   if (!optionId || !itemId || !Number.isInteger(voteNumber) || voteNumber < 1) {
     return { success: false, errCode: 'INVALID_ARGUMENT', errMsg: 'Invalid vote payload' }
   }
@@ -94,7 +98,7 @@ exports.main = async (event = {}) => {
     const optionResult = await transaction.collection('VoteOption').doc(optionId).get()
     const recordResult = await transaction.collection('VoteRecord').where({
       voteItemId: itemId,
-      voterId: openid
+      voterId: actor.userId
     }).get()
     const post = postResult.data
     const option = optionResult.data
@@ -115,12 +119,11 @@ exports.main = async (event = {}) => {
 
     await transaction.collection('VoteRecord').add({
       data: {
-        _openid: openid,
         voteTime: db.serverDate(),
         voteItemId: itemId,
         schoolId,
         voteOptionId: optionId,
-        voterId: openid,
+        voterId: actor.userId,
         voteNumber,
         colorIndex: Number.isInteger(colorIndex) ? colorIndex : 0
       }

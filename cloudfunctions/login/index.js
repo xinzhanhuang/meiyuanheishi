@@ -221,6 +221,35 @@ async function handleUserAction(event, openid) {
       data.homeSchoolId = registrationSchoolId
       data.schoolId = registrationSchoolId
       data.registrationCompleted = true
+
+      // P1-2: 首次注册归因给合法主持人，以 ref_${user.userId} 保证幂等防重
+      if (user.registrationCompleted !== true && event.inviterUserId && typeof event.inviterUserId === 'string') {
+        const inviterId = event.inviterUserId.trim()
+        if (inviterId && inviterId !== user.userId) {
+          try {
+            const roleRecord = await db.collection('admin_roles').where({
+              userId: inviterId,
+              schoolId: registrationSchoolId,
+              active: true,
+              schemaVersion: 2
+            }).limit(1).get()
+            if (roleRecord.data && roleRecord.data.length > 0) {
+              const referralId = `ref_${user.userId}`
+              await db.collection('host_referral_events').doc(referralId).set({
+                data: {
+                  inviteeUserId: user.userId,
+                  inviterUserId: inviterId,
+                  schoolId: registrationSchoolId,
+                  sourcePostId: typeof event.sourcePostId === 'string' ? event.sourcePostId.slice(0, 128) : '',
+                  createdAt: Date.now()
+                }
+              })
+            }
+          } catch (refErr) {
+            console.warn('拉新归因事件写入失败（降级容错）:', refErr && refErr.message || refErr)
+          }
+        }
+      }
     }
     if (!Object.keys(data).length) return { success: false, errCode: 'INVALID_ARGUMENT' }
     await db.collection('users').doc(user._id).update({ data })

@@ -1,18 +1,27 @@
 var app = getApp()
 var utils = require('../../utils/util')
+var adminService = require('../../services/admin-service')
+
+function formatTime(timestamp) {
+  if (!timestamp) return ''
+  const date = new Date(timestamp)
+  if (isNaN(date.getTime())) return ''
+  const Y = date.getFullYear() + '-'
+  const M = (date.getMonth() + 1 < 10 ? '0' + (date.getMonth() + 1) : date.getMonth() + 1) + '-'
+  const D = (date.getDate() < 10 ? '0' + date.getDate() : date.getDate()) + ' '
+  const h = (date.getHours() < 10 ? '0' + date.getHours() : date.getHours()) + ':'
+  const m = (date.getMinutes() < 10 ? '0' + date.getMinutes() : date.getMinutes())
+  return Y + M + D + h + m
+}
+
 Page({
 
   data: {
-    wenzhang: [{
-      nr: "",
-      id: "",
-      total: "0"
-    }],
+    wenzhang: [],
     canshu: false,
-
-
     item: "",
     ISorder: '',
+    appealsMap: {},
     slideButtons: [{
       text: '删除',
       type: 'warn',
@@ -20,35 +29,146 @@ Page({
     }]
   },
 
-
   async onLoad(options) {
-
-    var originalArray = app.userInfo.wenzhang
-
-    console.log("originalArray",originalArray)
+    this._targetPostId = options && (options.postId || options.id || options.ssid) || null
+    var originalArray = app.userInfo && app.userInfo.wenzhang || []
     var canshu = true
     this.setData({
-      wenzhang: originalArray,
-      canshu: canshu,
-
+      wenzhang: this.normalizeWenzhang(originalArray, {}),
+      canshu: canshu
     })
   },
 
+  onShow() {
+    this.refreshList()
+  },
 
+  normalizeWenzhang(rawList, appealsMap) {
+    return (Array.isArray(rawList) ? rawList : []).map(item => {
+      const postId = item.id || item.postId || ''
+      const type = item.type || 'post'
+      // 状态真实性以 moderationStatus 为第一依据：
+      // 1. 若为 hidden，则明确为隐藏；
+      // 2. 若为 active，则为正常（覆盖可能残留的旧 weigui 标记）；
+      // 3. 缺失 moderationStatus 时，兼容历史普通帖的 weigui: true。
+      let isModeratedHidden = false
+      if (item.moderationStatus === 'hidden') {
+        isModeratedHidden = true
+      } else if (item.moderationStatus === 'active') {
+        isModeratedHidden = false
+      } else if (type !== 'order' && type !== 'zhoubiantype' && item.weigui === true) {
+        isModeratedHidden = true
+      }
+
+      const appeal = appealsMap && appealsMap[postId] || null
+      const appealStatus = appeal ? appeal.status : ''
+      let appealText = '申诉'
+      if (appealStatus === 'pending') appealText = '申诉处理中'
+      else if (appealStatus === 'approved') appealText = '申诉已通过'
+      else if (appealStatus === 'rejected') appealText = '申诉被驳回'
+
+      return Object.assign({}, item, {
+        postId,
+        isModeratedHidden,
+        moderationReason: item.moderationReason || (isModeratedHidden ? '因违反校园社区规范被隐藏' : ''),
+        formattedModeratedAt: item.moderatedAt ? formatTime(item.moderatedAt) : '',
+        appealStatus,
+        appealText
+      })
+    })
+  },
+
+  refreshList() {
+    return Promise.all([
+      app.ensureCurrentUser({ refresh: true }).catch(() => null),
+      adminService.listMyAppeals().catch(() => [])
+    ]).then(([user, appeals]) => {
+      const appealsList = Array.isArray(appeals) ? appeals : []
+      const appealsMap = {}
+      appealsList.forEach(a => {
+        if (a && a.postId) appealsMap[a.postId] = a
+      })
+      const rawList = Array.isArray(user && user.wenzhang) ? user.wenzhang : (app.userInfo && app.userInfo.wenzhang || [])
+      const wenzhang = this.normalizeWenzhang(rawList, appealsMap)
+      this.setData({ wenzhang, appealsMap })
+
+      if (this._targetPostId) {
+        const found = wenzhang.find(item => (item.id === this._targetPostId || item.postId === this._targetPostId))
+        if (found && found.isModeratedHidden) {
+          this.showHiddenExplanation(found)
+        }
+        this._targetPostId = null
+      }
+    })
+  },
+
+  showHiddenExplanation(article) {
+    const reason = article.moderationReason || '该帖已被隐藏，具体原因暂不可查'
+    const appealStatus = article.appealStatus
+    let content = reason
+    if (appealStatus === 'pending') content += '\n\n【申诉状态：正在审核中】'
+    else if (appealStatus === 'approved') content += '\n\n【申诉状态：已通过并恢复】'
+    else if (appealStatus === 'rejected') content += '\n\n【申诉状态：已被驳回】'
+
+    wx.showModal({
+      title: '帖子已隐藏',
+      content: content,
+      showCancel: !article.appealStatus,
+      confirmText: !article.appealStatus ? '我要申诉' : '知道了',
+      cancelText: '知道了',
+      success: (res) => {
+        if (res && res.confirm && !article.appealStatus) {
+          this.startAppealByPost(article)
+        }
+      }
+    })
+  },
+
+  startAppeal(e) {
+    const index = Number(e.currentTarget.dataset.index)
+    const article = (this.data.wenzhang || [])[index]
+    if (!article) return
+    this.startAppealByPost(article)
+  },
+
+  startAppealByPost(article) {
+    const postId = article.id || article.postId
+    const schoolId = article.schoolId || ''
+    if (article.appealStatus === 'pending') {
+      wx.showToast({ title: '申诉正在处理中', icon: 'none' })
+      return
+    }
+    wx.showModal({
+      title: '提交申诉',
+      content: '请填写申诉理由（作者可见，将由管理员复核）：',
+      editable: true,
+      placeholderText: '请输入申诉理由',
+      success: modal => {
+        if (!modal.confirm) return
+        const reason = String(modal.content || '').trim()
+        if (!reason) return wx.showToast({ title: '理由必填', icon: 'none' })
+        wx.showLoading({ title: '提交中' })
+        adminService.createPostAppeal(postId, reason, schoolId).then(() => {
+          wx.hideLoading()
+          wx.showToast({ title: '申诉已提交' })
+          this.refreshList()
+        }).catch(err => {
+          wx.hideLoading()
+          wx.showToast({ title: err.message || '提交失败', icon: 'none' })
+        })
+      }
+    })
+  },
 
   /* WeUI Slideview Button Tap */
   slideButtonTap(e) {
     console.log('slide button tap', e.detail)
-    // index 0 is the delete button
     if (e.detail.index === 0) {
       this.delete(e);
     }
   },
 
-  // 生命周期函数--监听页面加载
   delete(e) {
-    console.log(e.currentTarget.dataset.id)
-    console.log(e.currentTarget.dataset.index)
     var that = this
     wx.showModal({
       title: '提示',
@@ -60,7 +180,6 @@ Page({
       cancelColor: '#000000',
       success(res) {
         if (res.confirm) {
-          console.log('用户点击确定')
           var ssid = e.currentTarget.dataset.id || e.currentTarget.dataset.postId
           var type = e.currentTarget.dataset.type
           var index = e.currentTarget.dataset.index
@@ -78,7 +197,7 @@ Page({
             wenzhang.splice(index, 1)
             var x = []
             x[index] = 0
-            app.userInfo.wenzhang = wenzhang
+            if (app.userInfo) app.userInfo.wenzhang = wenzhang
             that.setData({
               wenzhang,
               x
@@ -90,24 +209,11 @@ Page({
             console.error('删除帖子失败', err)
             wx.showToast({ title: '删除失败', icon: 'none' })
           })
-        } else if (res.cancel) {
-          console.log('用户点击取消')
-          wx.showToast({
-            title: '取消删除',
-            icon: 'none'
-          })
         }
       }
     })
   },
 
-
-
-  //生命周期函数--监听页面显示
-  onShow: function () {
-
-  },
-  // Image load handler
   imageOnLoad(e) {
     const index = e.currentTarget.dataset.index;
     const wenzhang = this.data.wenzhang;
@@ -119,15 +225,19 @@ Page({
     }
   },
 
-  //查看评论的说说
   chakan(e) {
-    //要查看的说说的id
-    //console.log(ssid)
     var ssid = e.currentTarget.dataset.ssid
     var type = e.currentTarget.dataset.type
     var schoolId = e.currentTarget.dataset.schoolId || ''
     if (!schoolId) { wx.showToast({ title: '内容学校无法确定', icon: 'none' }); return }
-
+    const article = (this.data.wenzhang || [])[Number(e.currentTarget.dataset.index)]
+    const isHidden = article && (article.isModeratedHidden ||
+      article.moderationStatus === 'hidden' ||
+      (type !== 'order' && type !== 'zhoubiantype' && article.weigui === true && article.moderationStatus !== 'active'))
+    if (isHidden) {
+      this.showHiddenExplanation(article)
+      return
+    }
 
     wx.navigateTo({
       url: utils.getPostTargetUrl({
@@ -138,10 +248,6 @@ Page({
         restoreSchoolId: app.getCurrentSchoolId && app.getCurrentSchoolId()
       })
     })
-
-
-
-  },
-
+  }
 
 })

@@ -343,8 +343,11 @@ Page({
     }
 
 
+    const row = (this.data.ss_xx || []).find(item => item._id === id)
+    const schoolId = e.currentTarget.dataset.schoolId || utils.getPostSchoolId(row)
+    if (!schoolId) { wx.showToast({ title: '内容学校无法确定', icon: 'none' }); return }
     wx.navigateTo({
-      url: utils.getPostTargetUrl({ postId: id, postType: 'ss', source: 'category' })
+      url: utils.getPostTargetUrl({ postId: id, postType: 'ss', source: 'category', schoolId })
     })
 
     this.setData({
@@ -431,7 +434,7 @@ Page({
     var l = e.length
     for (var i = 0; i < l; i++) {
       var yn = typeof e[i].love === 'boolean' ? (e[i].love ? 0 : -1)
-        : (e[i].ss_xx.dianzanid || []).indexOf(app.userInfo._id)
+        : (e[i].ss_xx.dianzanid || []).indexOf(app.userInfo.userId)
       console.log(yn)
       if (yn == -1) {
         e[i].love = false
@@ -462,7 +465,7 @@ Page({
 
   //点赞帖子(这里得加index)
   dianzan(e) {
-    var _id = app.userInfo._id
+    var _id = app.userInfo.userId
     var id = e.currentTarget.dataset.id
     var index = e.currentTarget.dataset.index
 
@@ -518,6 +521,7 @@ Page({
 
     postService.toggleLike({
         id: id,
+        schoolId: this.data.ss_xx[index].schoolId || this.data.ss_xx[index].ss_xx.schoolId,
         dzrid: _id,
         type: 'ss',
         name: name,
@@ -598,6 +602,7 @@ Page({
     const { item, index } = e.detail;
     const dataset = {
       id: item._id,
+      schoolId: utils.getPostSchoolId(item),
       love: item.love,
       index: index,
       openid: item._openid,

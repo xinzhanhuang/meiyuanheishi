@@ -49,33 +49,33 @@ function incrementDownload(postId) {
 }
 
 function managePost(action, data) {
-  const app = getApp()
-  return callCloudFunction('delete', Object.assign({ action, schoolId: app.getCurrentSchoolId() }, data))
+  if (!data || !data.schoolId) return Promise.reject(new Error('内容学校无法确定'))
+  return callCloudFunction('delete', Object.assign({ action }, data))
 }
 
 function reportPost(data) {
-  const app = getApp()
-  return callCloudFunction('jubao', Object.assign({ schoolId: app.getCurrentSchoolId() }, data))
+  if (!data || !data.schoolId) return Promise.reject(new Error('内容学校无法确定'))
+  return callCloudFunction('jubao', data)
 }
 
 function moderatePost(data) {
-  const app = getApp()
-  return callCloudFunction('jubaoplus', Object.assign({ schoolId: app.getCurrentSchoolId() }, data))
+  if (!data || !data.schoolId) return Promise.reject(new Error('内容学校无法确定'))
+  return callCloudFunction('jubaoplus', data)
 }
 
 function bookmarkPost(postId, schoolId) {
-  const app = getApp()
-  return callCloudFunction('dianzan', { type: 'mazhu', id: postId, schoolId: schoolId || app.getCurrentSchoolId() })
+  if (!schoolId) return Promise.reject(new Error('内容学校无法确定'))
+  return callCloudFunction('dianzan', { type: 'mazhu', id: postId, schoolId })
 }
 
 function toggleLike(data) {
-  const app = getApp()
-  return callCloudFunction('dianzan', Object.assign({ type: 'ss', schoolId: app.getCurrentSchoolId() }, data))
+  if (!data || !data.schoolId) return Promise.reject(new Error('内容学校无法确定'))
+  return callCloudFunction('dianzan', Object.assign({ type: 'ss' }, data))
 }
 
 function takeOrder(data) {
-  const app = getApp()
-  return callCloudFunction('ordernotice', Object.assign({ schoolId: app.getCurrentSchoolId() }, data))
+  if (!data || !data.schoolId) return Promise.reject(new Error('内容学校无法确定'))
+  return callCloudFunction('ordernotice', data)
 }
 
 function publishPost(data) {
@@ -139,7 +139,7 @@ function buildPublishRecord({ form, pageData, userInfo }) {
     dianzannb: 0,
     jubao: [[], 0],
     look: 0,
-    lzid: userInfo._id
+    lzid: userInfo.userId
   }
 }
 
@@ -205,7 +205,7 @@ async function runPublishTask(snapshot, onProgress) {
   if (imgs.length > 0) {
     report('uploading', 55, '就快好了...')
     ss_xx.tp = await uploadImages(imgs, {
-      userId: snapshot.userInfo._id,
+      userId: snapshot.userInfo.userId,
       format: snapshot.format || 'png'
     })
   }

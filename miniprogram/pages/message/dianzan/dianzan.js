@@ -124,6 +124,7 @@ Page({
         var type = e.currentTarget.dataset.type
         var subtype = e.currentTarget.dataset.subtype
         var postType = e.currentTarget.dataset.postType || (subtype == 'tianmeizhoubian' ? 'zhoubian' : 'ss')
+        if (!e.currentTarget.dataset.schoolId) { wx.showToast({ title: '内容学校无法确定', icon: 'none' }); return }
 
         console.log("id:", id, type)
         //console.log(ssid)

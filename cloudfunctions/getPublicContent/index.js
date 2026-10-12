@@ -34,10 +34,10 @@ async function schoolAvailable(schoolId) {
   } catch (_) { return false }
 }
 
-async function actorDocumentId(openid) {
-  if (!openid) return ''
-  const result = await db.collection('users').where({ _openid: openid }).field({ _id: true }).limit(1).get()
-  return result.data && result.data[0] && result.data[0]._id || ''
+async function actorIdentity(openid) {
+  if (!openid) return null
+  const result = await db.collection('users').where({ _openid: openid }).field({ _id: true, userId: true }).limit(1).get()
+  return result.data && result.data[0] || null
 }
 
 function visibilityWhere(schoolId, scope) {
@@ -45,7 +45,7 @@ function visibilityWhere(schoolId, scope) {
     schoolId,
     status: _.nin(['hidden', 'deleted']),
     moderationStatus: _.nin(['hidden', 'deleted']),
-    'ss_xx.jubao.1': _.lte(scope === 'pinned' ? 9 : 19)
+    'ss_xx.jubao.1': _.lte(9)
   }
 }
 
@@ -205,7 +205,8 @@ async function detail(event, openid) {
   if (!validSchoolId(event.schoolId) || typeof event.contentId !== 'string' || !event.contentId || event.contentId.length > 128 ||
     !['ss', 'tianmeizhoubian', 'tj'].includes(event.collection)) return fail('INVALID_ARGUMENT')
   if (!await schoolAvailable(event.schoolId)) return fail('INVALID_SCHOOL')
-  const actorId = await actorDocumentId(openid)
+  const identity = await actorIdentity(openid)
+  const actorId = identity && (event.collection === 'ss' ? identity.userId : identity._id) || ''
   if (event.action === 'edit' && !actorId) return fail('PERMISSION_DENIED')
   const collection = event.collection
   let rowResult
@@ -216,6 +217,7 @@ async function detail(event, openid) {
   const isOwner = !!actorId && actorId === rowOwnerId
   if (!row || row.schoolId !== event.schoolId || ['hidden', 'deleted'].includes(row.status) ||
     ['hidden', 'deleted'].includes(row.moderationStatus) ||
+    (collection === 'ss' && Number(row.ss_xx && Array.isArray(row.ss_xx.jubao) && row.ss_xx.jubao[1]) >= 10) ||
     (collection === 'tianmeizhoubian' && [false, 2].includes(row.ss_xx && row.ss_xx.checked) && !isOwner)) return fail('CONTENT_NOT_FOUND')
   const projected = collection === 'tianmeizhoubian'
     ? detailAround(row, actorId, event.action === 'edit')
@@ -247,7 +249,8 @@ async function list(event, openid) {
   if (input.scope === 'discover' && !['all', 'order'].includes(input.contentType)) return fail('INVALID_ARGUMENT')
   if (input.scope === 'home' && !['all', 'order'].includes(input.contentType)) return fail('INVALID_ARGUMENT')
 
-  const actorId = await actorDocumentId(openid)
+  const identity = await actorIdentity(openid)
+  const actorId = identity && (input.scope === 'around' ? identity._id : identity.userId) || ''
   let query
   if (input.scope === 'around') {
     query = db.collection('tianmeizhoubian').where({

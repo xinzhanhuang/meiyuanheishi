@@ -64,15 +64,17 @@ exports.main = async (event = {}) => {
   const userResult = await db.collection('users').where({ _openid: openid }).limit(1).get()
   const actor = userResult.data[0]
   if (!actor) return fail('USER_NOT_FOUND', 'User not found', requestId)
+  if (event.postType !== 'zhoubian' && !actor.userId) return fail('USER_ID_MISSING', 'User identity is unavailable', requestId)
   if (actor.ban === true) return fail('ACCOUNT_BANNED', 'Account banned', requestId)
 
   const now = Date.now()
   const profile = actor.userinfo || {}
+  const businessAuthorId = event.postType === 'zhoubian' ? actor._id : actor.userId
   // 作者来源必须取云端 users 记录，不能信任客户端随帖传入的字段。
   const authorSchoolId = getActorSchoolId(actor)
   const ss_xx = Object.assign({}, event.ss_xx, {
     firsttime: now,
-    lzid: actor._id,
+    lzid: businessAuthorId,
     username: profile.username || '校园用户',
     userphoto: profile.userphoto || '/images/message/touxiang1.png',
     gender: profile.gender || '',
@@ -82,7 +84,7 @@ exports.main = async (event = {}) => {
   // 用户主学校与当前浏览学校分离；发帖归属前端选定且经云端验证的 active 学校。
   const schoolId = await resolveActiveSchoolId(db, event.schoolId)
   if (!schoolId) return fail('INVALID_SCHOOL', 'School is unavailable', requestId)
-  const restricted = await activeRestriction(db, actor._id, schoolId, 'post')
+  const restricted = await activeRestriction(db, businessAuthorId, schoolId, 'post')
   if (restricted) return fail('ACCOUNT_RESTRICTED', '当前账号暂时禁止发帖', requestId)
   ss_xx.schoolId = schoolId
   const orderdetail = ss_xx.orderdetail || {}
@@ -92,7 +94,7 @@ exports.main = async (event = {}) => {
   const commonFields = {
     postType,
     schoolId,
-    authorId: actor._id,
+    authorId: businessAuthorId,
     authorSchoolId,
     status: 'active',
     createdAt: now,
@@ -101,7 +103,7 @@ exports.main = async (event = {}) => {
   }
   if (requestId) {
     const duplicate = await db.collection(event.postType === 'zhoubian' ? 'tianmeizhoubian' : 'ss')
-      .where({ authorId: actor._id, requestId }).limit(1).get()
+      .where({ authorId: businessAuthorId, requestId }).limit(1).get()
     if (duplicate.data[0]) {
       console.log(JSON.stringify({ action: 'publishPost', requestId, duplicate: true, postId: duplicate.data[0]._id }))
       const existing = duplicate.data[0]
@@ -144,6 +146,22 @@ exports.main = async (event = {}) => {
       })
       console.log(JSON.stringify({ action: 'publishPost', requestId, postId: addResult._id, postType }))
       return ok({ id: addResult._id, record }, requestId)
+    })
+  }
+  // 新普通内容的参与者和计数由服务端初始化，避免客户端伪造旧结构里的内部字段。
+  ss_xx.huifunr = []
+  ss_xx.huifunb = 0
+  ss_xx.dianzanid = []
+  ss_xx.dianzannb = 0
+  ss_xx.Mazhu = []
+  ss_xx.jubao = [[], 0]
+  ss_xx.look = 0
+  if (postType === 'order') {
+    ss_xx.orderdetail = Object.assign({}, orderdetail, {
+      takeorder: false,
+      takeorderid: '',
+      takeorderphone: '',
+      takeordername: ''
     })
   }
   const voteOption = Array.isArray(event.voteOption) ? event.voteOption.slice(0, 5) : []

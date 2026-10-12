@@ -35,11 +35,17 @@
         <view class="wdlist-nr1" wx:if="{{dzmessagenumber!=0}}">
         <text class="wdlist-nr2">{{dzmessagenumber}}</text></view>
       </navigator>
-      <navigator class="fj" url="../../message/xiaoxi/xiaoxi">
-        <view class="tt">✉️ 消息</view>
-        
+
+      <navigator class="fj" url="../../message/xiaoxi/xiaoxi?tab=interactive">
+        <view class="tt">💬 消息</view>
         <view class="wdlist-nr1" wx:if="{{messagenumber!=0}}">
         <text class="wdlist-nr2">{{messagenumber}}</text></view>
+      </navigator>
+
+      <navigator class="fj" url="../../message/xiaoxi/xiaoxi?tab=system">
+        <view class="tt">🔔 系统</view>
+        <view class="wdlist-nr1" wx:if="{{systemmessagenumber!=0}}">
+        <text class="wdlist-nr2">{{systemmessagenumber}}</text></view>
       </navigator>
     </view>
   </view>
@@ -68,11 +74,11 @@
       <view class="wdlist"><view class="zuo"><view class="list-icon">🛡️</view><view class="wdlist-nr">处罚与申诉</view></view><image class="you arrow-icon" src="/images/icon/you.png" mode="widthFix"></image></view>
     </navigator>
 
-    <navigator  url="/pages/Bgd_control/Bgd_control">
+    <navigator wx:if="{{isgl}}" url="/pages/Bgd_control/Bgd_control">
       <view class="wdlist">
         <view class="zuo">
            <view class="list-icon">⚙️</view>
-          <view class="wdlist-nr">管理后台</view>
+          <view class="wdlist-nr">管理中心</view>
         </view>
         <image class="you arrow-icon" src="/images/icon/you.png" mode="widthFix"></image>
       </view>

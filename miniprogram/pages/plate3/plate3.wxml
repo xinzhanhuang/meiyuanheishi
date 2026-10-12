@@ -12,9 +12,9 @@
     <view class="xunhuan" wx:for="{{wenzhang}}" wx:key="idex" wx:for-item="item0" wx:for-index="index0" >
 
 
-  <mp-slideview  buttons="{{slideButtons}}" bindbuttontap="slideButtonTap" data-id="{{item0.id || item0.postId}}" data-post-id="{{item0.postId}}" data-type="{{item0.type}}" data-index="{{index0}}">
-    <view class="content content-item" bindtap="chakan" data-ssid="{{item0.id || item0.postId}}" data-type="{{item0.type}}" data-school-id="{{item0.schoolId}}">
-      <!-- 左边！！！！！！！！！ -->
+  <mp-slideview buttons="{{slideButtons}}" bindbuttontap="slideButtonTap" data-id="{{item0.id || item0.postId}}" data-post-id="{{item0.postId}}" data-type="{{item0.type}}" data-index="{{index0}}">
+    <view class="content content-item" bindtap="chakan" data-ssid="{{item0.id || item0.postId}}" data-type="{{item0.type}}" data-school-id="{{item0.schoolId}}" data-index="{{index0}}">
+      <!-- 左边图片 -->
       <view class="yc item-layout">
         <view class="A image-container">
           <image 
@@ -27,8 +27,8 @@
             hidden="{{!item0.loaded}}" 
           />
           <block wx:if="{{(item0.tp && item0.tp.length > 0 && !item0.loaded) || !(item0.tp && item0.tp.length > 0)}}">
-            <image wx:if="{{item0.weigui!=true}}" class="pl" src="{{item0.type=='zhoubiantype'?'/images/user/'+tools.getZileiName(item0.zilei)+'.png':item0.type=='order'?'/images/user/dindan.png':'/images/user/fabude.png'}}" />
-            <image wx:if="{{item0.weigui==true}}" class="pl" src="/images/icon/feng.png" />
+            <image wx:if="{{!item0.isModeratedHidden}}" class="pl" src="{{item0.type=='zhoubiantype'?'/images/user/'+tools.getZileiName(item0.zilei)+'.png':item0.type=='order'?'/images/user/dindan.png':'/images/user/fabude.png'}}" />
+            <image wx:if="{{item0.isModeratedHidden}}" class="pl" src="/images/icon/feng.png" />
           </block>
         </view>
 
@@ -37,13 +37,26 @@
           <view class="weigui header-row">
             <view class="header-left">
               <view class="wodetiezi post-type">{{item0.type=='zhoubiantype'?tools.getZileiName(item0.zilei):item0.type=='order'?'订单：':'帖子：'}}</view>
-              <!-- <view wx:if="{{canshu==true&&item0.type}}" class="wodetiezi" style="color:#C0C0C0;font-size:80%">店铺：</view> -->
-              <view class="weiguibiaozhi violation-tag" wx:if="{{item0.weigui==true}}">违规被封帖</view>
+              <view class="weiguibiaozhi violation-tag" wx:if="{{item0.isModeratedHidden}}">已封禁/已隐藏</view>
             </view>
             <view class="time time-label">{{tools.timeChn.getDateTime(item0.time)}}</view>
           </view>
           <view wx:if="{{item0.type=='order'}}" class="wbnr order-content" >{{item0.nr}}</view>
           <view wx:else class="wbnr normal-content" >{{item0.type=='zhoubiantype'?item0.zbtitle:item0.nr}}</view>
+
+          <!-- 封禁说明与申诉条 -->
+          <view wx:if="{{item0.isModeratedHidden}}" class="moderation-bar">
+            <view class="moderation-desc">
+              <text class="moderation-reason-text">原因：{{item0.moderationReason}}</text>
+              <text wx:if="{{item0.formattedModeratedAt}}" class="moderation-time-text"> · {{item0.formattedModeratedAt}}</text>
+            </view>
+            <view class="appeal-action-box">
+              <button wx:if="{{!item0.appealStatus}}" class="appeal-btn" size="mini" catchtap="startAppeal" data-index="{{index0}}">申诉</button>
+              <view wx:elif="{{item0.appealStatus==='pending'}}" class="appeal-status-tag appeal-pending">申诉处理中</view>
+              <view wx:elif="{{item0.appealStatus==='approved'}}" class="appeal-status-tag appeal-approved">申诉已通过</view>
+              <view wx:elif="{{item0.appealStatus==='rejected'}}" class="appeal-status-tag appeal-rejected">申诉被驳回</view>
+            </view>
+          </view>
         </view>
       </view>
     </view>

@@ -274,7 +274,7 @@ Page({
       var yizhou = this.data.yizhou
       var openlocationtitle = _.eq("")
       var query = {
-        'ss_xx.jubao.1': _.lte(19),
+        'ss_xx.jubao.1': _.lte(9),
         "ss_xx.orderdetail.openlocationtitle": openlocationtitle
       };
       query['time'] = _.gt(yizhou);
@@ -285,7 +285,7 @@ Page({
       var yizhou = this.data.yizhou
       var openlocationtitle = _.eq("")
       var query = {
-        'ss_xx.jubao.1': _.lte(19),
+        'ss_xx.jubao.1': _.lte(9),
         "ss_xx.orderdetail.openlocationtitle": openlocationtitle
       };
       query['time'] = _.gt(yizhou);
@@ -296,7 +296,7 @@ Page({
       var yizhou = this.data.yizhou
       var openlocationtitle = _.eq("")
       var query = {
-        'ss_xx.jubao.1': _.lte(19),
+        'ss_xx.jubao.1': _.lte(9),
         "ss_xx.orderdetail.openlocationtitle": openlocationtitle
       };
       query['ss_xx.huifunb'] = _.gt(20);
@@ -439,8 +439,11 @@ Page({
     } else {
       love = 'false'
     }
+    const row = (this.data.ss_xx || []).concat(this.data.ss_xx1 || []).find(item => item._id === id)
+    const schoolId = e.detail && e.detail.item ? utils.getPostSchoolId(e.detail.item) : (e.currentTarget.dataset.schoolId || utils.getPostSchoolId(row))
+    if (!schoolId) { wx.showToast({ title: '内容学校无法确定', icon: 'none' }); return }
     wx.navigateTo({
-      url: utils.getPostTargetUrl({ postId: id, postType: 'ss', source: 'hot' }),
+      url: utils.getPostTargetUrl({ postId: id, postType: 'ss', source: 'hot', schoolId }),
     })
     this.setData({
       index: index
@@ -545,7 +548,7 @@ Page({
     var l = e.length
     for (var i = 0; i < l; i++) {
       var yn = typeof e[i].love === 'boolean' ? (e[i].love ? 0 : -1)
-        : (e[i].ss_xx.dianzanid || []).indexOf(app.userInfo._id)
+        : (e[i].ss_xx.dianzanid || []).indexOf(app.userInfo.userId)
       //console.log(yn)
       if (yn == -1) {
         e[i].love = false
@@ -558,7 +561,7 @@ Page({
 
   //点赞帖子(这里得加index)
   dianzan(e) {
-    var _id = app.userInfo._id
+    var _id = app.userInfo.userId
     var id, index;
     if (e.detail && e.detail.item) {
       id = e.detail.item._id;
@@ -619,6 +622,7 @@ Page({
 
     postService.toggleLike({
         id: id,
+        schoolId: this.data.ss_xx[index].schoolId || this.data.ss_xx[index].ss_xx.schoolId,
         dzrid: _id,
         type: 'ss',
         name: name,

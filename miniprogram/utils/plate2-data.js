@@ -13,7 +13,7 @@ module.exports = {
   }
   var ku = this.data.ku;
   const readVersion = this._detailReadVersion = (this._detailReadVersion || 0) + 1;
-  this.setData({ ss_xx: 0, orderlzid: false });
+  this.setData({ ss_xx: 0, orderlzid: false, hostPostPreview: null, hostMenuAction: '' });
   postService.getPost(ku, id, this.data.schoolId).then(async (post) => {
     if (readVersion !== this._detailReadVersion) return;
     let updates = {};
@@ -116,7 +116,7 @@ module.exports = {
 
 
         app.ssinfo.tp = ss_xx.ss_xx.tp
-        if (post.ss_xx.jubao[1] < 20) {
+        if (post.ss_xx.jubao[1] < 10) {
 
           //判断是否马住
           var PDMazhu = post.bookmarked === true;
@@ -146,6 +146,18 @@ module.exports = {
     this.setData(updates, () => utils.jumpToComment(this, this.commentId));
   }).catch((err) => {
     if (readVersion !== this._detailReadVersion) return;
+    if (this.data.hostEntry && err && err.code === 'CONTENT_NOT_FOUND') {
+      this.loadHostHiddenPreview().then(loaded => {
+        if (loaded || readVersion !== this._detailReadVersion) return;
+        this.setData({ ss_xx: 0, loadingHidden: true });
+        wx.showToast({ title: '帖子不可查看', icon: 'none' });
+      }).catch(() => {
+        if (readVersion !== this._detailReadVersion) return;
+        this.setData({ ss_xx: 0, loadingHidden: true });
+        wx.showToast({ title: '帖子不可查看', icon: 'none' });
+      });
+      return;
+    }
     console.error('加载帖子失败', err);
     this.setData({ ss_xx: 0, loadingHidden: true });
     wx.showToast({ title: '加载失败，请稍后重试', icon: 'none' });

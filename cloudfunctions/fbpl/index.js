@@ -47,14 +47,16 @@ exports.main = async (event = {}, context) => {
   }).limit(1).get()
   const actor = actorResult.data[0]
   if (!actor) return { success: false, errCode: 'USER_NOT_FOUND' }
+  const isLegacyMessage = event.pinglunnr.liuyan === true
+  if (!actor.userId) return { success: false, errCode: 'USER_ID_MISSING' }
   if (actor.ban === true) return { success: false, code: 'ACCOUNT_BANNED', errCode: 'ACCOUNT_BANNED', message: '当前账号已被封禁' }
 
   const commentTime = Date.now()
-  event.pinglunnr.plrid = actor._id
+  event.pinglunnr.plrid = actor.userId
   event.pinglunnr.time = commentTime
   event.pinglunnr.pinglunID = `${event.pinglunnr.ssid}${commentTime}`
-  event.pinglunnr.name = event.pinglunnr.name || '校园用户'
-  event.pinglunnr.photo = event.pinglunnr.photo || '/images/message/touxiang1.png'
+  event.pinglunnr.name = actor.userinfo && actor.userinfo.username || '校园用户'
+  event.pinglunnr.photo = actor.userinfo && actor.userinfo.userphoto || '/images/message/touxiang1.png'
   console.log(event.pinglunnr)
   var pinglunnr = event.pinglunnr
   var pd = event.pd
@@ -65,6 +67,29 @@ exports.main = async (event = {}, context) => {
   var lzid = event.pinglunnr.lzid
   var plrid = event.pinglunnr.plrid
   var schoolId = ''
+  const recipientDocuments = new Map()
+  async function documentIdFor(identityId) {
+    if (!identityId) return ''
+    if (identityId === actor.userId) return actor._id
+    if (recipientDocuments.has(identityId)) return recipientDocuments.get(identityId)
+    const found = await cloud.database().collection('users').where({ userId: identityId }).limit(1).get()
+    let documentId = found.data && found.data[0] && found.data[0]._id || ''
+    // Existing tj content may still contain document IDs. Only resolve those when reading it.
+    if (!documentId && ku === 'tj') {
+      const legacy = await cloud.database().collection('users').doc(identityId).get().catch(() => ({ data: null }))
+      documentId = legacy.data && legacy.data._id || ''
+    }
+    recipientDocuments.set(identityId, documentId)
+    return documentId
+  }
+  async function businessIdForLegacyMessage(identityId) {
+    if (ku !== 'tj' || !identityId) return identityId
+    if (identityId === actor._id) return actor.userId
+    const found = await cloud.database().collection('users').where({ userId: identityId }).limit(1).get()
+    if (found.data && found.data[0]) return identityId
+    const legacy = await cloud.database().collection('users').doc(identityId).get().catch(() => ({ data: null }))
+    return legacy.data && legacy.data.userId || identityId
+  }
 
   if (typeof id !== 'string' || !id || typeof event.pinglunnr.wbnr !== 'string') {
     return { success: false, errCode: 'INVALID_COMMENT' }
@@ -91,22 +116,25 @@ exports.main = async (event = {}, context) => {
       ? event.schoolId.trim()
       : (event.pinglunnr && typeof event.pinglunnr.schoolId === 'string' ? event.pinglunnr.schoolId.trim() : '')
     if (requestedSchoolId && requestedSchoolId !== schoolId) return { success: false, errCode: 'SCHOOL_MISMATCH' }
-    if (detail.lzid) lzid = detail.lzid
+    if (detail.lzid) lzid = await businessIdForLegacyMessage(detail.lzid)
     if (pd[1] !== '' && Array.isArray(detail.huifunr)) {
       const parent = detail.huifunr.find(comment => String(comment.plrid) === String(pd[1]) && String(comment.time) === String(pd[2]))
+      if (!parent || !parent.plrid) return { success: false, errCode: 'PARENT_COMMENT_NOT_FOUND' }
       if (parent && parent.plrid) {
         const requestedTarget = event.pinglunnr.bhfid
         const replyAuthors = Array.isArray(parent.huifu) ? parent.huifu.map(reply => String(reply.plrid)) : []
         const targetAllowed = String(requestedTarget) === String(parent.plrid) || replyAuthors.includes(String(requestedTarget))
-        event.pinglunnr.bhfid = targetAllowed ? requestedTarget : parent.plrid
+        event.pinglunnr.bhfid = await businessIdForLegacyMessage(targetAllowed ? requestedTarget : parent.plrid)
       }
+    } else if (pd[1] !== '') {
+      return { success: false, errCode: 'PARENT_COMMENT_NOT_FOUND' }
     }
   } catch (error) {
     return { success: false, errCode: 'POST_NOT_FOUND' }
   }
   event.pinglunnr.schoolId = schoolId
   var path = "pages/plate2/plate2?id=" + id + "&fenxiang=true&liuyan=" + liuyan + "&schoolId=" + encodeURIComponent(schoolId)
-  const restricted = await activeRestriction(cloud.database(), actor._id, schoolId, 'comment')
+  const restricted = await activeRestriction(cloud.database(), actor.userId, schoolId, 'comment')
   if (restricted) return { success: false, code: 'ACCOUNT_RESTRICTED', errCode: 'ACCOUNT_RESTRICTED', message: '当前账号暂时禁止评论' }
   if (pd[1] != "") {
     //这说明是回复评论
@@ -158,16 +186,18 @@ exports.main = async (event = {}, context) => {
       //判断是否回复的自己
       if (event.pinglunnr.bhfid != plrid) {
         //不是回复的自己
-        await cloud.database().collection('users').doc(event.pinglunnr.bhfid).update({
+        const replyRecipientDocumentId = await documentIdFor(event.pinglunnr.bhfid)
+        if (!replyRecipientDocumentId) return false
+        await cloud.database().collection('users').doc(replyRecipientDocumentId).update({
           data: {
             message: _.push(newmessage)
           }
         }).then(async (res) => {
-          await bumpForDocumentId(cloud.database(), event.pinglunnr.bhfid)
+          await bumpForDocumentId(cloud.database(), replyRecipientDocumentId)
           //console.log("!!!!",res)
           if (pd[0] != true && liuyan == false) {
             //首次评论加记录（最多保留 10 条）
-            cloud.database().collection('users').doc(plrid).update({
+            cloud.database().collection('users').doc(actor._id).update({
               data: {
                 pinglunguode: _.push({ each: [pinglunguode], slice: -10 })
               }
@@ -178,7 +208,7 @@ exports.main = async (event = {}, context) => {
           console.log("开始检测进行回复")
           /////////////////////////////////////////////////////////////
           //1.获取待操作用户的信息
-          cloud.database().collection('users').doc(event.pinglunnr.bhfid).get().then((res) => {
+          cloud.database().collection('users').doc(replyRecipientDocumentId).get().then((res) => {
             //2.取到用户数据进行判断在线状态
             console.log("取到用户数据进行判断在线状态:", res.data.online)
             console.log("取到用户数据进行判断授权状态:", res.data.allow)
@@ -233,7 +263,7 @@ exports.main = async (event = {}, context) => {
                   console.log("发送被回复订阅：", res)
                   //还没加结果判断处理
                   //1.扣除剩余次数
-                  cloud.database().collection('users').doc(event.pinglunnr.bhfid).update({
+                  cloud.database().collection('users').doc(replyRecipientDocumentId).update({
                     data: {
 
                       'msgnb.1': cloud.database().command.inc(-1)
@@ -245,7 +275,7 @@ exports.main = async (event = {}, context) => {
                   var first = JSON.stringify(res).includes()
                   if (first) {
                     //1.剩余次数直接清零
-                    cloud.database().collection('users').doc(event.pinglunnr.bhfid).update({
+                    cloud.database().collection('users').doc(replyRecipientDocumentId).update({
                       data: {
 
                         'msgnb.1': 0
@@ -265,6 +295,7 @@ exports.main = async (event = {}, context) => {
           return false
         })
       }
+      return true
     })
 
   } else {
@@ -316,10 +347,12 @@ exports.main = async (event = {}, context) => {
         newmessage.type = "Mazhupinglun"
         await Promise.all(recipients.map(async recipientId => {
           try {
-            await cloud.database().collection('users').doc(recipientId).update({
+            const recipientDocumentId = await documentIdFor(recipientId)
+            if (!recipientDocumentId) return
+            await cloud.database().collection('users').doc(recipientDocumentId).update({
               data: { message: _.push(newmessage) }
             })
-            await bumpForDocumentId(cloud.database(), recipientId)
+            await bumpForDocumentId(cloud.database(), recipientDocumentId)
           } catch (error) {
             console.error('马住通知写入失败', recipientId, error)
           }
@@ -331,15 +364,17 @@ exports.main = async (event = {}, context) => {
       //给帖子主发消息(自己不是帖子主)
       if (lzid != plrid) {
         console.log("这是给楼主发消息：", lzid)
-        await cloud.database().collection('users').doc(lzid).update({
+        const ownerDocumentId = await documentIdFor(lzid)
+        if (!ownerDocumentId) return false
+        await cloud.database().collection('users').doc(ownerDocumentId).update({
           data: {
             message: _.push(newmessage)
           }
         }).then(async (res) => {
-          await bumpForDocumentId(cloud.database(), lzid)
+          await bumpForDocumentId(cloud.database(), ownerDocumentId)
           //console.log("!!!!",res)
           if (pd[0] != true && liuyan == false) {
-            cloud.database().collection('users').doc(plrid).update({
+            cloud.database().collection('users').doc(actor._id).update({
               data: {
                 pinglunguode: _.push({ each: [pinglunguode], slice: -10 })
               }
@@ -350,7 +385,7 @@ exports.main = async (event = {}, context) => {
           console.log("开始检测进行评论")
           /////////////////////////////////////////////////////////////
           //1.获取待操作用户的信息
-          cloud.database().collection('users').doc(lzid).get().then((res) => {
+          cloud.database().collection('users').doc(ownerDocumentId).get().then((res) => {
             //2.取到用户数据进行判断在线状态
             console.log("取到用户数据进行判断在线状态:", res.data.online)
             console.log("取到用户数据进行判断授权状态:", res.data.allow)
@@ -411,7 +446,7 @@ exports.main = async (event = {}, context) => {
                   console.log("发送被回复订阅：", res)
                   //还没加结果判断处理
                   //1.扣除剩余次数
-                  cloud.database().collection('users').doc(lzid).update({
+                  cloud.database().collection('users').doc(ownerDocumentId).update({
                     data: {
 
                       'msgnb.1': cloud.database().command.inc(-1)
@@ -423,7 +458,7 @@ exports.main = async (event = {}, context) => {
                   var first = JSON.stringify(res).includes()
                   if (first) {
                     //1.剩余次数直接清零
-                    cloud.database().collection('users').doc(lzid).update({
+                    cloud.database().collection('users').doc(ownerDocumentId).update({
                       data: {
 
                         'msgnb.1': 0
@@ -446,6 +481,7 @@ exports.main = async (event = {}, context) => {
           return false
         })
       }
+      return true
     })
   }
 

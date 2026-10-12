@@ -685,6 +685,18 @@ progress {
   transition: height 0.1s;
 }
 
+.host-hidden-preview {
+  margin: 32rpx;
+  padding: 28rpx;
+  border-radius: 16rpx;
+  background: #fff;
+  color: #333;
+}
+
+.host-hidden-preview view {
+  margin-bottom: 20rpx;
+}
+
 .menu-item-container {
   display: flex;
   margin-top: 20rpx;

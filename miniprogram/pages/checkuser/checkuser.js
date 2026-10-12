@@ -47,7 +47,7 @@ Page({
         switch1Checked,
         restriction: userdata[0].restriction || {}, postCount: Number(user.postCount || 0), commentCount: Number(user.commentCount || 0), violationCount: Number(user.violationCount || 0)
       });
-      return adminService.listUserRestrictions(user._id).then(list => this.setData({ userRestrictions: list, postRestriction: list.find(item => item.active && item.type === 'post'), commentRestriction: list.find(item => item.active && item.type === 'comment') }))
+      return adminService.listUserRestrictions(user.userId).then(list => this.setData({ userRestrictions: list, postRestriction: list.find(item => item.active && item.type === 'post'), commentRestriction: list.find(item => item.active && item.type === 'comment') }))
     }).catch(err => {
       console.error('获取用户信息失败', err)
       wx.showToast({ title: '获取用户信息失败', icon: 'none' })
@@ -66,7 +66,7 @@ Page({
       if (!modal.confirm || !String(modal.content || '').trim()) { this.setData({ switch1Checked: !switch1Checked }); return }
       const active = this.data.commentRestriction
       if (!switch1Checked && !active) return wx.showToast({ title: '当前没有禁言限制', icon: 'none' })
-      const request = switch1Checked ? adminService.setUserRestriction(user._id, { comment: true }, String(modal.content).trim()) : adminService.restoreRestriction(active._id, String(modal.content).trim())
+      const request = switch1Checked ? adminService.setUserRestriction(user.userId, { comment: true }, String(modal.content).trim()) : adminService.restoreRestriction(active._id, String(modal.content).trim())
       request.then(() => {
         this.setData({ switch1Checked, quanxian: switch1Checked })
       wx.showToast({ title: switch1Checked ? '已封' : '解封' })
@@ -88,7 +88,7 @@ Page({
       if (!modal.confirm || !reason) return wx.showToast({ title: '必须填写理由', icon: 'none' })
       if (type === 'freeze' && !this.data.postId) return wx.showToast({ title: '缺少证据帖子', icon: 'none' })
       const activePost = this.data.postRestriction
-      const request = type === 'freeze' ? adminService.emergencyFreeze(user._id, reason, this.data.postId) : type === 'post' ? (activePost ? adminService.restoreRestriction(activePost._id, reason) : adminService.setUserRestriction(user._id, { post: true }, reason)) : adminService.submitGlobalBan(user._id, reason, [this.data.postId].filter(Boolean))
+      const request = type === 'freeze' ? adminService.emergencyFreeze(user.userId, reason, this.data.postId) : type === 'post' ? (activePost ? adminService.restoreRestriction(activePost._id, reason) : adminService.setUserRestriction(user.userId, { post: true }, reason)) : adminService.submitGlobalBan(user.userId, reason, [this.data.postId].filter(Boolean))
       request.then(() => wx.showToast({ title: type === 'freeze' ? '已紧急冻结' : '申请已提交' })).catch(() => wx.showToast({ title: '操作失败', icon: 'none' }))
     }})
   },
@@ -115,8 +115,10 @@ Page({
     } else {
       love = 'false'
     }
+    const schoolId = e.currentTarget.dataset.schoolId
+    if (!schoolId) { wx.showToast({ title: '内容学校无法确定', icon: 'none' }); return }
     wx.navigateTo({
-      url: utils.getPostTargetUrl({ postId: id, postType: 'ss', source: 'profile' })
+      url: utils.getPostTargetUrl({ postId: id, postType: 'ss', source: 'profile', schoolId })
     })
     this.setData({
       index: index

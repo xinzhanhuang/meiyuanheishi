@@ -9,6 +9,8 @@ const rows = [
     ss_xx: { nr: '普通置顶', look: 20, orderdetail: { openlocationtitle: '' }, jubao: [[], 0], dianzanid: [actorId], Mazhu: [actorId], tp: ['photo.jpg', 'animation.gif'], huifunr: [{ wbnr: '评论预览' }] } },
   { _id: 'a-legacy', schoolId: 'A', time: 11,
     ss_xx: { look: 20, orderdetail: { openlocationtitle: '' }, jubao: [[], 0], tp: ['old.gif'], huifunr: [{ wbnr: '旧评论' }] } },
+  { _id: 'a-reported', schoolId: 'A', postType: 'post', time: 11,
+    ss_xx: { look: 1, orderdetail: { openlocationtitle: '' }, jubao: [[], 10] } },
   { _id: 'a-order', schoolId: 'A', postType: 'order', time: 12,
     ss_xx: { nr: '派单', look: 100, orderdetail: { openlocationtitle: '帮取件', lianxi: 'private-phone' }, jubao: [[], 0] } },
   { _id: 'b-post', schoolId: 'B', postType: 'post', time: 13,
@@ -66,7 +68,7 @@ function loadCloudFunction(openid) {
             orderBy(key, direction) { order.push([key, direction]); calls.push(['orderBy', name, key, direction]); return query },
             async get() {
               calls.push(['get', name])
-              if (name === 'users') return { data: [{ _id: actorId }] }
+              if (name === 'users') return { data: [{ _id: 'actor-document', userId: actorId }] }
               assert.equal(name, 'ss')
               const filtered = rows.filter(row => row.schoolId === where.schoolId &&
                 row.time > where.time.value && row.ss_xx.orderdetail.openlocationtitle === '' &&

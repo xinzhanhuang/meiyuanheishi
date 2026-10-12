@@ -1,5 +1,7 @@
 # 黑市 2.0 核心架构契约
 
+> **2026-10-08 第一阶段身份口径更新：**项目尚未正式上线。新写入的普通帖、派单、互动、通知、限制及管理员授权以永久 `users.userId` 关联；`users._id` 仅作为 users 文档定位键，`_openid` 仅作微信认证映射。下文关于旧业务字段值等于 `users._id` 的描述仅供读取历史源码，不作为新写入规则。本阶段不做旧业务关联数据迁移；周边功能暂缓，维持原行为。实施状态与未完成项见 [第一阶段报告](BLACKMARKET_2_0_PHASE1_COMPLETION_REPORT.md)。
+
 状态：当前实现与新增代码约定。依据：`PROJECT.md`、`AGENTS.md`、`docs/CODEX_PHASES.md`、`docs/BLACKMARKET_2.0_MIGRATION_PLAN.md`，并按当前源码校验。本文不要求立即改造旧代码或迁移历史数据；实际集合字段见 `ARCHITECTURE_DATA_DICTIONARY.md`。
 
 ## 1. 身份契约
