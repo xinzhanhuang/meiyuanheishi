@@ -1,8 +1,126 @@
 const app = getApp()
 const { errorMessage } = require('./cloud-call')
 const postService = require('../services/post-service')
+const adminService = require('../services/admin-service')
 
 module.exports = {
+
+  loadHostMenuAccess() {
+    const postId = this.data.id
+    const schoolId = this.data.schoolId
+    this.setData({ hostMenuAction: '', hostModerationRole: '' })
+    return adminService.getContextCached().then(ctx => {
+      const v2 = ctx.v2 || {}
+      const grant = (v2.schools || []).find(item => item.schoolId === schoolId)
+      const isHqAdmin = ctx.role === 'super_admin' || v2.isHqAdmin === true
+      const isBigHost = !isHqAdmin && grant && grant.role === 'big_host'
+      const isSmallHost = !isHqAdmin && !isBigHost && grant && grant.role === 'small_host'
+
+      // 无任何治理角色，直接返回（普通用户保持举报菜单）
+      if (!isHqAdmin && !isBigHost && !isSmallHost) return
+      // 帖子已切换，丢弃结果
+      if (this.data.id !== postId || this.data.schoolId !== schoolId) return
+
+      const post = this.data.ss_xx || {}
+      if (post._id !== postId) return
+
+      const isHidden = ['hidden', 'deleted'].includes(post.status) ||
+                       ['hidden', 'deleted'].includes(post.moderationStatus)
+
+      let action = ''
+      let role = ''
+      if (isHqAdmin || isBigHost) {
+        // big_host/hq_admin：正常帖显示隐藏，已隐藏显示恢复
+        role = isHqAdmin ? 'hq_admin' : 'big_host'
+        if (isHidden) {
+          // 已隐藏帖：仅 hq_admin 或帖子是被 big_host 隐藏的才允许恢复
+          const hostHiddenByRole = post.hostHiddenByRole || (post.ss_xx && post.ss_xx.hostHiddenByRole)
+          if (isHqAdmin || hostHiddenByRole === 'big_host') {
+            action = 'restoreHostPost'
+          }
+          // 否则 action 保持 ''（旧举报封帖，大主持人无恢复权）
+        } else {
+          action = 'hideHostPost'
+        }
+      } else if (isSmallHost && !isHidden) {
+        // small_host 本校正常帖：建议处理（P0-5 完成前为占位）
+        action = 'suggestionHostPost'
+        role = 'small_host'
+      }
+
+      this.setData({ hostMenuAction: action, hostModerationRole: role })
+    }).catch(() => {
+      // 角色加载失败，静默降级（普通用户保持举报菜单）
+      if (this.data.id === postId && this.data.schoolId === schoolId) {
+        this.setData({ hostMenuAction: '', hostModerationRole: '' })
+      }
+    })
+  },
+
+  loadHostHiddenPreview(force) {
+    if (!force && !this.data.hostEntry) return Promise.resolve(false)
+    const postId = this.data.id
+    const schoolId = this.data.schoolId
+    return adminService.adminAction('getHostPost', { postId, schoolId }).then(result => {
+      if (this.data.id !== postId || this.data.schoolId !== schoolId ||
+          !result.post || result.post.moderationStatus !== 'hidden') return false
+      this.setData({ ss_xx: 0, hostPostPreview: result.post,
+        hostMenuAction: result.canRestore ? 'restoreHostPost' : '', loadingHidden: true, show: false })
+      return true
+    })
+  },
+
+  handleHostMenuAction() {
+    const action = this.data.hostMenuAction
+    const postId = this.data.id
+    const schoolId = this.data.schoolId
+
+    // small_host 建议处理：P0-5 完成前为占位
+    if (action === 'suggestionHostPost') {
+      wx.showModal({
+        title: '建议处理',
+        content: '建议处理功能正在建设中，目前请通过「举报」渠道提交，大主持人会优先处理来自小主持人的举报。',
+        showCancel: false,
+        confirmText: '知道了'
+      })
+      this.setData({ show: false })
+      return
+    }
+
+    if (!['hideHostPost', 'restoreHostPost'].includes(action) || !postId || !schoolId) return
+    wx.showModal({ title: action === 'hideHostPost' ? '隐藏帖子' : '恢复帖子',
+      content: '请填写处理原因（作者可见）', editable: true, placeholderText: '处理原因',
+      success: modal => {
+        if (!modal.confirm) return
+        const reason = String(modal.content || '').trim()
+        if (!reason) return wx.showToast({ title: '原因必填', icon: 'none' })
+        adminService.adminAction(action, { postId, schoolId, reason }).then(() => {
+          if (this.data.id !== postId || this.data.schoolId !== schoolId) return
+          app.shuaxin = true
+          this.setData({ show: false, hostMenuAction: '', hostModerationRole: '' })
+          if (action === 'hideHostPost') {
+            if (this.data.hostEntry) {
+              // 管理入口：原地展示管理摘要
+              this.loadHostHiddenPreview(true).catch(() => {
+                this.setData({ hostPostPreview: null, ss_xx: 0, loadingHidden: true })
+                wx.showToast({ title: '已隐藏，管理摘要加载失败', icon: 'none' })
+              })
+            } else {
+              // 普通浏览入口：返回列表
+              wx.showToast({ title: '已隐藏', icon: 'none' })
+              wx.navigateBack()
+            }
+          } else {
+            this.setData({ hostPostPreview: null })
+            this.jiazai(postId)
+            wx.showToast({ title: '已恢复', icon: 'none' })
+          }
+        }).catch(err => {
+          wx.showToast({ title: err.message || '处理失败', icon: 'none' })
+          this.loadHostMenuAccess()
+        })
+      } })
+  },
 
   checkuser(e) {
   var id = e.currentTarget.dataset.id;
@@ -79,7 +197,7 @@ module.exports = {
             id: ssid,
             time: new Date().getTime(), // 发布时间
             ywnr: cc, // 这里没有判断空文本的情况！！！
-            jbrid: app.userInfo._id // 举报人
+            jbrid: app.userInfo.userId // 举报人
           });
         } catch (err) {
           console.error('举报失败', err);

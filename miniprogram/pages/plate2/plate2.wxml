@@ -10,6 +10,12 @@
 </view>
 
 <view hidden="{{!loadingHidden}}">
+  <view wx:if="{{hostPostPreview}}" class="host-hidden-preview">
+    <view>此帖已隐藏，仅管理人员可查看以下摘要</view>
+    <view>{{hostPostPreview.ss_xx.nr}}</view>
+    <image wx:for="{{hostPostPreview.ss_xx.tp}}" wx:for-item="photo" wx:key="index" src="{{photo}}" mode="widthFix" style="width:100%"></image>
+    <button wx:if="{{hostMenuAction === 'restoreHostPost'}}" bindtap="handleHostMenuAction">恢复帖子</button>
+  </view>
   <!-- 下面是整个页面，不失效则展示 -->
   <view wx:if="{{ss_xx.ss_xx.orderdetail.ordertitle}}" class="header-warning">
     <view class="warning-text">注意：接单后，请及时与派单同学取得联系。为保障同学们权益,注意辨别信息真伪。</view>
@@ -79,21 +85,34 @@
 
               <view class="modal-mask" bindtap="show" wx:if="{{show}}"></view>
 
-              <!-- style 其中40*4 40为列表格的固定高度，单位为px，4为列表格数量 -->
-              <view class="box menu-box" style="height:{{show?40*3:'0'}}px;">
-                <!-- 展示行 -->
+              <!-- 菜单高度：固定3项（举报/内容修改/状态修改）+ 可选1项治理动作 -->
+              <view class="box menu-box" style="height:{{show?(hostMenuAction?40*4:40*3):'0'}}px;">
                 <view>
-                  <!-- 下面显示举报，点击可举报 -->
+                  <!-- 举报：始终显示 -->
                   <view class="jubao menu-item-container" bindtap="jubao" data-id="{{ss_xx._id}}" data-jubao="{{ss_xx.ss_xx.jubao}}">
                     <view class="menu-item-text">⚠️举报{{ss_xx.ss_xx.jubao[1]}}</view>
                   </view>
 
-                  <!-- 底部弹窗 -->
+                  <!-- 内容修改 -->
                   <view bindtap="openchangeinformation" class="menu-item-text-change">🔧内容修改</view>
 
-                  <!-- 下面显示状态修改 -->
+                  <!-- 状态修改 -->
                   <view class="jubao menu-item-container">
                     <view bindtap="deleteistrue" data-id="{{ss_xx._id}}" class="menu-item-text">🚫状态修改</view>
+                  </view>
+
+                  <!-- 治理动作：按角色互斥显示其一 -->
+                  <!-- big_host / hq_admin：隐藏帖子 -->
+                  <view wx:if="{{hostMenuAction === 'hideHostPost'}}" class="jubao menu-item-container" bindtap="handleHostMenuAction">
+                    <view class="menu-item-text">🛡️隐藏帖子</view>
+                  </view>
+                  <!-- big_host / hq_admin：恢复帖子（已隐藏时） -->
+                  <view wx:elif="{{hostMenuAction === 'restoreHostPost'}}" class="jubao menu-item-container" bindtap="handleHostMenuAction">
+                    <view class="menu-item-text">🔓恢复帖子</view>
+                  </view>
+                  <!-- small_host 本校：建议处理（P0-5 完成前为占位入口） -->
+                  <view wx:elif="{{hostMenuAction === 'suggestionHostPost'}}" class="jubao menu-item-container" bindtap="handleHostMenuAction">
+                    <view class="menu-item-text">💡建议处理</view>
                   </view>
                 </view>
               </view>

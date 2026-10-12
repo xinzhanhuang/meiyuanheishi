@@ -61,6 +61,10 @@ Page({
     Imgs: [],
 
     show: false,
+    hostMenuAction: '',
+    hostModerationRole: '', // 当前帖子对应的治理角色：'' | 'big_host' | 'small_host' | 'hq_admin'
+    hostPostPreview: null,
+    hostEntry: false,
     index: [0, 0],
     modalHidden111: true,
     cancelanniu: true, // 弹窗
@@ -96,6 +100,7 @@ Page({
    */
   checkFullLogin() {
     var ss_xxid = this.data.ss_xx._id;
+    const contentSchoolId = this.data.schoolId;
 
     // 1. 登录
     if (app.userInfo.userinfo.login != true) {
@@ -110,7 +115,7 @@ Page({
         success(res) {
           if (res.confirm) {
             console.log('用户点击确定');
-            app.setPendingPostTarget({ postId: ss_xxid, postType: 'ss', source: 'login' });
+            app.setPendingPostTarget({ postId: ss_xxid, postType: 'ss', source: 'login', schoolId: contentSchoolId });
             app.ss_xxid = ss_xxid;
             wx.switchTab({
               url: "/pages/my/wd/wd"
@@ -138,6 +143,9 @@ Page({
       this.setData({
         show: true
       });
+      if (!this.data.liuyan && this.data.id && this.data.schoolId &&
+          this.data.ss_xx && this.data.ss_xx.ss_xx &&
+          !(this.data.ss_xx.ss_xx.orderdetail || {}).openlocationtitle) this.loadHostMenuAccess();
     }
   },
 
@@ -145,7 +153,7 @@ Page({
    * 状态修改（活动结束/删除）
    */
   deleteistrue: function () {
-    var _id = app.userInfo._id;
+    var _id = app.userInfo.userId;
     // 检测是否是自己的
     // 优化：直接使用 onLoad 中已获取的管理员状态
     var mine = this.data.isAdmin;
@@ -339,7 +347,7 @@ Page({
    */
   openchangeinformation() {
     console.log("openchangeinformation called");
-    var _id = app.userInfo._id;
+    var _id = app.userInfo.userId;
     // 检测是否是自己的
     // 优化：直接使用 onLoad 中已获取的管理员状态
     var mine = this.data.isAdmin;
@@ -414,7 +422,7 @@ Page({
       return;
     }
 
-    var _id = app.userInfo._id;
+    var _id = app.userInfo.userId;
     if (_id != this.data.ss_xx.ss_xx.lzid) {
       postService.getPost('ss', this.data.id, this.data.schoolId).then((post) => {
         var takeorder = post && post.ss_xx && post.ss_xx.orderdetail && post.ss_xx.orderdetail.takeorder;
@@ -601,7 +609,10 @@ Page({
     } else {
       love = 'false';
     }
-    var detailUrl = utils.getPostTargetUrl({ postId: id, postType: 'ss', source: 'recommendation' })
+    const recommended = (this.data.ss_xx1 || []).find(item => item._id === id)
+    const schoolId = e.currentTarget.dataset.schoolId || utils.getPostSchoolId(recommended)
+    if (!schoolId) { wx.showToast({ title: '内容学校无法确定', icon: 'none' }); return }
+    var detailUrl = utils.getPostTargetUrl({ postId: id, postType: 'ss', source: 'recommendation', schoolId })
     wx.navigateTo({
       url: detailUrl + "&love=" + love + "&reping=" + encodeURIComponent(reping || '') + "&openid=" + encodeURIComponent(openid || '') + "&lzid=" + encodeURIComponent(lzid || ''),
     });
@@ -612,7 +623,7 @@ Page({
 
   changanshanchu(e) {
     console.log("changanshanchu called with:", e.currentTarget.dataset);
-    var _id = app.userInfo._id;
+    var _id = app.userInfo.userId;
     // 检测是否是自己的
     if (e.currentTarget.dataset.id1 != undefined) {
       var pdwb = e.currentTarget.dataset.id1;
@@ -699,7 +710,7 @@ Page({
             console.log("id1::", id1);
             // 判断ss是否还有自己的评论，
             var haiyou = false;
-            var haiyou = JSON.stringify(ss_xx.huifunr).includes(app.userInfo._id);
+            var haiyou = JSON.stringify(ss_xx.huifunr).includes(app.userInfo.userId);
             // 没了就删掉自己评论过的记录
             if (haiyou == false) {
               userService.runUserAction('removeCommentHistory', {
@@ -844,7 +855,7 @@ Page({
     var louzhu = false;
     var niming = false;
     // 是楼主的话继承发帖状态
-    if (app.userInfo._id == this.data.ss_xx.ss_xx.lzid) {
+    if (app.userInfo.userId == this.data.ss_xx.ss_xx.lzid) {
       // 是楼主的话继承发帖状态
       louzhu = true;
       niming = this.data.ss_xx.ss_xx.niming1;
@@ -855,7 +866,7 @@ Page({
     var first = Array.isArray(pinglunguode) && JSON.stringify(pinglunguode).includes(this.data.id);
     // 判断是回复帖子，还是回复评
     // 3.写其他数据并整合
-    if (app.userInfo._id == this.data.ss_xx.ss_xx.lzid) {
+    if (app.userInfo.userId == this.data.ss_xx.ss_xx.lzid) {
       var name = "楼主";
     } else {
       var name = app.userInfo.userinfo.username || '校园用户';
@@ -871,7 +882,7 @@ Page({
       gender: app.userInfo.userinfo.gender || '', // 性别
       name: name,
       time: new Date().getTime(), // 发布时间
-      plrid: app.userInfo._id, // 评论人我的id
+      plrid: app.userInfo.userId, // 评论人我的id
       bhfpl: this.data.xx ? this.data.xx.wbnr : '',  // 安全访问，防止xx为null
       wbnr: text,
       tp: [], // 图片数组！！！！！！！！！数组缺少图片
