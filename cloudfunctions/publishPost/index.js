@@ -226,6 +226,7 @@ exports.main = async (event = {}) => {
   const commonFields = {
     postType,
     schoolId,
+    schoolName: typeof event.schoolName === 'string' ? event.schoolName.trim() : '',
     authorId: businessAuthorId,
     authorSchoolId,
     isMask: ss_xx.isMask,

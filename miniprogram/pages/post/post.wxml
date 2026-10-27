@@ -1,14 +1,13 @@
 <scroll-view enable-flex="true" scroll-y>
   <!--内容发布页面-->
   <view class="waiceng">
-    <view wx:if="{{neworder}}">发布到：{{publishSchoolName}}</view>
     <!-- 注意 -->
     <view wx:if="{{neworder}}" class="notice-bar-warning">
-      <view class="notice-text">注意：开启订阅消息可及时获取派单情况，联系方式至少填写一个。发布后点击页面右上角仍可修改。</view>
+      <view class="notice-text">注意：开启订阅消息可及时获取派单情况，联系方式至少填写一个。发布后点击页面右上角仍可修改。（📍: {{publishSchoolName || '当前院校'}}）</view>
     </view>
     <!-- 注意 -->
     <view wx:else="" class="notice-bar-default">
-      <view class="notice-text">*开启订阅可及时获取评论通知，发布后点击页面右上角仍可修改。发帖前搜索是基本礼仪噢。</view>
+      <view class="notice-text">*开启订阅及时获取评论通知，发布后点击页面右上角仍可修改。发帖前搜索是基本礼仪噢。（发布至📍:{{publishSchoolName || '当前院校'}}）</view>
     </view>
 
 

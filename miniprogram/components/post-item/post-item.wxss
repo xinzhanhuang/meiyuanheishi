@@ -191,6 +191,19 @@
   width: 100%;
 }
 
+.text-expand-toggle-btn {
+  display: inline-block;
+  padding: 4rpx 0 10rpx 0;
+  margin-top: -4rpx;
+}
+
+.expand-btn-text {
+  font-size: 26rpx;
+  color: #576B94;
+  font-weight: 500;
+  line-height: 36rpx;
+}
+
 .post-tags-row {
   display: flex;
   flex-wrap: wrap;

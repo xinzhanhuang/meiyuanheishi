@@ -160,10 +160,12 @@ module.exports = {
     lzopenid,
     schoolId: target.schoolId,
     hostEntry: target.source === 'admin',
+    source: target.source || 'home',
     previewMode,
     detailVerified,
     commentsLoading
   };
+  this.source = target.source || 'home';
 
   if (previewPost) {
     previewMode = true;
@@ -320,9 +322,28 @@ module.exports = {
   },
 
   onPageScroll(e) {
-  if (this.data.focus) {
-    // Throttle log? For debugging now, just log.
-    console.log('[Debug] Scroll:', e.scrollTop, 'KeyboardH:', this.data.keyboardHeight);
+    if (this.data.focus) {
+      // Throttle log? For debugging now, just log.
+      console.log('[Debug] Scroll:', e.scrollTop, 'KeyboardH:', this.data.keyboardHeight);
+    }
+  },
+
+  /**
+   * 按进入来源安全定向返回 (PROJECT.md 6.3 规范)
+   */
+  navigateBackBySource() {
+    const pages = typeof getCurrentPages === 'function' ? getCurrentPages() : [];
+    if (pages.length > 1) {
+      wx.navigateBack({ delta: 1 });
+      return;
+    }
+    const source = this.source || (this.data && this.data.source) || 'home';
+    if (source === 'message') {
+      wx.switchTab({ url: '/pages/message/index/index' });
+    } else if (source === 'profile' || source === 'favorite') {
+      wx.switchTab({ url: '/pages/my/wd/wd' });
+    } else {
+      wx.switchTab({ url: '/pages/index/index' });
+    }
   }
-}
 }

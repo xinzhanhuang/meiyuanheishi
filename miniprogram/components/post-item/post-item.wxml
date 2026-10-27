@@ -84,11 +84,14 @@
     </swiper>
 
 
-    <view class="B22233 post-content-text" wx:if="{{!item.ss_xx.orderdetail.openlocationtitle}}">
+    <view class="B22233 post-content-text {{isLongText && !isExpanded ? 'content-collapsed' : 'content-expanded'}}" wx:if="{{!item.ss_xx.orderdetail.openlocationtitle}}">
       <text catchtap="onTopicTap" data-choosetitle="{{item.ss_xx.choosetitle}}" wx:if="{{item.ss_xx.choosetitle}}" class="topic-tag">
         <text class="topic-hash">#</text>{{item.ss_xx.choosetitle}}<text class="topic-hash"> #</text>
       </text>
       {{item.ss_xx.nr}}
+    </view>
+    <view class="text-expand-toggle-btn" wx:if="{{isLongText && !item.ss_xx.orderdetail.openlocationtitle}}" catchtap="toggleExpand">
+      <text class="expand-btn-text">{{isExpanded ? '收起' : '展开全文'}}</text>
     </view>
 
     <!-- 帖子细分标签 (Tags) 胶囊展示 -->

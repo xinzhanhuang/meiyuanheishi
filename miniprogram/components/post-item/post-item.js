@@ -32,16 +32,31 @@ Component({
     data: {
         authorSchoolVisible: false,
         authorSchoolLabel: '',
-        likeAnim: false
+        likeAnim: false,
+        isExpanded: false,
+        isLongText: false
     },
 
     observers: {
         item: function (item) {
             this.updateAuthorSchool(item)
+            this.checkLongText(item)
         }
     },
 
     methods: {
+        checkLongText: function (item) {
+            var nr = (item && item.ss_xx && item.ss_xx.nr) || ''
+            var isLong = nr.length > 180 || (nr.split('\n').length > 6)
+            this.setData({
+                isLongText: isLong
+            })
+        },
+        toggleExpand: function () {
+            this.setData({
+                isExpanded: !this.data.isExpanded
+            })
+        },
         updateAuthorSchool: function (item) {
             var authorSchoolId = utils.getAuthorSchoolId(item)
             if (!authorSchoolId) {

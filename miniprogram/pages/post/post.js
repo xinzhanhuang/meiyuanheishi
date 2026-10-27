@@ -443,6 +443,7 @@ Page({
     }
     const snapshot = {
       schoolId: this.publishSchoolId,
+      schoolName: this.data.publishSchoolName || '',
       form,
       pageData,
       vote: activeVote,

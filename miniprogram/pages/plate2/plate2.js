@@ -523,7 +523,11 @@ Page({
 
             success: res => {
               if (res.confirm) { // 点击了确认
-                var takeorderphone = res.content;
+                var takeorderphone = (res.content || '').trim();
+                if (!takeorderphone) {
+                  wx.showToast({ title: '请填写联系电话以便发单人联系', icon: 'none' });
+                  return;
+                }
                 var _id = app.userInfo._id;
                 var takeordername = app.userInfo.userinfo.username;
 

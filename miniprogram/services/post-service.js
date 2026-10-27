@@ -310,10 +310,14 @@ function publishPost(data) {
   })
 }
 
-function buildPublishRecord({ form, pageData, userInfo }) {
-  const user = userInfo.userinfo
+function buildPublishRecord({ form, pageData, userInfo, schoolId, schoolName }) {
+  const user = (userInfo && userInfo.userinfo) || {}
   const rawTags = pageData.tags || pageData.selectedTags || []
+  const resolvedSchoolId = schoolId || (pageData && pageData.schoolId) || ''
+  const resolvedSchoolName = schoolName || (pageData && pageData.schoolName) || ''
   return {
+    schoolId: resolvedSchoolId,
+    schoolName: resolvedSchoolName,
     choosetitle: pageData.choosetitle111,
     tags: Array.isArray(rawTags) ? rawTags : [],
     firsttime: new Date().getTime(),
@@ -462,7 +466,13 @@ async function runPublishTask(snapshot, onProgress) {
     if (!checkOk) throw publishTaskError('文字审核失败', 'TEXT_REVIEW_FAILED')
     if (!imgOk) throw publishTaskError('图片审核失败', 'IMAGE_REVIEW_FAILED')
 
-    const ss_xx = buildPublishRecord({ form, pageData, userInfo: snapshot.userInfo })
+    const ss_xx = buildPublishRecord({
+      form,
+      pageData,
+      userInfo: snapshot.userInfo,
+      schoolId: snapshot.schoolId,
+      schoolName: snapshot.schoolName
+    })
     if (allCheckImgs.length > 0) {
       report('uploading', 55, '就快好了...')
       const uploadStart = Date.now()
@@ -497,6 +507,7 @@ async function runPublishTask(snapshot, onProgress) {
     const publishStart = Date.now()
     const publishPayload = {
       schoolId: snapshot.schoolId,
+      schoolName: snapshot.schoolName || '',
       ss_xx,
       voteNumberPerPerson: snapshot.voteNumberPerPerson,
       voteOption: snapshot.voteOption,

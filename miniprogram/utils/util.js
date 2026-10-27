@@ -529,12 +529,17 @@ const util = {
     const postType = ['zhoubian', 'tianmeizhoubian', 'zhoubiantype'].includes(rawType)
       ? 'zhoubian'
       : (rawType === 'tj' ? (defaultPostType || 'ss') : 'ss');
+    let sourceFrom = String(source.source || '').trim();
+    if (sourceFrom === 'index') sourceFrom = 'home';
+    if (!sourceFrom && (source.fenxiang === 'true' || source.fenxiang === 'ture')) {
+      sourceFrom = 'share';
+    }
     return {
       postId: source.postId || source.id || '',
       postType,
       commentId: source.commentId || '',
       replyId: source.replyId || '',
-      source: source.source || '',
+      source: sourceFrom || 'home',
       schoolId: source.schoolId || '',
       liuyan: isMessage || rawType === 'tj'
     };
@@ -544,11 +549,12 @@ const util = {
     const isAround = ['zhoubian', 'tianmeizhoubian', 'zhoubiantype'].includes(rawType);
     const type = isAround ? 'zhoubian' : 'ss';
     const page = isAround ? '/pages/plate-zhoubian/plate-zhoubian' : '/pages/plate2/plate2';
+    const sourceParam = target.source === 'index' ? 'home' : (target.source || 'home');
     const params = [
       `id=${encodeURIComponent(target.postId)}`,
       `postId=${encodeURIComponent(target.postId)}`,
       `postType=${encodeURIComponent(type)}`,
-      `source=${encodeURIComponent(target.source || 'login')}`
+      `source=${encodeURIComponent(sourceParam)}`
     ];
     if (target.commentId) params.push(`commentId=${encodeURIComponent(target.commentId)}`);
     if (target.replyId) params.push(`replyId=${encodeURIComponent(target.replyId)}`);
