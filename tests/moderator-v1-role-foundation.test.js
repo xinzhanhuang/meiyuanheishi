@@ -71,12 +71,16 @@ test('A big host and B small host are separate; client school cannot grant old a
   assert.equal(a.data.role, 'big_host')
   assert.deepEqual(a.data.v2.schools.map(item => [item.schoolId, item.role]), [['A', 'big_host'], ['B', 'small_host']])
   assert.equal(a.data.v2.selectedRole, 'big_host')
-  assert.deepEqual(a.data.v2.permissions, ['context.view', 'listHostPosts', 'getHostPost', 'listHostPostLogs', 'hideHostPost', 'restoreHostPost'])
+  assert.deepEqual(a.data.v2.permissions, ['context.view', 'listHostPosts', 'getHostPost', 'listHostPostLogs', 'getHostPinStatus', 'pinHostPost', 'cancelHostPin', 'hideHostPost', 'restoreHostPost'])
   assert.equal(admin._private.v2Permission(a.data.v2, 'context.view', 'A'), true)
   assert.equal(admin._private.v2Permission(a.data.v2, 'context.view', 'B'), true)
   assert.equal(admin._private.v2Permission(a.data.v2, 'context.view', 'C'), false)
   assert.equal(admin._private.v2Permission(a.data.v2, 'hideHostPost', 'A'), true)
   assert.equal(admin._private.v2Permission(a.data.v2, 'hideHostPost', 'B'), false)
+  assert.equal(admin._private.v2Permission(a.data.v2, 'pinHostPost', 'B'), true)
+  assert.equal(admin._private.v2Permission(a.data.v2, 'pinHostPost', 'C'), false)
+  assert.equal(admin._private.v2Permission(a.data.v2, 'cancelHostPin', 'B'), true)
+  assert.equal(admin._private.v2Permission(a.data.v2, 'cancelHostPin', 'C'), false)
   assert.equal(admin._private.v2Permission(a.data.v2, 'reviewPost', 'A'), false)
   const b = await context('B')
   assert.equal(b.data.v2.selectedRole, 'small_host')
@@ -88,32 +92,30 @@ test('A big host and B small host are separate; client school cannot grant old a
   assert.equal((await admin.main({ action: 'createAdminRole', userId: 'target', role: 'school_admin', schoolIds: ['A'] })).code, 'PERMISSION_DENIED')
 })
 
-test('v2 HQ coexists with school grant but never inherits legacy super_admin powers', async () => {
+test('v2 HQ coexists with school grant and receives explicit headquarters actions', async () => {
   grants = [grant('hq_admin', '*'), grant('small_host', 'B')]
   const response = await context('B')
   assert.equal(response.data.role, 'hq_admin')
   assert.equal(response.data.v2.isHqAdmin, true)
   assert.equal(response.data.v2.selectedRole, 'small_host')
   assert.equal(admin._private.v2Permission(response.data.v2, 'context.view', 'any-school'), true)
-  assert.deepEqual(response.data.permissions, [])
-  assert.equal((await admin.main({ action: 'listAdminRoles' })).code, 'PERMISSION_DENIED')
-  assert.equal((await admin.main({ action: 'emergencyFreeze', schoolId: 'B' })).code, 'PERMISSION_DENIED')
+  assert.equal(response.data.permissions.includes('listUsers'), true)
+  assert.equal(response.data.permissions.includes('reviewPost'), true)
+  assert.equal(response.data.permissions.includes('*'), false)
+  assert.equal((await admin.main({ action: 'listAdminRoles' })).code, 'UNKNOWN_ACTION')
 })
 
-test('legacy HQ and school roles retain their legacy context without v2 promotion', async () => {
+test('legacy glids and school roles no longer authorize management', async () => {
   legacyHq = [actor._id]
   grants = [grant('small_host', 'B')]
   const hq = await context('B')
-  assert.equal(hq.data.role, 'super_admin')
-  assert.deepEqual(hq.data.schoolIds, ['*'])
+  assert.equal(hq.data.role, 'small_host')
   assert.equal(hq.data.v2.isHqAdmin, false)
   assert.equal(admin._private.v2Permission(hq.data.v2, 'context.view', 'B'), true)
   legacyHq = []
   grants = [{ userId: actor.userId, role: 'school_moderator', schoolIds: ['A'], active: true }, grant('big_host', 'B')]
   const school = await context('A')
-  assert.equal(school.data.role, 'school_moderator')
-  assert.equal(school.data.permissions.includes('reviewPost'), true)
-  assert.equal(school.data.v2.selectedRole, null)
+  assert.equal(school.code, 'SCHOOL_SCOPE_DENIED')
   assert.equal((await context('B')).data.v2.selectedRole, 'big_host')
 })
 
@@ -162,17 +164,15 @@ test('missing, closed and unavailable schools cannot grant v2 context', async ()
   assert.equal((await context('P')).code, 'INTERNAL_ERROR')
 })
 
-test('legacy glids HQ survives admin_roles and optional school query failure', async () => {
+test('legacy glids do not bypass authorization query failures', async () => {
   legacyHq = [actor._id]
   roleReadFailure = true
   const result = await context('A')
-  assert.equal(result.data.role, 'super_admin')
-  assert.deepEqual(result.data.schoolIds, ['*'])
-  assert.equal(result.data.v2.isHqAdmin, false)
+  assert.equal(result.code, 'INTERNAL_ERROR')
   roleReadFailure = false
   grants = [grant('small_host', 'A')]
   schoolReadFailure = true
-  assert.equal((await context('A')).data.role, 'super_admin')
+  assert.equal((await context('A')).code, 'INTERNAL_ERROR')
   legacyHq = []
   roleReadFailure = true
   assert.equal((await context('A')).code, 'INTERNAL_ERROR')

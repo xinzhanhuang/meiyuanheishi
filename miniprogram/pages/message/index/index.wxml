@@ -1,0 +1,114 @@
+<wxs module="tools" src="/utils/filter.wxs" />
+
+<view class="message-container">
+  <!-- 顶部三大分类图标区域 (评论、赞和收藏、派单) -->
+  <view class="message-icon-container">
+    <!-- 1. 评论回复 -->
+    <view class="message-icon-wrap" hover-class="hover-item-opacity" bindtap="navigateToCategory" data-tab="comment_reply">
+      <image class="message-icon" src="/images/message/icon_message_reply.png" mode="aspectFit" />
+      <text class="icon-label">评论</text>
+      <view class="dot-number" wx:if="{{unreadCounts.comment_reply > 0}}">
+        {{unreadCounts.comment_reply > 99 ? '99+' : unreadCounts.comment_reply}}
+      </view>
+    </view>
+
+    <!-- 2. 赞和收藏 -->
+    <view class="message-icon-wrap" hover-class="hover-item-opacity" bindtap="navigateToCategory" data-tab="like_fav">
+      <image class="message-icon" src="/images/message/icon_message_admire.png" mode="aspectFit" />
+      <text class="icon-label">赞和收藏</text>
+      <view class="dot-number" wx:if="{{unreadCounts.like_fav > 0}}">
+        {{unreadCounts.like_fav > 99 ? '99+' : unreadCounts.like_fav}}
+      </view>
+    </view>
+
+    <!-- 3. 派单通知 -->
+    <view class="message-icon-wrap" hover-class="hover-item-opacity" bindtap="navigateToCategory" data-tab="order">
+      <image class="message-icon" src="/images/message/icon_message_order.png" mode="aspectFit" />
+      <text class="icon-label">派单</text>
+      <view class="dot-number" wx:if="{{unreadCounts.order > 0}}">
+        {{unreadCounts.order > 99 ? '99+' : unreadCounts.order}}
+      </view>
+    </view>
+  </view>
+
+  <!-- 列表专栏入口：系统通知 (常驻在列表区域的一栏，点击查看全部系统通知) -->
+  <view class="system-entry-card" hover-class="entry-card-hover" bindtap="navigateToCategory" data-tab="system">
+    <view class="system-entry-left">
+      <image class="system-entry-icon" src="/images/menu/msg_system.png" mode="aspectFit" />
+      <view class="system-unread-dot" wx:if="{{unreadCounts.system > 0}}"></view>
+    </view>
+    <view class="system-entry-middle">
+      <view class="system-entry-title-row">
+        <text class="system-entry-title">系统通知</text>
+        <text class="system-entry-time" wx:if="{{latestMessages.system.timeText}}">{{latestMessages.system.timeText}}</text>
+      </view>
+      <text class="system-entry-desc text-ellipsis">{{latestMessages.system.summary || '暂无系统通知'}}</text>
+    </view>
+    <view class="system-entry-right">
+      <view class="system-entry-badge" wx:if="{{unreadCounts.system > 0}}">{{unreadCounts.system > 99 ? '99+' : unreadCounts.system}}</view>
+      <image class="system-entry-arrow" src="/images/message/icon_message_arrow.png" mode="aspectFit" />
+    </view>
+  </view>
+
+  <!-- 中间标题栏与全部已读 (参考朵朵 comment-list-top) -->
+  <view class="comment-list-top">
+    <view class="title">最新动态</view>
+    <view class="all-read-btn {{totalUnread > 0 ? 'active' : ''}}" bindtap="handleMarkAllRead">
+      <text>全部已读</text>
+      <image class="all-read-icon" src="{{totalUnread > 0 ? '/images/message/icon_message_all_read.png' : '/images/message/icon_message_all_read_no.png'}}" mode="aspectFit" />
+    </view>
+  </view>
+
+  <!-- 下方全量最新消息动态流 (按时间倒序汇聚所有数据：评论、点赞、派单、马住、系统通知) -->
+  <view class="message-list-section">
+    <view class="message-stream" wx:if="{{recentMessages.length > 0}}">
+      <view
+        class="message-item {{item.read ? 'is-read' : 'not-read'}}"
+        hover-class="message-item-hover"
+        wx:for="{{recentMessages}}"
+        wx:key="id"
+        bindtap="onMessageItemTap"
+        bindlongpress="onMessageItemLongPress"
+        data-item="{{item}}"
+      >
+        <!-- 头像区域 -->
+        <view class="message-avatar-wrap">
+          <image class="message-avatar {{item.isSystem ? 'square' : ''}}" src="{{item.photo}}" mode="aspectFill" />
+          <view class="message-unread-dot" wx:if="{{!item.read}}"></view>
+        </view>
+
+        <!-- 消息主体 -->
+        <view class="message-main">
+          <view class="message-user-row">
+            <text class="message-nickname {{item.isSystem ? 'system-name' : ''}}">{{item.name}}</text>
+            <text class="message-time">{{item.timeText}}</text>
+          </view>
+
+          <!-- 动作说明文案 -->
+          <view class="message-action-text {{item.type === 'user_restriction' || item.type === 'jubao' || item.type === 'jubaoplus' ? 'danger-text' : ''}}">
+            {{item.actionText}}
+          </view>
+
+          <!-- 具体文本摘录/回复内容/帖子内容/原因 -->
+          <view class="message-desc-box" wx:if="{{item.desc}}">
+            <text class="desc-text">{{item.desc}}</text>
+          </view>
+        </view>
+
+        <!-- 右侧原帖缩略图或右箭头 -->
+        <view class="message-right-preview" wx:if="{{item.previewImage}}">
+          <image class="preview-img" src="{{item.previewImage}}" mode="aspectFill" />
+        </view>
+        <view class="message-arrow-wrap" wx:else>
+          <image class="message-arrow-icon" src="/images/message/icon_message_arrow.png" mode="aspectFit" />
+        </view>
+      </view>
+    </view>
+
+    <!-- 空状态 (朵朵样式) -->
+    <view class="message-empty" wx:else>
+      <image class="empty-icon-img" src="/images/kong.png" mode="aspectFit" />
+      <text class="empty-text">暂无新动态</text>
+    </view>
+  </view>
+</view>

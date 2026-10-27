@@ -1,0 +1,80 @@
+<wxs module="tools" src="/utils/filter.wxs" />
+
+<view class="search-result-page">
+  <!-- 顶部吸顶搜索栏 -->
+  <view class="search-header">
+    <view class="search-bar">
+      <image class="search-icon" src="/images/fangdajin1.png" mode="aspectFit"></image>
+      <input 
+        class="search-input" 
+        type="text" 
+        placeholder="搜索帖子、内容、关键词..." 
+        value="{{keyword}}" 
+        confirm-type="search" 
+        bindinput="onInput" 
+        bindconfirm="onConfirmSearch" 
+      />
+      <image wx:if="{{keyword}}" class="clear-icon" src="/images/shanchu.png" mode="aspectFit" bindtap="onClearInput"></image>
+    </view>
+    <view class="search-btn" bindtap="onConfirmSearch">搜索</view>
+  </view>
+
+  <!-- 排序切换 Tabs -->
+  <view class="filter-tabs">
+    <view 
+      class="tab-item {{currentSort === 'time' ? 'active' : ''}}" 
+      bindtap="switchSort" 
+      data-sort="time"
+    >
+      <text class="tab-text">最新发布</text>
+      <view class="tab-line" wx:if="{{currentSort === 'time'}}"></view>
+    </view>
+    <view 
+      class="tab-item {{currentSort === 'hot' ? 'active' : ''}}" 
+      bindtap="switchSort" 
+      data-sort="hot"
+    >
+      <text class="tab-text">最热讨论</text>
+      <view class="tab-line" wx:if="{{currentSort === 'hot'}}"></view>
+    </view>
+  </view>
+
+  <!-- 搜索状态提示 / 统计 -->
+  <view class="result-summary" wx:if="{{!isLoading && posts.length > 0}}">
+    <text class="summary-text">共找到 {{totalCount !== null ? totalCount : posts.length}} 条关于“{{searchedKeyword}}”的结果</text>
+  </view>
+
+  <!-- 搜索结果列表 -->
+  <view class="post-feed" wx:if="{{posts.length > 0}}">
+    <view class="post-feed-item" wx:for="{{posts}}" wx:key="_id">
+      <post-item 
+        item="{{item}}" 
+        index="{{index}}" 
+        openid="{{item._openid}}"
+        bind:itemtap="onPostTap"
+        bind:avatarlongpress="onPostAvatarLongPress"
+        bind:topictap="onPostTopicTap"
+        bind:like="onPostLike"
+      />
+    </view>
+  </view>
+
+  <!-- 首次加载中 -->
+  <view class="loading-state" wx:if="{{isLoading && posts.length === 0}}">
+    <image class="loading-img" src="/images/loading2.gif" mode="aspectFit"></image>
+    <text class="loading-text">正在检索校园内容...</text>
+  </view>
+
+  <!-- 空状态 -->
+  <view class="empty-state" wx:if="{{!isLoading && hasSearched && posts.length === 0}}">
+    <image class="empty-icon" src="/images/fangdajin1.png" mode="aspectFit"></image>
+    <view class="empty-title">未找到相关帖子</view>
+    <view class="empty-desc">换个关键词（如“二手”、“拼车”、“兼职”）试试吧</view>
+  </view>
+
+  <!-- 触底提示 -->
+  <view class="bottom-tip" wx:if="{{posts.length > 0}}">
+    <text wx:if="{{isLoadingMore}}">加载更多中...</text>
+    <text wx:elif="{{noMore}}">已展示全部搜索结果</text>
+  </view>
+</view>

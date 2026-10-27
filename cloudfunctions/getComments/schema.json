@@ -1,0 +1,204 @@
+{
+  "$schema": "http://json-schema.org/draft-07/schema#",
+  "title": "BlackMarket2_Comments_Schema",
+  "description": "梅院黑市 2.0 独立评论存储 (post_comments & comment_likes) 集合 Schema 约定与索引规范",
+  "collections": {
+    "post_comments": {
+      "description": "一级评论与二级回复独立文档集合",
+      "type": "object",
+      "required": [
+        "_id",
+        "postId",
+        "schoolId",
+        "authorUserId",
+        "authorSchoolId",
+        "level",
+        "content",
+        "status",
+        "createdAt"
+      ],
+      "properties": {
+        "_id": {
+          "type": "string",
+          "description": "全局唯一稳定评论ID。一级评论格式: c_xxx；二级回复格式: r_xxx"
+        },
+        "postId": {
+          "type": "string",
+          "description": "所属主贴文档 ID"
+        },
+        "schoolId": {
+          "type": "string",
+          "description": "内容所属学校标识"
+        },
+        "authorUserId": {
+          "type": "string",
+          "description": "真实作者永久业务用户 ID (私密字段，绝不下发前端)"
+        },
+        "authorSchoolId": {
+          "type": "string",
+          "description": "发评人身份所属学校 ID (用于外校标签判定)"
+        },
+        "identityId": {
+          "type": "string",
+          "description": "发评时所用身份标识 (马甲ID或主号userId)"
+        },
+        "isMask": {
+          "type": "boolean",
+          "description": "是否使用马甲发评"
+        },
+        "isLouzhu": {
+          "type": "boolean",
+          "description": "是否为当前主帖帖主发评"
+        },
+        "authorSnapshot": {
+          "type": "object",
+          "required": ["nickname", "avatar"],
+          "properties": {
+            "nickname": { "type": "string" },
+            "avatar": { "type": "string" },
+            "gender": { "type": "string" }
+          }
+        },
+        "level": {
+          "type": "integer",
+          "enum": [1, 2],
+          "description": "1: 一级评论; 2: 二级回复"
+        },
+        "rootCommentId": {
+          "type": "string",
+          "description": "所属一级评论 ID。若 level=1 则为空字符串或 null"
+        },
+        "replyToCommentId": {
+          "type": "string",
+          "description": "所回复的目标评论/回复 ID (仅 level=2 有效)"
+        },
+        "replyToTarget": {
+          "type": "object",
+          "properties": {
+            "nickname": { "type": "string" },
+            "publicAuthorId": { "type": "string" }
+          }
+        },
+        "content": {
+          "type": "string",
+          "description": "评论文字内容"
+        },
+        "images": {
+          "type": "array",
+          "items": { "type": "string" },
+          "description": "评论附带图片云存储 FileID"
+        },
+        "likeCount": {
+          "type": "integer",
+          "minimum": 0,
+          "default": 0,
+          "description": "点赞数"
+        },
+        "replyCount": {
+          "type": "integer",
+          "minimum": 0,
+          "default": 0,
+          "description": "该评论下的二级回复数量 (仅 level=1 维护)"
+        },
+        "status": {
+          "type": "string",
+          "enum": ["normal", "deleted_by_user", "banned_by_admin", "hidden"],
+          "default": "normal",
+          "description": "评论状态。已删除一级保留占位; 违规直接隐藏"
+        },
+        "createdAt": {
+          "type": "integer",
+          "description": "发评时间毫秒时间戳"
+        },
+        "updatedAt": {
+          "type": "integer",
+          "description": "更新时间毫秒时间戳"
+        }
+      },
+      "indexes": [
+        {
+          "name": "idx_post_level_status_cursor",
+          "fields": [
+            { "name": "postId", "direction": "1" },
+            { "name": "level", "direction": "1" },
+            { "name": "status", "direction": "1" },
+            { "name": "createdAt", "direction": "-1" },
+            { "name": "_id", "direction": "-1" }
+          ],
+          "description": "用于一级评论时间倒序游标分页查询"
+        },
+        {
+          "name": "idx_root_status_cursor",
+          "fields": [
+            { "name": "rootCommentId", "direction": "1" },
+            { "name": "status", "direction": "1" },
+            { "name": "createdAt", "direction": "1" },
+            { "name": "_id", "direction": "1" }
+          ],
+          "description": "用于二级回复时间正序游标分页查询"
+        },
+        {
+          "name": "idx_post_featured",
+          "fields": [
+            { "name": "postId", "direction": "1" },
+            { "name": "level", "direction": "1" },
+            { "name": "status", "direction": "1" },
+            { "name": "likeCount", "direction": "-1" },
+            { "name": "createdAt", "direction": "-1" }
+          ],
+          "description": "用于精选热评 Top 3 极速查询"
+        }
+      ]
+    },
+    "comment_likes": {
+      "description": "评论点赞独立记录表",
+      "type": "object",
+      "required": ["_id", "userId", "commentId", "postId", "schoolId", "createdAt"],
+      "properties": {
+        "_id": {
+          "type": "string",
+          "description": "唯一复合主键: ${userId}_${commentId}"
+        },
+        "userId": {
+          "type": "string",
+          "description": "点赞用户的业务 userId"
+        },
+        "commentId": {
+          "type": "string",
+          "description": "被点赞的评论或回复 ID"
+        },
+        "postId": {
+          "type": "string",
+          "description": "所属帖子 ID"
+        },
+        "schoolId": {
+          "type": "string",
+          "description": "内容所属学校 ID"
+        },
+        "createdAt": {
+          "type": "integer",
+          "description": "点赞时间戳"
+        }
+      },
+      "indexes": [
+        {
+          "name": "idx_user_comment_unique",
+          "unique": true,
+          "fields": [
+            { "name": "userId", "direction": "1" },
+            { "name": "commentId", "direction": "1" }
+          ],
+          "description": "点赞唯一去重索引"
+        },
+        {
+          "name": "idx_comment_stats",
+          "fields": [
+            { "name": "commentId", "direction": "1" },
+            { "name": "createdAt", "direction": "-1" }
+          ],
+          "description": "评论点赞记录审计索引"
+        }
+      ]
+    }
+  }
+}

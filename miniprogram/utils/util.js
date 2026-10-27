@@ -254,35 +254,273 @@ const util = {
     }
     return timeSpanStr;
   },
-  jumpToComment(page, commentId) {
-    if (!commentId || page.hasJumpedToComment) return;
-    const comments = page.data.ss_xx && page.data.ss_xx.ss_xx && page.data.ss_xx.ss_xx.huifunr;
-    if (!comments) return;
-    let targetId = '';
-    let expandKey = '';
-    comments.some((comment, index0) => {
-      if (comment.pinglunID === commentId) {
-        targetId = `comment-content-${index0}`;
-        return true;
+  jumpToComment(page, commentId, options = {}) {
+    if (!page || !commentId) return Promise.resolve(false);
+    if (page._isPageUnloaded) return Promise.resolve(false);
+    if (page.hasJumpedToComment && !options.force) return Promise.resolve(false);
+
+    const matchId = String(commentId).trim();
+    if (!matchId) return Promise.resolve(false);
+
+    const matchesComment = (c) => {
+      if (!c) return false;
+      if (c.commentId && String(c.commentId) === matchId) return true;
+      if (c._id && String(c._id) === matchId) return true;
+      if (c.pinglunID && String(c.pinglunID) === matchId) return true;
+      if (c.time && (matchId === `${c.ssid || ''}${c.time}` || String(c.time) === matchId)) return true;
+      return false;
+    };
+
+    page._locateToken = (page._locateToken || 0) + 1;
+    const currentToken = page._locateToken;
+
+    // 执行高亮与滚动的内部辅助函数
+    const performScrollAndHighlight = (targetSelectorId, highlightId) => {
+      if (page._isPageUnloaded || currentToken !== page._locateToken) return;
+      page.hasJumpedToComment = true;
+      page.setData({ activeReplyId: highlightId });
+
+      if (page._highlightTimer) {
+        clearTimeout(page._highlightTimer);
+        page._highlightTimer = null;
       }
-      const index1 = (comment.huifu || []).findIndex(reply => reply.pinglunID === commentId);
-      if (index1 < 0) return false;
-      targetId = `sub-comment-${index0}-${index1}`;
-      if (index1 > 2) expandKey = `ss_xx.ss_xx.huifunr[${index0}].zhankai`;
-      return true;
+
+      // 约 2.5 秒淡蓝高亮后清除
+      page._highlightTimer = setTimeout(() => {
+        if (page._isPageUnloaded || currentToken !== page._locateToken) return;
+        if (page.data && page.data.activeReplyId === highlightId) {
+          page.setData({ activeReplyId: '' });
+        }
+      }, 2500);
+
+      // SelectorQuery 滚动计算，留白 80px，支持最多 2 次重试
+      let retries = 0;
+      const doScroll = () => {
+        if (page._isPageUnloaded || currentToken !== page._locateToken) return;
+        if (typeof wx === 'undefined') return;
+
+        try {
+          if (wx.createSelectorQuery) {
+            const query = typeof page.createSelectorQuery === 'function' ? page.createSelectorQuery() : wx.createSelectorQuery();
+            query.select(`#${targetSelectorId}`).boundingClientRect();
+            query.selectViewport().scrollOffset();
+            query.exec((rects) => {
+              if (page._isPageUnloaded || currentToken !== page._locateToken) return;
+              const rect = rects && rects[0];
+              const viewport = rects && rects[1];
+              if (rect && typeof rect.top === 'number') {
+                const currentScrollTop = (viewport && viewport.scrollTop) || 0;
+                const targetScrollTop = Math.max(0, currentScrollTop + rect.top - 80);
+                if (wx.pageScrollTo) {
+                  wx.pageScrollTo({ scrollTop: targetScrollTop, duration: 350 });
+                }
+              } else if (retries < 2) {
+                retries++;
+                setTimeout(doScroll, 100);
+              } else if (wx.pageScrollTo) {
+                wx.pageScrollTo({ selector: `#${targetSelectorId}`, offsetTop: -80, duration: 350 });
+              }
+            });
+          } else if (wx.pageScrollTo) {
+            wx.pageScrollTo({ selector: `#${targetSelectorId}`, offsetTop: -80, duration: 350 });
+          }
+        } catch (e) {}
+      };
+
+      if (typeof wx !== 'undefined' && wx.nextTick) {
+        wx.nextTick(doScroll);
+      } else {
+        setTimeout(doScroll, 50);
+      }
+    };
+
+    // 1. 首屏检索：置顶评论
+    const pinned = page.data && page.data.pinnedComment;
+    if (pinned) {
+      if (matchesComment(pinned)) {
+        const targetSelectorId = pinned.commentId ? `c_${pinned.commentId}` : 'comment-pinned';
+        const highlightId = pinned.commentId ? `c_${pinned.commentId}` : 'comment-pinned';
+        performScrollAndHighlight(targetSelectorId, highlightId);
+        return Promise.resolve(true);
+      }
+      const pIdx = (pinned.huifu || []).findIndex(r => matchesComment(r));
+      if (pIdx >= 0) {
+        const reply = pinned.huifu[pIdx];
+        const targetSelectorId = reply.commentId ? `r_${reply.commentId}` : `sub-comment-pinned-${pIdx}`;
+        const highlightId = reply.commentId ? `r_${reply.commentId}` : `sub-comment-pinned-${pIdx}`;
+        const updates = {};
+        if (pIdx > 2 && !pinned.zhankai) updates['pinnedComment.zhankai'] = true;
+        if (Object.keys(updates).length > 0) {
+          return new Promise(resolve => {
+            page.setData(updates, () => {
+              performScrollAndHighlight(targetSelectorId, highlightId);
+              resolve(true);
+            });
+          });
+        }
+        performScrollAndHighlight(targetSelectorId, highlightId);
+        return Promise.resolve(true);
+      }
+    }
+
+    // 2. 首屏检索：普通评论列表
+    const comments = page.data && page.data.ss_xx && page.data.ss_xx.ss_xx && page.data.ss_xx.ss_xx.huifunr;
+    if (Array.isArray(comments) && comments.length > 0) {
+      let targetSelectorId = '';
+      let highlightId = '';
+      let expandKey = '';
+
+      const found = comments.some((comment, index0) => {
+        if (matchesComment(comment)) {
+          targetSelectorId = comment.commentId ? `c_${comment.commentId}` : `comment-content-${index0}`;
+          highlightId = comment.commentId ? `c_${comment.commentId}` : `comment-content-${index0}`;
+          return true;
+        }
+        const index1 = (comment.huifu || []).findIndex(reply => matchesComment(reply));
+        if (index1 >= 0) {
+          const reply = comment.huifu[index1];
+          targetSelectorId = reply.commentId ? `r_${reply.commentId}` : `sub-comment-${index0}-${index1}`;
+          highlightId = reply.commentId ? `r_${reply.commentId}` : `sub-comment-${index0}-${index1}`;
+          if (index1 > 2 && !comment.zhankai) {
+            expandKey = `ss_xx.ss_xx.huifunr[${index0}].zhankai`;
+          }
+          return true;
+        }
+        return false;
+      });
+
+      if (found) {
+        if (expandKey) {
+          return new Promise(resolve => {
+            page.setData({ [expandKey]: true }, () => {
+              performScrollAndHighlight(targetSelectorId, highlightId);
+              resolve(true);
+            });
+          });
+        }
+        performScrollAndHighlight(targetSelectorId, highlightId);
+        return Promise.resolve(true);
+      }
+    }
+
+    // 3. 首屏检索：已存在的跨页定位卡片 locatedComment
+    const located = page.data && page.data.locatedComment;
+    if (located) {
+      if (matchesComment(located)) {
+        const targetSelectorId = located.commentId ? `c_${located.commentId}` : 'comment-located';
+        const highlightId = located.commentId ? `c_${located.commentId}` : 'comment-located';
+        performScrollAndHighlight(targetSelectorId, highlightId);
+        return Promise.resolve(true);
+      }
+      const lIdx = (located.huifu || []).findIndex(r => matchesComment(r));
+      if (lIdx >= 0) {
+        const reply = located.huifu[lIdx];
+        const targetSelectorId = reply.commentId ? `r_${reply.commentId}` : `sub-comment-located-${lIdx}`;
+        const highlightId = reply.commentId ? `r_${reply.commentId}` : `sub-comment-located-${lIdx}`;
+        performScrollAndHighlight(targetSelectorId, highlightId);
+        return Promise.resolve(true);
+      }
+    }
+
+    // 4. 首屏未命中 -> 评论 V2 跨页服务端精准定位 locateComment
+    if (!page.data || page.data.commentStorageVersion !== 2) {
+      if (typeof wx !== 'undefined' && wx.showToast) {
+        wx.showToast({ title: '评论未找到或已被删除', icon: 'none' });
+      }
+      return Promise.resolve(false);
+    }
+
+    let commentService = null;
+    try {
+      commentService = require('../services/comment-service');
+    } catch (e) {}
+
+    if (!commentService || typeof commentService.locateComment !== 'function') {
+      return Promise.resolve(false);
+    }
+
+    const locateTarget = page._locateTarget || {};
+    const postId = locateTarget.postId || page.data.id || (page.data.ss_xx && page.data.ss_xx._id);
+    const schoolId = locateTarget.schoolId || page.data.schoolId || (page.data.ss_xx && page.data.ss_xx.schoolId);
+    const commentIdParam = locateTarget.commentId || matchId;
+    const replyIdParam = locateTarget.replyId || (locateTarget.commentId && locateTarget.commentId !== matchId ? matchId : '');
+
+    return commentService.locateComment({
+      postId,
+      commentId: commentIdParam,
+      replyId: replyIdParam,
+      schoolId
+    }).then(res => {
+      if (page._isPageUnloaded || currentToken !== page._locateToken) return false;
+
+      if (!res || !res.success || !res.comment) {
+        const errorMsg = res && (res.errMsg || res.message);
+        const friendlyMsg = (res && res.errCode === 'FORBIDDEN_SCHOOL')
+          ? '非当前校区无权查看'
+          : (errorMsg || '评论已被删除或无法查看');
+        if (typeof wx !== 'undefined' && wx.showToast) {
+          wx.showToast({ title: friendlyMsg, icon: 'none' });
+        }
+        return false;
+      }
+
+      const postContext = { schoolId };
+      const adapted = commentService.adaptCommentToViewModel(res.comment, postContext);
+      if (!adapted) return false;
+
+      // 维护已见 ID 集合，防止后续翻页追加时重复渲染
+      if (!page._seenCommentIds) page._seenCommentIds = new Set();
+      page._seenCommentIds.add(adapted.commentId);
+      (adapted.huifu || []).forEach(r => {
+        if (r && r.commentId) page._seenCommentIds.add(r.commentId);
+      });
+
+      const updates = {};
+      let targetSelectorId = '';
+      let highlightId = '';
+
+      if (res.isPinned) {
+        adapted.isPinned = true;
+        if (res.targetType === 'reply') {
+          adapted.zhankai = true;
+          const targetReplyId = res.targetId;
+          targetSelectorId = `r_${targetReplyId}`;
+          highlightId = `r_${targetReplyId}`;
+        } else {
+          targetSelectorId = `c_${adapted.commentId}`;
+          highlightId = `c_${adapted.commentId}`;
+        }
+        updates['pinnedComment'] = adapted;
+      } else {
+        if (res.targetType === 'reply') {
+          adapted.zhankai = true;
+          const targetReplyId = res.targetId;
+          targetSelectorId = `r_${targetReplyId}`;
+          highlightId = `r_${targetReplyId}`;
+        } else {
+          targetSelectorId = `c_${adapted.commentId}`;
+          highlightId = `c_${adapted.commentId}`;
+        }
+        updates['locatedComment'] = adapted;
+      }
+
+      return new Promise(resolve => {
+        page.setData(updates, () => {
+          performScrollAndHighlight(targetSelectorId, highlightId);
+          resolve(true);
+        });
+      });
+    }).catch(err => {
+      if (page._isPageUnloaded || currentToken !== page._locateToken) return false;
+      const errorMsg = (err && (err.message || err.errMsg)) || '评论定位失败';
+      const friendlyMsg = (err && err.code === 'FORBIDDEN_SCHOOL')
+        ? '非当前校区无权查看'
+        : (errorMsg || '评论已被删除或无法查看');
+      if (typeof wx !== 'undefined' && wx.showToast) {
+        wx.showToast({ title: friendlyMsg, icon: 'none' });
+      }
+      return false;
     });
-    if (!targetId) return;
-    page.hasJumpedToComment = true;
-    const updates = { activeReplyId: targetId };
-    if (expandKey) updates[expandKey] = true;
-    page.setData(updates, () => wx.nextTick(() => {
-      wx.createSelectorQuery().select(`#${targetId}`).boundingClientRect(rect => {
-        if (rect) wx.pageScrollTo({ scrollTop: Math.max(rect.top - 80, 0), duration: 300 });
-      }).exec();
-    }));
-    setTimeout(() => {
-      if (page.data.activeReplyId === targetId) page.setData({ activeReplyId: '' });
-    }, 1500);
   },
   getPostTarget(options, defaultPostType) {
     const source = options || {};
@@ -302,8 +540,10 @@ const util = {
     };
   },
   getPostTargetUrl(target) {
-    const type = target.postType || 'ss';
-    const page = type === 'ss' ? '/pages/plate2/plate2' : '/pages/plate-zhoubian/plate-zhoubian';
+    const rawType = target.postType || 'ss';
+    const isAround = ['zhoubian', 'tianmeizhoubian', 'zhoubiantype'].includes(rawType);
+    const type = isAround ? 'zhoubian' : 'ss';
+    const page = isAround ? '/pages/plate-zhoubian/plate-zhoubian' : '/pages/plate2/plate2';
     const params = [
       `id=${encodeURIComponent(target.postId)}`,
       `postId=${encodeURIComponent(target.postId)}`,
@@ -313,10 +553,10 @@ const util = {
     if (target.commentId) params.push(`commentId=${encodeURIComponent(target.commentId)}`);
     if (target.replyId) params.push(`replyId=${encodeURIComponent(target.replyId)}`);
     // Ordinary content links must carry the content's own school. Nearby stays on its legacy route.
-    const schoolId = target.schoolId || (type === 'zhoubian' ? getActiveSchoolId() : '');
+    const schoolId = target.schoolId || (isAround ? getActiveSchoolId() : '');
     if (schoolId) params.push(`schoolId=${encodeURIComponent(schoolId)}`);
     if (target.restoreSchoolId) params.push(`restoreSchoolId=${encodeURIComponent(target.restoreSchoolId)}`);
-    if (target.liuyan || type === 'tj') params.push('liuyan=true');
+    if (target.liuyan || rawType === 'tj') params.push('liuyan=true');
     return `${page}?${params.join('&')}`;
   },
   getPostSchoolId(post) {
@@ -357,12 +597,20 @@ const util = {
     post.status = post.status || (detail.isover || detail.orderdetail.takeorder ? 'closed' : 'active');
     post.createdAt = post.createdAt || post.time || detail.firsttime || 0;
     post.updatedAt = post.updatedAt || post.createdAt;
+    const commentStorageVersion = typeof post.commentStorageVersion === 'number'
+      ? post.commentStorageVersion
+      : (typeof detail.commentStorageVersion === 'number' ? detail.commentStorageVersion : undefined);
+    if (commentStorageVersion !== undefined) {
+      post.commentStorageVersion = commentStorageVersion;
+      detail.commentStorageVersion = commentStorageVersion;
+    }
     ['dianzannb', 'huifunb', 'look', 'downloads', 'remark_num'].forEach(key => {
       if (typeof detail[key] !== 'number') detail[key] = 0;
     });
     detail.huifunr.forEach(comment => {
       if (!comment || typeof comment !== 'object') return;
       if (typeof comment.name !== 'string') comment.name = '';
+      if (!comment.photo || typeof comment.photo !== 'string') comment.photo = '/images/message/touxiang1.png';
       if (!Array.isArray(comment.tp)) comment.tp = [];
       if (!Array.isArray(comment.huifu)) comment.huifu = [];
       if (!Array.isArray(comment.dianzhanID)) comment.dianzhanID = [];
@@ -371,6 +619,7 @@ const util = {
         if (!reply || typeof reply !== 'object') return;
         if (typeof reply.name !== 'string') reply.name = '';
         if (typeof reply.yuanname !== 'string') reply.yuanname = '';
+        if (!reply.photo || typeof reply.photo !== 'string') reply.photo = '/images/message/touxiang1.png';
         if (!Array.isArray(reply.tp)) reply.tp = [];
       });
     });

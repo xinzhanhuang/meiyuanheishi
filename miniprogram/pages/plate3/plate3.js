@@ -1,6 +1,8 @@
 var app = getApp()
 var utils = require('../../utils/util')
 var adminService = require('../../services/admin-service')
+var userService = require('../../services/user-service')
+var postService = require('../../services/post-service')
 
 function formatTime(timestamp) {
   if (!timestamp) return ''
@@ -18,9 +20,13 @@ Page({
 
   data: {
     wenzhang: [],
+    favorites: [],
+    isFavoritesMode: false,
     canshu: false,
     item: "",
     ISorder: '',
+    emptyTipText: '暂无发布内容~',
+    footerTipText: '左滑可删除内容',
     appealsMap: {},
     slideButtons: [{
       text: '删除',
@@ -31,11 +37,43 @@ Page({
 
   async onLoad(options) {
     this._targetPostId = options && (options.postId || options.id || options.ssid) || null
+    const canshu = (options && options.canshu) || ''
+    const ISorder = (options && String(options.ISorder)) || ''
+    const isFavoritesMode = canshu === 'shoucang'
+
+    let pageTitle = '我的发布'
+    let emptyTipText = '暂无发布内容~'
+    let footerTipText = '左滑可删除内容'
+
+    if (isFavoritesMode) {
+      pageTitle = '我的收藏'
+      emptyTipText = '暂无收藏内容，去首页逛逛吧~'
+    } else if (ISorder === '1') {
+      pageTitle = '我的帖子'
+      emptyTipText = '暂无发布的帖子~'
+      footerTipText = '左滑可删除帖子'
+    } else if (ISorder === '2') {
+      pageTitle = '我的派单'
+      emptyTipText = '暂无发布的派单~'
+      footerTipText = '左滑可删除派单'
+    }
+    wx.setNavigationBarTitle({ title: pageTitle })
+
     var originalArray = app.userInfo && app.userInfo.wenzhang || []
-    var canshu = true
+    let initialList = this.normalizeWenzhang(originalArray, {})
+    if (ISorder === '1') {
+      initialList = initialList.filter(item => item.type !== 'order')
+    } else if (ISorder === '2') {
+      initialList = initialList.filter(item => item.type === 'order')
+    }
+
     this.setData({
-      wenzhang: this.normalizeWenzhang(originalArray, {}),
-      canshu: canshu
+      isFavoritesMode,
+      wenzhang: initialList,
+      canshu: canshu,
+      ISorder: ISorder,
+      emptyTipText,
+      footerTipText
     })
   },
 
@@ -79,6 +117,18 @@ Page({
   },
 
   refreshList() {
+    if (this.data.isFavoritesMode) {
+      return userService.getMyFavorites().then(favorites => {
+        this.setData({
+          favorites: favorites || [],
+          isLoading: false
+        })
+      }).catch(err => {
+        console.error('加载收藏列表失败:', err)
+        this.setData({ favorites: [], isLoading: false })
+      })
+    }
+
     return Promise.all([
       app.ensureCurrentUser({ refresh: true }).catch(() => null),
       adminService.listMyAppeals().catch(() => [])
@@ -89,17 +139,51 @@ Page({
         if (a && a.postId) appealsMap[a.postId] = a
       })
       const rawList = Array.isArray(user && user.wenzhang) ? user.wenzhang : (app.userInfo && app.userInfo.wenzhang || [])
-      const wenzhang = this.normalizeWenzhang(rawList, appealsMap)
-      this.setData({ wenzhang, appealsMap })
-
-      if (this._targetPostId) {
-        const found = wenzhang.find(item => (item.id === this._targetPostId || item.postId === this._targetPostId))
-        if (found && found.isModeratedHidden) {
-          this.showHiddenExplanation(found)
-        }
-        this._targetPostId = null
+      let wenzhang = this.normalizeWenzhang(rawList, appealsMap)
+      if (this.data.ISorder === '1') {
+        wenzhang = wenzhang.filter(item => item.type !== 'order')
+      } else if (this.data.ISorder === '2') {
+        wenzhang = wenzhang.filter(item => item.type === 'order')
       }
+      this.setData({ wenzhang, appealsMap })
     })
+  },
+
+  chakanFavorite(e) {
+    const { postId, postType, schoolId, isUnavailable, unavailableReason } = e.currentTarget.dataset
+    if (!postId) return
+    if (isUnavailable) {
+      wx.showToast({ title: unavailableReason || '该内容已被删除或下架', icon: 'none' })
+      return
+    }
+    const finalSchoolId = schoolId || (app.currentSchool && app.currentSchool.schoolId) || ''
+    wx.navigateTo({
+      url: utils.getPostTargetUrl({
+        postId,
+        postType: postType || 'ss',
+        schoolId: finalSchoolId,
+        source: 'favorites'
+      })
+    })
+  },
+
+  async onRemoveFavorite(e) {
+    const { postId, index } = e.currentTarget.dataset
+    if (!postId) return
+    try {
+      const fav = (this.data.favorites && this.data.favorites[index]) || {}
+      await postService.toggleFavorite({
+        id: postId,
+        schoolId: fav.schoolId || (app.currentSchool && app.currentSchool.schoolId) || '',
+        postType: fav.postType || 'ss'
+      })
+      const favorites = this.data.favorites.filter((_, i) => i !== index)
+      this.setData({ favorites })
+      wx.showToast({ title: '已取消收藏', icon: 'none' })
+    } catch (err) {
+      console.error('取消收藏失败:', err)
+      wx.showToast({ title: '取消收藏失败', icon: 'none' })
+    }
   },
 
   showHiddenExplanation(article) {
@@ -197,7 +281,9 @@ Page({
             wenzhang.splice(index, 1)
             var x = []
             x[index] = 0
-            if (app.userInfo) app.userInfo.wenzhang = wenzhang
+            if (app.userInfo && Array.isArray(app.userInfo.wenzhang)) {
+              app.userInfo.wenzhang = app.userInfo.wenzhang.filter(item => (item.id || item.postId) !== ssid)
+            }
             that.setData({
               wenzhang,
               x
@@ -226,23 +312,21 @@ Page({
   },
 
   chakan(e) {
-    var ssid = e.currentTarget.dataset.ssid
-    var type = e.currentTarget.dataset.type
-    var schoolId = e.currentTarget.dataset.schoolId || ''
-    if (!schoolId) { wx.showToast({ title: '内容学校无法确定', icon: 'none' }); return }
-    const article = (this.data.wenzhang || [])[Number(e.currentTarget.dataset.index)]
-    const isHidden = article && (article.isModeratedHidden ||
-      article.moderationStatus === 'hidden' ||
-      (type !== 'order' && type !== 'zhoubiantype' && article.weigui === true && article.moderationStatus !== 'active'))
-    if (isHidden) {
-      this.showHiddenExplanation(article)
-      return
-    }
+    const dataset = (e && e.currentTarget && e.currentTarget.dataset) || {}
+    const ssid = dataset.ssid
+    const type = dataset.type
+    const article = (this.data.wenzhang || [])[Number(dataset.index)] || {}
+    const schoolId = dataset.schoolId || article.schoolId || article.authorSchoolId ||
+      (app.getCurrentSchoolId && app.getCurrentSchoolId()) ||
+      (app.currentSchool && app.currentSchool.schoolId) ||
+      (app.userInfo && (app.userInfo.homeSchoolId || app.userInfo.schoolId)) || ''
+
+    if (!ssid) return
 
     wx.navigateTo({
       url: utils.getPostTargetUrl({
         postId: ssid,
-        postType: type == 'zhoubiantype' ? 'zhoubian' : 'ss',
+        postType: type === 'zhoubiantype' ? 'zhoubian' : (type === 'order' ? 'order' : 'ss'),
         source: 'profile',
         schoolId: schoolId,
         restoreSchoolId: app.getCurrentSchoolId && app.getCurrentSchoolId()

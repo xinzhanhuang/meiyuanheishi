@@ -91,9 +91,10 @@
 .B24 {
   display: flex;
   justify-content: space-between;
+  align-items: center;
   padding: 0 10rpx;
-  margin-top: 10rpx;
-  margin-block-end: 10rpx;
+  margin-top: 14rpx;
+  margin-block-end: 12rpx;
 }
 
 .dzpl {
@@ -226,6 +227,29 @@
 
 .topic-hash {
   color: #d8ecff;
+}
+
+.post-tags-row {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 12rpx;
+  margin: 10rpx 0 16rpx 0;
+}
+
+.post-sub-tag {
+  display: inline-flex;
+  align-items: center;
+  font-size: 22rpx;
+  color: var(--color-primary, #4E6EF2);
+  background: rgba(78, 110, 242, 0.08);
+  padding: 4rpx 16rpx;
+  border-radius: 20rpx;
+  font-weight: 400;
+}
+
+.post-sub-tag-hash {
+  margin-right: 2rpx;
+  opacity: 0.7;
 }
 
 /* Images */
@@ -396,30 +420,74 @@
 }
 
 .action-bar {
-  margin-right: 20rpx;
+  margin-right: 12rpx;
   display: flex;
+  align-items: center;
+  gap: 6rpx;
 }
 
 .action-item {
   display: flex;
+  align-items: center;
+  padding: 8rpx 8rpx;
+  border-radius: 8rpx;
+  transition: background-color 0.15s;
+}
+
+.action-item:active {
+  background-color: rgba(0, 0, 0, 0.05);
+}
+
+.action-item-static:active {
+  background-color: transparent;
 }
 
 .action-icon {
-  width: 30rpx;
-  height: 30rpx;
+  width: 32rpx;
+  height: 32rpx;
+  flex-shrink: 0;
 }
 
 .action-icon-margin {
-  margin-left: 10rpx;
-  width: 30rpx;
-  height: 30rpx;
+  margin-left: 6rpx;
+  width: 32rpx;
+  height: 32rpx;
+  flex-shrink: 0;
 }
 
 .action-count {
   font-size: 22rpx;
   color: var(--color-text-secondary, #777777);
-  font-weight: lighter;
-  margin-right: 10rpx;
+  font-weight: 400;
+  margin-left: 6rpx;
+}
+
+.action-count-liked {
+  color: #fd4f37 !important;
+  font-weight: 600;
+}
+
+@keyframes like-bounce {
+  0% {
+    transform: scale(1);
+  }
+  20% {
+    transform: scale(0.75);
+  }
+  50% {
+    transform: scale(1.3);
+  }
+  75% {
+    transform: scale(0.92);
+  }
+  100% {
+    transform: scale(1);
+  }
+}
+
+.like-bounce-anim {
+  animation: like-bounce 0.45s cubic-bezier(0.175, 0.885, 0.32, 1.275) forwards;
+  will-change: transform;
 }
 
 .bottom-loading {

@@ -1,72 +1,85 @@
 <wxs module="tools" src="/utils/filter.wxs" />
 
-<view class="msg-tabs">
-  <view class="tab-item {{activeTab==='interactive'?'active':''}}" bindtap="switchTab" data-tab="interactive">
-    <text>互动消息</text>
-    <text wx:if="{{counts.interactive>0}}" class="badge">{{counts.interactive}}</text>
-  </view>
-  <view class="tab-item {{activeTab==='order'?'active':''}}" bindtap="switchTab" data-tab="order">
-    <text>派单消息</text>
-    <text wx:if="{{counts.order>0}}" class="badge">{{counts.order}}</text>
-  </view>
-  <view class="tab-item {{activeTab==='system'?'active':''}}" bindtap="switchTab" data-tab="system">
-    <text>系统消息</text>
-    <text wx:if="{{counts.system>0}}" class="badge danger-badge">{{counts.system}}</text>
-  </view>
-</view>
-
 <view class="top-bar">
-  <view class="tab-summary">{{activeTab==='system'?'系统通知与治理记录':activeTab==='order'?'派单与履约通知':'评论与回复互动'}}</view>
+  <view class="tab-summary">{{activeTab==='system'?'系统通知与治理记录':activeTab==='order'?'派单与履约通知':activeTab==='like_fav'?'点赞与收藏记录':'评论与回复互动'}}</view>
   <view class="del" catchtap="alldelete">全部已读</view>
 </view>
 
 <view wx:if="{{message.length>0}}">
   <view wx:for="{{message}}" wx:key="idex" wx:for-item="item0" wx:for-index="index0">
     <mp-slideview buttons="{{slideButtons}}" bindbuttontap="slideButtonTap" data-ssid="{{item0.ssid}}" data-id="{{item0.id}}" data-index="{{index0}}">
-      <view class="content" bindtap="chakan" data-ssid="{{item0.ssid}}" data-id="{{item0.id}}" data-type="{{item0.type}}" data-liuyan="{{item0.liuyan}}" data-post-id="{{item0.postId}}" data-post-type="{{item0.postType}}" data-isorder="{{item0.isorder}}" data-comment-id="{{item0.commentId}}" data-reply-id="{{item0.replyId}}" data-school-id="{{item0.schoolId}}">
-        <view class="left">
+      <view class="content {{item0.read ? 'msg-read' : 'msg-unread'}} {{item0.type==='post_moderation'||item0.type==='jubao'||item0.type==='jubaoplus'||item0.type==='reject' ? 'content-violation-card' : ''}}" bindtap="chakan" data-ssid="{{item0.ssid}}" data-id="{{item0.id}}" data-type="{{item0.type}}" data-liuyan="{{item0.liuyan}}" data-post-id="{{item0.postId}}" data-post-type="{{item0.postType}}" data-isorder="{{item0.isorder}}" data-comment-id="{{item0.commentId}}" data-reply-id="{{item0.replyId}}" data-school-id="{{item0.schoolId}}">
+        
+        <!-- A. 帖子违规/封禁处置通知：小红书同款极简横条卡片（无头像、无封字图标） -->
+        <view class="post-violation-card {{item0.moderationAction==='restored'?'card-restored':''}}" wx:if="{{item0.type==='post_moderation'||item0.type==='jubao'||item0.type==='jubaoplus'||item0.type==='reject'}}">
+          <view class="violation-header">
+            <view class="violation-title-wrap">
+              <text class="violation-title">{{item0.moderationAction==='restored' ? '帖子恢复展示提示' : '帖子违规提示'}}</text>
+              <text wx:if="{{!item0.read}}" class="unread-dot"></text>
+            </view>
+            <view class="violation-time">{{tools.timeChn.getDateTime(item0.time)}}</view>
+          </view>
+          
+          <view class="violation-body">
+            <view class="violation-content-row">
+              <text class="violation-label">笔记内容：</text>
+              <text class="violation-text">{{item0.ywnr || item0.zbtitle || item0.nr || (item0.tp && item0.tp.length > 0 ? '[图片动态]' : '动态文字获取中…')}}</text>
+            </view>
+            <view class="violation-reason-row">
+              <text class="violation-label">{{item0.moderationAction==='restored' ? '恢复说明：' : '处理原因：'}}</text>
+              <text class="violation-reason">{{item0.moderationReason || item0.plnr || (item0.moderationAction==='restored'?'经复核已恢复展示':'违反社区规范')}}</text>
+            </view>
+          </view>
+        </view>
+
+        <!-- B. 其他常规消息（保留头像与常规信息流展示） -->
+        <view class="left" wx:else>
           <!-- 第一部分图片 -->
           <view class="avatar-container">
-            <image class="avatar" wx:if="{{item0.type!='jubao'&&item0.type!='jubaoplus'&&item0.type!='post_moderation'&&item0.type!='user_restriction'&&item0.type!='appeal_result'&&item0.type!='announcement'&&item0.type!='host_grant'}}" src="{{item0.photo || '/images/message/touxiang1.png'}}" />
-            <!-- 系统通知图标 -->
-            <image class="avatar square" wx:else src="/images/icon/feng.png" />
+            <image class="avatar" wx:if="{{item0.type!='user_restriction'&&item0.type!='appeal_result'&&item0.type!='announcement'&&item0.type!='host_grant'&&item0.type!='host_assessment'}}" src="{{item0.photo || '/images/message/touxiang1.png'}}" />
+            <!-- 系统通知图标使用标准系统图标 -->
+            <image class="avatar square" wx:else src="/images/menu/msg_system.png" />
           </view>
           <!-- 第二部分,回复及对应ss -->
           <view class="info-container">
             <view class="header-row">
-              <view class="huifuren">{{item0.name || '系统通知'}}</view>
+              <view class="user-row">
+                <text class="huifuren">{{item0.name || '系统通知'}}</text>
+                <text wx:if="{{!item0.read}}" class="unread-dot"></text>
+              </view>
               <view class="time">{{tools.timeChn.getDateTime(item0.time)}}</view>
             </view>
             
 
             <view style="{{item0.isorder?'background-color:#f2f8ff;border-radius: 15rpx;padding: 10rpx;':''}}">
             <view class="action-row">
+              <view class="wbnr" wx:if="{{item0.type==='dianzan'}}">👍 点赞了你的{{item0.isorder?'订单':'帖子'}}</view>
+              <view class="wbnr" wx:if="{{item0.type==='pldianzan'}}">👍 点赞了你的评论</view>
+              <view class="wbnr" wx:if="{{item0.type==='shoucang'}}">⭐ 收藏了你的{{item0.isorder?'订单':'帖子'}}</view>
               <view class="wbnr" wx:if="{{item0.type==='pinglun'}}">{{item0.isorder?'订单':'帖子'}} 新评论</view>
               <view class="wbnr" wx:if="{{item0.type==='huifu'}}">{{item0.isorder?'订单':'帖子'}} 回复了你的评论</view>
               <view class="wbnr" wx:if="{{item0.type==='zhoubiantype'}}">{{tools.getZileiName(item0.zilei)}} {{item0.bhfpl?'回复了你的评论':'有条新评论'}}</view>
-              <view class="wbnr danger-text" wx:if="{{item0.type==='jubao'}}">{{item0.isorder?'订单':'帖子'}}被举报隐藏（点击去查看）</view>
-              <view class="wbnr danger-text" wx:if="{{item0.type==='jubaoplus'}}">{{item0.isorder?'订单':'帖子'}}被管理员封禁（点击去查看）</view>
-              <view class="wbnr {{item0.moderationAction==='restored'?'success-text':'danger-text'}}" wx:if="{{item0.type==='post_moderation'}}">{{item0.moderationAction==='restored'?'帖子已恢复正常':'帖子已隐藏（点击查看原因与申诉）'}}</view>
               <view class="wbnr" wx:if="{{item0.type==='appeal_result'}}">帖子申诉结果通知</view>
               <view class="wbnr danger-text" wx:if="{{item0.type==='user_restriction'}}">账号处罚通知</view>
               <view class="wbnr" wx:if="{{item0.type==='announcement'}}">校园公告通知</view>
               <view class="wbnr" wx:if="{{item0.type==='host_grant'}}">主持人权限变动通知</view>
+              <view class="wbnr" wx:if="{{item0.type==='host_assessment'}}">小主持人月度考核通知</view>
               <view class="wbnr" wx:if="{{item0.type==='Mazhupinglun'}}">马住{{item0.isorder?'订单':'帖子'}}新评论</view>
-              <view class="wbnr" wx:if="{{item0.type==='takeorder'}}">接了你的订单</view>
-              <view class="wbnr" wx:if="{{item0.type==='reject'}}" style="color:red">帖子审核不通过</view>
+              <view class="wbnr" wx:if="{{item0.type==='takeorder'}}">{{item0.isTaker ? '你已成功接单，点击查看详情' : '有人接了你的派单'}}</view>
+              <view class="wbnr" wx:if="{{item0.type==='order_reopened'}}">订单已重新开放接单</view>
+              <view class="wbnr success-text" wx:if="{{item0.type==='order_completed'}}">订单已确认完成</view>
+              <view class="wbnr" wx:if="{{item0.type==='order_canceled'}}">订单已取消</view>
             </view>
 
-            <view class="title" wx:if="{{item0.type==='post_moderation'}}">处理说明：{{item0.moderationReason}}</view>
-            <view class="title" wx:elif="{{item0.type==='jubao'||item0.type==='jubaoplus'}}">封帖原因：{{item0.moderationReason || item0.plnr || '累计举报或违反社区规范'}}</view>
-            <view class="title" wx:elif="{{item0.type==='reject'}}">拒绝理由：{{item0.plnr}}</view>
+            <view class="title" wx:if="{{item0.type==='dianzan'||item0.type==='shoucang'}}">{{item0.ywnr || item0.zbtitle || '原帖内容'}}</view>
+            <view class="title" wx:elif="{{item0.type==='pldianzan'}}">{{item0.bhfpl || item0.plnr || item0.ywnr || '原评论内容'}}</view>
             <view class="title" wx:elif="{{item0.plnr}}">{{item0.plnr}}</view>
 
             <view class="sub-title" wx:if="{{item0.type==='pinglun'}}">帖子：{{item0.ywnr}}</view>
             <view class="sub-title" wx:if="{{item0.type==='huifu'}}">内容：{{item0.bhfpl}}</view>
             <view class="sub-title" wx:if="{{item0.type==='zhoubiantype'}}">{{item0.bhfpl?'内容：'+item0.bhfpl:tools.getZileiName(item0.zilei)+'：'+item0.zbtitle}}</view>
             <view class="sub-title" wx:if="{{item0.type==='Mazhupinglun'}}">帖子:{{item0.ywnr}}</view>
-            <view class="sub-title" wx:if="{{item0.type==='takeorder'}}">订单:{{item0.ywnr}}</view>
-            <view class="sub-title" wx:if="{{item0.type==='reject'}}">原帖：{{item0.zbtitle}}</view>
+            <view class="sub-title" wx:if="{{item0.type==='takeorder'||item0.type==='order_reopened'||item0.type==='order_completed'}}">订单:{{item0.ywnr}}</view>
           </view>
           </view>
         </view>
@@ -75,6 +88,8 @@
   </view>
 </view>
 
-<view wx:else class="empty-tip">
-  {{activeTab==='system'?'暂无系统消息':activeTab==='order'?'暂无派单消息':'暂无互动消息'}}
+<view wx:else class="empty-state-wrap">
+  <image class="empty-icon-img" src="/images/kong.png" mode="aspectFit" />
+  <text class="empty-state-title">{{activeTab==='system'?'暂无系统消息':activeTab==='order'?'暂无派单消息':activeTab==='like_fav'?'暂无赞和收藏':'暂无评论回复'}}</text>
+  <text class="empty-state-desc">{{activeTab==='system'?'近期无违规处罚或系统公告':activeTab==='order'?'发单或接单动态将显示在这里':activeTab==='like_fav'?'收到的点赞与收藏将汇聚于此':'有人评论或回复你时会第一时间通知'}}</text>
 </view>

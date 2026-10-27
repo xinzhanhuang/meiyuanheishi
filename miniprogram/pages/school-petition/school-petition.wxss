@@ -1,0 +1,219 @@
+page {
+  background-color: #f7f8fa;
+  color: #333333;
+}
+
+.container {
+  min-height: 100vh;
+  padding: 32rpx 32rpx 80rpx 32rpx;
+  box-sizing: border-box;
+  display: flex;
+  flex-direction: column;
+  gap: 24rpx;
+}
+
+/* 1. 顶部高校名片 */
+.header-card {
+  background: #ffffff;
+  border-radius: 24rpx;
+  padding: 40rpx 32rpx;
+  text-align: center;
+  box-shadow: 0 4rpx 16rpx rgba(0, 0, 0, 0.03);
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+}
+
+.status-badge {
+  display: inline-flex;
+  align-items: center;
+  gap: 8rpx;
+  background-color: #fff7e8;
+  color: #fa8c16;
+  font-size: 22rpx;
+  font-weight: 600;
+  padding: 6rpx 20rpx;
+  border-radius: 999rpx;
+  margin-bottom: 20rpx;
+}
+
+.badge-dot {
+  width: 10rpx;
+  height: 10rpx;
+  border-radius: 50%;
+  background-color: #fa8c16;
+}
+
+.school-headline {
+  font-size: 40rpx;
+  font-weight: 700;
+  color: #1a1a1a;
+  letter-spacing: 1rpx;
+  margin-bottom: 12rpx;
+}
+
+.school-city-tag {
+  font-size: 22rpx;
+  color: #8c93a0;
+  margin-bottom: 16rpx;
+}
+
+.sub-headline {
+  font-size: 26rpx;
+  color: #384f8f;
+  font-weight: 500;
+}
+
+/* 2. 众筹进度条 (朵朵 1:1 条纹进度条) */
+.progress-card {
+  background: #ffffff;
+  border-radius: 24rpx;
+  padding: 32rpx;
+  box-shadow: 0 4rpx 16rpx rgba(0, 0, 0, 0.03);
+}
+
+.progress-title-row {
+  display: flex;
+  justify-content: space-between;
+  align-items: baseline;
+  margin-bottom: 20rpx;
+}
+
+.progress-title {
+  font-size: 28rpx;
+  font-weight: 600;
+  color: #222222;
+}
+
+.progress-ratio {
+  font-size: 28rpx;
+  font-weight: 700;
+  color: #384f8f;
+  font-family: -apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, Helvetica, Arial, sans-serif;
+}
+
+.progress-track {
+  background-color: #eeeeee;
+  border-radius: 14rpx;
+  height: 24rpx;
+  overflow: hidden;
+  box-shadow: inset 0 2rpx 4rpx rgba(0, 0, 0, 0.08);
+  margin-bottom: 16rpx;
+}
+
+/* 朵朵条纹斜纹渐变条 */
+.progress-bar {
+  height: 100%;
+  border-radius: 14rpx;
+  background: linear-gradient(
+    45deg,
+    #384f8f 25%,
+    #5a75bd 0,
+    #5a75bd 50%,
+    #384f8f 0,
+    #384f8f 75%,
+    #5a75bd 0
+  );
+  background-size: 24rpx 24rpx;
+  transition: width 0.4s ease;
+}
+
+.progress-meta {
+  display: flex;
+  justify-content: space-between;
+  align-items: center;
+  font-size: 22rpx;
+}
+
+.percent-text {
+  color: #384f8f;
+  font-weight: 600;
+}
+
+.remain-text {
+  color: #8c93a0;
+}
+
+/* 3. 开校权益说明 */
+.info-card {
+  background: #ffffff;
+  border-radius: 24rpx;
+  padding: 32rpx;
+  box-shadow: 0 4rpx 16rpx rgba(0, 0, 0, 0.03);
+  display: flex;
+  flex-direction: column;
+  gap: 28rpx;
+}
+
+.info-item {
+  display: flex;
+  align-items: flex-start;
+  gap: 20rpx;
+}
+
+.info-icon {
+  font-size: 36rpx;
+  line-height: 1.2;
+}
+
+.info-content {
+  flex: 1;
+}
+
+.info-title {
+  font-size: 28rpx;
+  font-weight: 600;
+  color: #1a1a1a;
+  margin-bottom: 6rpx;
+}
+
+.info-desc {
+  font-size: 24rpx;
+  color: #7a8292;
+  line-height: 1.5;
+}
+
+/* 4. 底部操作按钮 */
+.action-footer {
+  margin-top: 16rpx;
+  display: flex;
+  flex-direction: column;
+  gap: 20rpx;
+}
+
+.action-btn {
+  width: 100% !important;
+  height: 88rpx;
+  border-radius: 999rpx;
+  font-size: 30rpx;
+  font-weight: 600;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  box-sizing: border-box;
+}
+
+.btn-primary {
+  background: linear-gradient(135deg, #384f8f 0%, #2f437c 100%);
+  color: #ffffff;
+  box-shadow: 0 8rpx 20rpx rgba(56, 79, 143, 0.25);
+}
+
+.btn-primary.disabled {
+  background: #c5cedf !important;
+  color: #ffffff !important;
+  box-shadow: none !important;
+}
+
+.btn-share {
+  background-color: #ffffff;
+  color: #384f8f;
+  border: 2rpx solid #384f8f;
+}
+
+.switch-other {
+  text-align: center;
+  padding: 16rpx;
+  font-size: 26rpx;
+  color: #8c93a0;
+}

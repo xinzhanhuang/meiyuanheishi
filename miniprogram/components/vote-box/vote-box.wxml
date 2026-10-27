@@ -1,0 +1,70 @@
+<template name="textOption">
+  <view wx:if="{{voteItem.image}}" class="single-vote-image">
+    <image catchtap="previewVoteImage" class="item-inner-fill" data-current="{{voteItem.image}}" mode="aspectFill" src="{{voteItem.image}}"></image>
+  </view>
+  <view class="vote-options bg-3 relative {{!ableOperateVote ? 'transparent' : ''}}">
+    <view class="vote-percent-progress {{(voteItem.checked || voteItem.choose) ? 'checked' : ''}}" style="width:{{ableOperateVote ? 0 : (votePercentList[voteIndex] + '%')}}"></view>
+    <view class="vote-text color-text-base">{{voteItem.text}}</view>
+    <view class="vote-select-icon-wrap">
+      <image wx:if="{{voteItem.checked || voteItem.choose}}" class="item-inner-fill vote-select-icon bg-color-link-pure" src="/images/vote/vote_multi_select.png"></image>
+    </view>
+  </view>
+  <view class="vote-percent color-text-base" style="width:{{!ableOperateVote ? '96rpx' : 0}};opacity:{{ableOperateVote ? 0 : 1}}">{{votePercentList[voteIndex]}}%</view>
+</template>
+
+<template name="imageOption">
+  <view class="vote-image-option-top flex-center {{voteItem.image ? '' : 'no-pic'}}">
+    <image wx:if="{{voteItem.image}}" catchtap="previewVoteImage" class="item-inner-fill" data-current="{{voteItem.image}}" mode="aspectFill" src="{{voteItem.image}}"></image>
+    <view wx:else class="no-pic-text">{{voteItem.text}}</view>
+    <view class="vote-image-option-top-percent text-24" style="transform:scaleX({{ableOperateVote ? 0 : 1}});">
+      <view class="relative" style="z-index:1;">{{votePercentList[voteIndex]}}%</view>
+    </view>
+  </view>
+  <view class="vote-image-option-text color-text-base flex-1 {{detailMode ? 'text-28' : 'text-24'}} {{(voteItem.checked || voteItem.choose) ? 'checked' : ''}}" style="--percent:{{ableOperateVote ? 0 : (votePercentList[voteIndex] + '%')}};">
+    <view class="flex-1 text-limit-line{{detailMode ? '-2' : ''}} relative" style="z-index:1;">{{voteItem.text}}</view>
+    <view class="vote-select {{(voteItem.checked || voteItem.choose) ? 'checked' : ''}}" hidden="{{!ableOperateVote && !voteItem.checked && !voteItem.choose}}">✓</view>
+  </view>
+</template>
+
+<view wx:if="{{voteDetailRes && voteDetailRes.options && voteDetailRes.options.length > 0}}" catchtap="oOops" class="flex flex-col vote-root-wrap">
+  <view catchtap="tapBox" class="vote-box bg-2 {{detailMode ? 'is-detail' : ''}}">
+    <view class="text-26 text-bold color-text-base mb-12">投票（{{voteDetailRes.type === 2 ? '多选' : '单选'}}）</view>
+
+    <radio-group wx:if="{{voteDetailRes.type !== 2}}" bindchange="voteChange" class="vote-options-box {{hasImg ? 'vote-options-box--img' : ''}}">
+      <block wx:for="{{voteDetailRes.options}}" wx:for-item="voteItem" wx:for-index="voteIndex" wx:key="voteIndex">
+        <label wx:if="{{!needShrink || (voteIndex + 1) <= max}}" class="vote-option {{hasImg ? 'vote-option--img' : 'vote-option--text'}} {{(voteItem.checked || voteItem.choose) && detailMode ? 'is-selected' : ''}} {{voteAni ? 'with-ani' : ''}}">
+          <radio disabled="{{!ableOperateVote}}" hidden="{{true}}" value="{{voteIndex}}" checked="{{voteItem.checked || voteItem.choose}}" />
+          <template is="{{hasImg ? 'imageOption' : 'textOption'}}" data="{{voteIndex: voteIndex, voteItem: voteItem, ableOperateVote: ableOperateVote, votePercentList: votePercentList, detailMode: detailMode}}" />
+        </label>
+      </block>
+    </radio-group>
+
+    <checkbox-group wx:elif="{{voteDetailRes.type === 2}}" bindchange="voteChange" class="vote-options-box {{hasImg ? 'vote-options-box--img' : ''}}">
+      <block wx:for="{{voteDetailRes.options}}" wx:for-item="voteItem" wx:for-index="voteIndex" wx:key="voteIndex">
+        <label wx:if="{{!needShrink || (voteIndex + 1) <= max}}" class="vote-option {{hasImg ? 'vote-option--img' : 'vote-option--text'}} {{(voteItem.checked || voteItem.choose) && detailMode ? 'is-selected' : ''}} {{voteAni ? 'with-ani' : ''}}">
+          <checkbox disabled="{{!ableOperateVote}}" hidden="{{true}}" value="{{voteIndex}}" checked="{{voteItem.checked || voteItem.choose}}" />
+          <template is="{{hasImg ? 'imageOption' : 'textOption'}}" data="{{voteIndex: voteIndex, voteItem: voteItem, ableOperateVote: ableOperateVote, votePercentList: votePercentList, detailMode: detailMode}}" />
+        </label>
+      </block>
+    </checkbox-group>
+
+    <view wx:if="{{detailMode}}" class="vote-bottom-container color-text-desc">
+      <text class="color-text-link">投票（{{voteDetailRes.type === 2 ? '多选' : '单选'}}） ·</text>
+      <text>{{bottomText}}</text>
+    </view>
+
+    <view wx:if="{{!needShrink}}" class="w-full flex items-center {{detailMode ? 'pb-20' : ''}}" style="gap:12rpx;">
+      <button wx:if="{{voteState === 1 && detailMode}}" catchtap="oOops" class="share-btn delete-comment-button-style color-text-link flex-center font-bold shrink-0" data-from-vote="{{true}}" data-share-title="{{shareTitle}}" open-type="share">分享观点</button>
+      <view catchtap="voteConfirm" class="flex-1 confirm-vote-btn confirm-vote-btn--{{voteState}} flex-center {{voteState === 0 ? 'color-text-link' : 'color-text-disabled'}}" hover-class="{{voteState === 0 ? 'hover-item-opacity' : ''}}">{{confirmVoteText}}</view>
+    </view>
+    <view wx:else catchtap="toDetail" class="flex-center color-text-link w-full pt-16 pb-20 text-26">
+      <view>查看所有选项</view>
+      <text class="vote-more-arrow">›</text>
+    </view>
+  </view>
+
+  <view wx:if="{{!detailMode}}" class="vote-bottom-container color-text-desc">
+    <!-- <text class="color-text-link">投票（{{voteDetailRes.type === 2 ? '多选' : '单选'}}） ·</text> -->
+    <text>{{bottomText}}</text>
+  </view>
+</view>

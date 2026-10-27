@@ -1,110 +1,140 @@
 <wxs module="tools" src="/utils/filter.wxs" />
 
-<!-- 加载动画 -->
-<view class="juzho">
-  <view class="load_circle1" hidden="{{loadingHidden}}">
-    <!-- 动图 -->
-    <image src="/images/loading2.gif" mode="widthFix" class="loading-img" />
-  </view>
-</view>
+<view class="search-index-page">
+  <!-- 朵朵同款：沉浸式深蓝吸顶自定义导航栏 -->
+  <view class="duo-custom-nav" style="height: {{navHeight}}px;">
+    <!-- 左侧白色返回箭头 -->
+    <view 
+      class="duo-nav-back" 
+      style="top: {{searchMarginTop}}px; height: {{searchHeight}}px;" 
+      bindtap="onTapBack"
+      hover-class="duo-back-hover"
+    >
+      <image class="duo-back-icon" src="/images/icon_nav_back.png" mode="aspectFit"></image>
+    </view>
 
-<!-- 搜索栏 (Moved Outside to avoid clipping) -->
-<view class="search-fixed-container">
-  <view class="search-wrap">
-    <input bindinput="getValue" bindfocus="onSearchFocus" bindblur="onSearchBlur" type="text" placeholder="租房、兼职、论文、订单、出国、考研... " value="{{search}}" confirm-type="send" bindconfirm="search" />
-    <image hidden="{{search}}" class="fdj" src="/images/fangdajin1.png"></image>
-    <image hidden="{{!search}}" bindtap="clearinput" class="fdjk" src="/images/shanchu.png"></image>
+    <!-- 内嵌式白底圆角搜索胶囊（精确对齐微信胶囊高度，避开胶囊区） -->
+    <view 
+      class="duo-search-box" 
+      style="top: {{searchMarginTop}}px; height: {{searchHeight}}px; width: {{searchWidth}}px;"
+    >
+      <image class="duo-search-icon" src="/images/fangdajin1.png" mode="aspectFit"></image>
+      <input 
+        class="duo-search-input" 
+        type="text" 
+        placeholder="租房、兼职、论文、拼车、考研、闲置..." 
+        placeholder-class="duo-placeholder"
+        value="{{search}}" 
+        confirm-type="search" 
+        bindinput="getValue" 
+        bindconfirm="onConfirmSearch"
+        auto-focus="true"
+      />
+      <image wx:if="{{search}}" class="duo-clear-icon" src="/images/shanchu.png" mode="aspectFit" bindtap="clearinput"></image>
+    </view>
   </view>
-    
-  <!-- 搜索联想列表 (Full Width) -->
-  <view class="suggestion-container" hidden="{{!zhankaisearch2 || !search || suggestionList.length === 0}}">
-    <scroll-view scroll-y="true" class="suggestion-list">
+
+  <!-- 搜索联想浮层 (紧贴自定义导航栏下方) -->
+  <view class="suggestion-popover" style="top: {{navHeight}}px;" wx:if="{{search && suggestionList.length > 0}}">
+    <scroll-view scroll-y="true" class="suggestion-scroll">
       <view class="suggestion-item" wx:for="{{suggestionList}}" wx:key="keyword" bindtap="tapSuggestion" data-keyword="{{item.keyword}}">
         <view class="suggestion-left">
-          <image class="suggestion-icon" src="/images/fangdajin1.png"></image>
+          <image class="suggestion-item-icon" src="/images/fangdajin1.png"></image>
           <rich-text nodes="{{item.richText}}"></rich-text>
         </view>
         <view class="suggestion-right">
-            <text class="arrow-icon">↖</text>
+          <text class="suggestion-arrow">↖</text>
         </view>
       </view>
     </scroll-view>
   </view>
-</view>
 
-<scroll-view enable-flex="true" hidden="{{!showList}}" class='contents fade_in' style="padding-top: 70px;">
-  <view class="movable-container">
-    <movable-area class="movable-area" style="height:{{movehight}}px;">
-      <movable-view class="moveview movable-view-item" style="height:{{yincang?220:'100'}}rpx;" direction="all" x="500" y="{{movehight2-80}}">
-        <image hidden="{{!zhankaisearch2}}" src="/images/zhuanye333.png" bindtap="Backoff" class="goTop" mode="widthFix"></image>
-        <image hidden="{{zhankaisearch2}}" class="goTop go-top-img" style="transform:rotate({{zhankaisearch2?'0':'45'}}deg)" src="/images/add.png" bindtap="zhankaisearchoff" mode="widthFix"></image>
-        <image hidden="{{zhankaisearch2}}" src="/images/topup.png" bindtap="goTop" class="goTop" mode="widthFix" hidden="{{!yincang}}"></image>
-      </movable-view>
-    </movable-area>
-  </view>
+  <!-- 主内容可滚动区域 -->
+  <scroll-view scroll-y="true" class="content-scroll" style="padding-top: {{navHeight}}px;" enable-back-to-top="true">
+    <!-- 热门搜索区域 (朵朵同款：无HOT角标，前三名珊瑚红浅底药丸胶囊) -->
+    <view class="search-section" wx:if="{{hotKeywords.length > 0}}">
+      <view class="section-title-row">
+        <text class="section-title">热门搜索</text>
+      </view>
+      <view class="tag-wrap">
+        <view 
+          class="tag-item rounded {{index < 3 ? 'warning' : ''}}" 
+          wx:for="{{hotKeywords}}" 
+          wx:key="index" 
+          bindtap="onTapHotKeyword" 
+          data-keyword="{{item}}"
+          hover-class="item-hover"
+        >
+          <text>{{item}}</text>
+        </view>
+      </view>
+    </view>
 
-  <view hidden="{{!zhankaisearch2 || search.length > 0}}">
-
-      <!-- 标签 -->
-    <view class="search-tags-container" style="margin-top:{{navHeight+30}}px;">
-      <text class="search-tags-title">历史记录</text>
-      <view>
-        <scroll-view scroll-x="true" class="scroll-view_search">
-          <view class="scroll-item_search" wx:for="{{mysearch}}" wx:key="index" wx:for-item="hotsearckeys" catchtap="hotkeys" data-hotkeys="{{hotsearckeys}}">
-            <text class="search-tag-item">{{hotsearckeys}}</text>
+    <!-- 搜索历史区域 (朵朵同款：右侧清空与折叠切换) -->
+    <view class="search-section" wx:if="{{historyList.length > 0}}">
+      <view class="section-title-row">
+        <text class="section-title">搜索历史</text>
+        <view class="history-actions">
+          <view class="action-btn" bindtap="onClearHistory">
+            <image class="trash-icon" src="/images/shanchu.png" mode="aspectFit"></image>
           </view>
-        </scroll-view>
-      </view>
-
-      <text class="search-tags-title">热门搜索</text>
-      <view>
-        <scroll-view scroll-x="true" class="scroll-view_search">
-          <view class="scroll-item_search" wx:for="{{hotsearckeys}}" wx:key="index" wx:for-item="hotsearckeys" catchtap="hotkeys" data-hotkeys="{{hotsearckeys._id}}">
-            <text class="search-tag-item">{{hotsearckeys._id}}</text>
+          <view class="action-divider" wx:if="{{historyList.length > maxCollapsedHistory}}"></view>
+          <view class="action-btn toggle-arrow" bindtap="toggleHistoryExpand" wx:if="{{historyList.length > maxCollapsedHistory}}">
+            <text class="arrow {{isHistoryExpanded ? 'arrow-up' : 'arrow-down'}}">▼</text>
           </view>
-        </scroll-view>
+        </view>
       </view>
+      <view class="tag-wrap">
+        <view 
+          class="tag-item rounded" 
+          wx:for="{{displayHistoryList}}" 
+          wx:key="*this" 
+          bindtap="onTapHistory" 
+          data-keyword="{{item}}"
+          hover-class="item-hover"
+        >
+          <text>{{item}}</text>
+        </view>
+      </view>
+    </view>
 
-      <view class="search-section-header">
-        <text class="search-tags-title" style="color: rgb(212, 9, 9);" >热门标签</text>
-        <image class="hot-icon" src="/images/plhotmax.gif" mode="heightFix"></image>
-        <image class="hot-icon" src="/images/plhotmax.gif" mode="heightFix"></image>
-        <image class="hot-icon" src="/images/plhotmax.gif" mode="heightFix"></image>
-      </view>
-      <view class="hot-tags-container">
-        <view class="hot-tag-box" catchtap="tiaozhuan" data-choosetitle="{{itemtitle.title11}}" wx:key="index" wx:for-item="itemtitle" wx:for="{{choosetitle}}">
-          <view class="hot-tag-title"> {{itemtitle.title11}} </view>
-          <view class="hot-tag-count">
-            <text class="blink-text blink-arrow">↑</text>{{itemtitle.postCount || 0}}
+    <!-- 板块探索矩阵 (朵朵原版：大组合并 + 浅灰通栏标头与折角 + 三列白底平铺 + 圆形图标底座 + 活跃指标行) -->
+    <view class="topic-groups-container">
+      <view class="duo-group-block" wx:for="{{sectionGroups}}" wx:key="id" wx:for-item="group">
+        <!-- 朵朵原版大组标头：浅灰通栏底色 + 粗体标题 + 第一列正上方指示折角（无彩色竖条） -->
+        <view class="group-title">
+          <text class="group-title-text">{{group.name}}</text>
+          <view class="group-title-arrow"></view>
+        </view>
+
+        <!-- 朵朵原版三列板块网格 -->
+        <view class="topic-wrap">
+          <view 
+            class="topic-item" 
+            wx:for="{{group.list}}" 
+            wx:key="id" 
+            wx:for-item="sub"
+            bindtap="onTapSubtopic"
+            data-name="{{sub.name}}"
+            hover-class="topic-item-hover"
+          >
+            <!-- 朵朵原版 60rpx 圆形图标底座 -->
+            <view class="topic-logo-wrapper" style="background-color: {{sub.bg || '#F5F6F8'}};">
+              <text class="topic-logo-emoji">{{sub.emoji || '📌'}}</text>
+            </view>
+            <view class="topic-info-col">
+              <text class="topic-name" style="font-size: {{sub.name.length > 4 ? 22 : 26}}rpx;">{{sub.name}}</text>
+              <!-- 朵朵原版数据小图标与活跃指标数字 -->
+              <view class="topic-data-box">
+                <image class="icon-topic-data" src="/images/icon_topic_data.png" mode="aspectFit"></image>
+                <text class="topic-data">{{sub.displayCount}}</text>
+              </view>
+            </view>
           </view>
         </view>
       </view>
     </view>
-  </view>
-
-  <!-- 主页 -->
-  <view class="zhuye" hidden="{{zhankaisearch2}}">
-    <!-- 说说显示所有 -->
-    <view class="A posts-container">
-      <view class="daoxu" wx:for="{{ss_xx}}" wx:key="index" wx:for-item="item0" wx:for-index="index0">
-        <post-item 
-          item="{{item0}}" 
-          index="{{index0}}" 
-          openid="{{item0._openid}}"
-          bind:itemtap="onPostTap"
-          bind:avatarlongpress="onPostAvatarLongPress"
-          bind:topictap="onPostTopicTap"
-          bind:like="onPostLike"
-          bind:imageload="onPostImageLoad"
-          bind:imageerror="onPostImageError"
-          bind:mazhu="onPostMazhu"
-        />
-      </view>
-    </view>
-
-    <!-- 底部加载动画 -->
-    <view class="bottom-loading" hidden="{{zhankaisearch2}}">
-      <image src="/images/loading2.gif" mode="widthFix" class="bottom-loading-img" />
-    </view>
-  </view>
-</scroll-view>
+    
+    <view class="safe-area-bottom"></view>
+  </scroll-view>
+</view>

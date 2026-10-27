@@ -1,1 +1,349 @@
-.container{min-height:100vh;background:#f6f7f9;padding:24rpx}.title{font-size:34rpx;font-weight:bold;margin:20rpx 0}.card{background:#fff;border-radius:16rpx;padding:24rpx;margin-bottom:20rpx;line-height:2}.card button{margin-top:12rpx}.container textarea{box-sizing:border-box;width:100%;min-height:180rpx;background:#fff;border-radius:16rpx;padding:20rpx}
+/* 违规处罚与申诉中心样式 (朵朵质感设计) */
+page {
+  background-color: #f7f8fa;
+  color: #1f2329;
+  font-family: -apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, Helvetica, Arial, sans-serif;
+  box-sizing: border-box;
+}
+
+.appeal-page {
+  min-height: 100vh;
+  padding-bottom: 60rpx;
+}
+
+/* 顶部说明卡片 */
+.header-banner {
+  background: #ffffff;
+  padding: 32rpx;
+  border-bottom: 1rpx solid #ebecee;
+}
+
+.banner-title-row {
+  display: flex;
+  align-items: center;
+  gap: 12rpx;
+  margin-bottom: 12rpx;
+}
+
+.banner-icon {
+  font-size: 36rpx;
+}
+
+.banner-title {
+  font-size: 32rpx;
+  font-weight: 700;
+  color: #1f2329;
+}
+
+.banner-desc {
+  font-size: 24rpx;
+  color: #646a73;
+  line-height: 1.6;
+}
+
+/* Tab 切换栏 */
+.nav-tabs {
+  display: flex;
+  background: #ffffff;
+  padding: 0 16rpx;
+  border-bottom: 1rpx solid #ebecee;
+  position: sticky;
+  top: 0;
+  z-index: 10;
+}
+
+.tab-item {
+  flex: 1;
+  text-align: center;
+  padding: 26rpx 0;
+  font-size: 28rpx;
+  color: #646a73;
+  position: relative;
+  font-weight: 500;
+}
+
+.tab-item.active {
+  color: #1f2329;
+  font-weight: 700;
+}
+
+.tab-indicator {
+  position: absolute;
+  bottom: 0;
+  left: 50%;
+  transform: translateX(-50%);
+  width: 48rpx;
+  height: 6rpx;
+  background: #ffaa00;
+  border-radius: 4rpx;
+}
+
+/* 内容主体 */
+.content-body {
+  padding: 24rpx;
+}
+
+.loading-box {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  justify-content: center;
+  padding: 100rpx 0;
+  color: #8f959e;
+  font-size: 26rpx;
+}
+
+.spinner {
+  width: 44rpx;
+  height: 44rpx;
+  border: 4rpx solid #e1e4e8;
+  border-top-color: #ffaa00;
+  border-radius: 50%;
+  animation: spin 0.8s linear infinite;
+  margin-bottom: 20rpx;
+}
+
+@keyframes spin {
+  to { transform: rotate(360deg); }
+}
+
+.empty-state {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  justify-content: center;
+  padding: 120rpx 40rpx;
+  text-align: center;
+}
+
+.empty-icon {
+  font-size: 72rpx;
+  margin-bottom: 20rpx;
+}
+
+.empty-title {
+  font-size: 30rpx;
+  font-weight: 600;
+  color: #1f2329;
+  margin-bottom: 12rpx;
+}
+
+.empty-desc {
+  font-size: 24rpx;
+  color: #8f959e;
+}
+
+/* 申诉卡片通用 */
+.appeal-card {
+  background: #ffffff;
+  border-radius: 20rpx;
+  padding: 28rpx;
+  margin-bottom: 24rpx;
+  box-shadow: 0 4rpx 16rpx rgba(0, 0, 0, 0.03);
+}
+
+.card-top {
+  display: flex;
+  justify-content: space-between;
+  align-items: center;
+  margin-bottom: 20rpx;
+}
+
+.scope-tag {
+  background: #f2f3f5;
+  color: #4e5969;
+  font-size: 22rpx;
+  padding: 4rpx 14rpx;
+  border-radius: 10rpx;
+  font-weight: 600;
+}
+
+.status-pill {
+  font-size: 22rpx;
+  padding: 4rpx 14rpx;
+  border-radius: 12rpx;
+  font-weight: 600;
+}
+
+.status-hidden {
+  background: #fff2f0;
+  color: #ff4d4f;
+  border: 1rpx solid #ffccc7;
+}
+
+.status-pending {
+  background: #e6f7ff;
+  color: #1890ff;
+  border: 1rpx solid #91d5ff;
+}
+
+.status-approved {
+  background: #f6ffed;
+  color: #52c41a;
+  border: 1rpx solid #b7eb8f;
+}
+
+.status-rejected {
+  background: #fff1f0;
+  color: #f5222d;
+  border: 1rpx solid #ffa39e;
+}
+
+.status-active {
+  background: #fff7e6;
+  color: #fa8c16;
+  border: 1rpx solid #ffd591;
+}
+
+.status-ended {
+  background: #f5f5f5;
+  color: #8c8c8c;
+}
+
+/* 原因条 */
+.reason-strip {
+  background: #fffbe6;
+  border: 1rpx solid #ffe58f;
+  padding: 16rpx 20rpx;
+  border-radius: 12rpx;
+  margin-bottom: 20rpx;
+  font-size: 24rpx;
+  display: flex;
+}
+
+.reason-label {
+  color: #d48806;
+  font-weight: 600;
+  flex-shrink: 0;
+}
+
+.reason-text {
+  color: #595959;
+}
+
+/* 帖子简要 */
+.post-preview {
+  background: #f9fafb;
+  padding: 20rpx;
+  border-radius: 14rpx;
+  margin-bottom: 20rpx;
+}
+
+.post-nr {
+  font-size: 26rpx;
+  color: #33373d;
+  line-height: 1.5;
+  display: block;
+}
+
+.post-imgs {
+  display: flex;
+  gap: 12rpx;
+  margin-top: 14rpx;
+}
+
+.mini-img {
+  width: 120rpx;
+  height: 120rpx;
+  border-radius: 10rpx;
+}
+
+/* 答复反馈框 */
+.feedback-box {
+  background: #f6ffed;
+  border: 1rpx solid #b7eb8f;
+  padding: 16rpx 20rpx;
+  border-radius: 12rpx;
+  margin-bottom: 20rpx;
+  font-size: 24rpx;
+  display: flex;
+}
+
+.feedback-lbl {
+  color: #389e0d;
+  font-weight: 600;
+  flex-shrink: 0;
+}
+
+.feedback-val {
+  color: #262626;
+}
+
+/* 账号受限详情 */
+.restriction-detail {
+  background: #f9fafb;
+  padding: 20rpx;
+  border-radius: 14rpx;
+  margin-bottom: 20rpx;
+}
+
+.detail-row {
+  font-size: 26rpx;
+  margin-bottom: 10rpx;
+  display: flex;
+}
+
+.detail-row:last-child {
+  margin-bottom: 0;
+}
+
+.lbl {
+  color: #646a73;
+  flex-shrink: 0;
+}
+
+.val {
+  color: #1f2329;
+}
+
+.font-bold {
+  font-weight: 600;
+}
+
+/* 申诉记录陈述 */
+.speech-box {
+  background: #f9fafb;
+  padding: 20rpx;
+  border-radius: 14rpx;
+  margin-bottom: 20rpx;
+  font-size: 26rpx;
+}
+
+.speech-label {
+  color: #646a73;
+  margin-bottom: 6rpx;
+  display: block;
+}
+
+.speech-content {
+  color: #1f2329;
+  line-height: 1.5;
+}
+
+/* 底部操作行 */
+.card-footer {
+  display: flex;
+  justify-content: space-between;
+  align-items: center;
+  margin-top: 10rpx;
+}
+
+.time-sub {
+  font-size: 22rpx;
+  color: #8f959e;
+}
+
+.btn-primary {
+  background: #ffcc00;
+  color: #1a1a1a;
+  border-radius: 30rpx;
+  font-size: 24rpx;
+  font-weight: 600;
+}
+
+.btn-disabled {
+  background: #e5e6eb;
+  color: #8f959e;
+  border-radius: 30rpx;
+  font-size: 24rpx;
+}

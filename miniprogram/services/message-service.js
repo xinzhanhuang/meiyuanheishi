@@ -2,9 +2,20 @@ function records(value) {
   return Array.isArray(value) ? value : []
 }
 
+const SYSTEM_TYPES = new Set([
+  'jubao', 'jubaoplus', 'post_moderation', 'appeal_result',
+  'user_restriction', 'announcement', 'host_grant', 'host_assessment', 'reject'
+])
+
 function filterMessages(value, app) {
   // 消息属于用户；按消息自身的内容学校跳转，不受当前浏览学校过滤。
-  return records(value).filter(message => message && typeof message.schoolId === 'string' && message.schoolId.trim())
+  // 系统通知类（公告、账号治理等）属于全局或用户账号本身，即使历史遗留未绑定 schoolId 亦保留呈现
+  return records(value).filter(message => {
+    if (!message) return false
+    if (typeof message.schoolId === 'string' && message.schoolId.trim()) return true
+    if (SYSTEM_TYPES.has(message.type)) return true
+    return false
+  })
 }
 
 function isVisibleMessage(message, app) {
@@ -19,37 +30,125 @@ function clearMessages(value, app) {
   return records(value).filter(message => !isVisibleMessage(message, app))
 }
 
-const SYSTEM_TYPES = new Set([
-  'jubao', 'jubaoplus', 'post_moderation', 'appeal_result',
-  'user_restriction', 'announcement', 'host_grant', 'reject'
+const ORDER_TYPES = new Set([
+  'takeorder', 'order_reopened', 'order_completed', 'order_canceled'
 ])
-const ORDER_TYPES = new Set(['takeorder'])
 
-function categorizeMessages(messages) {
+function sortByTimeDesc(list) {
+  return records(list).slice().sort((a, b) => {
+    const tA = Number(a && a.time) || (a && a.time ? new Date(a.time).getTime() : 0)
+    const tB = Number(b && b.time) || (b && b.time ? new Date(b.time).getTime() : 0)
+    return tB - tA
+  })
+}
+
+const LIKE_FAV_TYPES = new Set(['dianzan', 'pldianzan', 'shoucang'])
+
+function categorizeMessages(messages, dzmessages = []) {
   const interactive = []
+  const like_fav = []
+  const comment_reply = []
   const order = []
   const system = []
+
   records(messages).forEach(msg => {
     if (!msg) return
     if (SYSTEM_TYPES.has(msg.type)) {
       system.push(msg)
     } else if (ORDER_TYPES.has(msg.type) || msg.isorder) {
       order.push(msg)
+    } else if (LIKE_FAV_TYPES.has(msg.type)) {
+      like_fav.push(msg)
+      interactive.push(msg)
     } else {
+      comment_reply.push(msg)
       interactive.push(msg)
     }
   })
-  return { interactive, order, system }
+
+  // 将点赞与收藏消息聚合至 like_fav 及互动消息流
+  records(dzmessages).forEach(dz => {
+    if (!dz) return
+    const resolvedType = (dz.type === 'pldianzan' || dz.type === 'shoucang') ? dz.type : 'dianzan'
+    const item = Object.assign({}, dz, { type: resolvedType, isLike: true })
+    like_fav.push(item)
+    interactive.push(item)
+  })
+
+  const unreadCounts = {
+    order: order.filter(m => !m.read).length,
+    like_fav: like_fav.filter(m => !m.read).length,
+    comment_reply: comment_reply.filter(m => !m.read).length,
+    system: system.filter(m => !m.read).length,
+    interactive: interactive.filter(m => !m.read).length
+  }
+  const totalUnread = unreadCounts.order + unreadCounts.like_fav + unreadCounts.comment_reply + unreadCounts.system
+
+  return {
+    interactive,
+    like_fav,
+    comment_reply,
+    order,
+    system,
+    unreadCounts,
+    totalUnread
+  }
 }
 
 function getVisibleUserMessages(user, app) {
   const visible = filterMessages(user && user.message, app)
-  const categorized = categorizeMessages(visible)
+  const visibleDz = filterMessages(user && user.dzmessage, app)
+  const categorized = categorizeMessages(visible, visibleDz)
   return {
     message: visible,
-    dzmessage: filterMessages(user && user.dzmessage, app),
+    dzmessage: visibleDz,
     categorized
   }
+}
+
+function markMessageLocallyRead(user, messageId) {
+  if (!user || !messageId) return false
+  let changed = false
+  const markList = (list) => {
+    if (!Array.isArray(list)) return
+    for (const item of list) {
+      if (item && item.id === messageId && !item.read) {
+        item.read = true
+        changed = true
+      }
+    }
+  }
+  markList(user.message)
+  markList(user.dzmessage)
+  return changed
+}
+
+function markAllMessagesLocallyRead(user, tab) {
+  if (!user) return false
+  let changed = false
+  const markItem = (item) => {
+    if (item && !item.read) {
+      item.read = true
+      changed = true
+    }
+  }
+  if (!tab || tab === 'all') {
+    (user.message || []).forEach(markItem);
+    (user.dzmessage || []).forEach(markItem);
+  } else if (tab === 'like_fav') {
+    (user.message || []).filter(m => LIKE_FAV_TYPES.has(m.type)).forEach(markItem);
+    (user.dzmessage || []).forEach(markItem);
+  } else if (tab === 'comment_reply') {
+    (user.message || []).filter(m => !SYSTEM_TYPES.has(m.type) && !ORDER_TYPES.has(m.type) && !m.isorder && !LIKE_FAV_TYPES.has(m.type)).forEach(markItem);
+  } else if (tab === 'interactive') {
+    (user.message || []).filter(m => !SYSTEM_TYPES.has(m.type) && !ORDER_TYPES.has(m.type) && !m.isorder).forEach(markItem);
+    (user.dzmessage || []).forEach(markItem);
+  } else if (tab === 'order') {
+    (user.message || []).filter(m => ORDER_TYPES.has(m.type) || m.isorder).forEach(markItem);
+  } else if (tab === 'system') {
+    (user.message || []).filter(m => SYSTEM_TYPES.has(m.type)).forEach(markItem);
+  }
+  return changed
 }
 
 // 只监听当前用户的轻量信号；消息正文始终通过 login 的白名单接口取得。
@@ -136,4 +235,16 @@ function subscribeCurrentUser(userId, onChange, onError, options = {}) {
   }
 }
 
-module.exports = { filterMessages, getVisibleUserMessages, removeMessage, clearMessages, subscribeCurrentUser, categorizeMessages, SYSTEM_TYPES, ORDER_TYPES }
+module.exports = {
+  filterMessages,
+  getVisibleUserMessages,
+  removeMessage,
+  clearMessages,
+  subscribeCurrentUser,
+  categorizeMessages,
+  markMessageLocallyRead,
+  markAllMessagesLocallyRead,
+  sortByTimeDesc,
+  SYSTEM_TYPES,
+  ORDER_TYPES
+}

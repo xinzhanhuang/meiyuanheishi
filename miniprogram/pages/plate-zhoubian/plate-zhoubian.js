@@ -45,7 +45,6 @@ Page({
     _id: "9999999",
     zhoubianfenxiang: "false",
     //glopenid:"9999",
-    glid: "9999",
     dianzan: false,
     input: "留下你的评论吧",
     xx: "",
@@ -234,35 +233,8 @@ Page({
       this.jiazai(id)
     }
 
-    //判断是否有了glid
-    if (app.glid == "9999") {
-      userService.getSystemConfig().then((systemConfig) => {
-          const config = systemConfig || {}
-          this.setData({
-            glid: config.glid
-          })
-          app.glid = config.glid
-        })
-    } else {
-      this.setData({
-        glid: app.glid
-
-      })
-    }
-    //判断是否是管理员
-    if (app.userInfo && app.glids) {
-      var mine = false
-      var myid = app.userInfo._id
-      for (var ii = 0; ii < app.glids.length; ii++) {
-        if (app.glids[ii] == myid) {
-          mine = true
-          break
-        }
-      }
-      this.setData({
-        isAdmin: mine
-      })
-    }
+    // 管理操作统一在管理中心完成；旧详情页仅保留作者操作。
+    this.setData({ isAdmin: false })
   },
   //加载对应说说id的内容
   jiazai(id) {
@@ -1867,7 +1839,7 @@ Page({
    */
   checkuser(e) {
     if (this.data.isAdmin) {
-      wx.navigateTo({ url: "../checkuser/checkuser?id=" + e.currentTarget.dataset.id });
+      wx.navigateTo({ url: "/package-admin/pages/checkuser/checkuser?id=" + e.currentTarget.dataset.id });
     }
   },
 

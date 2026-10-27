@@ -14,13 +14,25 @@ const ERROR_MESSAGES = {
   INVALID_ARGUMENT: '提交数据不完整',
   INVALID_COMMENT: '评论数据不完整',
   OPTION_MISMATCH: '投票选项已失效',
-  INVALID_SCHOOL: '学校不存在或未启用'
+  INVALID_SCHOOL: '学校不存在或未启用',
+  MASK_LIMIT_REACHED: '最多只能创建2个马甲',
+  MASK_IDENTITY_FORBIDDEN: '派单必须使用真实身份',
+  IDENTITY_NOT_FOUND: '马甲身份不存在',
+  POST_NOT_FOUND: '帖子不存在或已被删除',
+  SCHOOL_MISSING: '内容所属学校无法确定',
+  SCHOOL_MISMATCH: '学校信息不一致',
+  SCHOOL_CHANGE_REQUIRES_REVIEW: '修改常驻学校需提交人工审核',
+  PARENT_COMMENT_NOT_FOUND: '被回复的评论已不存在',
+  SCHOOL_PAUSED: '该校区已暂停运营，暂无法发布新内容',
+  SCHOOL_PREPARING: '该校区正在筹备中，暂未开放公开讨论',
+  ORDER_FORBIDDEN_IN_PREPARING: '筹备中学校暂未开放派单',
+  SCHOOL_NOT_ACTIVE: '该校区尚未开放或已暂停运营'
 }
 
 function errorMessage(error, fallback) {
   const result = error && error.result
-  const code = result && result.errCode
-  return ERROR_MESSAGES[code] || (error && error.errMsg) || fallback || '操作失败，请重试'
+  const code = (result && (result.errCode || result.code)) || (error && (error.errCode || error.code))
+  return ERROR_MESSAGES[code] || (error && (error.errMsg || error.message)) || fallback || '操作失败，请重试'
 }
 
 function callCloudFunction(name, data) {
@@ -28,6 +40,10 @@ function callCloudFunction(name, data) {
     const rawResult = response.result
     if (rawResult === false) {
       const error = new Error(response.errMsg || 'CLOUD_FUNCTION_FAILED')
+      error.code = 'CLOUD_FUNCTION_FAILED'
+      error.errCode = 'CLOUD_FUNCTION_FAILED'
+      error.errMsg = response.errMsg || 'CLOUD_FUNCTION_FAILED'
+      error.result = { success: false, errCode: 'CLOUD_FUNCTION_FAILED', errMsg: response.errMsg || 'CLOUD_FUNCTION_FAILED' }
       error.requestId = response.requestID || ''
       throw error
     }
@@ -35,15 +51,32 @@ function callCloudFunction(name, data) {
     if (result.success === false || (result.success !== true && result.errCode !== undefined && result.errCode !== 0)) {
       const error = new Error(result.message || result.errMsg || result.errCode || result.code || 'CLOUD_FUNCTION_FAILED')
       error.code = result.code || result.errCode || 'CLOUD_FUNCTION_FAILED'
+      error.errCode = result.errCode || result.code || 'CLOUD_FUNCTION_FAILED'
+      error.errMsg = result.errMsg || result.message || error.message
       error.result = result
       error.requestId = response.requestID || result.requestId || ''
       throw error
     }
-    const normalized = result.data && typeof result.data === 'object'
-      ? Object.assign({}, result.data, result)
+    const normalized = result && typeof result === 'object'
+      ? (result.data && typeof result.data === 'object' ? Object.assign({}, result.data, result) : Object.assign({}, result))
       : result
-    if (!normalized.requestId && response.requestID) normalized.requestId = response.requestID
+    if (normalized && typeof normalized === 'object' && !normalized.requestId && response.requestID) {
+      normalized.requestId = response.requestID
+    }
     return normalized
+  }).catch((err) => {
+    if (err && typeof err === 'object') {
+      if (err.errCode === undefined) {
+        err.errCode = err.code || 'CLOUD_CALL_ERROR'
+      }
+      if (err.errMsg === undefined) {
+        err.errMsg = err.message || 'CLOUD_CALL_ERROR'
+      }
+      if (err.result === undefined) {
+        err.result = null
+      }
+    }
+    throw err
   })
 }
 

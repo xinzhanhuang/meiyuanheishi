@@ -155,6 +155,14 @@ test('P1-1 listPublicHosts 公开只读查询本校主持团队，字段脱敏',
   assert.equal(big.phone, undefined)
 })
 
+test('public host team omits expired and revoked grants', async () => {
+  roles.find(row => row.role === 'big_host').expiresAt = Date.now() - 1
+  roles.find(row => row.role === 'small_host').revokedAt = Date.now() - 1
+  const result = await admin.main({ action: 'listPublicHosts', schoolId: 'A' })
+  assert.equal(result.success, true)
+  assert.deepEqual(result.data.hosts, [])
+})
+
 test('P1-3 getMyHostKpi 小主持查看本人当月 4 项指标统计，普通用户越权被拦截', async () => {
   // 1. 小主持本人查看
   openid = 'small-openid-a'
@@ -178,19 +186,21 @@ test('P1-3 getMyHostKpi 小主持查看本人当月 4 项指标统计，普通�
   assert.equal(deniedRes.code, 'PERMISSION_DENIED')
 })
 
-test('P1-3 listSchoolHostKpis 大主持与HQ查看本校小主持列表，小主持无权查看整校', async () => {
-  // 1. 大主持查看本校列表
+test('完整旧KPI列表仅总部可看，大主持改用必要的月度考核摘要', async () => {
   openid = 'big-openid-a'
-  const listRes = await admin.main({
+  const bigDenied = await admin.main({
     action: 'listSchoolHostKpis',
     schoolId: 'A'
   })
+  assert.equal(bigDenied.code, 'PERMISSION_DENIED')
+  openid = 'hq-openid'
+  const listRes = await admin.main({ action: 'listSchoolHostKpis', schoolId: 'A' })
   assert.equal(listRes.success, true)
-  assert.equal(listRes.data.list.length, 1)
-  assert.equal(listRes.data.list[0].userId, 'small-user-a')
-  assert.equal(listRes.data.list[0].metrics.referrals, 2)
+  const small = listRes.data.list.find(item => item.userId === 'small-user-a')
+  assert.ok(small)
+  assert.equal(small.metrics.referrals, 2)
 
-  // 2. 小主持尝试查看整校小主持列表 -> 拦截
+  // 小主持尝试查看整校完整KPI列表 -> 拦截
   openid = 'small-openid-a'
   const deniedRes = await admin.main({
     action: 'listSchoolHostKpis',

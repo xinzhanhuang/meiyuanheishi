@@ -96,10 +96,14 @@ test('ID reservation retries an occupied random candidate', async () => {
   let calls = 0
   crypto.randomBytes = () => Buffer.alloc(16, calls++ === 0 ? 1 : 2)
   const user = { _id: 'legacy', _openid: 'openid-d' }
+  let firstCandidate = ''
   const db = {
     collection() {
       return {
-        where({ userId }) { return { limit() { return this }, async get() { return { data: userId.endsWith('01'.repeat(16)) ? [{ _id: 'other' }] : [] } } } },
+        where({ userId }) {
+          if (!firstCandidate) firstCandidate = userId
+          return { limit() { return this }, async get() { return { data: userId === firstCandidate ? [{ _id: 'other' }] : [] } } }
+        },
         doc() { return { async get() { return { data: user } }, async update({ data }) { Object.assign(user, data) } } }
       }
     },
@@ -107,7 +111,9 @@ test('ID reservation retries an occupied random candidate', async () => {
   }
   try {
     const result = await reserveUserId(db, 'legacy')
-    assert.equal(result, 'usr_' + '02'.repeat(16))
+    assert.ok(isUserId(result))
+    assert.match(result, /^\d{8}$/)
+    assert.notEqual(result, firstCandidate)
     assert.equal(user.userId, result)
   } finally { crypto.randomBytes = original }
 })
@@ -130,10 +136,10 @@ test('current-user response uses an explicit whitelist', async () => {
   assert.equal(updates.user.phone, undefined)
   assert.equal(updates.user.wenzhang, undefined)
   const config = privateApi.configView({ glid: 'admin', glids_openid: ['private'], system: { glids: ['doc-a', 'doc-b'], about: 'hello', secret: 'hidden' } }, 'doc-b')
-  assert.deepEqual(config.system.glids, ['doc-b'])
+  assert.equal(config.system.glids, undefined)
   assert.equal(config.system.about, 'hello')
   assert.equal(config.system.secret, undefined)
-  assert.deepEqual(config.glids_openid, [])
+  assert.equal(config.glids_openid, undefined)
 })
 
 test('private contact resolves only the WeChat actor despite forged IDs', async () => {
@@ -145,7 +151,7 @@ test('private contact resolves only the WeChat actor despite forged IDs', async 
   assert.equal(response.phone, '111')
 })
 
-test('client config exposes only the current actor legacy admin summary', async () => {
+test('client config does not expose legacy admin identity fields', async () => {
   const { main } = loadLogin([
     { _id: 'doc-a', _openid: 'openid-a', userinfo: { login: true } },
     { _id: 'doc-b', _openid: 'openid-b', userinfo: { login: true } }
@@ -155,7 +161,7 @@ test('client config exposes only the current actor legacy admin summary', async 
   })
   const response = await main({ action: 'getClientConfig', _id: 'doc-b' })
   assert.equal(response.config.system.about, '校园说明')
-  assert.deepEqual(response.config.system.glids, [])
+  assert.equal(response.config.system.glids, undefined)
   assert.equal(response.config.system.privateKey, undefined)
-  assert.equal(response.config.glid, '9999')
+  assert.equal(response.config.glid, undefined)
 })

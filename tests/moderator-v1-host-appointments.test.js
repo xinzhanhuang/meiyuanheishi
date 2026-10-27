@@ -13,6 +13,7 @@ let posts = []
 let legacyIds = []
 let openid = 'hq-openid'
 let auditFailure = false
+let noticeFailure = false
 let beforeTransaction = null
 let transactions = Promise.resolve()
 const command = { in: values => ({ in: values }), gt: value => ({ gt: value }),
@@ -35,11 +36,13 @@ function collection(name, state) {
   }
   if (name === 'users') return {
     where(query) { return { limit() { return { get: async () => ({ data: users.filter(row => matches(row, query)).slice(0, 1) }) } } } },
-    doc(id) { return { update: async ({ data }) => {
-      const row = users.find(item => item._id === id)
-      if (!row) throw Error('missing user')
-      Object.assign(row, data)
-    } } }
+    doc(id) { return { get: async () => ({ data: users.find(item => item._id === id) || null }),
+      update: async ({ data }) => {
+        const row = users.find(item => item._id === id)
+        if (!row) throw Error('missing user')
+        if (noticeFailure) throw Error('notice failed')
+        Object.assign(row, data)
+      } } }
   }
   if (name === 'ss') return {
     where(query) { let offset = 0; return { orderBy() { return this }, skip(value) { offset = value; return this }, limit(size) { return { field() { return this }, get: async () => ({ data: state.posts.filter(row => matches(row, query)).slice(offset, offset + size) }) } } } },
@@ -85,7 +88,7 @@ Module._load = function (request, parent, isMain) {
 let admin
 try { admin = require('../cloudfunctions/adminAction/index.js') } finally { Module._load = originalLoad }
 const call = (action, extra = {}) => admin.main({ action, userId: 'host-user', schoolId: 'A', reason: '运营任命', role: 'big_host', ...extra })
-test.beforeEach(() => { roles = []; logs = []; posts = []; legacyIds = []; openid = 'hq-openid'; auditFailure = false; beforeTransaction = null; transactions = Promise.resolve() })
+test.beforeEach(() => { roles = []; logs = []; posts = []; legacyIds = []; openid = 'hq-openid'; auditFailure = false; noticeFailure = false; beforeTransaction = null; transactions = Promise.resolve(); users.forEach(user => { user.message = [] }) })
 
 test('HQ appoints and lists a single v2 host grant with permanent userId', async () => {
   roles.push({ _id: 'hq', userId: 'hq-user', role: 'hq_admin', schoolId: '*', active: true, schemaVersion: 2, subjectIdType: 'userId' })
@@ -97,6 +100,50 @@ test('HQ appoints and lists a single v2 host grant with permanent userId', async
   assert.equal((await admin.main({ action: 'listHostGrants', schoolId: 'A' })).data.grants.length, 1)
 })
 
+test('direct appointment and revocation each create one deduplicated system notice', async () => {
+  grantHq()
+  const target = users.find(user => user.userId === 'host-user')
+  assert.equal((await call('appointHost')).success, true)
+  assert.equal(target.message.length, 1)
+  assert.equal(target.message[0].type, 'host_grant')
+  assert.equal(target.message[0].decision, 'approved')
+  await call('appointHost')
+  assert.equal(target.message.length, 1)
+  assert.equal((await call('revokeHost')).success, true)
+  assert.equal(target.message.length, 2)
+  assert.equal(target.message[1].decision, 'revoked')
+  await call('revokeHost')
+  assert.equal(target.message.length, 2)
+})
+
+test('failed direct notice is visible to HQ and can be retried without another grant', async () => {
+  grantHq()
+  noticeFailure = true
+  const first = await call('appointHost')
+  assert.equal(first.success, true)
+  assert.equal(first.data.notificationPending, true)
+  assert.equal(roles.filter(row => row.role === 'big_host' && row.active).length, 1)
+  noticeFailure = false
+  const retry = await call('appointHost')
+  assert.equal(retry.data.alreadyAppointed, true)
+  assert.equal(retry.data.notificationDelivered, true)
+  assert.equal(users.find(user => user.userId === 'host-user').message.length, 1)
+})
+
+test('one school permits only one active big host; revoking the incumbent releases that school seat', async () => {
+  roles.push({ _id: 'hq', userId: 'hq-user', role: 'hq_admin', schoolId: '*', active: true, schemaVersion: 2, subjectIdType: 'userId' })
+  const challenger = users.find(user => user.userId === 'ordinary-user')
+  challenger.registrationCompleted = true
+  try {
+    assert.equal((await call('appointHost')).success, true)
+    assert.equal((await call('appointHost', { userId: 'ordinary-user' })).code, 'BIG_HOST_OCCUPIED')
+    assert.equal(roles.filter(row => row.role === 'big_host' && row.active).length, 1)
+    assert.equal((await call('revokeHost')).success, true)
+    assert.equal((await call('appointHost', { userId: 'ordinary-user' })).success, true)
+    assert.equal(roles.filter(row => row.role === 'big_host' && row.active).length, 1)
+  } finally { delete challenger.registrationCompleted }
+})
+
 test('ordinary and school-level users cannot appoint, even with forged role or userId', async () => {
   openid = 'ordinary-openid'
   assert.equal((await call('appointHost', { userId: 'host-user', actorUserId: 'hq-user', actorRole: 'hq_admin' })).code, 'PERMISSION_DENIED')
@@ -106,7 +153,7 @@ test('ordinary and school-level users cannot appoint, even with forged role or u
 })
 
 test('repeated and concurrent appointments produce one effective grant and one audit entry', async () => {
-  legacyIds = ['hq-doc']
+  grantHq()
   const results = await Promise.all([call('appointHost'), call('appointHost')])
   assert.equal(results.every(item => item.success), true)
   assert.equal(roles.filter(row => row.role === 'big_host' && row.active).length, 1)
@@ -115,7 +162,7 @@ test('repeated and concurrent appointments produce one effective grant and one a
 })
 
 test('revoke is school-specific, immediate, and idempotent', async () => {
-  legacyIds = ['hq-doc']
+  grantHq()
   await call('appointHost')
   await call('appointHost', { schoolId: 'B', role: 'small_host' })
   assert.equal((await call('revokeHost')).success, true)
@@ -131,12 +178,13 @@ test('revoke is school-specific, immediate, and idempotent', async () => {
 })
 
 test('audit failure rolls back appointment; old role remains untouched', async () => {
-  legacyIds = ['hq-doc']
+  grantHq()
   roles.push({ _id: 'old', userId: 'host-user', role: 'school_admin', schoolIds: ['A'], active: true })
   auditFailure = true
   assert.equal((await call('appointHost')).code, 'INTERNAL_ERROR')
-  assert.equal(roles.length, 1)
-  assert.equal(roles[0].role, 'school_admin')
+  assert.equal(roles.length, 2)
+  assert.equal(roles.find(row => row._id === 'old').role, 'school_admin')
+  assert.equal(roles.some(row => row.role === 'big_host'), false)
 })
 
 test('school administrator has no HQ appointment right; invalid target and school are rejected', async () => {
@@ -144,21 +192,21 @@ test('school administrator has no HQ appointment right; invalid target and schoo
   openid = 'ordinary-openid'
   assert.equal((await call('appointHost')).code, 'PERMISSION_DENIED')
   openid = 'hq-openid'
-  legacyIds = ['hq-doc']
+  grantHq()
   assert.equal((await call('appointHost', { userId: 'missing-user' })).code, 'USER_NOT_FOUND')
   assert.equal((await call('appointHost', { schoolId: 'unknown' })).code, 'INVALID_SCHOOL')
   assert.equal(roles.filter(row => row.role === 'big_host').length, 0)
 })
 
 test('silent-login user and imported material cannot be appointed', async () => {
-  legacyIds = ['hq-doc']
+  grantHq()
   users.push({ _id: 'silent-doc', userId: 'silent-user', registrationCompleted: false })
   users.push({ _id: 'material-doc', userId: 'material-user' })
   try {
     assert.equal((await call('appointHost', { userId: 'silent-user' })).code, 'REGISTRATION_REQUIRED')
     assert.equal((await call('appointHost', { userId: 'material-user' })).code, 'REGISTRATION_REQUIRED')
     assert.equal((await call('appointHost', { userId: 'missing-user' })).code, 'USER_NOT_FOUND')
-    assert.equal(roles.length, 0)
+    assert.equal(roles.filter(row => row.role !== 'hq_admin').length, 0)
     assert.equal(logs.length, 0)
   } finally {
     users.splice(-2)
@@ -166,7 +214,7 @@ test('silent-login user and imported material cannot be appointed', async () => 
 })
 
 test('registration check does not block revoking an existing host grant', async () => {
-  legacyIds = ['hq-doc']
+  grantHq()
   await call('appointHost')
   const host = users.find(row => row.userId === 'host-user')
   host.registrationCompleted = false
@@ -177,6 +225,10 @@ test('registration check does not block revoking an existing host grant', async 
     host.registrationCompleted = true
   }
 })
+
+function grantHq() {
+  roles.push({ _id: 'hq', userId: 'hq-user', role: 'hq_admin', schoolId: '*', active: true, schemaVersion: 2, subjectIdType: 'userId' })
+}
 
 function hostGrant(role, schoolId) {
   return { _id: `${role}-${schoolId}`, userId: 'host-user', role, schoolId, active: true,
@@ -274,7 +326,7 @@ test('inconsistent hidden source state cannot be restored by host or HQ', async 
   assert.equal((await admin.main({ action: 'getHostPost', postId: 'post-a', schoolId: 'A' })).data.canRestore, false)
   assert.equal((await admin.main({ action: 'restoreHostPost', postId: 'post-a', schoolId: 'A', reason: '复核' })).code, 'INVALID_STATE')
   openid = 'hq-openid'
-  legacyIds = ['hq-doc']
+  grantHq()
   assert.equal((await admin.main({ action: 'getHostPost', postId: 'post-a', schoolId: 'A' })).data.canRestore, false)
   assert.equal((await admin.main({ action: 'restoreHostPost', postId: 'post-a', schoolId: 'A', reason: '复核' })).code, 'INVALID_STATE')
   assert.equal(logs.length, 0)

@@ -19,9 +19,8 @@ module.exports = {
 
   currentOnlineNum() {
     return homeService.getOnlineCount(Date.now() - 18e6).then(total => {
-      const offset = (Math.floor(Math.random() * 9) + 1) * (Math.floor(Math.random() * 9) + 1)
-      setTimeout(() => wx.showToast({ title: total + offset + '人在线', icon: 'none' }), 3000)
-    }).catch(err => console.warn('获取在线人数失败', err))
+      setTimeout(() => wx.showToast({ title: `${total} 位同学近5小时登录`, icon: 'none' }), 3000)
+    }).catch(err => console.warn('获取登录人数失败', err))
   },
 
   getBannerList() {
@@ -31,10 +30,17 @@ module.exports = {
       this.setData({ ss_xx1: posts })
       app.zuiress_xx1 = posts
     }).catch(err => console.error('获取首页置顶帖失败', err))
+    const requestSchoolId = (app.currentSchool && app.currentSchool.id) || (typeof app.getCurrentSchoolId === 'function' ? app.getCurrentSchoolId() : '') || 'tjarts'
     return homeService.getBannerConfig(app.currentSchool.name).then(config => {
+      const activeSchoolIdNow = (app.currentSchool && app.currentSchool.id) || (typeof app.getCurrentSchoolId === 'function' ? app.getCurrentSchoolId() : '') || 'tjarts'
+      if (activeSchoolIdNow !== requestSchoolId) {
+        console.warn(`[index-home] 丢弃过期学校(${requestSchoolId})的配置回调，当前激活学校已变更为 ${activeSchoolIdNow}`)
+        return
+      }
       if (!config) return
-      app.heishiweixin = config.lunbotu[4].cover
+      app.heishiweixin = config.lunbotu && config.lunbotu[4] && config.lunbotu[4].cover
       app.zilei = config.zilei
+      app.zileiSchoolId = activeSchoolIdNow
       this.setData({ bannerList1: config.lunbotu, choosetitle: addCategoryLabels(config.choosetile) })
     }).catch(err => console.error('获取首页轮播失败', err))
   }

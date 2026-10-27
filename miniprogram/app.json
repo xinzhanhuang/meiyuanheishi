@@ -1,16 +1,20 @@
 {
     "pages": [
         "pages/index/index",
+        "pages/message/index/index",
         "pages/tools/tools",
         "pages/my/wd/wd",
         "pages/message/xiaoxi/xiaoxi",
         "pages/message/dianzan/dianzan",
-        "pages/Bgd_control/Bgd_control",
         "pages/post/post",
+        "pages/post/select-topic/select-topic",
+        "pages/post/audit-detail/audit-detail",
         "pages/plate1/plate1",
         "pages/plate2/plate2",
         "pages/plate3/plate3",
         "pages/plate4/plate4",
+        "pages/search-result/search-result",
+        "pages/user-home/user-home",
         "pages/my/about/about",
         "pages/my/set/set",
         "pages/school-selector/school-selector",
@@ -19,11 +23,21 @@
         "pages/post-zhoubian/post-zhoubian",
         "pages/plate-zhoubian/plate-zhoubian",
         "pages/zuiretiezi/zuiretiezi",
-        "pages/checkuser/checkuser",
-        "pages/work_manager/work_manager",
-        "pages/audit-list/audit-list",
-        "pages/admin-governance/admin-governance",
-        "pages/my/appeal/appeal"
+        "pages/my/appeal/appeal",
+        "pages/school-petition/school-petition"
+    ],
+    "subpackages": [
+        {
+            "root": "package-admin",
+            "name": "admin",
+            "pages": [
+                "pages/admin-governance/admin-governance",
+                "pages/audit-list/audit-list",
+                "pages/work_manager/work_manager",
+                "pages/checkuser/checkuser",
+                "pages/Bgd_control/Bgd_control"
+            ]
+        }
     ],
     "requiredPrivateInfos": [
         "chooseLocation",
@@ -48,6 +62,12 @@
                 "selectedIconPath": "images/tabBar/zhuye1.png"
             },
             {
+                "pagePath": "pages/message/index/index",
+                "text": "消息",
+                "iconPath": "images/tabBar/xiaoxi0.png",
+                "selectedIconPath": "images/tabBar/xiaoxi1.png"
+            },
+            {
                 "pagePath": "pages/my/wd/wd",
                 "text": "我的",
                 "iconPath": "images/tabBar/wode0.png",
@@ -62,7 +82,10 @@
     "lazyCodeLoading": "requiredComponents",
     "permission": {
         "scope.userLocation": {
-            "desc": "aaa"
+            "desc": "用于在发布或编辑周边信息时辅助选择地点与商家位置"
+        },
+        "scope.camera": {
+            "desc": "用于在发帖或投票时拍照上传图片"
         }
     },
     "useExtendedLib": {

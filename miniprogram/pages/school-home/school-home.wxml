@@ -1,5 +1,5 @@
 <view class="page">
-  <view class="back" bindtap="goBack">‹ 返回</view>
+  <!-- <view class="back" bindtap="goBack">‹ 返回</view> -->
   <view wx:if="{{loading}}" class="state">正在加载学校信息…</view>
   <view wx:elif="{{error}}" class="state">
     <view>{{error}}</view>
@@ -11,7 +11,7 @@
       <image wx:if="{{school.logo}}" class="school-logo" src="{{school.logo}}" mode="aspectFill" />
       <view class="school-title">
         <view class="school-name">{{school.name}}</view>
-        <view class="school-status">{{school.status === 'preparing' ? '筹备中' : '已开放'}}</view>
+        <view class="school-status {{school.status}}">{{school.status === 'preparing' ? '筹备中' : (school.status === 'paused' ? '已暂停' : '已开放')}}</view>
       </view>
     </view>
     <view class="card">
@@ -21,15 +21,35 @@
     <view class="card">
       <view class="section-title">学校公告</view>
       <view wx:if="{{!announcements.length}}" class="empty">暂无学校公告</view>
-      <view wx:for="{{announcements}}" wx:key="index" class="announcement">{{item}}</view>
+      <view wx:else class="announcement-list">
+        <view wx:for="{{announcements}}" wx:key="index" class="announcement-item" data-index="{{index}}" bindtap="viewAnnouncementDetail">
+          <view class="announcement-content-wrap">
+            <view class="announcement-title-line">
+              <text class="announcement-dot">•</text>
+              <text class="announcement-title-text">{{item.title || item}}</text>
+            </view>
+            <view class="announcement-meta-line" wx:if="{{item.dateStr || item.publisherRoleTitle}}">
+              <text class="announcement-badge {{item.publisherRole}}" wx:if="{{item.publisherRoleTitle}}">{{item.publisherRoleTitle}}</text>
+              <text class="announcement-date" wx:if="{{item.dateStr}}">{{item.dateStr}}</text>
+            </view>
+          </view>
+          <view class="announcement-arrow">›</view>
+        </view>
+      </view>
     </view>
     <view class="card">
       <view class="section-title-row">
         <view class="section-title">本校主持人</view>
-        <view class="apply-link" bindtap="showApplyModal">申请小主持 ›</view>
+        <view class="apply-pill-btn" bindtap="showApplyModal">申请加入 ›</view>
       </view>
-      <view wx:if="{{!hosts.length}}" class="empty">本校暂无主持人，欢迎申请加入建设！</view>
-      <view wx:else class="host-list">
+      <view wx:if="{{!hostsKnown}}" class="empty">主持人信息暂不可用，请稍后重试</view>
+      <view wx:elif="{{!hosts.length}}" class="empty-host-box">
+        <view class="empty-host-title">本校主持人虚位以待</view>
+        <view class="empty-host-desc">欢迎热心同学加入，协助营造良好的校园交流氛围！</view>
+        <button class="empty-apply-btn" bindtap="showApplyModal">立即申请成为主持人</button>
+      </view>
+      <view wx:if="{{hostsKnown && !hasBigHost}}" class="empty empty-gap">大主持人岗位暂时空缺，由总部统一任命</view>
+      <view wx:if="{{hosts.length}}" class="host-list">
         <view wx:for="{{hosts}}" wx:key="userId" class="host-item">
           <image class="host-avatar" src="{{item.userphoto || '/images/default_avatar.png'}}" mode="aspectFill" />
           <view class="host-info">
@@ -38,28 +58,26 @@
           </view>
         </view>
       </view>
-      <view wx:if="{{!election || election.status !== 'open'}}" class="election-link-row" bindtap="goToElection">
-        <text class="election-tip">📢 换届与竞选通道</text>
-        <text class="election-arrow">›</text>
-      </view>
     </view>
-    <view wx:if="{{election && election.status === 'open'}}" class="card election-card">
+    <view class="card">
       <view class="section-title-row">
-        <view class="section-title">🗳️ {{election.title || '大主持人全校竞选'}}</view>
-        <view class="election-badge">进行中</view>
+        <view class="section-title">本学期传播贡献</view>
+        <view class="apply-link" wx:if="{{contribution && contribution.ranking.length}}" bindtap="showContributionList">查看前二十 ›</view>
       </view>
-      <view class="election-desc">本校大主持人换届投票，候选人均由考核达标的小主持产生。每位认证学生限投1票：</view>
-      <view class="candidate-list">
-        <view wx:for="{{election.candidates}}" wx:key="userId" class="candidate-item">
-          <image class="candidate-avatar" src="{{item.userphoto || '/images/default_avatar.png'}}" mode="aspectFill" />
-          <view class="candidate-info">
-            <view class="candidate-name">{{item.username}}</view>
-            <view class="candidate-votes">{{item.voteCount || 0}} 票</view>
+      <view wx:if="{{contributionLoading}}" class="empty">正在加载贡献榜…</view>
+      <view wx:elif="{{contributionError}}" class="empty" bindtap="loadSchool">{{contributionError}}，点击重试</view>
+      <view wx:elif="{{!contribution || !contribution.configured}}" class="empty">本学期贡献榜暂未开放</view>
+      <view wx:else>
+        <view class="contribution-term">{{contribution.term.name}} · 分享帖子邀请新同学</view>
+        <view wx:if="{{!contribution.ranking.length}}" class="empty">本学期暂无有效传播贡献</view>
+        <block wx:for="{{contribution.ranking}}" wx:for-item="person" wx:key="rank">
+          <view wx:if="{{index < 3}}" class="contribution-row">
+            <text class="contribution-rank">{{person.rank}}</text>
+            <image class="contribution-avatar" src="{{person.userphoto || '/images/message/touxiang1.png'}}" mode="aspectFill" />
+            <text class="contribution-name">{{person.username}}</text>
+            <text class="contribution-count">{{person.count}} 人</text>
           </view>
-          <button wx:if="{{!election.hasVoted}}" class="vote-btn" size="mini" bindtap="voteCandidate" data-user-id="{{item.userId}}" loading="{{voting}}">投TA一票</button>
-          <view wx:elif="{{election.votedCandidateUserId === item.userId}}" class="voted-tag">已投TA</view>
-          <view wx:else class="voted-disabled-tag">已投票</view>
-        </view>
+        </block>
       </view>
     </view>
     <view wx:if="{{school.status === 'active'}}" class="card">
@@ -84,28 +102,126 @@
     <button class="primary-action" bindtap="browsePosts">浏览本校帖子</button>
     <button class="secondary-action" bindtap="chooseSchool">切换学校</button>
 
-    <view wx:if="{{showApplyModal}}" class="modal-mask" bindtap="closeApplyModal">
-      <view class="modal-box" catchtap="true">
-        <view class="modal-title">申请成为小主持人</view>
-        <view class="modal-body">
-          <view class="modal-section-title">📌 职责说明</view>
-          <view class="modal-text">1. 积极发现本校违规内容并提交处理建议；</view>
-          <view class="modal-text">2. 活跃本校社区，积极发布优质校园生活帖；</view>
-          <view class="modal-text">3. 引导和拉新本校同学加入黑市交流。</view>
-          
-          <view class="modal-section-title">🎯 考核标准（月度）</view>
-          <view class="modal-text">· 有效拉新新注册同学</view>
-          <view class="modal-text">· 发布本校未违规普通帖</view>
-          <view class="modal-text">· 提交有效内容治理建议</view>
-
-          <view class="modal-section-title">💬 报名方式</view>
-          <view class="modal-text">添加总部工作人员微信进行人工审核与沟通：</view>
-          <view class="contact-box" bindtap="copyApplyContact">
-            微信号：{{applyContact}}（点击复制）
+    <view wx:if="{{showContributionList}}" class="ui-modal-mask" bindtap="closeContributionList">
+      <view class="ui-modal-box" catchtap="true">
+        <view class="ui-modal-title">{{contribution.term.name}}传播贡献前二十</view>
+        <scroll-view scroll-y class="ui-modal-body" style="max-height: 60vh;">
+          <view wx:for="{{contribution.ranking}}" wx:for-item="person" wx:key="rank" class="contribution-row">
+            <text class="contribution-rank">{{person.rank}}</text>
+            <image class="contribution-avatar" src="{{person.userphoto || '/images/message/touxiang1.png'}}" mode="aspectFill" />
+            <text class="contribution-name">{{person.username}}</text>
+            <text class="contribution-count">本学期 {{person.count}} · 累计 {{person.lifetimeCount}}</text>
           </view>
+        </scroll-view>
+        <view class="ui-modal-actions"><button class="ui-btn-primary modal-btn-full" bindtap="closeContributionList">关闭</button></view>
+      </view>
+    </view>
+
+    <!-- 小组负责人/小主持申请半屏弹窗 (Bottom Sheet) -->
+    <view wx:if="{{showApplyModal}}" class="apply-sheet-container" catchtouchmove="preventTouchMove">
+      <view class="apply-sheet-mask" bindtap="closeApplyModal"></view>
+      <view class="apply-sheet-dialog" catchtap="true">
+        <view class="apply-sheet-header">
+          <text class="apply-sheet-title">{{showApplyForm ? '申请成为小组负责人' : (myApplication.status === 'pending' ? '申请审核中' : (myApplication.status === 'approved' ? '已成为小组负责人' : '申请结果'))}}</text>
+          <text class="apply-sheet-close" bindtap="closeApplyModal">×</text>
         </view>
-        <view class="modal-actions">
-          <button class="modal-btn-confirm" bindtap="closeApplyModal">我知道了</button>
+
+        <scroll-view scroll-y class="apply-sheet-body">
+          <!-- 状态展示卡片 (已有申请且非填写表单模式) -->
+          <view wx:if="{{myApplication && !showApplyForm}}" class="apply-status-card">
+            <view class="apply-status-header">
+              <text class="apply-status-title">申请状态</text>
+              <text class="apply-status-tag {{myApplication.status}}">
+                {{myApplication.status === 'pending' ? '审核中' : (myApplication.status === 'approved' ? '已通过' : '未通过')}}
+              </text>
+            </view>
+            <view class="apply-detail-row">
+              <text class="apply-detail-label">申请校区：</text>
+              <text>{{school.name || school.id}}</text>
+            </view>
+            <view class="apply-detail-row">
+              <text class="apply-detail-label">申请角色：</text>
+              <text>小组负责人 / 校园小主持</text>
+            </view>
+            <view class="apply-detail-row">
+              <text class="apply-detail-label">联系方式：</text>
+              <text>{{myApplication.contact}}</text>
+            </view>
+            <view class="apply-detail-row">
+              <text class="apply-detail-label">申请理由：</text>
+              <text>{{myApplication.reason}}</text>
+            </view>
+            <view class="apply-detail-row">
+              <text class="apply-detail-label">个人说明：</text>
+              <text>{{myApplication.commitment}}</text>
+            </view>
+
+            <!-- 驳回原因 -->
+            <view wx:if="{{myApplication.status === 'rejected'}}" class="apply-reject-box">
+              <view class="apply-reject-title">未通过审批意见：</view>
+              <view class="apply-reject-reason">{{myApplication.reviewReason || '暂未达到录用要求'}}</view>
+            </view>
+          </view>
+
+          <!-- 在线申请表单 -->
+          <view wx:if="{{showApplyForm}}" class="apply-form-container">
+            <view class="apply-form-tip">
+              协助维护本校良好社区氛围与交流秩序，每月根据贡献结算考核。
+            </view>
+            <view class="apply-form-group">
+              <text class="apply-form-label">联系方式 (微信 / 手机号) *</text>
+              <input class="apply-input" placeholder="微信号或手机号 (便于审核联系)" value="{{applyForm.contact}}" bindinput="inputApplyContact" />
+            </view>
+            <view class="apply-form-group">
+              <text class="apply-form-label">申请理由 *</text>
+              <textarea class="apply-textarea" placeholder="简述您申请成为小组负责人的理由与初衷…" value="{{applyForm.reason}}" bindinput="inputApplyReason" maxlength="500" />
+            </view>
+            <view class="apply-form-group">
+              <text class="apply-form-label">个人说明 *</text>
+              <textarea class="apply-textarea" placeholder="平时每周可投入时间、社群或活动经验等…" value="{{applyForm.commitment}}" bindinput="inputApplyCommitment" maxlength="500" />
+            </view>
+            <view class="apply-contact-helper">
+              如有疑问，可 <text class="copy-admin-link" bindtap="copyApplyContact">复制管理员微信</text> 咨询
+            </view>
+          </view>
+        </scroll-view>
+
+        <!-- 半屏弹窗底部操作区 -->
+        <view class="apply-sheet-actions">
+          <!-- 查看审核中或已通过状态 -->
+          <block wx:if="{{myApplication && !showApplyForm && myApplication.status !== 'rejected'}}">
+            <button class="sheet-btn-primary" bindtap="closeApplyModal">我知道了</button>
+          </block>
+
+          <!-- 被驳回状态：可重新申请或关闭 -->
+          <block wx:elif="{{myApplication && !showApplyForm && myApplication.status === 'rejected'}}">
+            <view class="apply-actions-row">
+              <button class="sheet-btn-secondary" bindtap="closeApplyModal">关闭</button>
+              <button class="sheet-btn-primary" bindtap="switchApplyToForm">重新申请</button>
+            </view>
+          </block>
+
+          <!-- 填写表单状态 -->
+          <block wx:else>
+            <button class="sheet-btn-primary" loading="{{submittingApply}}" bindtap="submitHostApplication">提交申请</button>
+          </block>
+        </view>
+      </view>
+    </view>
+
+    <!-- 公告详情弹窗 -->
+    <view wx:if="{{showAnnouncementModal}}" class="ui-modal-mask" bindtap="closeAnnouncementModal">
+      <view class="ui-modal-box announcement-modal-box" catchtap="true">
+        <view class="ui-modal-title announcement-modal-title">{{activeAnnouncement.title}}</view>
+        <view class="announcement-modal-meta" wx:if="{{activeAnnouncement.publisher || activeAnnouncement.dateStr}}">
+          <text class="announcement-modal-tag" wx:if="{{activeAnnouncement.publisher}}">{{activeAnnouncement.publisher}}</text>
+          <text class="announcement-modal-time" wx:if="{{activeAnnouncement.dateStr}}">发布时间：{{activeAnnouncement.dateStr}}</text>
+        </view>
+        <scroll-view scroll-y class="ui-modal-body announcement-modal-content">
+          <text class="announcement-modal-text">{{activeAnnouncement.content}}</text>
+        </scroll-view>
+        <view class="ui-modal-actions">
+          <button class="ui-btn-primary modal-btn-full" bindtap="closeAnnouncementModal">我知道了</button>
         </view>
       </view>
     </view>

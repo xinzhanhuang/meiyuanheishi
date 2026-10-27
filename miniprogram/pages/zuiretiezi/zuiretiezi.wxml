@@ -1,112 +1,177 @@
-<wxs module="tools" src="/utils/filter.wxs" />
-
 <!-- 加载动画 -->
-<view class="juzho">
-  <view class="load_circle1" hidden="{{loadingHidden}}">
-    <!-- 动图 -->
-    <image src="/images/loading2.gif" mode="widthFix" class="loading-img" />
-  </view>
+<view class="loading-box" wx:if="{{!loadingHidden}}">
+  <image src="/images/loading2.gif" mode="widthFix" class="loading-img" />
 </view>
 
-<movable-area hidden="{{!loadingHidden}}" class="movable-area" style="height:{{movehight}}px;">
-  <movable-view class="moveview movable-view-item" direction="all" x="500" y="{{movehight2-80}}">
-    <image src="/images/zhuanye333.png" bindtap="blackindex" class="goTop" mode="widthFix"></image>
-  </movable-view>
-</movable-area>
+<view class="page-container" wx:if="{{showList}}">
+  <!-- 朵朵原版：吸顶三大板块导航栏 (校内十大 / 热门版块 / 历史热帖) -->
+  <view class="area-item-wrapper">
+    <view class="area-item {{activeAreaId === 'hotTen' ? 'active' : ''}}" bindtap="onTapAreaItem" data-id="hotTen">
+      <view class="area-tab-inner">
+        <text class="tab-icon-symbol">🏆</text>
+        <text class="area-item-name">校内十大</text>
+      </view>
+      <view class="area-bottom-line" wx:if="{{activeAreaId === 'hotTen'}}"></view>
+    </view>
 
-<scroll-view enable-flex="true" hidden="{{!showList}}">
-  <view class="zhuye">
-    <!-- 广告 -->
-    <view class="top0">
-      <view class="recommend-top-itemshijian2" bindtap="tozxxx_11">
-        <view class="recommend-top">
-          <viwe class="hot-title-container">
-            <view class="hot-title-inner">
-              <view class="hot-title-content">
-                <image lazy-load="true" src="/images/plhotmax.gif" class="hot-icon" />
-                <image lazy-load="true" src="/images/plhotmax.gif" class="hot-icon" />
-                <image lazy-load="true" src="/images/plhotmax.gif" class="hot-icon" />
-                <image lazy-load="true" src="/images/plhotmax.gif" class="hot-icon" />
-                <image lazy-load="true" src="/images/plhotmax.gif" class="hot-icon" />
-                <image lazy-load="true" src="/images/plhotmax.gif" class="hot-icon" />
-                <image lazy-load="true" src="/images/plhotmax.gif" class="hot-icon" />
-                <image lazy-load="true" src="/images/plhotmax.gif" class="hot-icon" />
-                <image lazy-load="true" src="/images/plhotmax.gif" class="hot-icon" />
-                <image lazy-load="true" src="/images/plhotmax.gif" class="hot-icon" />
-                <image lazy-load="true" src="/images/plhotmax.gif" class="hot-icon" />
-                <image lazy-load="true" src="/images/plhotmax.gif" class="hot-icon" />
-                <image lazy-load="true" src="/images/plhotmax.gif" class="hot-icon" />
-                <image lazy-load="true" src="/images/plhotmax.gif" class="hot-icon" />
-                <image lazy-load="true" src="/images/plhotmax.gif" class="hot-icon" />
-                <image lazy-load="true" src="/images/plhotmax.gif" class="hot-icon" />
-                <image lazy-load="true" src="/images/plhotmax.gif" class="hot-icon" />
-                <image lazy-load="true" src="/images/plhotmax.gif" class="hot-icon" />
-                <image lazy-load="true" src="/images/plhotmax.gif" class="hot-icon" />
-                <image lazy-load="true" src="/images/plhotmax.gif" class="hot-icon" />
-                <!-- <text class="hot-text">全校热帖</text> -->
-              </view>
-            </view>
-          </viwe>
+    <view class="area-item {{activeAreaId === 'hotTopic' ? 'active' : ''}}" bindtap="onTapAreaItem" data-id="hotTopic">
+      <view class="area-tab-inner">
+        <image class="tab-img-icon" src="/images/rank/icon_sort_hot.png" mode="aspectFit" />
+        <text class="area-item-name">热门版块</text>
+      </view>
+      <view class="area-bottom-line" wx:if="{{activeAreaId === 'hotTopic'}}"></view>
+    </view>
 
-          <view class="hot-post-item" wx:for="{{ss_xx1}}" wx:key="index" wx:for-item="item0" wx:for-index="index0" bindtap="xiangqing" data-id="{{item0._id}}" data-love="{{item0.love}}" data-index="{{index0}}" wx:if="{{index0<=4}}" data-reping="3333">
-            <view class="B22255"> <text class="hot-item-index">{{index0+1}}. </text>{{item0.ss_xx.nr}}<text wx:if="{{item0.ss_xx.tp.length>0}}">[图片]</text></view>
-            <view class="hot-item-look">{{item0.ss_xx.look}}围观</view>
+    <view class="area-item {{activeAreaId === 'hotHistory' ? 'active' : ''}}" bindtap="onTapAreaItem" data-id="hotHistory">
+      <view class="area-tab-inner">
+        <image class="tab-img-icon" src="/images/home/icon_time_machine.png" mode="aspectFit" />
+        <text class="area-item-name">历史热帖</text>
+      </view>
+      <view class="area-bottom-line" wx:if="{{activeAreaId === 'hotHistory'}}"></view>
+    </view>
+  </view>
+
+  <!-- ==================== 1. 校内十大 (#hotTen) ==================== -->
+  <view id="hotTen" class="section-container">
+    <block wx:for="{{topTenList}}" wx:key="_id" wx:for-item="item" wx:for-index="index">
+      <view class="hot-ten-item" bindtap="toPostDetail" data-item="{{item}}" data-index="{{index}}" hover-class="item-hover">
+        <!-- 第一行：黄底微胶囊排名 (01, 02) + 评论/点赞/阅读指标 -->
+        <view class="tag-container">
+          <view class="tag-index {{index < 3 ? 'tag-index-top' : 'tag-index-normal'}}">
+            <text class="tag-index-inner">{{index < 9 ? '0' + (index + 1) : (index + 1)}}</text>
+          </view>
+          <text class="comment-hint">{{item.ss_xx.huifunb || 0}} 评论</text>
+          <text class="comment-hint">{{item.ss_xx.dianzannb || 0}} 点赞</text>
+          <text class="comment-hint">{{item.ss_xx.look || 0}} 阅读</text>
+        </view>
+
+        <!-- 第二行：加粗大号正文（两行截断） + 右侧单图封面 -->
+        <view class="content-row">
+          <view class="item-title {{item.hasRead ? 'read' : ''}}">
+            {{item.ss_xx.nr || '分享动态'}}
+          </view>
+          <image 
+            wx:if="{{item.ss_xx.tp && item.ss_xx.tp.length > 0}}" 
+            class="item-cover" 
+            src="{{item.ss_xx.tp[0]}}" 
+            mode="aspectFill" 
+            lazy-load 
+          />
+        </view>
+
+        <!-- 第三行：左侧板块标签 + 右侧作者小头像与相对时间 -->
+        <view class="footer-row">
+          <view class="tag-name-wrap">
+            <text class="tag-name-class-hot-ten">#{{item.ss_xx.choosetitle || '校园闲聊'}}</text>
+          </view>
+          <view class="author-time-wrap">
+            <image class="hot-ten-avatar" src="{{item.ss_xx.userphoto || '/images/message/touxiang1.png'}}" mode="aspectFill" />
+            <text class="hot-ten-time">{{item.friendlyTime || '近期'}}</text>
           </view>
         </view>
       </view>
+    </block>
+  </view>
+
+  <!-- ==================== 2. 热门版块 (#hotTopic) ==================== -->
+  <view id="hotTopic" class="section-container">
+    <!-- 朵朵同款虚线居中分隔标题 -->
+    <view class="section-divider-title">
+      <view class="divider-line"></view>
+      <text class="divider-text">热门版块</text>
+      <view class="divider-line"></view>
     </view>
 
-    <view class="filter-bar">
-      <view class="filter-content">
-        <view class="filter-label">时间</view>
-        <view>
-          <text bindtap="changetitle" style="{{zuixinorzuire==0?'color:#6d6d6d;font-weight:bold;':'color:#a3a3a3;'}}" data-value="{{0}}">本周</text>
-          <text>｜</text>
-          <text bindtap="changetitle" style="{{zuixinorzuire==1?'color:#6d6d6d;font-weight:bold;':'color:#a3a3a3;'}}" data-value="{{1}}">本月</text>
-          <text>｜</text>
-          <text bindtap="changetitle" style="{{zuixinorzuire==2?'color:#6d6d6d;font-weight:bold;':'color:#a3a3a3;'}}" data-value="{{2}}">历史</text>
-     </view>
-           </view>
-    </view>
+    <!-- 热门版块卡片列表 -->
+    <view class="topic-list-wrap">
+      <block wx:for="{{hotTopicList}}" wx:key="name" wx:for-index="index">
+        <view class="topic-card-item" bindtap="toTopicPage" data-name="{{item.name}}" hover-class="item-hover">
+          <!-- 左侧方形圆角封面大图 (带 TOP 01/02/03 飘带勋章) -->
+          <view class="topic-logo-box" style="background: {{item.bgGradient}};">
+            <view class="topic-badge {{index < 3 ? 'badge-top' : 'badge-normal'}}">
+              <text class="badge-top-text">TOP</text>
+              <text class="badge-num-text">{{index < 9 ? '0' + (index + 1) : (index + 1)}}</text>
+            </view>
+            <text class="topic-emoji-logo">{{item.emoji}}</text>
+          </view>
 
-    <!-- 说说显示所有 -->
-    <view class="A posts-container">
-      <view class="daoxu" wx:for="{{ss_xx}}" wx:key="index" wx:for-item="item0" wx:for-index="index0">
-        <!-- 广告轮播图 -->
-        <view hidden="{{!bannerList2}}" class="container1" wx:if="{{index0==5||index0==15||index0==25||index0==35||index0==35||index0==45}}">
-          <swiper class="swiper_wrapper" duration="400" indicator-dots autoplay circular>
-            <block wx:for="{{bannerList2}}" wx:key="index" wx:for-item="item">
-              <swiper-item>
-                <image class="slide-image1" src="{{item.cover}}" bindtap="toBannerDetail" data-Appid="{{item.Appid}}" data-type="{{item.type}}" data-title="{{item.title}}" />
-              </swiper-item>
-            </block>
-          </swiper>
+          <!-- 右侧版块信息 -->
+          <view class="topic-info-box">
+            <text class="topic-item-name">{{item.name}}</text>
+            <view class="topic-data-row">
+              <text class="topic-arrow">↑</text>
+              <text class="topic-data-num">{{item.hotScore}}</text>
+            </view>
+            <text class="topic-item-last-content">{{item.lastContent || '快来发布本版块的第一条动态吧~'}}</text>
+          </view>
         </view>
-
-        <post-item 
-          item="{{item0}}" 
-          index="{{index0}}" 
-          openid="{{item0._openid}}" 
-          bind:itemtap="xiangqing" 
-          bind:avatarlongpress="guanlifengtiezi" 
-          bind:topictap="tiaozhuan" 
-          bind:imageload="imageOnLoad2" 
-          bind:imageerror="imageOnLoadError" 
-          bind:like="dianzan" 
-          bind:mazhu="mazhu"
-          data-id="{{item0._id}}" 
-          data-love="{{item0.love}}" 
-          data-index="{{index0}}" 
-          data-openid="{{item0._openid}}" 
-          data-lzid="{{item0.ss_xx.lzid}}" 
-          data-reping="2222"
-        ></post-item>
-      </view>
-    </view>
-
-    <!-- 底部加载动画 -->
-    <view class="bottom-loading">
-      <image src="/images/loading2.gif" mode="widthFix" class="bottom-loading-img" />
+      </block>
     </view>
   </view>
-</scroll-view>
+
+  <!-- ==================== 3. 历史热帖 (#hotHistory) ==================== -->
+  <view id="hotHistory" class="section-container">
+    <!-- 虚线居中分隔标题 -->
+    <view class="section-divider-title">
+      <view class="divider-line"></view>
+      <text class="divider-text">历史热帖</text>
+      <view class="divider-line"></view>
+    </view>
+
+    <!-- 朵朵同款：时光机横条 -->
+    <view class="time-machine-bar" bindtap="onTapTimeMachine">
+      <image class="time-machine-icon" src="/images/home/icon_time_machine.png" mode="aspectFit" />
+      <text class="time-machine-text">搭乘时光机，带你回到过去 ></text>
+    </view>
+
+    <!-- 历史热帖列表 -->
+    <view class="history-list-wrap">
+      <block wx:for="{{historyList}}" wx:key="_id" wx:for-item="item" wx:for-index="index">
+        <view class="hot-ten-item" bindtap="toPostDetail" data-item="{{item}}" data-index="{{index}}" hover-class="item-hover">
+          <view class="tag-container">
+            <view class="tag-index tag-index-normal">
+              <text class="tag-index-inner">{{index < 9 ? '0' + (index + 1) : (index + 1)}}</text>
+            </view>
+            <text class="comment-hint">{{item.ss_xx.huifunb || 0}} 评论</text>
+            <text class="comment-hint">{{item.ss_xx.dianzannb || 0}} 点赞</text>
+            <text class="comment-hint">{{item.ss_xx.look || 0}} 阅读</text>
+          </view>
+
+          <view class="content-row">
+            <view class="item-title {{item.hasRead ? 'read' : ''}}">
+              {{item.ss_xx.nr || '分享动态'}}
+            </view>
+            <image 
+              wx:if="{{item.ss_xx.tp && item.ss_xx.tp.length > 0}}" 
+              class="item-cover" 
+              src="{{item.ss_xx.tp[0]}}" 
+              mode="aspectFill" 
+              lazy-load 
+            />
+          </view>
+
+          <view class="footer-row">
+            <view class="tag-name-wrap">
+              <text class="tag-name-class-hot-ten">#{{item.ss_xx.choosetitle || '校园闲聊'}}</text>
+            </view>
+            <view class="author-time-wrap">
+              <image class="hot-ten-avatar" src="{{item.ss_xx.userphoto || '/images/message/touxiang1.png'}}" mode="aspectFill" />
+              <text class="hot-ten-time">{{item.friendlyTime || '往期精选'}}</text>
+            </view>
+          </view>
+        </view>
+      </block>
+    </view>
+  </view>
+
+  <!-- 底部底线 -->
+  <view class="footer-line">
+    <text class="footer-line-text">— 已经到底啦 —</text>
+  </view>
+</view>
+
+<!-- 首页同款：右下角伸缩胶囊（搜索放大镜 + 回到首页） -->
+<view class="fab-container {{showSearchFab ? 'fab-expanded' : 'fab-collapsed'}}">
+  <image src="/images/search_fab.png" bindtap="toSearchAndTopic" class="fab-btn-icon" mode="widthFix" />
+  <image src="/images/home_fab.png" bindtap="goHome" class="fab-btn-icon home-btn" mode="aspectFit" hidden="{{!showSearchFab}}" />
+</view>

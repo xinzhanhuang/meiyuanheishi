@@ -1,20 +1,24 @@
 <wxs module="tools" src="/utils/filter.wxs" />
 
-<view class="container">
+<view class="container" style="{{sectionGroupColor ? 'background: ' + sectionGroupColor + ';' : ''}}">
   <view class="nav-bar-container" style="height:{{navHeight+160}}px;">
     <view class="custom-bar-wrapper" style="margin-top:{{searchMarginTop}}px; height: {{searchHeight}}px;">
     </view>
     <view class="title-container" style="margin-top:{{searchMarginTop+40}}px;">
-      <view>{{choosetitle}}</view>
-      <view class="subtitle-text" wx:for="{{choosetitle1}}" wx:for-item="item" wx:for-index="index" wx:key="index" wx:if="{{choosetitle==item.title11}}">{{item.title33}}</view>
+      <view class="plate-title-row">
+        <text class="plate-main-title"># {{choosetitle}}</text>
+        <text class="plate-group-badge" wx:if="{{sectionGroupName}}">{{sectionGroupName}}</text>
+      </view>
+      <view class="subtitle-text">{{sectionDesc || '校园互动交流，友善发帖'}}</view>
     </view>
   </view>
 
   <view class="action-bar-container" style="margin-top: {{navHeight-160}}px;">
     <!-- 按钮 -->
     <button style="margin-left: 35rpx;"  open-type="share" class="share-button">
-      <image src="/images/转发.png" class="share-icon"></image>
+      <image src="/images/icon/icon_share_detail.gif" class="share-icon"></image>
     </button>
+
 
     <!--pages/select/select.wxml-->
     <view>

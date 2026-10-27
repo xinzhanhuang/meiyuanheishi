@@ -5,8 +5,10 @@ const { DEFAULT_SCHOOL_ID } = require('./config/schools')
 const { callCloudFunction } = require('./utils/cloud-call')
 const schoolContext = require('./services/school-context-service')
 const messageService = require('./services/message-service')
+const referralService = require('./services/referral-service')
 App({
-  onLaunch: function () {
+  onLaunch: function (options) {
+    referralService.capture(options)
     if (!wx.cloud) {
       console.error('请使用 2.2.3 或以上的基础库以使用云能力')
     } else {
@@ -21,7 +23,8 @@ App({
     }
     this.system1 = ""
     this.hongdian = false//标记当前tabar上是否有红点、文本
-    this.myTabIndex = 1
+    this.messageTabIndex = 1
+    this.myTabIndex = 2
     this.currentSchool = schoolContext.get(this)
     this.currentSchoolId = this.currentSchool ? this.currentSchool.id : ''
     this.homeSchoolId = ''
@@ -49,7 +52,6 @@ App({
     this.jianting = false
 
 
-    this.glids = ["9999"]
     this.message = []
     this.globalData = {}
     this.systeminfo = ""
@@ -121,11 +123,27 @@ App({
   },
 
   refreshMessageBadge() {
-    var message = Array.isArray(this.message) ? this.message : []
-    var dzmessage = this.userInfo && Array.isArray(this.userInfo.dzmessage) ? this.userInfo.dzmessage : []
-    var total = message.length + dzmessage.length
-    if (total > 0) wx.setTabBarBadge({ index: this.myTabIndex, text: total.toString() })
-    else wx.removeTabBarBadge({ index: this.myTabIndex })
+    var sourceUser = this.userInfo || this._messageSource || {}
+    var visible = messageService.getVisibleUserMessages(sourceUser, this)
+    var categorized = visible.categorized || messageService.categorizeMessages(visible.message || [], visible.dzmessage || [])
+    var total = typeof categorized.totalUnread === 'number'
+      ? categorized.totalUnread
+      : ((categorized.unreadCounts && (categorized.unreadCounts.interactive + categorized.unreadCounts.order + categorized.unreadCounts.system)) || 0)
+    var targetIndex = this.messageTabIndex !== undefined ? this.messageTabIndex : 1
+    if (total > 0) {
+      wx.setTabBarBadge({
+        index: targetIndex,
+        text: total > 99 ? '99+' : total.toString(),
+        fail: (err) => console.warn('setTabBarBadge failed:', err)
+      })
+    } else {
+      try {
+        wx.removeTabBarBadge({ index: targetIndex })
+      } catch (e) {}
+    }
+    try {
+      wx.removeTabBarBadge({ index: this.myTabIndex || 2 })
+    } catch (e) {}
     this.hongdian = total > 0
     wx.setStorageSync('badgeCount', total)
     return total
@@ -237,9 +255,12 @@ App({
   applyCurrentUser(user) {
     if (!user) return null
     const previousUserId = this.userInfo && this.userInfo.userId
+    const identityService = require('./services/identity-service')
     if (previousUserId && (previousUserId !== user.userId ||
-        this.userInfo.registrationCompleted !== user.registrationCompleted))
+        this.userInfo.registrationCompleted !== user.registrationCompleted)) {
       require('./services/admin-service').clearContextCache()
+      identityService.resetUserIdentities()
+    }
     require('./services/user-service').bindCurrentUser(user._id)
     require('./services/config-service').bindCurrentUser(user._id)
     var defaults = this.userInfo || {}
@@ -251,15 +272,45 @@ App({
     this.homeSchoolId = user.homeSchoolId || user.schoolId || ''
     this.mainSchoolId = this.homeSchoolId
     this.userInfo.homeSchoolId = this.homeSchoolId
+    const currentSource = this._messageSource || { message: [], dzmessage: [] }
     this._messageSource = {
-      message: Object.prototype.hasOwnProperty.call(user, 'message') ? user.message : this._messageSource.message,
-      dzmessage: Object.prototype.hasOwnProperty.call(user, 'dzmessage') ? user.dzmessage : this._messageSource.dzmessage
+      message: Object.prototype.hasOwnProperty.call(user, 'message') ? user.message : currentSource.message,
+      dzmessage: Object.prototype.hasOwnProperty.call(user, 'dzmessage') ? user.dzmessage : currentSource.dzmessage
     }
+
     this.refreshVisibleMessages(false)
-    if (this.userInfo.userId)
+    if (this.userInfo.userId) {
       require('./services/admin-service').getContextCached().catch(() => {})
+      identityService.preloadIdentities().catch(() => {})
+    }
     return this.userInfo
   },
+
+  clearCurrentUser() {
+    this.stopUserWatcher()
+    const identityService = require('./services/identity-service')
+    identityService.resetUserIdentities()
+    require('./services/admin-service').clearContextCache()
+    this.userInfo = {
+      userId: '',
+      ban: false,
+      msgnb: [0, 0],
+      _id: '',
+      wenzhang: [],
+      message: [],
+      pinglunguode: [],
+      userinfo: {
+        userphoto: '/images/message/touxiang1.png',
+        username: '未登陆',
+        anonymous: '',
+        isVIP: false,
+        login: '未知'
+      }
+    }
+    this._messageSource = { message: [], dzmessage: [] }
+    this.refreshVisibleMessages(false)
+  },
+
 
   ensureCurrentUser(options = {}) {
     var userService = require('./services/user-service')

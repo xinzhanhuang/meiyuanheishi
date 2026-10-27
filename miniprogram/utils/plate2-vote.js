@@ -3,6 +3,10 @@ const voteService = require('../services/vote-service')
 
 async function submitVote(page) {
   if (page._voteSubmitting) return
+  if (page.data.previewMode === true && !page.data.detailVerified) {
+    wx.showToast({ title: '正在同步投票数据，请稍候', icon: 'none' })
+    return
+  }
   page._voteSubmitting = true
   page.setData({ voteSubmitState: 'loading' })
   try {

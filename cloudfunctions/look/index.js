@@ -36,6 +36,17 @@ exports.main = async (event, context) => {
     return { success: true, action: event.action, stats: result.stats }
   }
 
+  if (event && event.action === 'incrementShare') {
+    if (typeof id !== 'string' || !id.trim()) {
+      return { success: false, errCode: 'INVALID_ID', errMsg: 'Missing post id' }
+    }
+    const targetCollection = type === 'tianmeizhoubian' ? 'tianmeizhoubian' : 'ss'
+    const result = await cloud.database().collection(targetCollection).doc(id).update({
+      data: { 'ss_xx.sharenb': cloud.database().command.inc(1) }
+    })
+    return { success: true, action: event.action, stats: result.stats }
+  }
+
   if (typeof id !== 'string' || !id.trim()) {
     return { success: false, errCode: 'INVALID_ID', errMsg: 'Missing post id' }
   }

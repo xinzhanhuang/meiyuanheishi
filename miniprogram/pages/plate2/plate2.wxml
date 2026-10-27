@@ -2,8 +2,8 @@
 <wxs module="tools" src="/utils/filter.wxs" />
 
 <!-- 加载动画 -->
-<view class="juzho">
-  <view class="load_circle1" hidden="{{loadingHidden}}">
+<view class="juzho" wx:if="{{!loadingHidden}}">
+  <view class="load_circle1">
     <!-- 动图 -->
     <image src="/images/loading2.gif" mode="widthFix" class="loading-img" />
   </view>
@@ -16,13 +16,19 @@
     <image wx:for="{{hostPostPreview.ss_xx.tp}}" wx:for-item="photo" wx:key="index" src="{{photo}}" mode="widthFix" style="width:100%"></image>
     <button wx:if="{{hostMenuAction === 'restoreHostPost'}}" bindtap="handleHostMenuAction">恢复帖子</button>
   </view>
+  <!-- 封禁/隐藏状态横幅（仅作者本人与管理员可见） -->
+  <view wx:if="{{ss_xx.isModeratedHidden || ss_xx.ss_xx.isModeratedHidden}}" class="moderation-hidden-banner">
+    <text class="moderation-banner-badge">已隐藏</text>
+    <text class="moderation-banner-text">{{ss_xx.moderationNotice || ss_xx.ss_xx.moderationNotice || '该内容已被管理员处理隐藏，当前仅自己与管理人员可见'}}</text>
+  </view>
+
   <!-- 下面是整个页面，不失效则展示 -->
   <view wx:if="{{ss_xx.ss_xx.orderdetail.ordertitle}}" class="header-warning">
     <view class="warning-text">注意：接单后，请及时与派单同学取得联系。为保障同学们权益,注意辨别信息真伪。</view>
   </view>
 
-  <!-- 通知栏 -->
-  <view wx:if="{{zuiress_xx1.length>1}}">
+  <!-- 通知栏（封禁/隐藏帖子不展示广播通知） -->
+  <view wx:if="{{zuiress_xx1.length>1 && !ss_xx.isModeratedHidden && !ss_xx.ss_xx.isModeratedHidden}}">
     <view wx:if="{{!ss_xx.ss_xx.orderdetail.ordertitle}}" class="container broadcast-container" style="margin-top:{{navHeight+5}}px;">
       <swiper class="broadcastList" vertical="true" autoplay="true" circular="true" interval="3000">
         <block wx:for="{{zuiress_xx1}}" wx:key="index" wx:for-item="item0" wx:for-index="index0" wx:if="{{index0<=5}}">
@@ -40,20 +46,16 @@
     </view>
   </view>
 
-  <!-- 下面 -->
-  <movable-area class="movable-area" style="height:{{movehight}}px;">
-    <movable-view class="moveview movable-view" direction="all" x="500" y="{{movehight2-80}}">
-      <image src="/images/zhuanye333.png" bindtap="blackindex" class="goTop" mode="widthFix"></image>
-    </movable-view>
-  </movable-area>
-
-  <view style="margin-top:{{zuiress_xx1.length>0?'80':'0'}}rpx;" wx:if="{{ss_xx!=0}}">
+  <view style="margin-top:{{(!ss_xx.ss_xx.orderdetail.ordertitle && zuiress_xx1.length>1 && !ss_xx.isModeratedHidden && !ss_xx.ss_xx.isModeratedHidden)?'80':'0'}}rpx;" wx:if="{{ss_xx!=0}}">
     <!-- 下面为整个说说及评论区 -->
     <view class="A">
       <!-- 下面为说说主体 -->
       <view class="B" wx:if="{{liuyan==false}}">
+        <!-- 非派单帖子活动结束背景水印 -->
+        <view wx:if="{{ss_xx.ss_xx.isover && !ss_xx.ss_xx.orderdetail.openlocationtitle}}" class="activity-over-watermark">活动结束</view>
+
         <!-- B1为头像 -->
-        <view class="B1" bindtap="checkuser" data-id="{{ss_xx.ss_xx.lzid}}">
+        <view class="B1" bindtap="checkuser" data-id="{{(ss_xx.isMask || ss_xx.ss_xx.isMask) ? (ss_xx.identityId || ss_xx.ss_xx.identityId || ss_xx.maskId || ss_xx.ss_xx.maskId) : (ss_xx.ss_xx.lzid || ss_xx.userId || ss_xx.authorId)}}" data-maskid="{{ss_xx.identityId || ss_xx.ss_xx.identityId || ss_xx.maskId || ss_xx.ss_xx.maskId}}" data-niming="{{ss_xx.ss_xx.niming1}}" data-ismask="{{ss_xx.isMask || ss_xx.ss_xx.isMask}}" data-name="{{ss_xx.ss_xx.username}}" data-photo="{{ss_xx.ss_xx.userphoto}}">
           <image class="photo" src="{{ss_xx.ss_xx.userphoto}}"></image>
         </view>
 
@@ -61,61 +63,23 @@
         <view class="user-info-container">
           <!-- 第一部分 -->
           <view class="B21">
-            <view class="qian">
+            <view class="qian post-author-row">
               <view class="user-name">
-                <text> {{ss_xx.ss_xx.username}}</text>
-                <text wx:if="{{authorSchoolVisible && !ss_xx.ss_xx.niming1}}" class="author-school-tag">来自{{authorSchoolLabel}}</text>
+                <text class="user-name-text">{{ss_xx.ss_xx.username}}</text>
+                <text wx:if="{{authorSchoolVisible}}" class="author-school-tag">来自{{authorSchoolLabel}}</text>
                 <image wx:if="{{ss_xx.ss_xx.gender=='女生♀'}}" lazy-load="true" src="/images/icon/women.png" class="gender-icon" />
                 <image wx:if="{{ss_xx.ss_xx.gender=='男生♂'}}" lazy-load="true" src="/images/icon/man.png" class="gender-icon" />
                 <text class="gender-text-female" wx:if="{{ss_xx.ss_xx.gender=='女生⚢'}}">⚢</text>
                 <text class="gender-text-male" wx:if="{{ss_xx.ss_xx.gender=='男生⚣'}}">⚣</text>
               </view>
-              <!-- 下面显示时间 -->
-              <view class="time time-text">{{ss_xx.ss_xx.zhuanye[0]}}-{{ss_xx.ss_xx.zhuanye[1]}}
-                <view wx:if="{{ss_xx.ss_xx.isover}}" class="over-text">·活动结束</view>
+              <view class="time time-text">
+                <text>{{tools.timeChn.when(ss_xx.ss_xx.firsttime || ss_xx.time)}}</text>
               </view>
             </view>
 
-            <!-- 右上角箭头 -->
-            <view>
-              <!-- 以下style样式均为实现动画效果 -->
-              <view bindtap="show" class="timePicker">
-                <image src="/images/xiahua.png" class="imagexx arrow-image" style="transform:rotate({{show?'90':'0'}}deg)" />
-              </view>
-
-              <view class="modal-mask" bindtap="show" wx:if="{{show}}"></view>
-
-              <!-- 菜单高度：固定3项（举报/内容修改/状态修改）+ 可选1项治理动作 -->
-              <view class="box menu-box" style="height:{{show?(hostMenuAction?40*4:40*3):'0'}}px;">
-                <view>
-                  <!-- 举报：始终显示 -->
-                  <view class="jubao menu-item-container" bindtap="jubao" data-id="{{ss_xx._id}}" data-jubao="{{ss_xx.ss_xx.jubao}}">
-                    <view class="menu-item-text">⚠️举报{{ss_xx.ss_xx.jubao[1]}}</view>
-                  </view>
-
-                  <!-- 内容修改 -->
-                  <view bindtap="openchangeinformation" class="menu-item-text-change">🔧内容修改</view>
-
-                  <!-- 状态修改 -->
-                  <view class="jubao menu-item-container">
-                    <view bindtap="deleteistrue" data-id="{{ss_xx._id}}" class="menu-item-text">🚫状态修改</view>
-                  </view>
-
-                  <!-- 治理动作：按角色互斥显示其一 -->
-                  <!-- big_host / hq_admin：隐藏帖子 -->
-                  <view wx:if="{{hostMenuAction === 'hideHostPost'}}" class="jubao menu-item-container" bindtap="handleHostMenuAction">
-                    <view class="menu-item-text">🛡️隐藏帖子</view>
-                  </view>
-                  <!-- big_host / hq_admin：恢复帖子（已隐藏时） -->
-                  <view wx:elif="{{hostMenuAction === 'restoreHostPost'}}" class="jubao menu-item-container" bindtap="handleHostMenuAction">
-                    <view class="menu-item-text">🔓恢复帖子</view>
-                  </view>
-                  <!-- small_host 本校：建议处理（P0-5 完成前为占位入口） -->
-                  <view wx:elif="{{hostMenuAction === 'suggestionHostPost'}}" class="jubao menu-item-container" bindtap="handleHostMenuAction">
-                    <view class="menu-item-text">💡建议处理</view>
-                  </view>
-                </view>
-              </view>
+            <!-- 右上角更多操作按钮（参考朵朵···，隐藏贴不展示） -->
+            <view class="post-top-more-btn" bindtap="show" wx:if="{{!ss_xx.isModeratedHidden && !ss_xx.ss_xx.isModeratedHidden && !isModeratedHidden}}" hover-class="post-top-more-hover">
+              <text class="post-top-more-dots">···</text>
             </view>
           </view>
 
@@ -189,13 +153,18 @@
                 </text> {{ss_xx.ss_xx.nr}}</text>
             </view>
 
+            <!-- 细分子标签展示 -->
+            <view class="post-tags-row" wx:if="{{ss_xx.ss_xx.tags && ss_xx.ss_xx.tags.length > 0}}">
+              <view class="post-sub-tag" wx:for="{{ss_xx.ss_xx.tags}}" wx:for-item="tItem" wx:key="index">
+                <text class="post-sub-tag-hash">#</text>{{tItem}}
+              </view>
+            </view>
+
             <view wx:if="{{ss_xx.ss_xx.urltitle}}" bindtap="toBannerDetail" data-title="{{ss_xx.ss_xx.urltitle}}" class="url-title">[点击阅读公众号原文]</view>
           </view>
 
-          <view class="kobai">.</view>
-
-          <!-- 第三部分 -->
-          <view class="B23" wx:if="{{!ss_xx.ss_xx.tuswiper}}">
+          <!-- 第三部分 (仅在有图片时渲染，彻底消除短文字帖多余白色空白) -->
+          <view class="B23" wx:if="{{!ss_xx.ss_xx.tuswiper && ss_xx.ss_xx.tp && ss_xx.ss_xx.tp.length > 0}}">
             <!-- 第一种 -->
             <view wx:if="{{ss_xx.ss_xx.tp.length==1}}" class="img2 single-img-container">
               <image class="danzhang single-img" src="{{ss_xx.ss_xx.tp[0]}}" bindtap="previewImg" data-tp="{{[index,ss_xx.ss_xx.tp]}}" mode="aspectFill" bindload="imageOnLoad" data-index="{{0}}" hidden="{{!ss_xx.ss_xx.tp2[0].loaded}}" />
@@ -212,73 +181,76 @@
         </view>
       </view>
 
-      <!-- ////投票 -->
+      <!-- ////投票 (仅在有真实选项时渲染，避免空数组导致的幽灵占位空白) -->
       <view class="vote-section">
-        <view wx:if="{{options}}">
-          <view class="vote-option vote-option-container">
-            <view class="option" wx:for="{{options}}" wx:key="subIndex" wx:for-index="subIndex" wx:for-item="subItem" data-num="1" data-bool="{{item.isEnd}}" data-obj="{{subItem}}" data-index='{{subIndex}}' style="{{subIndex===colorIndex? 'border: 3rpx solid #5faaff':'border: 3rpx solid #e2e2e2'}}" type="default" bindtap="genghuan">
-              <view data-index='1'>
-                <view class="vote-option-content">
-                  <view>
-                    <text class="vote-option-index">{{option11111[subIndex]}}、</text>
-                    <text class="vote-option-value">{{subItem.voteOption.option}}</text>
-                  </view>
-                  <view wx:if="{{already22}}" class="vote-count">  {{subItem.voteNumber}}票</view>
-                </view>
-
-                <!-- 进度条 -->
-                <view class="progress-container" wx:if="{{already22}}">
-                  <progress percent="{{subItem.voteNumber/ss_xx.votepeopleNumber*100|Int}}" backgroundColor="" activeColor="#b4d2ff" hight="100rpx" duration="10" stroke-width="37" stroke-hight="10" border-radius="20" bindtap="progress" show-info active>
-                  </progress>
-                </view>
-              </view>
-            </view>
-          </view>
-
-          <button class="vote-btn" wx:if="{{already}}" bindtap="vote"><text class="vote-btn-text">投票</text></button>
-
-          <view wx:if="{{ss_xx.votepeopleNumber}}" class="voteanniu">
-            <view class="vote-people-count">{{ss_xx.votepeopleNumber}}人参与投票</view>
-          </view>
+        <view class="vote-area" wx:if="{{ss_xx.vote && ss_xx.vote.options && ss_xx.vote.options.length > 0}}">
+          <vote-box
+            sns-id="{{id || ss_xx._id}}"
+            school-id="{{schoolId || ss_xx.schoolId || ''}}"
+            vote-detail="{{ss_xx.vote}}"
+            vote-result="{{ss_xx.voteResult || []}}"
+            vote-expired="{{(ss_xx.isModeratedHidden || ss_xx.ss_xx.isModeratedHidden || isModeratedHidden) ? true : (ss_xx.voteExpired || false)}}"
+            create-time="{{ss_xx.time || (ss_xx.ss_xx && ss_xx.ss_xx.firsttime) || 0}}"
+            detail-mode="{{true}}"
+            bind:voted="onDetailVoteSuccess"
+          />
         </view>
 
-        <!-- 四个组件 -->
+        <!-- 5个组件 -->
         <view class="grid-container">
           <view class="grid-item grid-item-look">
             <view class="look-text"> <text>围观数{{ss_xx.ss_xx.look}}</text> </view>
           </view>
 
+          <!-- 分享按钮 -->
           <view class="grid-item">
-            <view wx:if="{{liuyan==false}}" class="grid-item-center" catchtap="mazhu" data-id="{{ss_xx._id}}" data-dianzanid="{{ss_xx.ss_xx.dianzanid}}">
-              <image class="tp action-icon" wx:if="{{PDMazhu}}" src="/images/icon/mazhu1.png"></image>
-              <image class="tp action-icon" wx:if="{{!PDMazhu}}" src="/images/icon/mazhu.png"></image>
-              <view class="wz action-text-active" wx:if="{{PDMazhu}}"> 弃坑</view>
-              <view class="wz action-text" wx:if="{{!PDMazhu}}"> 马住</view>
-            </view>
-          </view>
-
-          <view class="grid-item">
-            <view wx:if="{{liuyan==false}}" class="grid-item-center" catchtap="dianzan" data-id="{{ss_xx._id}}" data-dianzanid="{{ss_xx.ss_xx.dianzanid}}">
-              <image class="tp action-icon" wx:if="{{dianzan}}" src="/images/icon/zan2.png"></image>
-              <image class="tp action-icon" wx:if="{{!dianzan}}" src="/images/icon/zan1.png"></image>
-              <view class="wz action-text-red" wx:if="{{dianzan}}"> {{ss_xx.ss_xx.dianzannb}}</view>
-              <view class="wz action-text" wx:if="{{ss_xx.ss_xx.dianzannb==0}}"> 点赞</view>
-              <view class="wz action-text" wx:if="{{!dianzan&&ss_xx.ss_xx.dianzannb>0}}"> {{ss_xx.ss_xx.dianzannb}}</view>
-            </view>
-          </view>
-
-          <view class="grid-item">
-            <button style="background-color: #ffffff; display:flex;justify-content:center;align-items:center;margin-top: -5rpx;" size="mini" class="share-btn" open-type="share">
-              <image class="tp action-icon" src="/images/icon/zhuanfa.png"></image>
-              <view class="wz share-text"> 分享</view>
+            <!-- 正常帖子使用 open-type="share" -->
+            <button wx:if="{{!ss_xx.isModeratedHidden && !ss_xx.ss_xx.isModeratedHidden && !isModeratedHidden}}" style="background-color: #ffffff; display:flex;justify-content:center;align-items:center;margin-top: -5rpx;" size="mini" class="share-btn" open-type="share">
+              <image class="tp action-icon" src="/images/icon/icon_share_detail.gif"></image>
+              <view class="wz share-text" wx:if="{{ss_xx.ss_xx.sharenb > 0}}"> {{ss_xx.ss_xx.sharenb}}</view>
+              <view class="wz share-text" wx:else> 分享</view>
             </button>
+            <!-- 隐藏帖子禁用分享 -->
+            <view wx:else class="grid-item-center action-disabled" catchtap="handleActionDisabled" data-type="share">
+              <image class="tp action-icon action-icon-disabled" src="/images/icon/icon_share_detail.png"></image>
+              <view class="wz action-text-disabled"> 分享</view>
+            </view>
+          </view>
+
+          <!-- 马住按钮（保留现有 Mazhu 及后续通知） -->
+          <view class="grid-item">
+            <view wx:if="{{liuyan==false}}" class="grid-item-center {{(ss_xx.isModeratedHidden || ss_xx.ss_xx.isModeratedHidden || isModeratedHidden) ? 'action-disabled' : ''}}" catchtap="mazhu" data-id="{{ss_xx._id}}" data-dianzanid="{{ss_xx.ss_xx.dianzanid}}">
+              <image class="tp action-icon {{(ss_xx.isModeratedHidden || ss_xx.ss_xx.isModeratedHidden || isModeratedHidden) ? 'action-icon-disabled' : ''}}" wx:if="{{PDMazhu}}" src="/images/icon/mazhu1.png"></image>
+              <image class="tp action-icon {{(ss_xx.isModeratedHidden || ss_xx.ss_xx.isModeratedHidden || isModeratedHidden) ? 'action-icon-disabled' : ''}}" wx:if="{{!PDMazhu}}" src="/images/icon/mazhu.png"></image>
+              <view class="wz {{PDMazhu ? 'action-text-active' : 'action-text'}} {{(ss_xx.isModeratedHidden || ss_xx.ss_xx.isModeratedHidden || isModeratedHidden) ? 'action-text-disabled' : ''}}"> {{PDMazhu ? '弃坑' : '马住'}}</view>
+            </view>
+          </view>
+
+          <!-- 收藏按钮（独立功能） -->
+          <view class="grid-item">
+            <view wx:if="{{liuyan==false}}" class="grid-item-center {{(ss_xx.isModeratedHidden || ss_xx.ss_xx.isModeratedHidden || isModeratedHidden) ? 'action-disabled' : ''}}" catchtap="shoucang" data-id="{{ss_xx._id}}">
+              <image class="tp action-icon {{(ss_xx.isModeratedHidden || ss_xx.ss_xx.isModeratedHidden || isModeratedHidden) ? 'action-icon-disabled' : ''}}" wx:if="{{isFavorite}}" src="/images/icon/icon_collect_on.png"></image>
+              <image class="tp action-icon {{(ss_xx.isModeratedHidden || ss_xx.ss_xx.isModeratedHidden || isModeratedHidden) ? 'action-icon-disabled' : ''}}" wx:if="{{!isFavorite}}" src="/images/icon/icon_collect_no.png"></image>
+              <view class="wz {{isFavorite ? 'action-text-active' : 'action-text'}} {{(ss_xx.isModeratedHidden || ss_xx.ss_xx.isModeratedHidden || isModeratedHidden) ? 'action-text-disabled' : ''}}"> 收藏</view>
+            </view>
+          </view>
+
+          <!-- 点赞按钮 -->
+          <view class="grid-item">
+            <view wx:if="{{liuyan==false}}" class="grid-item-center {{(ss_xx.isModeratedHidden || ss_xx.ss_xx.isModeratedHidden || isModeratedHidden) ? 'action-disabled' : ''}}" catchtap="dianzan" data-id="{{ss_xx._id}}" data-dianzanid="{{ss_xx.ss_xx.dianzanid}}">
+              <image class="tp action-icon {{(ss_xx.isModeratedHidden || ss_xx.ss_xx.isModeratedHidden || isModeratedHidden) ? 'action-icon-disabled' : ''}} {{likeAnim ? 'like-bounce-anim' : ''}}" wx:if="{{dianzan}}" src="/images/icon/icon_like_on.png"></image>
+              <image class="tp action-icon {{(ss_xx.isModeratedHidden || ss_xx.ss_xx.isModeratedHidden || isModeratedHidden) ? 'action-icon-disabled' : ''}}" wx:if="{{!dianzan}}" src="/images/icon/icon_like_no.png"></image>
+              <view class="wz {{dianzan ? 'action-text-red' : 'action-text'}} {{(ss_xx.isModeratedHidden || ss_xx.ss_xx.isModeratedHidden || isModeratedHidden) ? 'action-text-disabled' : ''}}" wx:if="{{dianzan}}"> {{ss_xx.ss_xx.dianzannb}}</view>
+              <view class="wz action-text {{(ss_xx.isModeratedHidden || ss_xx.ss_xx.isModeratedHidden || isModeratedHidden) ? 'action-text-disabled' : ''}}" wx:if="{{ss_xx.ss_xx.dianzannb==0}}"> 点赞</view>
+              <view class="wz action-text {{(ss_xx.isModeratedHidden || ss_xx.ss_xx.isModeratedHidden || isModeratedHidden) ? 'action-text-disabled' : ''}}" wx:if="{{!dianzan&&ss_xx.ss_xx.dianzannb>0}}"> {{ss_xx.ss_xx.dianzannb}}</view>
+            </view>
           </view>
         </view>
 
         <!-- 上面B的附属展示点赞与转发 -->
 
         <!-- 加入天美黑市群聊，实时互动链接万人校友！ -->
-        <view wx:if="{{heishiweixin}}" catchtap="noticet" class="group-chat-container">
+        <view wx:if="{{heishiweixin && !ss_xx.isModeratedHidden && !ss_xx.ss_xx.isModeratedHidden && !isModeratedHidden}}" catchtap="noticet" class="group-chat-container">
           <view class="group-chat-text">
             加入天美黑市群聊，实时互动链接万人校友！
           </view>
@@ -286,153 +258,442 @@
             进入群聊
           </view>
         </view>
+      </view>
 
-        <!-- 点赞 转发 -->
-        <view class="comments-header" wx:if="{{ss_xx.ss_xx.huifunr.length>0}}">
+      <!-- 评论区分层结构 (朵朵同款整洁白底分层) -->
+      <view class="detail-comments-section">
+        <!-- 评论区头部 (无论是否有评论均展示标题，保持结构分明) -->
+        <view class="comments-header">
           <view class="comments-header-content">
-            <view class="reply-count">回复{{ss_xx.ss_xx.huifunb}}</view>
-            <view>
-              <text bindtap="changeSortMethod" style="{{!sortMethod?color:'color:#6d6d6d;'}}" data-value="{{1}}">点赞</text>
-              <text>｜</text>
-              <text bindtap="changeSortMethod" style="{{sortMethod?color:'color:#6d6d6d;'}}" data-value="{{2}}">时间</text>
+            <view class="reply-count">评论 <text class="reply-count-num">({{ss_xx.ss_xx.huifunb || 0}})</text></view>
+            <view wx:if="{{(ss_xx.ss_xx.huifunr && ss_xx.ss_xx.huifunr.length > 0) || pinnedComment || (ss_xx.ss_xx.huifunb && ss_xx.ss_xx.huifunb > 0)}}" class="comment-sort-segmented comment-sort-switch">
+              <view bindtap="changeSortMethod" data-value="{{1}}" class="sort-segment-item {{sortMethod ? 'segment-active' : ''}}">
+                <text class="segment-label {{sortMethod ? 'sort-active' : ''}}">点赞</text>
+              </view>
+              <view bindtap="changeSortMethod" data-value="{{2}}" class="sort-segment-item {{!sortMethod ? 'segment-active' : ''}}">
+                <text class="segment-label {{!sortMethod ? 'sort-active' : ''}}">时间</text>
+              </view>
             </view>
           </view>
         </view>
-      </view>
 
+        <!-- 评论列表容器 -->
+        <view class="comments-list-container">
+          <!-- 评论加载中状态 (预览态或首屏等待) -->
+          <view class="compact-empty-container" wx:if="{{commentsLoading}}">
+            <view class="compact-empty-text">评论加载中...</view>
+          </view>
 
+          <!-- 评论加载失败状态 (V2 不可用时明确显示，不静默回退旧数据) -->
+          <view class="compact-empty-container" wx:elif="{{commentsLoadError}}">
+            <view class="compact-empty-text">{{commentErrorMessage || '评论加载失败，请重试'}}</view>
+            <view class="retry-btn" bindtap="retryLoadComments" style="margin-top: 16rpx; color: #5faaff; font-size: 26rpx;">点击重试</view>
+          </view>
 
+          <!-- 紧凑精致空状态 (消除大面积死灰与留白) -->
+          <view class="compact-empty-container" wx:elif="{{(!ss_xx.ss_xx.huifunr || ss_xx.ss_xx.huifunr.length <= 0) && !pinnedComment}}">
+            <image class="compact-empty-icon" src="/images/kong.png" mode="aspectFit" />
+            <view class="compact-empty-text">还没有评论，快来抢沙发吧~</view>
+          </view>
 
+          <!-- 评论列表展示区 -->
+          <view class="{{commentStorageVersion === 2 ? 'v2-normal-container' : 'daoxu reverse-container'}}" wx:elif="{{(ss_xx.ss_xx.huifunr && ss_xx.ss_xx.huifunr.length > 0) || pinnedComment}}">
 
+            <!-- 楼主置顶评论独立卡片 (固定在普通评论流之前) -->
+            <view class="C2 comment-item comment-pinned-item" id="{{pinnedComment.commentId ? 'c_' + pinnedComment.commentId : 'comment-pinned'}}" wx:if="{{pinnedComment}}" catchlongpress="showCommentMenu" data-item="{{pinnedComment}}" data-type="pinned" data-index="pinned" data-index0="pinned">
+              <!-- 头像部分 -->
+              <view class="C21 avatar-container">
+                <image bindtap="checkuser" data-id="{{pinnedComment.isMask ? (pinnedComment.identityId || pinnedComment.maskId) : pinnedComment.plrid}}" data-maskid="{{pinnedComment.identityId || pinnedComment.maskId}}" data-ismask="{{pinnedComment.isMask}}" data-niming="{{pinnedComment.niming || pinnedComment.niming1}}" data-name="{{pinnedComment.name}}" data-photo="{{pinnedComment.photo || '/images/message/touxiang1.png'}}" class="photo avatar-img" src="{{pinnedComment.photo || '/images/message/touxiang1.png'}}" mode="aspectFill"></image>
+              </view>
 
-      <!-- 下面说啊说评论区 -->
-      <view class="comments-list-container">
+              <!-- 头像右边所有 -->
+              <view class="C22 comment-content-container">
 
-        <!-- 下面为评论数据空白时的图片 -->
-        <view class="kong1 empty-container" wx:if="{{ss_xx.ss_xx.huifunr.length<=0}}">
-          <image class="kong2 empty-image" src="/images/kong.png" mode="widthFix" />
-        </view>
+                <!-- name及楼主/置顶标识-->
+                <view class="C221 name-row">
+                  <view class="comment-user-left">
+                    <view class="name-text-container">
+                      <view class="comment-user-box" bindtap="checkuser" data-id="{{pinnedComment.isMask ? (pinnedComment.identityId || pinnedComment.maskId) : pinnedComment.plrid}}" data-maskid="{{pinnedComment.identityId || pinnedComment.maskId}}" data-ismask="{{pinnedComment.isMask}}" data-niming="{{pinnedComment.niming || pinnedComment.niming1}}" data-name="{{tools.getCommentDisplayName(pinnedComment.name, ss_xx)}}" data-photo="{{pinnedComment.photo || '/images/message/touxiang1.png'}}">
+                        <text class="comment-user-name">{{tools.getCommentDisplayName(pinnedComment.name, ss_xx)}}</text>
+                        <text class="gender-text-female" wx:if="{{pinnedComment.gender=='女生⚢'}}">⚢</text>
+                        <text class="gender-text-male" wx:if="{{pinnedComment.gender=='男生⚣'}}">⚣</text>
+                        <image wx:if="{{pinnedComment.gender=='女生♀'}}" lazy-load="true" src="/images/icon/women.png" class="gender-icon-small" />
+                        <image wx:if="{{pinnedComment.gender=='男生♂'}}" lazy-load="true" src="/images/icon/man.png" class="gender-icon-small" />
+                      </view>
+                      <text class="comment-pinned-tag">楼主置顶</text>
+                      <text class="comment-author-tag" wx:if="{{tools.isLouzhu(pinnedComment, ss_xx)}}">楼主</text>
+                      <text class="author-school-tag comment-school-tag" wx:if="{{pinnedComment.authorSchoolVisible}}">来自{{pinnedComment.authorSchoolLabel}}</text>
+                    </view>
+                  </view>
 
+                  <view class="comment-action-row" wx:if="{{!pinnedComment.isPlaceholder && pinnedComment.pinglunID}}">
+                    <!-- 🔥热评 (>=10赞) -->
+                    <view class="hot-comment-icon-container" wx:if="{{pinnedComment.isHot || pinnedComment.pldianzannb >= 10}}">
+                      <image lazy-load="true" src="/images/plhotmax.gif" class="broadcast-icon" />
+                      <text class="hot-comment-text">热评 </text>
+                    </view>
+                    <button class="dianzan like-btn" bindtap="pldianzan" data-plnr="{{pinnedComment.wbnr}}" data-pllzid="{{pinnedComment.plrid}}" data-plid="{{pinnedComment.pinglunID}}" data-id="{{ss_xx._id}}" data-index0="pinned">
+                      <view class="wz like-count {{pinnedComment.pllove ? 'like-count-active' : ''}}"> {{pinnedComment.pldianzannb}}</view>
+                      <image class="tp like-icon {{pinnedComment.likeAnim ? 'like-bounce-anim' : ''}}" wx:if="{{pinnedComment.pllove}}" src="/images/icon/icon_like_on.png"></image>
+                      <image class="tp like-icon" wx:if="{{!pinnedComment.pllove}}" src="/images/icon/icon_like_no.png"></image>
+                    </button>
+                  </view>
+                </view>
 
-        <!-- 额外加个倒序 -->
-        <view class="daoxu reverse-container" wx:if="{{ss_xx.ss_xx.huifunr.length>0}}">
+                <!-- 发布内容 -->
+                <view class="comment-img-container" wx:if="{{!pinnedComment.isPlaceholder}}">
+                  <image wx:if="{{pinnedComment.tp[0]}}" catchtap="previewImg" data-tp="{{[index,pinnedComment.tp]}}" src="{{pinnedComment.tp[0]}}" mode="heightFix" class="comment-img" hidden="{{!pinnedComment.tp2[0].loaded}}"> </image>
+                  <image lazy-load="true" src="/images/loading8.gif" wx:if="{{pinnedComment.tp[0] && !pinnedComment.tp2[0].loaded}}" mode="heightFix" class="loading-img-small" />
+                </view>
+                <view catchtap="{{pinnedComment.isPlaceholder ? '' : 'huifu'}}" data-xx="{{pinnedComment}}" data-index="pinned" class="comment-text-container {{activeReplyId == 'c_' + pinnedComment.commentId || activeReplyId == 'comment-content-pinned' || activeReplyId == 'comment-pinned' ? 'comment-highlight' : ''}}" hover-class="{{pinnedComment.isPlaceholder ? '' : 'comment-hover'}}" id="comment-content-pinned">
+                  <text class="comment-text {{pinnedComment.isPlaceholder ? 'comment-text-deleted' : ''}}" wx:if="{{pinnedComment.wbnr}}">{{pinnedComment.wbnr}}</text>
+                  <!-- 发布时间 -->
+                  <view class="wai reply-row" wx:if="{{!pinnedComment.isPlaceholder}}">
+                    <view class="C223">
+                      <text>{{tools.timeChn.when(pinnedComment.time)}}</text>
+                    </view>
+                  </view>
+                </view>
 
-          <!-- 第二部分,遍历所有评论 -->
-          <view class="C2 comment-item" id="comment-{{index0}}" wx:for="{{ss_xx.ss_xx.huifunr}}" wx:key="index0" wx:for-item="item0" wx:for-index="index0" catchlongpress="showCommentMenu" data-item="{{item0}}" data-index0="{{index0}}" data-type="main">
-            <!-- 头像部分 -->
-            <view class="C21 avatar-container">
-              <image bindtap="checkuser" data-id="{{item0.plrid}}" class="photo avatar-img" src="{{item0.photo}}" mode=""></image>
+                <!-- 二级回复展开 -->
+                <view class="zhankai" wx:if="{{pinnedComment.huifu.length>0}}">
+                  <view class="sub-reply-container">
+                    <view wx:for="{{pinnedComment.huifu}}" wx:key="index1" wx:for-index="index1" wx:for-item="item1" class="sub-reply-item {{activeReplyId == 'r_' + item1.commentId || activeReplyId == 'sub-comment-pinned-' + index1 ? 'comment-highlight' : ''}}" id="{{item1.commentId ? 'r_' + item1.commentId : 'sub-comment-pinned-' + index1}}" wx:if="{{index1<=2}}" data-id0="{{pinnedComment.plrid}}" data-index="pinned" data-time="{{pinnedComment.time}}" data-index1="{{index1}}" data-id1="{{item1.plrid}}" data-time1="{{item1.time}}" catchlongpress="showCommentMenu" hover-class="comment-hover" data-item="{{item1}}" data-parentitem="{{pinnedComment}}" data-type="sub">
+                      <view class="sub-reply-row-wrap" bindtap="huifu" data-xx="{{pinnedComment}}" data-xx1="{{item1}}" data-index="pinned" data-index1="{{index1}}" data-info="{{item1.wbnr}}">
+                        <view class="sub-reply-avatar-container">
+                          <image catchtap="checkuser" data-id="{{item1.isMask ? (item1.identityId || item1.maskId) : item1.plrid}}" data-maskid="{{item1.identityId || item1.maskId}}" data-ismask="{{item1.isMask}}" data-niming="{{item1.niming || item1.niming1}}" data-name="{{tools.processSubReplyName(item1.name, 'from', ss_xx)}}" data-photo="{{item1.photo || '/images/message/touxiang1.png'}}" class="sub-reply-avatar-img" src="{{item1.photo || '/images/message/touxiang1.png'}}" mode="aspectFill"></image>
+                        </view>
+                        <view class="sub-reply-body">
+                          <view class="sub-reply-header-row">
+                            <text class="sub-reply-user" catchtap="checkuser" data-id="{{item1.isMask ? (item1.identityId || item1.maskId) : item1.plrid}}" data-maskid="{{item1.identityId || item1.maskId}}" data-ismask="{{item1.isMask}}" data-niming="{{item1.niming || item1.niming1}}" data-name="{{tools.processSubReplyName(item1.name, 'from', ss_xx)}}" data-photo="{{item1.photo || '/images/message/touxiang1.png'}}">{{tools.processSubReplyName(item1.name, 'from', ss_xx)}}</text>
+                            <text class="gender-text-female sub-reply-gender-text" wx:if="{{tools.getCommentGender(item1, ss_xx)=='女生⚢'}}">⚢</text>
+                            <text class="gender-text-male sub-reply-gender-text" wx:if="{{tools.getCommentGender(item1, ss_xx)=='男生⚣'}}">⚣</text>
+                            <image wx:if="{{tools.getCommentGender(item1, ss_xx)=='女生♀'}}" lazy-load="true" src="/images/icon/women.png" class="gender-icon-small sub-reply-gender-icon" />
+                            <image wx:if="{{tools.getCommentGender(item1, ss_xx)=='男生♂'}}" lazy-load="true" src="/images/icon/man.png" class="gender-icon-small sub-reply-gender-icon" />
+                            <text class="sub-reply-author-tag" wx:if="{{tools.isLouzhu(item1, ss_xx)}}">楼主</text>
+                            <text class="sub-reply-school-tag" wx:if="{{item1.authorSchoolVisible}}">来自{{item1.authorSchoolLabel}}</text>
+                          </view>
+                          <view class="sub-reply-content-row">
+                            <block wx:if="{{tools.shouldShowSubReplyTarget(item1, pinnedComment, ss_xx)}}">
+                              <text class="sub-reply-relation">回复 </text>
+                              <text class="sub-reply-target-user" catchtap="checkuser" data-id="{{item1.bhfid}}" data-name="{{tools.processSubReplyName(item1.name, 'to', ss_xx)}}" data-ismask="{{item1.bhfid && item1.bhfid.indexOf('mask') !== -1}}">{{tools.processSubReplyName(item1.name, 'to', ss_xx)}}</text>
+                              <text class="sub-reply-colon">: </text>
+                            </block>
+                            <text catchtap="previewImg" wx:if="{{item1.tp[0]}}" data-tp="{{[index,item1.tp]}}" class="sub-reply-img-tag">图片</text>
+                            <text class="sub-reply-text">{{item1.wbnr}}</text>
+                          </view>
+                          <view class="sub-reply-time-row">
+                            <text class="sub-reply-time">{{tools.timeChn.when(item1.riqi || item1.time)}}</text>
+                          </view>
+                        </view>
+                      </view>
+                    </view>
+
+                    <view hidden="{{!pinnedComment.zhankai}}">
+                      <view wx:for="{{pinnedComment.huifu}}" wx:key="index1" wx:for-index="index1" wx:for-item="item1" class="sub-reply-item {{activeReplyId == 'r_' + item1.commentId || activeReplyId == 'sub-comment-pinned-' + index1 ? 'comment-highlight' : ''}}" id="{{item1.commentId ? 'r_' + item1.commentId : 'sub-comment-pinned-' + index1}}" wx:if="{{index1>2}}" data-id0="{{pinnedComment.plrid}}" data-index="pinned" data-time="{{pinnedComment.time}}" data-index1="{{index1}}" data-id1="{{item1.plrid}}" data-time1="{{item1.time}}" catchlongpress="showCommentMenu" hover-class="comment-hover" data-item="{{item1}}" data-parentitem="{{pinnedComment}}" data-type="sub">
+                        <view class="sub-reply-row-wrap" bindtap="huifu" data-xx="{{pinnedComment}}" data-xx1="{{item1}}" data-index="pinned" data-index1="{{index1}}" data-info="{{item1.wbnr}}">
+                          <view class="sub-reply-avatar-container">
+                            <image catchtap="checkuser" data-id="{{item1.isMask ? (item1.identityId || item1.maskId) : item1.plrid}}" data-maskid="{{item1.identityId || item1.maskId}}" data-ismask="{{item1.isMask}}" data-niming="{{item1.niming || item1.niming1}}" data-name="{{tools.processSubReplyName(item1.name, 'from', ss_xx)}}" data-photo="{{item1.photo || '/images/message/touxiang1.png'}}" class="sub-reply-avatar-img" src="{{item1.photo || '/images/message/touxiang1.png'}}" mode="aspectFill"></image>
+                          </view>
+                          <view class="sub-reply-body">
+                            <view class="sub-reply-header-row">
+                              <text class="sub-reply-user" catchtap="checkuser" data-id="{{item1.isMask ? (item1.identityId || item1.maskId) : item1.plrid}}" data-maskid="{{item1.identityId || item1.maskId}}" data-ismask="{{item1.isMask}}" data-niming="{{item1.niming || item1.niming1}}" data-name="{{tools.processSubReplyName(item1.name, 'from', ss_xx)}}" data-photo="{{item1.photo || '/images/message/touxiang1.png'}}">{{tools.processSubReplyName(item1.name, 'from', ss_xx)}}</text>
+                              <text class="gender-text-female sub-reply-gender-text" wx:if="{{tools.getCommentGender(item1, ss_xx)=='女生⚢'}}">⚢</text>
+                              <text class="gender-text-male sub-reply-gender-text" wx:if="{{tools.getCommentGender(item1, ss_xx)=='男生⚣'}}">⚣</text>
+                              <image wx:if="{{tools.getCommentGender(item1, ss_xx)=='女生♀'}}" lazy-load="true" src="/images/icon/women.png" class="gender-icon-small sub-reply-gender-icon" />
+                              <image wx:if="{{tools.getCommentGender(item1, ss_xx)=='男生♂'}}" lazy-load="true" src="/images/icon/man.png" class="gender-icon-small sub-reply-gender-icon" />
+                              <text class="sub-reply-author-tag" wx:if="{{tools.isLouzhu(item1, ss_xx)}}">楼主</text>
+                              <text class="sub-reply-school-tag" wx:if="{{item1.authorSchoolVisible}}">来自{{item1.authorSchoolLabel}}</text>
+                            </view>
+                            <view class="sub-reply-content-row">
+                              <block wx:if="{{tools.shouldShowSubReplyTarget(item1, pinnedComment, ss_xx)}}">
+                                <text class="sub-reply-relation">回复 </text>
+                                <text class="sub-reply-target-user" catchtap="checkuser" data-id="{{item1.bhfid}}" data-name="{{tools.processSubReplyName(item1.name, 'to', ss_xx)}}" data-ismask="{{item1.bhfid && item1.bhfid.indexOf('mask') !== -1}}">{{tools.processSubReplyName(item1.name, 'to', ss_xx)}}</text>
+                                <text class="sub-reply-colon">: </text>
+                              </block>
+                              <text catchtap="previewImg" wx:if="{{item1.tp[0]}}" data-tp="{{[index,item1.tp]}}" class="sub-reply-img-tag">图片</text>
+                              <text class="sub-reply-text">{{item1.wbnr}}</text>
+                            </view>
+                            <view class="sub-reply-time-row">
+                              <text class="sub-reply-time">{{tools.timeChn.when(item1.riqi || item1.time)}}</text>
+                            </view>
+                          </view>
+                        </view>
+                      </view>
+                    </view>
+                  </view>
+                  <view class="wai collapse-expand-text" bindtap="shouqi" data-index="pinned" wx:if="{{pinnedComment.zhankai}}">收起回复</view>
+                  <view wx:if="{{pinnedComment.hasMoreReplies || pinnedComment.huifu.length>3}}" bindtap="zhankai" data-index="pinned" hidden="{{pinnedComment.zhankai}}" class="collapse-expand-text">
+                    <text wx:if="{{pinnedComment._repliesLoading}}">加载中...</text>
+                    <text wx:elif="{{pinnedComment.replyCount && pinnedComment.replyCount > pinnedComment.huifu.length}}">展开更多回复 (还有{{pinnedComment.replyCount - pinnedComment.huifu.length}}条)</text>
+                    <text wx:else>展开{{pinnedComment.huifu.length > 3 ? pinnedComment.huifu.length - 3 : pinnedComment.huifu.length}}条回复</text>
+                  </view>
+                </view>
+              </view>
             </view>
 
-            <!-- 头像右边所有 -->
-            <view class="C22 comment-content-container">
-
-              <!-- name及楼主标识-->
-              <view class="C221 name-row">
-
-                <!-- name及 -->
-                <view>
-                  <view class="name-text-container">
-                    <view bindtap="checkuser" data-id="{{item0.plrid}}">
-                      <text>{{tools.processTopName(item0.name)}} </text>
-                      <text class="gender-text-female" wx:if="{{item0.gender=='女生⚢'}}">⚢</text>
-                      <text class="gender-text-male" wx:if="{{item0.gender=='男生⚣'}}">⚣</text>
-                      <image wx:if="{{item0.gender=='女生♀'}}" lazy-load="true" src="/images/icon/women.png" class="gender-icon-small" />
-                      <image wx:if="{{item0.gender=='男生♂'}}" lazy-load="true" src="/images/icon/man.png" class="gender-icon-small" />
-                    </view>
-                    <view class="comment-school" wx:if="{{item0.zhuanye && item0.zhuanye[0]}}">
-                      <text>{{item0.zhuanye[0]}}</text><text wx:if="{{item0.zhuanye[1]}}">-{{item0.zhuanye[1]}}</text>
-                    </view>
-                  </view>
+            <!-- 跨页消息精准定位卡片 (独立展示，不污染普通分页游标) -->
+            <view class="located-comment-wrap" wx:if="{{locatedComment}}">
+              <view class="located-comment-tag-row">
+                <text class="located-comment-badge">📌 定位评论</text>
+              </view>
+              <view class="C2 comment-item located-comment-item" id="{{locatedComment.commentId ? 'c_' + locatedComment.commentId : 'comment-located'}}" catchlongpress="showCommentMenu" data-item="{{locatedComment}}" data-type="located">
+                <!-- 头像部分 -->
+                <view class="C21 avatar-container">
+                  <image bindtap="checkuser" data-id="{{locatedComment.isMask ? (locatedComment.identityId || locatedComment.maskId) : locatedComment.plrid}}" data-maskid="{{locatedComment.identityId || locatedComment.maskId}}" data-ismask="{{locatedComment.isMask}}" data-niming="{{locatedComment.niming || locatedComment.niming1}}" data-name="{{locatedComment.name}}" data-photo="{{locatedComment.photo || '/images/message/touxiang1.png'}}" class="photo avatar-img" src="{{locatedComment.photo || '/images/message/touxiang1.png'}}" mode="aspectFill"></image>
                 </view>
 
+                <!-- 头像右边所有 -->
+                <view class="C22 comment-content-container">
 
-                <view wx:if="{{item0.pinglunID}}">
-                  <!-- 🔥热评 -->
-                  <view class="hot-comment-icon-container">
-                    <image wx:if="{{index0>=ss_xx.ss_xx.huifunr.length-3&&item0.pldianzannb>9}}" lazy-load="true" src="/images/plhotmax.gif" class="broadcast-icon" />
-                    <text wx:if="{{index0>=ss_xx.ss_xx.huifunr.length-3&&item0.pldianzannb>9}}" class="hot-comment-text">热评 </text>
-                  </view>
-                  <button style="width: 180rpx;" class="dianzan like-btn" bindtap="pldianzan" data-plnr="{{item0.wbnr}}" data-pllzid="{{item0.plrid}}" data-plid="{{item0.pinglunID}}" data-id="{{ss_xx._id}}" data-index0="{{index0}}">
-                    <view class="wz like-count"> {{item0.pldianzannb}}</view>
-                    <image class="tp like-icon" wx:if="{{item0.pllove}}" src="/images/icon/zan2.png"></image>
-                    <image class="tp like-icon" wx:if="{{!item0.pllove}}" src="/images/icon/zan1.png"></image>
-                  </button>
-                </view>
-
-              </view>
-
-
-              <!-- 发布内容 -->
-
-              <view class="comment-img-container">
-                <image wx:if="{{item0.tp[0]}}" catchtap="previewImg" data-tp="{{[index,item0.tp]}}" src="{{item0.tp[0]}}" mode="heightFix" class="comment-img" bindload="imageOnLoadComment" data-index0="{{index0}}" hidden="{{!item0.tp2[0].loaded}}"> </image>
-                <image lazy-load="true" src="/images/loading8.gif" wx:if="{{item0.tp[0] && !item0.tp2[0].loaded}}" mode="heightFix" class="loading-img-small" />
-              </view>
-              <view catchtap="huifu" data-xx="{{item0}}" data-index="{{index0}}" class="comment-text-container {{activeReplyId == 'comment-content-' + index0 ? 'comment-highlight' : ''}}" hover-class="comment-hover" id="comment-content-{{index0}}">
-
-                <text class="comment-text" wx:if="{{item0.wbnr}}">{{item0.wbnr}}</text>
-
-                <!-- 发布时间及回复 -->
-                <view class="wai reply-row">
-                  <view class="C223">
-                    <text>{{tools.timeChn.when(item0.time)}}</text>
-                    <!-- <text catchtap="huifu" data-xx="{{item0}}" data-index="{{index0}}" class="reply-action"> 回复 </text> -->
-                  </view>
-                </view>
-
-              </view>
-
-
-              <!-- 评论的评论展开 -->
-
-              <view class="zhankai" wx:if="{{item0.huifu.length>0}}">
-                <view class="sub-reply-container">
-                  <view wx:for="{{item0.huifu}}" wx:key="index1" wx:for-index="index1" wx:for-item="item1" class="sub-reply-item {{activeReplyId == 'sub-comment-' + index0 + '-' + index1 ? 'comment-highlight' : ''}}" id="sub-comment-{{index0}}-{{index1}}" wx:if="{{index1<=2}}" data-id0="{{item0.plrid}}" data-index="{{index0}}" data-time="{{item0.time}}" data-index1="{{index1}}" data-id1="{{item1.plrid}}" data-time1="{{item1.time}}" catchlongpress="showCommentMenu" hover-class="comment-hover"  data-item="{{item1}}" data-parentitem="{{item0}}" data-type="sub">
-                   <view bindtap="huifu" data-xx="{{item0}}" data-xx1="{{item1}}" data-index="{{index0}}" data-index1="{{index1}}" data-info="{{item1.wbnr}}">
-                    <!-- <评论> -->
-                    <view class="name11">
-                      <text catchtap="checkuser" data-id="{{item1.plrid}}"><text class="sub-reply-user">{{tools.processSubReplyName(item1.name, 'from')}}</text><text wx:if="{{tools.processSubReplyName(item1.name, 'to')}}" class="sub-reply-relation"> 回复 </text><text wx:if="{{tools.processSubReplyName(item1.name, 'to')}}" class="sub-reply-user">{{tools.processSubReplyName(item1.name, 'to')}}</text><text class="sub-reply-colon">：</text></text>
-                      <text catchtap="previewImg"  wx:if="{{item1.tp[0]}}" data-tp="{{[index,item1.tp]}}" class="sub-reply-img-tag" data-index0="{{index0}}" data-index1="{{index1}}">图片</text>
-                      <text class="sub-reply-text-justify">{{item1.wbnr}}</text>
-                    </view>
-                    <!-- 时间戳和回复 -->
-                    <view class="sub-reply-time-row">
-                      <text bindtap="huifu" data-xx="{{item0}}" data-xx1="{{item1}}" data-index="{{index0}}" data-index1="{{index1}}" class="sub-reply-time">{{tools.timeChn.when(item1.riqi)}} 
-                      <!-- <text class="sub-reply-reply-text">回复</text>  -->
-                      </text>
-                    </view>
-                  </view>
-                  </view>
-
-                  
-                  <!-- 评论展开 -->
-                  <view hidden="{{!item0.zhankai}}">
-                    <view wx:for="{{item0.huifu}}" wx:key="index1" wx:for-index="index1" wx:for-item="item1" class="sub-reply-item {{activeReplyId == 'sub-comment-' + index0 + '-' + index1 ? 'comment-highlight' : ''}}" id="sub-comment-{{index0}}-{{index1}}" wx:if="{{index1>2}}" data-id0="{{item0.plrid}}" data-index="{{index0}}" data-time="{{item0.time}}" data-index1="{{index1}}" data-id1="{{item1.plrid}}" data-time1="{{item1.time}}" catchlongpress="showCommentMenu" hover-class="comment-hover" data-item="{{item1}}" data-parentitem="{{item0}}" data-type="sub">
-                      <view bindtap="huifu" data-xx="{{item0}}" data-xx1="{{item1}}" data-index="{{index0}}" data-index1="{{index1}}" data-info="{{item1.wbnr}}">
-                      <!-- name及 -->
-                      <view class="name11">
-                        <text bindtap="checkuser" data-id="{{item1.plrid}}"><text class="sub-reply-user">{{tools.processSubReplyName(item1.name, 'from')}}</text><text wx:if="{{tools.processSubReplyName(item1.name, 'to')}}" class="sub-reply-relation"> 回复 </text><text wx:if="{{tools.processSubReplyName(item1.name, 'to')}}" class="sub-reply-user">{{tools.processSubReplyName(item1.name, 'to')}}</text><text class="sub-reply-colon">：</text></text>
-                        <text wx:if="{{item1.tp[0]}}" catchtap="previewImg" data-tp="{{[index,item1.tp]}}" class="sub-reply-img-tag" data-index0="{{index0}}" data-index1="{{index1}}">图片</text>
-                        <text bindtap="huifu" data-xx="{{item0}}" data-xx1="{{item1}}" data-index="{{index0}}" data-index1="{{index1}}" data-info="{{item1.wbnr}}" class="sub-reply-text-justify">{{item1.wbnr}}</text>
-
+                  <!-- name及楼主标识-->
+                  <view class="C221 name-row">
+                    <view class="comment-user-left">
+                      <view class="name-text-container">
+                        <view class="comment-user-box" bindtap="checkuser" data-id="{{locatedComment.isMask ? (locatedComment.identityId || locatedComment.maskId) : locatedComment.plrid}}" data-maskid="{{locatedComment.identityId || locatedComment.maskId}}" data-ismask="{{locatedComment.isMask}}" data-niming="{{locatedComment.niming || locatedComment.niming1}}" data-name="{{tools.getCommentDisplayName(locatedComment.name, ss_xx)}}" data-photo="{{locatedComment.photo || '/images/message/touxiang1.png'}}">
+                          <text class="comment-user-name">{{tools.getCommentDisplayName(locatedComment.name, ss_xx)}}</text>
+                          <text class="gender-text-female" wx:if="{{locatedComment.gender=='女生⚢'}}">⚢</text>
+                          <text class="gender-text-male" wx:if="{{locatedComment.gender=='男生⚣'}}">⚣</text>
+                          <image wx:if="{{locatedComment.gender=='女生♀'}}" lazy-load="true" src="/images/icon/women.png" class="gender-icon-small" />
+                          <image wx:if="{{locatedComment.gender=='男生♂'}}" lazy-load="true" src="/images/icon/man.png" class="gender-icon-small" />
+                        </view>
+                        <text class="comment-author-tag" wx:if="{{tools.isLouzhu(locatedComment, ss_xx)}}">楼主</text>
+                        <text class="author-school-tag comment-school-tag" wx:if="{{locatedComment.authorSchoolVisible}}">来自{{locatedComment.authorSchoolLabel}}</text>
                       </view>
-                      <!-- 时间戳和回复/删除 -->
-                      <view class="sub-reply-time-row">
-                        <text bindtap="huifu" data-xx="{{item0}}" data-xx1="{{item1}}" data-index="{{index0}}" data-index1="{{index1}}" class="sub-reply-time">{{tools.timeChn.when(item1.riqi)}} 
-                        <!-- <text class="sub-reply-reply-text">回复</text>  -->
-                        </text>
-                      </view>
+                    </view>
 
-                      </view> 
+                    <view class="comment-action-row" wx:if="{{!locatedComment.isPlaceholder && locatedComment.pinglunID}}">
+                      <!-- 🔥热评 (>=10赞) -->
+                      <view class="hot-comment-icon-container" wx:if="{{locatedComment.isHot || locatedComment.pldianzannb >= 10}}">
+                        <image lazy-load="true" src="/images/plhotmax.gif" class="broadcast-icon" />
+                        <text class="hot-comment-text">热评 </text>
+                      </view>
+                      <button class="dianzan like-btn" bindtap="pldianzan" data-plnr="{{locatedComment.wbnr}}" data-pllzid="{{locatedComment.plrid}}" data-plid="{{locatedComment.pinglunID}}" data-id="{{ss_xx._id}}" data-index0="located">
+                        <view class="wz like-count {{locatedComment.pllove ? 'like-count-active' : ''}}"> {{locatedComment.pldianzannb}}</view>
+                        <image class="tp like-icon {{locatedComment.likeAnim ? 'like-bounce-anim' : ''}}" wx:if="{{locatedComment.pllove}}" src="/images/icon/icon_like_on.png"></image>
+                        <image class="tp like-icon" wx:if="{{!locatedComment.pllove}}" src="/images/icon/icon_like_no.png"></image>
+                      </button>
                     </view>
                   </view>
 
-                  <!-- 评论主题👆 -->
+                  <!-- 发布内容 -->
+                  <view class="comment-img-container" wx:if="{{!locatedComment.isPlaceholder}}">
+                    <image wx:if="{{locatedComment.tp[0]}}" catchtap="previewImg" data-tp="{{[index,locatedComment.tp]}}" src="{{locatedComment.tp[0]}}" mode="heightFix" class="comment-img"> </image>
+                  </view>
+                  <view catchtap="{{locatedComment.isPlaceholder ? '' : 'huifu'}}" data-xx="{{locatedComment}}" data-index="located" class="comment-text-container {{activeReplyId == 'c_' + locatedComment.commentId || activeReplyId == 'comment-content-located' ? 'comment-highlight' : ''}}" hover-class="{{locatedComment.isPlaceholder ? '' : 'comment-hover'}}" id="{{locatedComment.commentId ? 'c_' + locatedComment.commentId : 'comment-content-located'}}">
+                    <text class="comment-text {{locatedComment.isPlaceholder ? 'comment-text-deleted' : ''}}" wx:if="{{locatedComment.wbnr}}">{{locatedComment.wbnr}}</text>
+                    <!-- 发布时间 -->
+                    <view class="wai reply-row" wx:if="{{!locatedComment.isPlaceholder}}">
+                      <view class="C223">
+                        <text>{{tools.timeChn.when(locatedComment.time)}}</text>
+                      </view>
+                    </view>
+                  </view>
+
+                  <!-- 二级回复展开 -->
+                  <view class="zhankai" wx:if="{{locatedComment.huifu.length>0}}">
+                    <view class="sub-reply-container">
+                      <view wx:for="{{locatedComment.huifu}}" wx:key="index1" wx:for-index="index1" wx:for-item="item1" class="sub-reply-item {{activeReplyId == 'r_' + item1.commentId || activeReplyId == 'sub-comment-located-' + index1 ? 'comment-highlight' : ''}}" id="{{item1.commentId ? 'r_' + item1.commentId : 'sub-comment-located-' + index1}}" data-id0="{{locatedComment.plrid}}" data-index="located" data-time="{{locatedComment.time}}" data-index1="{{index1}}" data-id1="{{item1.plrid}}" data-time1="{{item1.time}}" catchlongpress="showCommentMenu" hover-class="comment-hover" data-item="{{item1}}" data-parentitem="{{locatedComment}}" data-type="sub">
+                        <view class="sub-reply-row-wrap" bindtap="huifu" data-xx="{{locatedComment}}" data-xx1="{{item1}}" data-index="located" data-index1="{{index1}}" data-info="{{item1.wbnr}}">
+                          <view class="sub-reply-avatar-container">
+                            <image catchtap="checkuser" data-id="{{item1.isMask ? (item1.identityId || item1.maskId) : item1.plrid}}" data-maskid="{{item1.identityId || item1.maskId}}" data-ismask="{{item1.isMask}}" data-niming="{{item1.niming || item1.niming1}}" data-name="{{tools.processSubReplyName(item1.name, 'from', ss_xx)}}" data-photo="{{item1.photo || '/images/message/touxiang1.png'}}" class="sub-reply-avatar-img" src="{{item1.photo || '/images/message/touxiang1.png'}}" mode="aspectFill"></image>
+                          </view>
+                          <view class="sub-reply-body">
+                            <view class="sub-reply-header-row">
+                              <text class="sub-reply-user" catchtap="checkuser" data-id="{{item1.isMask ? (item1.identityId || item1.maskId) : item1.plrid}}" data-maskid="{{item1.identityId || item1.maskId}}" data-ismask="{{item1.isMask}}" data-niming="{{item1.niming || item1.niming1}}" data-name="{{tools.processSubReplyName(item1.name, 'from', ss_xx)}}" data-photo="{{item1.photo || '/images/message/touxiang1.png'}}">{{tools.processSubReplyName(item1.name, 'from', ss_xx)}}</text>
+                              <text class="gender-text-female sub-reply-gender-text" wx:if="{{tools.getCommentGender(item1, ss_xx)=='女生⚢'}}">⚢</text>
+                              <text class="gender-text-male sub-reply-gender-text" wx:if="{{tools.getCommentGender(item1, ss_xx)=='男生⚣'}}">⚣</text>
+                              <image wx:if="{{tools.getCommentGender(item1, ss_xx)=='女生♀'}}" lazy-load="true" src="/images/icon/women.png" class="gender-icon-small sub-reply-gender-icon" />
+                              <image wx:if="{{tools.getCommentGender(item1, ss_xx)=='男生♂'}}" lazy-load="true" src="/images/icon/man.png" class="gender-icon-small sub-reply-gender-icon" />
+                              <text class="sub-reply-author-tag" wx:if="{{tools.isLouzhu(item1, ss_xx)}}">楼主</text>
+                              <text class="sub-reply-school-tag" wx:if="{{item1.authorSchoolVisible}}">来自{{item1.authorSchoolLabel}}</text>
+                            </view>
+                            <view class="sub-reply-content-row">
+                              <block wx:if="{{tools.shouldShowSubReplyTarget(item1, locatedComment, ss_xx)}}">
+                                <text class="sub-reply-relation">回复 </text>
+                                <text class="sub-reply-target-user" catchtap="checkuser" data-id="{{item1.bhfid}}" data-name="{{tools.processSubReplyName(item1.name, 'to', ss_xx)}}" data-ismask="{{item1.bhfid && item1.bhfid.indexOf('mask') !== -1}}">{{tools.processSubReplyName(item1.name, 'to', ss_xx)}}</text>
+                                <text class="sub-reply-colon">: </text>
+                              </block>
+                              <text catchtap="previewImg" wx:if="{{item1.tp[0]}}" data-tp="{{[index,item1.tp]}}" class="sub-reply-img-tag">图片</text>
+                              <text class="sub-reply-text">{{item1.wbnr}}</text>
+                            </view>
+                            <view class="sub-reply-time-row">
+                              <text class="sub-reply-time">{{tools.timeChn.when(item1.riqi || item1.time)}}</text>
+                            </view>
+                          </view>
+                        </view>
+                      </view>
+                    </view>
+                  </view>
                 </view>
-                <view class="wai collapse-expand-text" bindtap="shouqi" data-index="{{index0}}" wx:if="{{item0.zhankai}}">收起回复</view>
-                <view wx:if="{{item0.huifu.length>3}}" bindtap="zhankai" data-index="{{index0}}" hidden="{{item0.zhankai}}" class="collapse-expand-text">展开{{item0.huifu.length-3}}条回复</view>
               </view>
+            </view>
+
+            <!-- 第二部分,遍历所有普通评论 -->
+            <view class="C2 comment-item" id="{{item0.commentId ? 'c_' + item0.commentId : 'comment-' + index0}}" wx:for="{{ss_xx.ss_xx.huifunr}}" wx:key="index0" wx:for-item="item0" wx:for-index="index0" catchlongpress="showCommentMenu" data-item="{{item0}}" data-index0="{{index0}}" data-type="main">
+              <!-- 头像部分 -->
+              <view class="C21 avatar-container">
+                <image bindtap="checkuser" data-id="{{item0.isMask ? (item0.identityId || item0.maskId) : item0.plrid}}" data-maskid="{{item0.identityId || item0.maskId}}" data-ismask="{{item0.isMask}}" data-niming="{{item0.niming || item0.niming1}}" data-name="{{item0.name}}" data-photo="{{item0.photo || '/images/message/touxiang1.png'}}" class="photo avatar-img" src="{{item0.photo || '/images/message/touxiang1.png'}}" mode="aspectFill" binderror="onCommentAvatarError" data-index0="{{index0}}"></image>
+              </view>
+
+              <!-- 头像右边所有 -->
+              <view class="C22 comment-content-container">
+
+                <!-- name及楼主标识-->
+                <view class="C221 name-row">
+
+                  <!-- name及 -->
+                  <view class="comment-user-left">
+                    <view class="name-text-container">
+                      <view class="comment-user-box" bindtap="checkuser" data-id="{{item0.isMask ? (item0.identityId || item0.maskId) : item0.plrid}}" data-maskid="{{item0.identityId || item0.maskId}}" data-ismask="{{item0.isMask}}" data-niming="{{item0.niming || item0.niming1}}" data-name="{{tools.getCommentDisplayName(item0.name, ss_xx)}}" data-photo="{{item0.photo || '/images/message/touxiang1.png'}}">
+                        <text class="comment-user-name">{{tools.getCommentDisplayName(item0.name, ss_xx)}}</text>
+                        <text class="gender-text-female" wx:if="{{item0.gender=='女生⚢'}}">⚢</text>
+                        <text class="gender-text-male" wx:if="{{item0.gender=='男生⚣'}}">⚣</text>
+                        <image wx:if="{{item0.gender=='女生♀'}}" lazy-load="true" src="/images/icon/women.png" class="gender-icon-small" />
+                        <image wx:if="{{item0.gender=='男生♂'}}" lazy-load="true" src="/images/icon/man.png" class="gender-icon-small" />
+                      </view>
+                      <text class="comment-author-tag" wx:if="{{tools.isLouzhu(item0, ss_xx)}}">楼主</text>
+                      <text class="author-school-tag comment-school-tag" wx:if="{{item0.authorSchoolVisible}}">来自{{item0.authorSchoolLabel}}</text>
+                    </view>
+                  </view>
+
+
+                  <view class="comment-action-row" wx:if="{{!item0.isPlaceholder && item0.pinglunID}}">
+                    <!-- 🔥热评 (>=10赞) -->
+                    <view class="hot-comment-icon-container" wx:if="{{item0.isHot || item0.pldianzannb >= 10}}">
+                      <image lazy-load="true" src="/images/plhotmax.gif" class="broadcast-icon" />
+                      <text class="hot-comment-text">热评 </text>
+                    </view>
+                    <button class="dianzan like-btn" bindtap="pldianzan" data-plnr="{{item0.wbnr}}" data-pllzid="{{item0.plrid}}" data-plid="{{item0.pinglunID}}" data-id="{{ss_xx._id}}" data-index0="{{index0}}">
+                      <view class="wz like-count {{item0.pllove ? 'like-count-active' : ''}}"> {{item0.pldianzannb}}</view>
+                      <image class="tp like-icon {{item0.likeAnim ? 'like-bounce-anim' : ''}}" wx:if="{{item0.pllove}}" src="/images/icon/icon_like_on.png"></image>
+                      <image class="tp like-icon" wx:if="{{!item0.pllove}}" src="/images/icon/icon_like_no.png"></image>
+                    </button>
+                  </view>
+
+                </view>
+
+
+                <!-- 发布内容 -->
+
+                <view class="comment-img-container" wx:if="{{!item0.isPlaceholder}}">
+                  <image wx:if="{{item0.tp[0]}}" catchtap="previewImg" data-tp="{{[index,item0.tp]}}" src="{{item0.tp[0]}}" mode="heightFix" class="comment-img" bindload="imageOnLoadComment" data-index0="{{index0}}" hidden="{{!item0.tp2[0].loaded}}"> </image>
+                  <image lazy-load="true" src="/images/loading8.gif" wx:if="{{item0.tp[0] && !item0.tp2[0].loaded}}" mode="heightFix" class="loading-img-small" />
+                </view>
+                <view catchtap="{{item0.isPlaceholder ? '' : 'huifu'}}" data-xx="{{item0}}" data-index="{{index0}}" class="comment-text-container {{activeReplyId == 'c_' + item0.commentId || activeReplyId == 'comment-content-' + index0 ? 'comment-highlight' : ''}}" hover-class="{{item0.isPlaceholder ? '' : 'comment-hover'}}" id="{{item0.commentId ? 'c_' + item0.commentId : 'comment-content-' + index0}}">
+
+                  <text class="comment-text {{item0.isPlaceholder ? 'comment-text-deleted' : ''}}" wx:if="{{item0.wbnr}}">{{item0.wbnr}}</text>
+
+                  <!-- 发布时间及回复 -->
+                  <view class="wai reply-row" wx:if="{{!item0.isPlaceholder}}">
+                    <view class="C223">
+                      <text>{{tools.timeChn.when(item0.time)}}</text>
+                      <!-- <text catchtap="huifu" data-xx="{{item0}}" data-index="{{index0}}" class="reply-action"> 回复 </text> -->
+                    </view>
+                  </view>
+
+                </view>
+
+
+                <!-- 评论的评论展开 -->
+
+                <view class="zhankai" wx:if="{{item0.huifu.length>0}}">
+                  <view class="sub-reply-container">
+                    <view wx:for="{{item0.huifu}}" wx:key="index1" wx:for-index="index1" wx:for-item="item1" class="sub-reply-item {{activeReplyId == 'r_' + item1.commentId || activeReplyId == 'sub-comment-' + index0 + '-' + index1 ? 'comment-highlight' : ''}}" id="{{item1.commentId ? 'r_' + item1.commentId : 'sub-comment-' + index0 + '-' + index1}}" wx:if="{{index1<=2}}" data-id0="{{item0.plrid}}" data-index="{{index0}}" data-time="{{item0.time}}" data-index1="{{index1}}" data-id1="{{item1.plrid}}" data-time1="{{item1.time}}" catchlongpress="showCommentMenu" hover-class="comment-hover" data-item="{{item1}}" data-parentitem="{{item0}}" data-type="sub">
+                      <view class="sub-reply-row-wrap" bindtap="huifu" data-xx="{{item0}}" data-xx1="{{item1}}" data-index="{{index0}}" data-index1="{{index1}}" data-info="{{item1.wbnr}}">
+                        <!-- 二级回复头像 (26px = 52rpx) -->
+                        <view class="sub-reply-avatar-container">
+                          <image catchtap="checkuser" data-id="{{item1.isMask ? (item1.identityId || item1.maskId) : item1.plrid}}" data-maskid="{{item1.identityId || item1.maskId}}" data-ismask="{{item1.isMask}}" data-niming="{{item1.niming || item1.niming1}}" data-name="{{tools.processSubReplyName(item1.name, 'from', ss_xx)}}" data-photo="{{item1.photo || '/images/message/touxiang1.png'}}" class="sub-reply-avatar-img" src="{{item1.photo || '/images/message/touxiang1.png'}}" mode="aspectFill" binderror="onSubReplyAvatarError" data-index0="{{index0}}" data-index1="{{index1}}"></image>
+                        </view>
+                        <!-- 二级回复主体内容 -->
+                        <view class="sub-reply-body">
+                          <!-- 第一行：发评人昵称 + 性别 + 楼主标签 + 外校学校标签 -->
+                          <view class="sub-reply-header-row">
+                            <text class="sub-reply-user" catchtap="checkuser" data-id="{{item1.isMask ? (item1.identityId || item1.maskId) : item1.plrid}}" data-maskid="{{item1.identityId || item1.maskId}}" data-ismask="{{item1.isMask}}" data-niming="{{item1.niming || item1.niming1}}" data-name="{{tools.processSubReplyName(item1.name, 'from', ss_xx)}}" data-photo="{{item1.photo || '/images/message/touxiang1.png'}}">{{tools.processSubReplyName(item1.name, 'from', ss_xx)}}</text>
+                            <text class="gender-text-female sub-reply-gender-text" wx:if="{{tools.getCommentGender(item1, ss_xx)=='女生⚢'}}">⚢</text>
+                            <text class="gender-text-male sub-reply-gender-text" wx:if="{{tools.getCommentGender(item1, ss_xx)=='男生⚣'}}">⚣</text>
+                            <image wx:if="{{tools.getCommentGender(item1, ss_xx)=='女生♀'}}" lazy-load="true" src="/images/icon/women.png" class="gender-icon-small sub-reply-gender-icon" />
+                            <image wx:if="{{tools.getCommentGender(item1, ss_xx)=='男生♂'}}" lazy-load="true" src="/images/icon/man.png" class="gender-icon-small sub-reply-gender-icon" />
+                            <text class="sub-reply-author-tag" wx:if="{{tools.isLouzhu(item1, ss_xx)}}">楼主</text>
+                            <text class="sub-reply-school-tag" wx:if="{{item1.authorSchoolVisible}}">来自{{item1.authorSchoolLabel}}</text>
+                          </view>
+
+                          <!-- 第二行：回复 昵称: xxxxxxxxx -->
+                          <view class="sub-reply-content-row">
+                            <block wx:if="{{tools.shouldShowSubReplyTarget(item1, item0, ss_xx)}}">
+                              <text class="sub-reply-relation">回复 </text>
+                              <text class="sub-reply-target-user" catchtap="checkuser" data-id="{{item1.bhfid}}" data-name="{{tools.processSubReplyName(item1.name, 'to', ss_xx)}}" data-ismask="{{item1.bhfid && item1.bhfid.indexOf('mask') !== -1}}">{{tools.processSubReplyName(item1.name, 'to', ss_xx)}}</text>
+                              <text class="sub-reply-colon">: </text>
+                            </block>
+                            <text catchtap="previewImg" wx:if="{{item1.tp[0]}}" data-tp="{{[index,item1.tp]}}" class="sub-reply-img-tag" data-index0="{{index0}}" data-index1="{{index1}}">图片</text>
+                            <text class="sub-reply-text">{{item1.wbnr}}</text>
+                          </view>
+
+                          <!-- 第三行：时间戳 -->
+                          <view class="sub-reply-time-row">
+                            <text class="sub-reply-time">{{tools.timeChn.when(item1.riqi || item1.time)}}</text>
+                          </view>
+                        </view>
+                      </view>
+                    </view>
+
+                    <!-- 评论展开 -->
+                    <view hidden="{{!item0.zhankai}}">
+                      <view wx:for="{{item0.huifu}}" wx:key="index1" wx:for-index="index1" wx:for-item="item1" class="sub-reply-item {{activeReplyId == 'r_' + item1.commentId || activeReplyId == 'sub-comment-' + index0 + '-' + index1 ? 'comment-highlight' : ''}}" id="{{item1.commentId ? 'r_' + item1.commentId : 'sub-comment-' + index0 + '-' + index1}}" wx:if="{{index1>2}}" data-id0="{{item0.plrid}}" data-index="{{index0}}" data-time="{{item0.time}}" data-index1="{{index1}}" data-id1="{{item1.plrid}}" data-time1="{{item1.time}}" catchlongpress="showCommentMenu" hover-class="comment-hover" data-item="{{item1}}" data-parentitem="{{item0}}" data-type="sub">
+                        <view class="sub-reply-row-wrap" bindtap="huifu" data-xx="{{item0}}" data-xx1="{{item1}}" data-index="{{index0}}" data-index1="{{index1}}" data-info="{{item1.wbnr}}">
+                          <!-- 二级回复头像 (26px = 52rpx) -->
+                          <view class="sub-reply-avatar-container">
+                            <image catchtap="checkuser" data-id="{{item1.isMask ? (item1.identityId || item1.maskId) : item1.plrid}}" data-maskid="{{item1.identityId || item1.maskId}}" data-ismask="{{item1.isMask}}" data-niming="{{item1.niming || item1.niming1}}" data-name="{{tools.processSubReplyName(item1.name, 'from', ss_xx)}}" data-photo="{{item1.photo || '/images/message/touxiang1.png'}}" class="sub-reply-avatar-img" src="{{item1.photo || '/images/message/touxiang1.png'}}" mode="aspectFill" binderror="onSubReplyAvatarError" data-index0="{{index0}}" data-index1="{{index1}}"></image>
+                          </view>
+                          <!-- 二级回复主体内容 -->
+                          <view class="sub-reply-body">
+                            <!-- 第一行：发评人昵称 + 性别 + 楼主标签 + 外校学校标签 -->
+                            <view class="sub-reply-header-row">
+                              <text class="sub-reply-user" catchtap="checkuser" data-id="{{item1.isMask ? (item1.identityId || item1.maskId) : item1.plrid}}" data-maskid="{{item1.identityId || item1.maskId}}" data-ismask="{{item1.isMask}}" data-niming="{{item1.niming || item1.niming1}}" data-name="{{tools.processSubReplyName(item1.name, 'from', ss_xx)}}" data-photo="{{item1.photo || '/images/message/touxiang1.png'}}">{{tools.processSubReplyName(item1.name, 'from', ss_xx)}}</text>
+                              <text class="gender-text-female sub-reply-gender-text" wx:if="{{tools.getCommentGender(item1, ss_xx)=='女生⚢'}}">⚢</text>
+                              <text class="gender-text-male sub-reply-gender-text" wx:if="{{tools.getCommentGender(item1, ss_xx)=='男生⚣'}}">⚣</text>
+                              <image wx:if="{{tools.getCommentGender(item1, ss_xx)=='女生♀'}}" lazy-load="true" src="/images/icon/women.png" class="gender-icon-small sub-reply-gender-icon" />
+                              <image wx:if="{{tools.getCommentGender(item1, ss_xx)=='男生♂'}}" lazy-load="true" src="/images/icon/man.png" class="gender-icon-small sub-reply-gender-icon" />
+                              <text class="sub-reply-author-tag" wx:if="{{tools.isLouzhu(item1, ss_xx)}}">楼主</text>
+                              <text class="sub-reply-school-tag" wx:if="{{item1.authorSchoolVisible}}">来自{{item1.authorSchoolLabel}}</text>
+                            </view>
+
+                            <!-- 第二行：回复 昵称: xxxxxxxxx -->
+                            <view class="sub-reply-content-row">
+                              <block wx:if="{{tools.shouldShowSubReplyTarget(item1, item0, ss_xx)}}">
+                                <text class="sub-reply-relation">回复 </text>
+                                <text class="sub-reply-target-user" catchtap="checkuser" data-id="{{item1.bhfid}}" data-name="{{tools.processSubReplyName(item1.name, 'to', ss_xx)}}" data-ismask="{{item1.bhfid && item1.bhfid.indexOf('mask') !== -1}}">{{tools.processSubReplyName(item1.name, 'to', ss_xx)}}</text>
+                                <text class="sub-reply-colon">: </text>
+                              </block>
+                              <text catchtap="previewImg" wx:if="{{item1.tp[0]}}" data-tp="{{[index,item1.tp]}}" class="sub-reply-img-tag" data-index0="{{index0}}" data-index1="{{index1}}">图片</text>
+                              <text class="sub-reply-text">{{item1.wbnr}}</text>
+                            </view>
+
+                            <!-- 第三行：时间戳 -->
+                            <view class="sub-reply-time-row">
+                              <text class="sub-reply-time">{{tools.timeChn.when(item1.riqi || item1.time)}}</text>
+                            </view>
+                          </view>
+                        </view>
+                      </view>
+                    </view>
+
+                    <!-- 评论主题👆 -->
+                  </view>
+                  <view class="wai collapse-expand-text" bindtap="shouqi" data-index="{{index0}}" wx:if="{{item0.zhankai}}">收起回复</view>
+                  <view wx:if="{{item0.hasMoreReplies || item0.huifu.length>3}}" bindtap="zhankai" data-index="{{index0}}" hidden="{{item0.zhankai}}" class="collapse-expand-text">
+                    <text wx:if="{{item0._repliesLoading}}">加载中...</text>
+                    <text wx:elif="{{item0.replyCount && item0.replyCount > item0.huifu.length}}">展开更多回复 (还有{{item0.replyCount - item0.huifu.length}}条)</text>
+                    <text wx:else>展开{{item0.huifu.length > 3 ? item0.huifu.length - 3 : item0.huifu.length}}条回复</text>
+                  </view>
+                </view>
+              </view>
+            </view>
+
+            <!-- V2 一级评论加载更多 -->
+            <view class="load-more-comments-bar" wx:if="{{commentStorageVersion === 2 && commentHasMore}}" bindtap="loadMoreComments" style="text-align:center; padding: 24rpx; font-size: 26rpx; color: #888888;">
+              <text wx:if="{{loadingMoreComments}}">正在加载更多评论...</text>
+              <text wx:else>点击加载更多评论</text>
             </view>
           </view>
         </view>
@@ -440,7 +701,6 @@
 
       <!-- 底部提示 -->
       <view class="footer-tip">——— {{dibutitle}} ———</view>
-
 
       <!-- 底部广告轮播图 -->
       <view class="container1" wx:if="{{bannerList2}}">
@@ -453,43 +713,19 @@
         </swiper>
       </view>
 
-      <view wx:else class="empty-footer">-</view>
+      <view wx:else class="empty-footer"></view>
 
+      <!-- 预留输入框防遮挡高度与底部安全区 -->
+      <view class="comment-bottom-spacer"></view>
 
     </view>
   </view>
 
-
-
-
-
-
-  <!-- 上面是评论框 -->
-
-
-  <view class="kobai">.</view>
-  <view class="kobai">.</view>
-
-  <!-- 输入框 -->
-
-
-
-
-  <!-- 上面是整个页面，不失效则展示 -->
-
-  <!-- 下面为失效状态 -->
+  <!-- 失效状态 -->
   <view class="shixiao invalid-state" wx:if="{{ss_xx==0}}">
     <image src="/images/shixiao.png" mode="widthFix" class="invalid-image"></image>
     <text class="invalid-text">这条动态消失了~~</text>
   </view>
-
-
-
-  <!-- 上面为失效状态 -->
-  <view class="kobai">.</view>
-  <view class="kobai">.</view>
-  <view class="kobai">.</view>
-  <view class="kobai">.</view>
 
 
 
@@ -624,27 +860,237 @@
 <!-- 键盘遮罩层 -->
 <view wx:if="{{showKeyboardMask}}" class="keyboard-mask" bindtap="hideKeyboard" catchtouchmove="preventTouchMove"></view>
 
-<!-- 输入框 (Moved to Root) -->
-  <view hidden="{{istrue}}" class="input-panel" style="bottom:{{keyboardHeight}}px">
+<!-- 评论输入区域 (隐藏帖展示禁用提示条，正常帖展示输入框) -->
+<view wx:if="{{ss_xx.isModeratedHidden || ss_xx.ss_xx.isModeratedHidden || isModeratedHidden}}" class="input-panel-disabled-bar">
+  <text class="input-panel-disabled-text">🔒 该内容已被处理隐藏，暂不支持发表评论与互动</text>
+</view>
+<view wx:else hidden="{{istrue}}" class="input-panel {{keyboardHeight > 0 ? 'input-panel-keyboard' : ''}} {{(show || showReportDialog) ? 'input-panel-obscured' : ''}}" style="bottom:{{keyboardHeight}}px">
 
-  <view hidden="{{imgs.length>0}}">
-    <view bindtap="chooseImg">
-      <image src="/images/上传图片.png" class="choose-img-icon"></image>
+  <!-- 身份切换头像 (左侧) -->
+  <view class="identity-switch-btn" bindtap="openIdentitySheet" hover-class="btn-hover">
+    <image class="identity-avatar-img" src="{{activeIdentity.avatar || '/images/message/touxiang1.png'}}" mode="aspectFill"></image>
+    <view class="identity-switch-badge">
+      <text class="identity-switch-icon">⇄</text>
     </view>
-    <view bindtap="chooseImg"> <text class="choose-img-text">图片</text></view>
+  </view>
+
+  <!-- 图片上传按钮 -->
+  <view class="choose-img-box" hidden="{{imgs.length>0}}" bindtap="chooseImg">
+    <image src="/images/上传图片.png" class="choose-img-icon"></image>
   </view>
 
   <image bindtap="deleteImg" wx:if="{{imgs.length>0}}" src="{{imgs[0]}}" mode="aspectFill" class="preview-img-input"> </image>
   <input adjust-position="{{false}}" hold-keyboard="{{true}}" bindinput="wbnr" value="{{wbnr}}" type="text" placeholder="{{input}}" focus="{{focus}}" placeholder-style="color:#8b8b8b;" maxlength="150" confirm-type="send" bindconfirm="fasong"></input>
 
-  <view class="send-btn-container" hidden="{{keyboardwidth}}">
-    <view bindtap="fasong"> <text class="send-btn-text">发送</text></view>
+  <!-- 发送操作按钮 (右侧) -->
+  <view class="send-btn-container" hidden="{{keyboardwidth}}" bindtap="fasong">
+    <text class="send-btn-text">发送</text>
   </view>
 
 </view>
 
-
-<!-- 评论操作菜单 -->
 <!-- 评论操作菜单 (mp-actionSheet) -->
 <mp-actionSheet bindactiontap="btnClick" bindclose="closeCommentMenu" show="{{showDialog}}" actions="{{groups}}" title="">
 </mp-actionSheet>
+
+<!-- 切换账号半屏弹窗 (对齐图2) -->
+<view wx:if="{{showIdentitySheet}}" class="identity-sheet-container" catchtouchmove="preventTouchMove">
+  <view class="identity-sheet-mask" bindtap="closeIdentitySheet"></view>
+  <view class="identity-sheet-dialog">
+    <view class="identity-sheet-header">
+      <text class="identity-sheet-title">切换账号</text>
+      <text class="identity-sheet-close" bindtap="closeIdentitySheet">×</text>
+    </view>
+
+    <scroll-view scroll-y class="identity-sheet-body">
+      <!-- 身份卡片列表 -->
+      <view class="identity-cards-list">
+        <!-- 主号卡片 -->
+        <view class="identity-card {{activeIdentity.identityId === primaryIdentity.identityId ? 'identity-card-active' : ''}}"
+              bindtap="selectIdentity" data-identity-id="{{primaryIdentity.identityId}}">
+          <image class="identity-card-avatar" src="{{primaryIdentity.avatar || '/images/message/touxiang1.png'}}" mode="aspectFill"></image>
+          <view class="identity-card-info">
+            <view class="identity-card-name-row">
+              <text class="identity-card-name">{{primaryIdentity.nickname}}</text>
+              <text class="identity-tag identity-tag-primary">主号</text>
+            </view>
+            <view class="identity-card-stats">
+              <text class="stats-icon">📄</text><text class="stats-num">{{primaryIdentity.postCount || 0}}</text>
+              <text class="stats-icon" style="margin-left: 16rpx;">💬</text><text class="stats-num">{{primaryIdentity.commentCount || 0}}</text>
+            </view>
+          </view>
+          <view class="identity-card-check">
+            <view class="check-circle {{activeIdentity.identityId === primaryIdentity.identityId ? 'check-circle-checked' : ''}}">
+              <text wx:if="{{activeIdentity.identityId === primaryIdentity.identityId}}">✓</text>
+            </view>
+          </view>
+        </view>
+
+        <!-- 马甲卡片列表 -->
+        <block wx:for="{{maskList}}" wx:key="identityId">
+          <view class="identity-card {{activeIdentity.identityId === item.identityId ? 'identity-card-active' : ''}}"
+                bindtap="selectIdentity" data-identity-id="{{item.identityId}}">
+            <image class="identity-card-avatar" src="{{item.avatar || '/images/message/touxiang1.png'}}" mode="aspectFill"></image>
+            <view class="identity-card-info">
+              <view class="identity-card-name-row">
+                <text class="identity-card-name">{{item.nickname}}</text>
+                <text class="identity-tag identity-tag-mask">马甲</text>
+              </view>
+              <view class="identity-card-stats">
+                <text class="mask-date-text">马甲身份</text>
+              </view>
+            </view>
+            <view class="identity-card-actions">
+              <text class="delete-mask-btn" catchtap="deleteMaskItem" data-identity-id="{{item.identityId}}">删除</text>
+              <view class="check-circle {{activeIdentity.identityId === item.identityId ? 'check-circle-checked' : ''}}">
+                <text wx:if="{{activeIdentity.identityId === item.identityId}}">✓</text>
+              </view>
+            </view>
+          </view>
+        </block>
+      </view>
+
+      <!-- + 获取新马甲 按钮 -->
+      <view class="create-mask-trigger-btn" bindtap="openCreateMaskModal">
+        <text class="create-mask-trigger-plus">+</text>
+        <text class="create-mask-trigger-text">获取新马甲</text>
+      </view>
+    </scroll-view>
+  </view>
+</view>
+
+<!-- 新建马甲弹窗 (支持系统表情包随机头像) -->
+<view wx:if="{{showCreateMaskModal}}" class="create-mask-modal-container" catchtouchmove="preventTouchMove">
+  <view class="create-mask-modal-mask" bindtap="closeCreateMaskModal"></view>
+  <view class="create-mask-modal-dialog">
+    <view class="create-mask-modal-title">创建新马甲</view>
+    <view class="create-mask-modal-desc">系统表情随机头像，最多拥有2个马甲</view>
+
+    <!-- 随机表情大头像展示与随机换一个 -->
+    <view class="create-mask-avatar-wrapper">
+      <view class="create-mask-avatar-box">
+        <image class="create-mask-avatar-preview" src="{{newMaskAvatar}}" mode="aspectFill"></image>
+        <view class="random-dice-btn" bindtap="randomizeMaskEmoji" hover-class="btn-hover">
+          <text class="random-dice-icon">🎲</text>
+        </view>
+      </view>
+      <text class="create-mask-avatar-tip" bindtap="randomizeMaskEmoji">点击🎲随机换一个表情</text>
+    </view>
+
+    <!-- 表情候选选择条 -->
+    <scroll-view scroll-x class="emoji-picker-scroll" enable-flex="true">
+      <view class="emoji-picker-list">
+        <block wx:for="{{emojiPickerList}}" wx:key="*this">
+          <view class="emoji-picker-item {{selectedEmoji === item ? 'emoji-picker-item-active' : ''}}"
+                bindtap="selectEmoji" data-emoji="{{item}}">
+            <text class="emoji-char">{{item}}</text>
+          </view>
+        </block>
+      </view>
+    </scroll-view>
+
+    <!-- 昵称输入 -->
+    <view class="create-mask-input-box">
+      <input class="create-mask-input" maxlength="20" placeholder="请输入马甲昵称" value="{{newMaskNickname}}" bindinput="onMaskNicknameInput" />
+    </view>
+
+    <!-- 操作按钮 -->
+    <view class="create-mask-modal-actions">
+      <button class="create-mask-btn cancel-btn" bindtap="closeCreateMaskModal">取消</button>
+      <button class="create-mask-btn submit-btn" bindtap="submitCreateMask" loading="{{createMaskLoading}}">确定创建</button>
+    </view>
+  </view>
+</view>
+
+<!-- 朵朵原版一级弹窗：帖子操作 -->
+<view class="more-operate-mask" wx:if="{{show}}" bindtap="closeAllPopups" catchtouchmove="preventD"></view>
+<view class="more-operate-panel {{show ? 'panel-show' : ''}}" catchtap="preventBubble" catchtouchmove="preventD">
+  <view class="more-operate-header">
+    <text class="more-operate-title">帖子操作</text>
+  </view>
+
+  <!-- 操作卡片网格（两列布局） -->
+  <view class="more-operate-grid">
+    <!-- 转发给好友 -->
+    <button open-type="share" class="more-operate-card btn-reset" bindtap="handleMenuShareFriend">
+      <image class="more-operate-card-icon" src="/images/icon/icon_share.png" mode="aspectFit" />
+      <text class="more-operate-card-text">转发给好友</text>
+    </button>
+
+    <!-- 转发到朋友圈 -->
+    <view class="more-operate-card" bindtap="handleMenuShareTimeline">
+      <text class="more-operate-card-emoji">🌐</text>
+      <text class="more-operate-card-text">转发到朋友圈</text>
+    </view>
+
+    <!-- 内容修改（发帖人或主持人） -->
+    <view wx:if="{{ss_xx.isOwner || isOwner || ss_xx.isMine || hostModerationRole || hostMenuAction || isAdmin}}" class="more-operate-card" bindtap="handleMenuEdit">
+      <text class="more-operate-card-emoji">🔧</text>
+      <text class="more-operate-card-text">内容修改</text>
+    </view>
+
+    <!-- 状态修改（发帖人或主持人） -->
+    <view wx:if="{{ss_xx.isOwner || isOwner || ss_xx.isMine || hostModerationRole || hostMenuAction || isAdmin}}" class="more-operate-card" bindtap="handleMenuStatus">
+      <text class="more-operate-card-emoji">🚫</text>
+      <text class="more-operate-card-text">状态修改</text>
+    </view>
+
+    <!-- 举报 -->
+    <view class="more-operate-card danger-card" bindtap="openReportPopup">
+      <image class="more-operate-card-icon" src="/images/icon/icon_report.png" mode="aspectFit" />
+      <text class="more-operate-card-text danger-text">举报</text>
+    </view>
+
+    <!-- 隐藏帖子（仅有权限的管理员显示） -->
+    <view wx:if="{{hostMenuAction === 'hideHostPost'}}" class="more-operate-card host-card" bindtap="handleMenuHostAction">
+      <text class="more-operate-card-emoji">🛡️</text>
+      <text class="more-operate-card-text">隐藏帖子</text>
+    </view>
+    <view wx:elif="{{hostMenuAction === 'restoreHostPost'}}" class="more-operate-card host-card" bindtap="handleMenuHostAction">
+      <text class="more-operate-card-emoji">🔓</text>
+      <text class="more-operate-card-text">恢复帖子</text>
+    </view>
+    <view wx:elif="{{hostMenuAction === 'suggestionHostPost'}}" class="more-operate-card host-card" bindtap="handleMenuHostAction">
+      <text class="more-operate-card-emoji">💡</text>
+      <text class="more-operate-card-text">建议处理</text>
+    </view>
+    <view wx:if="{{hostCanPin}}" class="more-operate-card host-card" bindtap="handleHostPinAction">
+      <text class="more-operate-card-emoji">📌</text>
+      <text wx:if="{{hostPinMenuMode === 'cancel'}}" class="more-operate-card-text">取消置顶</text>
+      <text wx:elif="{{hostPinMenuMode === 'occupied'}}" class="more-operate-card-text">本校已有置顶</text>
+      <text wx:elif="{{hostPinMenuMode === 'unknown'}}" class="more-operate-card-text">置顶管理</text>
+      <text wx:else class="more-operate-card-text">置顶帖子</text>
+    </view>
+  </view>
+  <view class="modal-safe-area"></view>
+</view>
+
+<!-- 朵朵原版二级弹窗：举报原因 -->
+<view class="report-dialog-mask" wx:if="{{showReportDialog}}" bindtap="closeReportDialog" catchtouchmove="preventD"></view>
+<view class="report-dialog-panel {{showReportDialog ? 'panel-show' : ''}}" catchtap="preventBubble" catchtouchmove="preventD">
+  <view class="report-dialog-header">
+    <view class="report-dialog-title-box">
+      <text class="report-dialog-title">举报原因</text>
+      <text class="report-dialog-subtitle">请选择举报原因（可多选），共同维护校园真实友善氛围</text>
+    </view>
+    <!-- 标题栏右上角文字提交按钮 -->
+    <view class="report-header-submit-btn {{(selectedReportIndices.length === 0 && checkedReportIndex === -1) || isSubmittingReport ? 'disabled' : ''}}" bindtap="submitReport">
+      {{isSubmittingReport ? '提交中' : '提交'}}
+    </view>
+  </view>
+
+  <!-- 5 项多选原因列表 -->
+  <view class="report-reasons-list">
+    <block wx:for="{{reportReasons}}" wx:key="index">
+      <view class="report-reason-item" bindtap="toggleReportReason" data-index="{{index}}">
+        <text class="report-reason-text {{checkedReportMap[index] || checkedReportIndex === index ? 'selected' : ''}}">{{item}}</text>
+        <view class="report-check-box {{checkedReportMap[index] || checkedReportIndex === index ? 'checked' : ''}}">
+          <text wx:if="{{checkedReportMap[index] || checkedReportIndex === index}}" class="check-icon">✓</text>
+        </view>
+      </view>
+    </block>
+  </view>
+
+  <view class="modal-safe-area"></view>
+</view>
+

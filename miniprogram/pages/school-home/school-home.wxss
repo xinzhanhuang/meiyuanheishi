@@ -30,6 +30,12 @@ page { background: var(--color-page-soft, #f6f7fb); }
 .host-badge { font-size: 20rpx; padding: 4rpx 12rpx; border-radius: 6rpx; }
 .host-badge.big_host { background: #fff0f0; color: #d93025; border: 1rpx solid #ffd2d2; }
 .host-badge.small_host { background: #eef2ff; color: #384f8f; border: 1rpx solid #d4ddf5; }
+.contribution-term { color: #888; font-size: 24rpx; margin-bottom: 10rpx; }
+.contribution-row { display: flex; align-items: center; gap: 14rpx; padding: 14rpx 0; border-bottom: 1rpx solid #f2f3f5; }
+.contribution-rank { width: 34rpx; color: #384f8f; font-weight: 600; }
+.contribution-avatar { width: 52rpx; height: 52rpx; border-radius: 50%; background: #eee; }
+.contribution-name { flex: 1; min-width: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; font-size: 26rpx; }
+.contribution-count { color: #666; font-size: 24rpx; }
 
 .election-link-row { display: flex; justify-content: space-between; align-items: center; padding-top: 18rpx; margin-top: 18rpx; border-top: 1rpx solid #f0f0f0; }
 .election-tip { color: #666; font-size: 25rpx; }
@@ -57,4 +63,72 @@ page { background: var(--color-page-soft, #f6f7fb); }
 .vote-btn { background: #384f8f !important; color: #fff !important; font-size: 24rpx !important; border-radius: 30rpx !important; padding: 0 24rpx !important; margin: 0 !important; }
 .voted-tag { font-size: 24rpx; color: #07c160; background: #e8f8f0; padding: 6rpx 20rpx; border-radius: 20rpx; font-weight: 500; }
 .voted-disabled-tag { font-size: 24rpx; color: #999; background: #f0f0f0; padding: 6rpx 20rpx; border-radius: 20rpx; }
+
+.announcement-list { display: flex; flex-direction: column; }
+.announcement-item { display: flex; align-items: center; justify-content: space-between; padding: 16rpx 0; border-bottom: 1rpx solid #f2f3f5; }
+.announcement-item:last-child { border-bottom: none; }
+.announcement-content-wrap { flex: 1; min-width: 0; margin-right: 16rpx; }
+.announcement-title-line { display: flex; align-items: baseline; }
+.announcement-dot { color: #384f8f; margin-right: 12rpx; font-size: 28rpx; }
+.announcement-title-text { color: #222; font-size: 28rpx; font-weight: 500; line-height: 1.4; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.announcement-meta-line { display: flex; align-items: center; gap: 14rpx; margin-top: 8rpx; margin-left: 20rpx; }
+.announcement-badge { font-size: 20rpx; padding: 2rpx 10rpx; border-radius: 6rpx; background: #eef2ff; color: #384f8f; }
+.announcement-badge.hq_admin { background: #fff0f0; color: #d93025; }
+.announcement-date { font-size: 22rpx; color: #999; }
+.announcement-arrow { color: #ccc; font-size: 32rpx; flex-shrink: 0; }
+
+.announcement-modal-box { max-width: 640rpx; max-height: 75vh; display: flex; flex-direction: column; }
+.announcement-modal-title { font-size: 32rpx; font-weight: 600; color: #111; line-height: 1.4; text-align: left; }
+.announcement-modal-meta { display: flex; align-items: center; gap: 14rpx; margin-top: 10rpx; margin-bottom: 20rpx; padding-bottom: 16rpx; border-bottom: 1rpx solid #f0f0f0; }
+.announcement-modal-tag { font-size: 22rpx; background: #eef2ff; color: #384f8f; padding: 2rpx 12rpx; border-radius: 6rpx; }
+.announcement-modal-time { font-size: 24rpx; color: #888; }
+.announcement-modal-content { max-height: 48vh; }
+.announcement-modal-text { font-size: 28rpx; color: #333; line-height: 1.6; white-space: pre-wrap; word-break: break-all; }
+.modal-btn-full { width: 100% !important; }
+
+/* 主持人在线申请弹窗样式 */
+.apply-modal-box { max-width: 640rpx; max-height: 82vh; display: flex; flex-direction: column; }
+.apply-status-card { background: #f8f9fc; border-radius: 12rpx; padding: 22rpx; margin-bottom: 20rpx; border: 1rpx solid #ebedf0; }
+.apply-status-header { display: flex; justify-content: space-between; align-items: center; margin-bottom: 14rpx; }
+.apply-status-title { font-size: 28rpx; font-weight: 600; color: #222; }
+.apply-status-tag { font-size: 22rpx; padding: 4rpx 14rpx; border-radius: 6rpx; }
+.apply-status-tag.pending { background: #fff7e6; color: #fa8c16; border: 1rpx solid #ffd591; }
+.apply-status-tag.approved { background: #f6ffed; color: #52c41a; border: 1rpx solid #b7eb8f; }
+.apply-status-tag.rejected { background: #fff1f0; color: #f5222d; border: 1rpx solid #ffa39e; }
+.apply-detail-row { font-size: 25rpx; color: #555; margin-bottom: 10rpx; line-height: 1.5; }
+.apply-detail-label { color: #888; font-weight: 500; }
+.apply-reject-box { background: #fff1f0; border-radius: 10rpx; padding: 18rpx; margin-top: 14rpx; border: 1rpx solid #ffa39e; }
+.apply-reject-title { font-size: 25rpx; font-weight: 600; color: #cf1322; margin-bottom: 6rpx; }
+.apply-reject-reason { font-size: 25rpx; color: #cf1322; line-height: 1.5; }
+.apply-form-tip { font-size: 24rpx; color: #666; background: #eef2ff; padding: 14rpx; border-radius: 10rpx; margin-bottom: 20rpx; line-height: 1.5; }
+.apply-form-group { margin-bottom: 20rpx; }
+.apply-form-label { font-size: 26rpx; color: #333; font-weight: 500; margin-bottom: 10rpx; display: block; }
+.apply-input { width: 100%; box-sizing: border-box; background: #f8f9fc; border: 1rpx solid #dcdfe6; border-radius: 10rpx; padding: 14rpx 18rpx; font-size: 26rpx; color: #333; }
+.apply-textarea { width: 100%; height: 140rpx; box-sizing: border-box; background: #f8f9fc; border: 1rpx solid #dcdfe6; border-radius: 10rpx; padding: 14rpx 18rpx; font-size: 26rpx; color: #333; }
+.apply-actions-row { display: flex; gap: 16rpx; margin-top: 24rpx; }
+.apply-actions-row button { flex: 1; }
+
+.apply-pill-btn { font-size: 24rpx; font-weight: 500; color: #384f8f; background: #eef2ff; padding: 6rpx 18rpx; border-radius: 20rpx; }
+.empty-host-box { padding: 24rpx 10rpx; text-align: center; }
+.empty-host-title { font-size: 28rpx; font-weight: 600; color: #333; margin-bottom: 8rpx; }
+.empty-host-desc { font-size: 24rpx; color: #888; margin-bottom: 20rpx; }
+.empty-apply-btn { display: inline-block; background: #384f8f !important; color: #fff !important; font-size: 26rpx !important; font-weight: 500 !important; padding: 10rpx 36rpx !important; border-radius: 30rpx !important; line-height: 1.6 !important; }
+.empty-gap { margin-top: 14rpx; }
+.apply-contact-helper { font-size: 24rpx; color: #888; text-align: center; margin-top: 16rpx; }
+.copy-admin-link { color: #384f8f; text-decoration: underline; font-weight: 500; }
+
+/* 半屏弹窗 (Bottom Sheet) 样式与动效 */
+.apply-sheet-container { position: fixed; inset: 0; z-index: 3000; }
+.apply-sheet-mask { position: absolute; inset: 0; background: rgba(0, 0, 0, 0.5); animation: applySheetFadeIn 0.2s ease; }
+.apply-sheet-dialog { position: absolute; bottom: 0; left: 0; width: 100%; background: #ffffff; border-radius: 36rpx 36rpx 0 0; padding: 36rpx 32rpx 48rpx 32rpx; box-sizing: border-box; max-height: 82vh; display: flex; flex-direction: column; box-shadow: 0 -8rpx 30rpx rgba(0, 0, 0, 0.12); animation: applySheetSlideUp 0.25s ease-out; }
+@keyframes applySheetFadeIn { from { opacity: 0; } to { opacity: 1; } }
+@keyframes applySheetSlideUp { from { transform: translateY(100%); } to { transform: translateY(0); } }
+.apply-sheet-header { display: flex; justify-content: space-between; align-items: center; margin-bottom: 24rpx; padding-bottom: 12rpx; }
+.apply-sheet-title { font-size: 34rpx; font-weight: 700; color: #111111; }
+.apply-sheet-close { font-size: 44rpx; color: #999999; padding: 0 12rpx; line-height: 1; }
+.apply-sheet-body { max-height: 56vh; margin-bottom: 24rpx; }
+.apply-sheet-actions { padding-top: 10rpx; }
+.sheet-btn-primary { background: #384f8f !important; color: #ffffff !important; font-size: 30rpx !important; font-weight: 600 !important; border-radius: 44rpx !important; height: 84rpx !important; line-height: 84rpx !important; width: 100% !important; margin: 0 !important; }
+.sheet-btn-secondary { background: #f0f2f5 !important; color: #444444 !important; font-size: 30rpx !important; font-weight: 500 !important; border-radius: 44rpx !important; height: 84rpx !important; line-height: 84rpx !important; width: 100% !important; margin: 0 !important; }
+
 

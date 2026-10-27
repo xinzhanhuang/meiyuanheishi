@@ -1,0 +1,9 @@
+{
+  "triggers": [
+    {
+      "name": "small_host_monthly_daily",
+      "type": "timer",
+      "config": "0 0 2 * * * *"
+    }
+  ]
+}

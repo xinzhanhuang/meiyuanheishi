@@ -73,6 +73,16 @@ test('P1-1 学校主页展示本校主持人团队并支持申请小主持弹窗
     assert.equal(pageInstance.data.hosts.length, 2)
     assert.equal(pageInstance.data.hosts[0].roleName, '大主持人')
     assert.equal(pageInstance.data.hosts[1].roleName, '小主持人')
+    assert.equal(pageInstance.data.hasBigHost, true)
+    mockSchoolHomeService.load = async () => ({
+      school: { id: 'school-a', name: '测试大学', status: 'active' },
+      announcements: [], communityQrCode: '',
+      hosts: [{ userId: 'u2', role: 'small_host', roleName: '小主持人' }]
+    })
+    await pageInstance.loadSchool()
+    assert.equal(pageInstance.data.hasBigHost, false)
+    assert.match(require('node:fs').readFileSync(path.join(__dirname,
+      '../miniprogram/pages/school-home/school-home.wxml'), 'utf8'), /大主持人岗位暂时空缺/)
 
     // 2. 申请小主持弹窗开启与关闭
     assert.equal(pageInstance.data.showApplyModal, false)
@@ -86,9 +96,7 @@ test('P1-1 学校主页展示本校主持人团队并支持申请小主持弹窗
     assert.equal(clipboardCalls.length, 1)
     assert.equal(clipboardCalls[0], pageInstance.data.applyContact)
 
-    // 4. 竞选入口
-    pageInstance.goToElection()
-    assert.equal(toastCalls.some(t => t.title.includes('非竞选期')), true)
+    assert.equal(pageInstance.goToElection, undefined)
   } finally {
     Module._load = originalLoad
     global.Page = originalPage
@@ -97,110 +105,73 @@ test('P1-1 学校主页展示本校主持人团队并支持申请小主持弹窗
   }
 })
 
-test('P2-5 学校主页展示大主持人换届竞选卡片并支持学生点击投票', async () => {
-  const toastCalls = []
-  const mockWx = {
-    showToast: opt => toastCalls.push(opt),
-    showModal: ({ success }) => { if (typeof success === 'function') success({ confirm: true }) },
-    switchTab: () => {},
-    navigateTo: () => {},
-    previewImage: () => {},
-    navigateBack: () => {},
-    setClipboardData: () => {}
-  }
-
-  const mockApp = {
-    homeSchoolId: 'school-a',
-    currentSchoolId: 'school-a',
-    getCurrentSchoolId: () => 'school-a',
-    schoolConfigReady: true
-  }
-
-  const mockSchoolHomeService = {
-    load: async () => ({
-      school: { id: 'school-a', name: '测试大学', status: 'active' },
-      announcements: [],
-      communityQrCode: '',
-      hosts: [],
-      election: {
-        _id: 'elec-123',
-        title: '2026秋大主持全校竞选',
-        status: 'open',
-        candidates: [
-          { userId: 'c1', username: '候选人一号', voteCount: 10 },
-          { userId: 'c2', username: '候选人二号', voteCount: 8 }
-        ],
-        hasVoted: false,
-        votedCandidateUserId: null
-      }
-    })
-  }
-
-  let castVoteArgs = null
-  const mockAdminService = {
-    castHostElectionVote: async args => {
-      castVoteArgs = args
-      return { success: true }
-    }
-  }
-
+test('P0-5 学校主页即使收到旧竞选数据也不展示投票入口', async () => {
   let pageConfig = null
-  const originalPage = global.Page
-  const originalWx = global.wx
-  const originalGetApp = global.getApp
-
-  global.Page = cfg => { pageConfig = cfg }
-  global.wx = mockWx
-  global.getApp = () => mockApp
-
-  const originalLoad = Module._load
+  let voteCalls = 0
+  const oldPage = global.Page
+  const oldWx = global.wx
+  const oldGetApp = global.getApp
+  const oldLoad = Module._load
+  global.Page = config => { pageConfig = config }
+  global.wx = { showToast() {}, navigateBack() {}, switchTab() {}, navigateTo() {} }
+  global.getApp = () => ({ getCurrentSchoolId: () => 'school-a' })
   Module._load = function (request, parent, isMain) {
-    if (request === '../../services/school-home-service') return mockSchoolHomeService
-    if (request === '../../services/admin-service') return mockAdminService
-    return originalLoad.call(this, request, parent, isMain)
+    if (request === '../../services/school-home-service') return { load: async () => ({
+      school: { id: 'school-a', name: '测试大学', status: 'active' },
+      announcements: ['正常公告'], communityQrCode: '', hosts: [{ userId: 'host', roleName: '大主持人' }],
+      election: { _id: 'old-open', status: 'open', candidates: [{ userId: 'candidate' }] }
+    }) }
+    if (request === '../../services/admin-service') return { castHostElectionVote: async () => { voteCalls++ } }
+    return oldLoad.call(this, request, parent, isMain)
   }
-
   try {
     delete require.cache[require.resolve('../miniprogram/pages/school-home/school-home.js')]
     require('../miniprogram/pages/school-home/school-home.js')
-
-    assert.ok(pageConfig)
-    const pageInstance = {
-      data: { ...pageConfig.data },
-      setData(update) { Object.assign(this.data, update) }
-    }
-    Object.assign(pageInstance, pageConfig)
-
-    // 1. 加载主页，竞选数据正确填充
-    await pageInstance.loadSchool()
-    assert.ok(pageInstance.data.election)
-    assert.equal(pageInstance.data.election.status, 'open')
-    assert.equal(pageInstance.data.election.hasVoted, false)
-    assert.equal(pageInstance.data.election.candidates[0].voteCount, 10)
-
-    // 2. 竞选期快捷提示
-    pageInstance.goToElection()
-    assert.equal(toastCalls.some(t => t.title.includes('竞选正在进行中')), true)
-
-    // 3. 点击投票候选人 c1
-    await pageInstance.voteCandidate({ currentTarget: { dataset: { userId: 'c1' } } })
-    assert.ok(castVoteArgs)
-    assert.equal(castVoteArgs.electionId, 'elec-123')
-    assert.equal(castVoteArgs.candidateUserId, 'c1')
-
-    // 4. 投票后页面状态变更：已投票，c1 票数 + 1
-    assert.equal(pageInstance.data.election.hasVoted, true)
-    assert.equal(pageInstance.data.election.votedCandidateUserId, 'c1')
-    assert.equal(pageInstance.data.election.candidates[0].voteCount, 11)
-
-    // 5. 再次点击投票，被前端直接拦截
-    toastCalls.length = 0
-    await pageInstance.voteCandidate({ currentTarget: { dataset: { userId: 'c2' } } })
-    assert.equal(toastCalls.some(t => t.title.includes('已参与过')), true)
+    const page = { data: { ...pageConfig.data }, setData(update) { Object.assign(this.data, update) } }
+    Object.assign(page, pageConfig)
+    await page.loadSchool()
+    assert.equal(page.data.school.name, '测试大学')
+    assert.deepEqual(page.data.announcements, ['正常公告'])
+    assert.equal(page.data.hosts.length, 1)
+    assert.equal(page.data.election, undefined)
+    assert.equal(page.voteCandidate, undefined)
+    assert.equal(voteCalls, 0)
+    const wxml = require('node:fs').readFileSync(path.join(__dirname, '../miniprogram/pages/school-home/school-home.wxml'), 'utf8')
+    assert.equal(wxml.includes('bindtap="voteCandidate"'), false)
+    assert.equal(wxml.includes('换届与竞选通道'), false)
   } finally {
-    Module._load = originalLoad
-    global.Page = originalPage
-    global.wx = originalWx
-    global.getApp = originalGetApp
+    Module._load = oldLoad
+    global.Page = oldPage
+    global.wx = oldWx
+    global.getApp = oldGetApp
+  }
+})
+
+test('P0-5 学校主页数据读取保留公告与主持人，不调用已禁用的竞选查询', async () => {
+  const oldLoad = Module._load
+  let electionReads = 0
+  Module._load = function (request, parent, isMain) {
+    if (request === './home-service') return { getBannerConfig: async () => ({ lunbotu: [
+      {}, {}, {}, {}, { cover: 'qr.png' }, { gonggao: '学校公告' }
+    ] }) }
+    if (request === './admin-service') return {
+      listPublicHosts: async () => [{ userId: 'host' }],
+      getPublicElection: async () => { electionReads++; return { status: 'open' } }
+    }
+    return oldLoad.call(this, request, parent, isMain)
+  }
+  try {
+    delete require.cache[require.resolve('../miniprogram/services/school-home-service.js')]
+    const service = require('../miniprogram/services/school-home-service.js')
+    const app = { schoolConfigReady: true, getCurrentSchoolId: () => 'school-a',
+      getSchools: () => ({ 'school-a': { id: 'school-a', name: '测试大学', status: 'active' } }) }
+    const result = await service.load(app)
+    assert.deepEqual(result.announcements, ['学校公告'])
+    assert.equal(result.communityQrCode, 'qr.png')
+    assert.equal(result.hosts.length, 1)
+    assert.equal(result.election, null)
+    assert.equal(electionReads, 0)
+  } finally {
+    Module._load = oldLoad
   }
 })

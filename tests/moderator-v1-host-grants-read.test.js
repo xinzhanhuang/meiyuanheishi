@@ -54,11 +54,13 @@ test('only trusted HQ can list host grants; client identity and role do not help
   assert.equal((await list()).code, 'UNAUTHENTICATED')
 })
 
-test('legacy HQ can list, while legacy school roles cannot', async () => {
+test('legacy glids and school roles cannot list; valid v2 HQ can list', async () => {
   grants = [v2('1', 'small_host', 'A', { userId: 'host' }), { _id: 'old', userId: actor.userId,
     role: 'school_admin', schoolIds: ['A'], active: true }]
   assert.equal((await list()).code, 'PERMISSION_DENIED')
   legacyIds = [actor._id]
+  assert.equal((await list()).code, 'PERMISSION_DENIED')
+  grants.push(v2('hq', 'hq_admin', '*'))
   const result = await list()
   assert.equal(result.success, true)
   assert.equal(result.data.grants.length, 1)
@@ -92,9 +94,8 @@ test('HQ role query errors are not converted into authorization', async () => {
 })
 
 test('old deactivation action cannot revoke a v2 grant', async () => {
-  legacyIds = [actor._id]
-  grants = [v2('host-grant', 'big_host', 'A', { userId: 'host' })]
+  grants = [v2('hq', 'hq_admin', '*'), v2('host-grant', 'big_host', 'A', { userId: 'host' })]
   const result = await admin.main({ action: 'deactivateAdminRole', roleId: 'host-grant', requestId: 'old-revoke' })
-  assert.equal(result.code, 'PERMISSION_DENIED')
-  assert.equal(grants[0].active, true)
+  assert.equal(result.code, 'UNKNOWN_ACTION')
+  assert.equal(grants[1].active, true)
 })

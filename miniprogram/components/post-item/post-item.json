@@ -1,4 +1,6 @@
 {
     "component": true,
-    "usingComponents": {}
+    "usingComponents": {
+        "vote-box": "../vote-box/vote-box"
+    }
 }

@@ -8,7 +8,7 @@ const { loadSchoolCatalog } = require('./school-service')
 
 // These names are reserved for future school-scoped caches. Existing user/session
 // storage (badgeCount, pendingPostTarget, user, token) is intentionally untouched.
-const SCHOOL_CACHE_FIELDS = ['zuiress_xx1', 'zilei', 'schoolHomeCache', 'schoolListCache']
+const SCHOOL_CACHE_FIELDS = ['zuiress_xx1', 'zilei', 'zileiSchoolId', 'schoolHomeCache', 'schoolListCache']
 const SCHOOL_CACHE_KEYS = ['schoolHomeCache', 'schoolListCache', 'homeCache', 'postListCache']
 const listeners = new WeakMap()
 const refreshes = new WeakMap()
@@ -95,7 +95,7 @@ function set(app, schoolId, options = {}) {
     ? { id: requestedId, name: requestedId, shortName: requestedId, status: 'pending' }
     : null
   const selected = catalog[requestedId] || pending
-  if (!selected || !['active', 'preparing', 'pending'].includes(selected.status)) return null
+  if (!selected || !['active', 'preparing', 'paused', 'pending'].includes(selected.status)) return null
   app.currentSchool = selected
   app.currentSchoolId = selected.id
   writeStoredSchoolId(selected.id)

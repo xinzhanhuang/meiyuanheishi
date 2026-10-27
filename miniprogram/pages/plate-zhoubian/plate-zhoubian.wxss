@@ -133,7 +133,7 @@ page {
 .zhankai {
   border-radius: 10rpx;
   width: 570rpx;
-  background-color: rgb(235, 235, 235);
+  background-color: #ebebeb;
   margin-top: 10rpx;
 
 
@@ -1051,32 +1051,66 @@ progress {
   font-size: 20rpx;
 }
 
-.hot-comment-icon-container {
-  justify-content: center;
+.comment-action-row {
   display: flex;
+  flex-direction: row;
   align-items: center;
+  justify-content: flex-end;
+  margin-left: auto;
+  margin-right: 32rpx;
+  flex-shrink: 0;
+}
+
+.hot-comment-icon-container {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  margin-right: 8rpx;
+  line-height: 1;
+  flex-shrink: 0;
+}
+
+.hot-comment-icon-container .broadcast-icon {
+  width: 28rpx;
+  height: 32rpx;
+  display: block;
 }
 
 .hot-comment-text {
   color: #ff7300;
-  font-size: 25rpx;
+  font-size: 24rpx;
   font-weight: 800;
   font-style: oblique;
+  margin-left: 2rpx;
 }
 
+.dianzan.like-btn,
 .like-btn {
-  width: 200rpx;
-  background-color: #ffffff;
+  flex: none !important;
+  width: auto !important;
+  min-width: 0 !important;
+  background-color: transparent !important;
+  padding: 0 !important;
+  min-height: 0 !important;
+  line-height: 1 !important;
+  margin: 0 !important;
+  display: inline-flex !important;
+  align-items: center !important;
+  justify-content: flex-end !important;
+  flex-shrink: 0;
 }
 
 .like-count {
   font-size: 25rpx;
   color: #d3d3d3;
+  margin-right: 6rpx;
+  line-height: 1;
 }
 
 .like-icon {
   width: 30rpx;
   height: 30rpx;
+  display: block;
 }
 
 .comment-text-container {

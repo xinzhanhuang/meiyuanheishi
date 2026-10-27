@@ -1,100 +1,153 @@
-const app = getApp()
+const app = typeof getApp === 'function' ? getApp() : null
 const utils = require('./util')
 const postService = require('../services/post-service')
 const userService = require('../services/user-service')
 const voteService = require('../services/vote-service')
+const commentService = require('../services/comment-service')
 
 module.exports = {
 
-  jiazai(id) {
-  if (!id) {
-    this.setData({ ss_xx: 0, loadingHidden: true });
-    return;
-  }
-  var ku = this.data.ku;
-  const readVersion = this._detailReadVersion = (this._detailReadVersion || 0) + 1;
-  this.setData({ ss_xx: 0, orderlzid: false, hostPostPreview: null, hostMenuAction: '' });
-  postService.getPost(ku, id, this.data.schoolId).then(async (post) => {
-    if (readVersion !== this._detailReadVersion) return;
-    let updates = {};
+  jiazai(id, options = {}) {
+    if (!id) {
+      this.setData({ ss_xx: 0, loadingHidden: true });
+      return;
+    }
+    const isSilent = Boolean(options && options.silent);
+    var ku = this.data.ku;
+    const readVersion = this._detailReadVersion = (this._detailReadVersion || 0) + 1;
+    const currentPost = this.data.ss_xx;
+    const hasCurrentPost = Boolean(currentPost && currentPost !== 0 && (currentPost._id === id || (currentPost.ss_xx && currentPost._id === id)));
 
-    if (post != undefined) {
-      var ss_xx = utils.normalizePost(post); // WXS处理名字，此处直接赋值
-      var authorSchoolVisible = !ss_xx.ss_xx.niming1 &&
-        utils.getAuthorSchoolId(ss_xx) !== utils.getPostSchoolId(ss_xx);
+    if (!hasCurrentPost && !isSilent) {
+      // 冷启动或切换帖子：保持 loadingHidden: false，不提前设 ss_xx 为 0，避免闪烁“动态消失了”
+      this.setData({ loadingHidden: false, orderlzid: false, hostPostPreview: null, hostMenuAction: '' });
+    } else {
+      // 已有相同帖子数据（如从马甲主页返回）或静默更新：保留当前内容无感刷新
+      this.setData({ orderlzid: false, hostPostPreview: null, hostMenuAction: '' });
+    }
+
+    const t_req_start = Date.now();
+
+    postService.getPost(ku, id, this.data.schoolId).then(async (post) => {
+      const t_detail_req_ms = Date.now() - t_req_start;
+      if (this._isPageUnloaded || readVersion !== this._detailReadVersion) return;
+
+      if (post == undefined) {
+        this.setData({
+          ss_xx: 0,
+          loadingHidden: true,
+          previewMode: false,
+          detailVerified: false,
+          commentsLoading: false
+        });
+        return;
+      }
+
+      var ss_xx = utils.normalizePost(post);
+      const currentUserId = (app && app.userInfo && (app.userInfo.userId || app.userInfo._id)) || '';
+      const isPostOwner = Boolean(post.isOwner || (currentUserId && (currentUserId === post.userId || currentUserId === (post.ss_xx && post.ss_xx.lzid))));
+      const isUserAdmin = Boolean(this.data.isAdmin || (app && app.userInfo && (app.userInfo.role === 'admin' || app.userInfo.isAdmin)));
+
+      if (post.ss_xx && post.ss_xx.jubao && Array.isArray(post.ss_xx.jubao) && post.ss_xx.jubao[1] >= 10) {
+        if (!isPostOwner && !isUserAdmin && !post.isModeratedHidden) {
+          this.setData({
+            ss_xx: 0,
+            loadingHidden: true,
+            previewMode: false,
+            detailVerified: false,
+            commentsLoading: false
+          });
+          return;
+        }
+      }
+
+      // --- 阶段一：优先更新主帖必要字段（不等待评论处理）---
+      const t_post_start = Date.now();
+      let updates = {};
+
+      if (post.isModeratedHidden) {
+        updates.isModeratedHidden = true;
+        updates['ss_xx.isModeratedHidden'] = true;
+        updates['ss_xx.moderationNotice'] = post.moderationNotice || '该内容已被管理员处理，当前仅自己与管理人员可见';
+        if (typeof wx !== 'undefined' && typeof wx.hideShareMenu === 'function') {
+          wx.hideShareMenu({ fail() {} });
+        }
+      } else {
+        updates.isModeratedHidden = false;
+        updates['ss_xx.isModeratedHidden'] = false;
+        updates['ss_xx.moderationNotice'] = '';
+      }
+
+      var postSchoolId = utils.getPostSchoolId(ss_xx);
+      if (postSchoolId && postSchoolId !== this.data.schoolId) {
+        updates.schoolId = postSchoolId;
+      }
+      var authorSchoolId = utils.getAuthorSchoolId(ss_xx);
+      var currentBrowsingSchoolId = this.data.schoolId || (app && typeof app.getCurrentSchoolId === 'function' && app.getCurrentSchoolId()) || '';
+      var isSameSchool = Boolean(currentBrowsingSchoolId && authorSchoolId === currentBrowsingSchoolId);
+      var authorSchoolVisible = Boolean(authorSchoolId) && !isSameSchool;
+      var authorSchoolLabel = authorSchoolVisible ? utils.getSchoolLabel(authorSchoolId) : '';
       updates.authorSchoolVisible = authorSchoolVisible;
-      updates.authorSchoolLabel = authorSchoolVisible
-        ? utils.getSchoolLabel(utils.getAuthorSchoolId(ss_xx))
-        : '';
+      updates.authorSchoolLabel = authorSchoolLabel;
 
-      // 普通帖没有投票选项，无需查询两个投票集合。
-      if (Array.isArray(ss_xx.voteOption) && ss_xx.voteOption.length > 0) {
+      // 新版内嵌 vote 数据已由 getPublicContent 返回；仅在无内嵌 vote 时回退调用 getVoteState
+      if (!ss_xx.vote && Array.isArray(ss_xx.voteOption) && ss_xx.voteOption.length > 0) {
         voteService.getVoteState(id, this.data.schoolId).then((result) => {
+          if (this._isPageUnloaded || readVersion !== this._detailReadVersion) return;
           if (!result || result.success !== true) throw new Error('VOTE_STATE_FAILED');
-          const updates = { options: result.options || [] };
+          const voteUpdates = { options: result.options || [] };
           if (result.record) {
-            updates.colorIndex = result.record.colorIndex;
-            updates.already11 = true;
-            updates.already22 = true;
+            voteUpdates.colorIndex = result.record.colorIndex;
+            voteUpdates.already11 = true;
+            voteUpdates.already22 = true;
           }
-          this.setData(updates);
+          this.setData(voteUpdates);
         }).catch((err) => {
           console.error('加载投票数据失败', err);
         });
       }
 
-      // 初始化图片加载状态
+      // 初始化主帖图片加载状态
       if (ss_xx.ss_xx.tp && ss_xx.ss_xx.tp.length > 0) {
         let oldPost = this.data.ss_xx && this.data.ss_xx.ss_xx;
         ss_xx.ss_xx.tp2 = utils.createImageLoadStates(ss_xx.ss_xx.tp, oldPost);
       }
 
-      // 处理评论点赞
-      if (ss_xx.ss_xx.huifunr[0] != null && ss_xx.ss_xx.huifunr[0].pinglunID != null && ss_xx.ss_xx.huifunr[0].pinglunID != "") {
-        var xx = await this.pllove(ss_xx.ss_xx.huifunr);
+      // 帖子评论存储版本判定：
+      // 黑市 2.0 完全停用旧版内嵌评论，所有评论统一使用 Comments V2 (post_comments) 独立加载
+      const storageVersion = 2;
+      this.commentStorageVersion = storageVersion;
+      updates.commentStorageVersion = storageVersion;
 
-        // 评论排序
-        xx.sort(function (a, b) {
-          return a.pldianzannb - b.pldianzannb;
-        });
-        // 获取旧的评论列表用于状态保持
-        let oldHuifunr = this.data.ss_xx && this.data.ss_xx.ss_xx && this.data.ss_xx.ss_xx.huifunr;
-        let oldCommentById = Object.create(null);
-        if (Array.isArray(oldHuifunr)) {
-          oldHuifunr.forEach((old) => {
-            if (old && oldCommentById[old.pinglunID] === undefined) {
-              oldCommentById[old.pinglunID] = old;
-            }
-          });
+      // 主帖对象的 huifunr 先保持当前轻量已有列表或空数组，极大减轻主帖 setData 体积
+      const existingHuifunr = (this.data.ss_xx && this.data.ss_xx.ss_xx && Array.isArray(this.data.ss_xx.ss_xx.huifunr))
+        ? this.data.ss_xx.ss_xx.huifunr
+        : [];
+      ss_xx.ss_xx.huifunr = existingHuifunr;
+      const existingHuifunrCount = (existingHuifunr && existingHuifunr.length) || 0;
+      const hasRenderedComments = existingHuifunrCount > 0 || Boolean(this.data.pinnedComment);
+      const shouldShowCommentsLoading = (isSilent || hasRenderedComments) ? false : true;
+
+      const cachedPostState = (postService && typeof postService.getPostState === 'function') ? postService.getPostState(id) : null;
+      if (cachedPostState) {
+        if (cachedPostState.vote !== undefined) {
+          ss_xx.vote = cachedPostState.vote;
         }
-
-        xx.forEach(function (item) {
-          // 通过评论 ID 恢复旧图片加载状态，避免逐条扫描旧评论列表。
-          let oldItem = oldCommentById[item.pinglunID] || null;
-
-          // 初始化评论图片加载状态
-          if (item.tp && item.tp.length > 0) {
-            item.tp2 = utils.createImageLoadStates(item.tp, oldItem);
-          }
-          // 初始化回复图片加载状态
-          if (item.huifu && item.huifu.length > 0) {
-            item.huifu.forEach((subItem, subIdx) => {
-              if (subItem.tp && subItem.tp.length > 0) {
-                // 尝试找到对应的旧回复
-                let oldSubItem = oldItem && oldItem.huifu && oldItem.huifu[subIdx]; // 假设回复顺序不变，或者用更好的匹配方式
-
-                subItem.tp2 = utils.createImageLoadStates(subItem.tp, oldSubItem);
-              }
-            });
-          }
-        });
+        if (cachedPostState.voteResult !== undefined) {
+          ss_xx.voteResult = cachedPostState.voteResult;
+        }
+        if (cachedPostState.voteExpired !== undefined) {
+          ss_xx.voteExpired = cachedPostState.voteExpired;
+        }
       }
-
       var dianzan = this.data.dianzan;
-      if (dianzan == -1 && this.data.liuyan == false) {
-        // 非总列表进入
+      if (cachedPostState && cachedPostState.love !== undefined) {
+        updates.dianzan = cachedPostState.love;
+        if (cachedPostState.dianzannb !== undefined && ss_xx && ss_xx.ss_xx) {
+          ss_xx.ss_xx.dianzannb = cachedPostState.dianzannb;
+        }
+      } else if (dianzan == -1 && this.data.liuyan == false) {
         var yn = post.love ? 0 : -1;
-        console.log("非列表进入", yn);
         if (yn != -1) {
           updates.dianzan = true;
         } else {
@@ -103,66 +156,171 @@ module.exports = {
       }
 
       if (this.data.liuyan == false) {
-        app.ssinfo.lovenb = ss_xx.ss_xx.dianzannb;
-        app.ssinfo.plnb = ss_xx.ss_xx.huifunb;
-        app.ssinfo.looknb = ss_xx.ss_xx.look;
-        app.ssinfo.reping = this.data.reping;
-
-        if (!ss_xx.ss_xx.nr) {
-          app.ssinfo.nr = "刚刚在天美社区看到个帖子，真是绝了！";
-        } else {
-          app.ssinfo.nr = ss_xx.ss_xx.nr
+        if (app && !app.ssinfo) app.ssinfo = {};
+        if (app && app.ssinfo) {
+          app.ssinfo.lovenb = ss_xx.ss_xx.dianzannb;
+          app.ssinfo.plnb = ss_xx.ss_xx.huifunb;
+          app.ssinfo.looknb = ss_xx.ss_xx.look;
+          app.ssinfo.reping = this.data.reping;
+          app.ssinfo.nr = ss_xx.ss_xx.nr || "刚刚在天美社区看到个帖子，真是绝了！";
+          app.ssinfo.tp = ss_xx.ss_xx.tp;
         }
 
+        var PDMazhu = (post.isMazhu !== undefined ? post.isMazhu : post.bookmarked) === true;
+        var isFavorite = post.isFavorite === true;
 
-        app.ssinfo.tp = ss_xx.ss_xx.tp
-        if (post.ss_xx.jubao[1] < 10) {
+        updates.ss_xx = ss_xx;
+        updates.isOwner = post.isOwner === true;
+        updates.PDMazhu = PDMazhu;
+        updates.isFavorite = isFavorite;
+        updates.loadingHidden = true;
+        updates.previewMode = false;
+        updates.detailVerified = true;
+        updates.commentsLoading = shouldShowCommentsLoading;
+        updates.orderlzid = post.isOwner === true || post.isCurrentTaker === true;
 
-          //判断是否马住
-          var PDMazhu = post.bookmarked === true;
-
-          updates.ss_xx = ss_xx;
-          updates.PDMazhu = PDMazhu;
-          updates.loadingHidden = true;
-
-          updates.orderlzid = post.isOwner === true || post.isCurrentTaker === true;
-
-
-          this.addlookhistory(ss_xx)
-
-
-        } else {
-          updates.ss_xx = 0;
-        }
+        this.addlookhistory(ss_xx);
       } else {
         updates.ss_xx = ss_xx;
+        updates.previewMode = false;
+        updates.detailVerified = true;
+        updates.commentsLoading = shouldShowCommentsLoading;
+        updates.loadingHidden = true;
       }
 
-    } else {
-      updates.ss_xx = 0;
-    }
+      // 执行阶段一 setData：主帖正文与关键属性立即生效
+      this.setData(updates, () => {
+        const t_post_update_ms = Date.now() - t_post_start;
+        if (typeof this.loadHostMenuAccess === 'function') {
+          this.loadHostMenuAccess();
+        }
 
-    updates.loadingHidden = true;
-    this.setData(updates, () => utils.jumpToComment(this, this.commentId));
-  }).catch((err) => {
-    if (readVersion !== this._detailReadVersion) return;
-    if (this.data.hostEntry && err && err.code === 'CONTENT_NOT_FOUND') {
-      this.loadHostHiddenPreview().then(loaded => {
-        if (loaded || readVersion !== this._detailReadVersion) return;
-        this.setData({ ss_xx: 0, loadingHidden: true });
-        wx.showToast({ title: '帖子不可查看', icon: 'none' });
-      }).catch(() => {
-        if (readVersion !== this._detailReadVersion) return;
-        this.setData({ ss_xx: 0, loadingHidden: true });
-        wx.showToast({ title: '帖子不可查看', icon: 'none' });
+        if (this._autoEdit) {
+          this._autoEdit = false;
+          if (typeof this.openchangeinformation === 'function') {
+            this.openchangeinformation();
+          }
+        }
+
+        if (this._isPageUnloaded || readVersion !== this._detailReadVersion) return;
+
+        // --- 阶段二：独立异步处理评论数据，统一从 Comments V2 (post_comments) 独立加载 ---
+        const scheduleAsync = typeof queueMicrotask === 'function' ? queueMicrotask : (fn) => Promise.resolve().then(fn);
+        scheduleAsync(async () => {
+          if (this._isPageUnloaded || readVersion !== this._detailReadVersion) return;
+          const t_comment_proc_start = Date.now();
+
+          try {
+            const sortBy = this.data.sortMethod ? 'like' : 'time';
+            const res = await commentService.getComments({
+              postId: id,
+              schoolId: this.data.schoolId || (ss_xx.ss_xx && ss_xx.ss_xx.schoolId),
+              sortBy,
+              pageSize: 20
+            });
+
+            if (this._isPageUnloaded || readVersion !== this._detailReadVersion) return;
+
+            const postContext = { schoolId: this.data.schoolId || (ss_xx.ss_xx && ss_xx.ss_xx.schoolId) };
+            this._seenCommentIds = new Set();
+
+            let pinnedComment = null;
+            if (res.pinnedComment) {
+              pinnedComment = commentService.adaptCommentToViewModel(res.pinnedComment, postContext);
+              pinnedComment.isPinned = true;
+              this._seenCommentIds.add(pinnedComment.commentId);
+            }
+
+            const rawList = Array.isArray(res.list) ? res.list : [];
+            const filteredList = rawList.filter(c => {
+              const cid = c.commentId || c._id;
+              if (this._seenCommentIds.has(cid)) return false;
+              this._seenCommentIds.add(cid);
+              return true;
+            });
+
+            const adaptedComments = filteredList.map(c => commentService.adaptCommentToViewModel(c, postContext)).filter(Boolean);
+
+            const lastItem = rawList[rawList.length - 1];
+            this._commentCursor = {
+              lastLikeCount: res.nextCursor ? res.nextCursor.lastLikeCount : (lastItem && lastItem.likeCount),
+              lastCreatedAt: res.nextCursor ? res.nextCursor.lastCreatedAt : (lastItem && lastItem.createdAt),
+              lastCommentId: res.nextCursor ? res.nextCursor.lastCommentId : (lastItem && (lastItem.commentId || lastItem._id)),
+              hasMore: Boolean(res.hasMore)
+            };
+
+            const t_comment_proc_ms = Date.now() - t_comment_proc_start;
+            const t_comment_render_start = Date.now();
+
+            if (this.data.ss_xx && this.data.ss_xx.ss_xx) {
+              this.data.ss_xx.ss_xx.huifunr = adaptedComments;
+            }
+
+            this.setData({
+              pinnedComment,
+              "ss_xx.ss_xx.huifunr": adaptedComments,
+              commentsLoading: false,
+              commentsLoadError: false,
+              commentHasMore: Boolean(res.hasMore)
+            }, () => {
+              const t_comment_render_ms = Date.now() - t_comment_render_start;
+              const perfMetrics = {
+                t_detail_req_ms,
+                t_post_update_ms,
+                t_comment_proc_ms,
+                t_comment_render_ms
+              };
+              this._perfMetrics = perfMetrics;
+              console.log('[Plate2 Perf] 详情首屏性能指标 (V2):', perfMetrics);
+
+              if (this._isPageUnloaded || readVersion !== this._detailReadVersion) return;
+              if (!isSilent && !hasRenderedComments) {
+                utils.jumpToComment(this, this.commentId);
+              }
+            });
+          } catch (err) {
+            if (this._isPageUnloaded || readVersion !== this._detailReadVersion) return;
+            console.error('V2 评论加载失败:', err);
+            // 严格禁止错误回退到旧版 huifunr！
+            this.setData({
+              "ss_xx.ss_xx.huifunr": [],
+              commentsLoading: false,
+              commentsLoadError: true,
+              commentErrorMessage: '评论加载失败，请重试',
+              commentHasMore: false
+            });
+          }
+        });
       });
-      return;
-    }
-    console.error('加载帖子失败', err);
-    this.setData({ ss_xx: 0, loadingHidden: true });
-    wx.showToast({ title: '加载失败，请稍后重试', icon: 'none' });
-  })
-},
+    }).catch((err) => {
+      if (readVersion !== this._detailReadVersion) return;
+      const isNotFound = err && (err.code === 'CONTENT_NOT_FOUND' || err.message === 'CONTENT_NOT_FOUND' || (err.result && err.result.errCode === 'CONTENT_NOT_FOUND'));
+      if (this.data.hostEntry && isNotFound) {
+        this.loadHostHiddenPreview().then(loaded => {
+          if (loaded || readVersion !== this._detailReadVersion) return;
+          this.setData({ ss_xx: 0, loadingHidden: true, previewMode: false, detailVerified: false, commentsLoading: false });
+          wx.showToast({ title: '帖子不可查看', icon: 'none' });
+        }).catch(() => {
+          if (readVersion !== this._detailReadVersion) return;
+          this.setData({ ss_xx: 0, loadingHidden: true, previewMode: false, detailVerified: false, commentsLoading: false });
+          wx.showToast({ title: '帖子不可查看', icon: 'none' });
+        });
+        return;
+      }
+      console.error('加载帖子失败', err);
+      if (isNotFound) {
+        this.setData({ ss_xx: 0, loadingHidden: true, previewMode: false, detailVerified: false, commentsLoading: false });
+        wx.showToast({ title: '帖子已不存在', icon: 'none' });
+      } else if (hasCurrentPost) {
+        // 保持已有帖子内容，避免网络短暂波动导致误显示“已消失”
+        this.setData({ loadingHidden: true, commentsLoading: false });
+        wx.showToast({ title: '加载失败，请稍后重试', icon: 'none' });
+      } else {
+        this.setData({ ss_xx: 0, loadingHidden: true, previewMode: false, detailVerified: false, commentsLoading: false });
+        wx.showToast({ title: '加载失败，请稍后重试', icon: 'none' });
+      }
+    });
+  },
 
   addlookhistory(ss_xx) {
   var historyId = ss_xx._id;
@@ -184,6 +342,16 @@ module.exports = {
     });
   }
 },
+
+  onDetailVoteSuccess(e) {
+    const detail = (e && e.detail) || {};
+    if (detail.voteDetail && this.data.ss_xx) {
+      this.setData({
+        'ss_xx.vote': detail.voteDetail,
+        'ss_xx.voteResult': detail.voteResult || []
+      });
+    }
+  },
 
   formatTime: function (timestamp) {
   const date = new Date(timestamp);

@@ -12,6 +12,12 @@ function loadLegacy(functionName, user, glids) {
         assert.deepEqual(query, { _openid: user._openid })
         return { limit() { return { get: async () => ({ data: [user] }) } } }
       } }
+      if (name === 'admin_roles') return { where(query) { return {
+        orderBy() { return this }, skip() { return this },
+        limit() { return { get: async () => ({ data: query.userId === 'hq-user'
+          ? [{ userId: 'hq-user', role: 'hq_admin', schoolId: '*', schemaVersion: 2, subjectIdType: 'userId', active: true }]
+          : [] }) } }
+      } } }
       if (name === 'system') return { doc() { return { get: async () => ({ data: { system: { glids } } }) } } }
       throw new Error(`Unexpected read: ${name}`)
     }
@@ -29,16 +35,16 @@ function loadLegacy(functionName, user, glids) {
   try { return require(filename) } finally { Module._load = original }
 }
 
-test('legacy HQ moderation entry rejects ordinary and school-role users', async () => {
+test('retired management endpoints reject direct callers without writes', async () => {
   for (const user of [
     { _id: 'ordinary-doc', userId: 'ordinary-user', _openid: 'ordinary-openid' },
     { _id: 'school-doc', userId: 'school-user', _openid: 'school-openid', role: 'school_admin' }
   ]) {
     const endpoint = loadLegacy('jubaoplus', user, ['hq-doc'])
     const result = await endpoint.main({ id: 'post', type: 'ss', schoolId: 'A' })
-    assert.equal(result.errCode, 'PERMISSION_DENIED')
+    assert.equal(result.errCode, 'FEATURE_NOT_AVAILABLE')
     const oldNotice = loadLegacy('checknotice', user, ['hq-doc'])
-    assert.equal((await oldNotice.main({ action: 'setUserBan', userId: 'target', ban: true, schoolId: 'A' })).errCode, 'PERMISSION_DENIED')
+    assert.equal((await oldNotice.main({ action: 'setUserBan', userId: 'target', ban: true, schoolId: 'A' })).errCode, 'FEATURE_NOT_AVAILABLE')
   }
 })
 
@@ -52,7 +58,7 @@ test('scheduled queue entry cannot be triggered by an ordinary or school-role cl
     assert.equal((await endpoint.main({ Type: 'Timer', TriggerName: 'process_articles_3times_daily' })).errCode, 'PERMISSION_DENIED')
   }
   const hq = { _id: 'hq-doc', userId: 'hq-user', _openid: 'hq-openid' }
-  const endpoint = loadLegacy('getworkmessage', hq, ['hq-doc'])
+  const endpoint = loadLegacy('getworkmessage', hq, [])
   assert.equal((await endpoint.main({})).success, true)
   const timer = loadLegacy('getworkmessage', { _id: '', userId: '', _openid: '' }, [])
   assert.equal((await timer.main({ Type: 'Timer', TriggerName: 'process_articles_3times_daily' })).success, true)

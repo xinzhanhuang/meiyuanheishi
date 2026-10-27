@@ -1,1 +1,158 @@
-<view class="container"><view class="title">我的处罚</view><view wx:for="{{restrictions}}" wx:key="_id" class="card"><view>范围：{{item.scopeSchoolId === '*' ? '全平台' : item.scopeSchoolId}}</view><view>原因：{{item.reason}}</view><view>起止：{{item.startsAt}} - {{item.expiresAt}}</view><button wx:if="{{item.active}}" size="mini" data-index="{{index}}" bindtap="appeal">提交申诉</button></view><view class="title">我的申诉</view><view wx:for="{{appeals}}" wx:key="_id" class="card">{{item.reason}} · {{item.status}}</view><textarea placeholder="填写申诉理由" value="{{reason}}" bindinput="input" /></view>
+<view class="appeal-page">
+  <!-- 顶部申诉规则须知卡片 -->
+  <view class="header-banner">
+    <view class="banner-title-row">
+      <text class="banner-icon">🛡️</text>
+      <text class="banner-title">违规处罚与申诉服务</text>
+    </view>
+    <text class="banner-desc">为维护清朗友善的校园社区环境，若您的内容或账号受到处置，可在此查阅原因及影响范围；如对处置结果存有异议，可提交陈述发起申诉复查。</text>
+  </view>
+
+  <!-- 顶部 Tab 切换 -->
+  <view class="nav-tabs">
+    <view class="tab-item {{activeTab === 0 ? 'active' : ''}}" data-tab="0" bindtap="switchTab">
+      <text>违规内容 ({{moderatedPosts.length || 0}})</text>
+      <view class="tab-indicator" wx:if="{{activeTab === 0}}"></view>
+    </view>
+    <view class="tab-item {{activeTab === 1 ? 'active' : ''}}" data-tab="1" bindtap="switchTab">
+      <text>账号处罚 ({{restrictions.length || 0}})</text>
+      <view class="tab-indicator" wx:if="{{activeTab === 1}}"></view>
+    </view>
+    <view class="tab-item {{activeTab === 2 ? 'active' : ''}}" data-tab="2" bindtap="switchTab">
+      <text>申诉进度 ({{appeals.length || 0}})</text>
+      <view class="tab-indicator" wx:if="{{activeTab === 2}}"></view>
+    </view>
+  </view>
+
+  <!-- 加载状态 -->
+  <view class="loading-box" wx:if="{{loading}}">
+    <view class="spinner"></view>
+    <text>正在同步违规与申诉记录…</text>
+  </view>
+
+  <!-- 页面内容主体 -->
+  <view class="content-body" wx:if="{{!loading}}">
+
+    <!-- Tab 0: 被隐藏的违规内容 -->
+    <view class="tab-pane" wx:if="{{activeTab === 0}}">
+      <view class="empty-state" wx:if="{{moderatedPosts.length === 0}}">
+        <text class="empty-icon">🎉</text>
+        <text class="empty-title">暂无被处置内容</text>
+        <text class="empty-desc">您的发布内容均符合校园规范，请继续保持！</text>
+      </view>
+
+      <view class="appeal-card post-appeal-card" wx:for="{{moderatedPosts}}" wx:key="postId">
+        <view class="card-top">
+          <view class="scope-tag">{{item.schoolId ? item.schoolId + ' 校区' : '全平台'}}</view>
+          <view class="status-pill status-hidden" wx:if="{{!item.appealStatus}}">内容已隐藏</view>
+          <view class="status-pill status-pending" wx:elif="{{item.appealStatus === 'pending'}}">申诉审核中</view>
+          <view class="status-pill status-approved" wx:elif="{{item.appealStatus === 'approved'}}">申诉已通过(已恢复)</view>
+          <view class="status-pill status-rejected" wx:elif="{{item.appealStatus === 'rejected'}}">申诉未通过</view>
+        </view>
+
+        <!-- 违规原因条 -->
+        <view class="reason-strip">
+          <text class="reason-label">处置原因：</text>
+          <text class="reason-text">{{item.reason || '因违反校园规范被暂时隐藏'}}</text>
+        </view>
+
+        <!-- 帖子内容简要 -->
+        <view class="post-preview">
+          <text class="post-nr">{{item.nr || '无文字内容'}}</text>
+          <view class="post-imgs" wx:if="{{item.tp && item.tp.length > 0}}">
+            <image wx:for="{{item.tp}}" wx:for-item="img" wx:key="*this" class="mini-img" src="{{img}}" mode="aspectFill"></image>
+          </view>
+        </view>
+
+        <!-- 申诉答复说明（若有） -->
+        <view class="feedback-box" wx:if="{{item.processReason}}">
+          <text class="feedback-lbl">主持人答复：</text>
+          <text class="feedback-val">{{item.processReason}}</text>
+        </view>
+
+        <!-- 操作栏 -->
+        <view class="card-footer">
+          <text class="time-sub">{{item.time ? '发布于 ' + item.time : ''}}</text>
+          <view class="btn-group">
+            <button class="btn-primary" size="mini" wx:if="{{!item.appealStatus || item.appealStatus === 'rejected'}}" data-postid="{{item.postId}}" data-schoolid="{{item.schoolId}}" bindtap="startPostAppeal">提交申诉</button>
+            <button class="btn-disabled" size="mini" wx:elif="{{item.appealStatus === 'pending'}}" disabled>复核中</button>
+          </view>
+        </view>
+      </view>
+    </view>
+
+    <!-- Tab 1: 账号受限记录 -->
+    <view class="tab-pane" wx:if="{{activeTab === 1}}">
+      <view class="empty-state" wx:if="{{restrictions.length === 0}}">
+        <text class="empty-icon">🌟</text>
+        <text class="empty-title">当前账号状态良好</text>
+        <text class="empty-desc">无任何发帖或互动权限限制</text>
+      </view>
+
+      <view class="appeal-card restriction-card" wx:for="{{restrictions}}" wx:key="_id">
+        <view class="card-top">
+          <view class="scope-tag">{{item.scopeSchoolId === '*' ? '全平台' : item.scopeSchoolId + ' 校园'}}</view>
+          <view class="status-pill {{item.active ? 'status-active' : 'status-ended'}}">
+            {{item.active ? '限制生效中' : '已解除'}}
+          </view>
+        </view>
+
+        <view class="restriction-detail">
+          <view class="detail-row">
+            <text class="lbl">限制类型：</text>
+            <text class="val font-bold">{{item.type === 'post' ? '禁止发布帖子' : (item.type === 'comment' ? '禁止发表评论' : '限制发帖与互动')}}</text>
+          </view>
+          <view class="detail-row">
+            <text class="lbl">处罚原因：</text>
+            <text class="val">{{item.reason || '违反社区规范'}}</text>
+          </view>
+          <view class="detail-row" wx:if="{{item.startsAt}}">
+            <text class="lbl">限制期限：</text>
+            <text class="val">{{item.startsAt}} ~ {{item.expiresAt || '永久'}}</text>
+          </view>
+        </view>
+
+        <view class="card-footer" wx:if="{{item.active}}">
+          <view></view>
+          <button class="btn-primary" size="mini" data-id="{{item._id}}" bindtap="startRestrictionAppeal">申诉解限</button>
+        </view>
+      </view>
+    </view>
+
+    <!-- Tab 2: 申诉进度与记录 -->
+    <view class="tab-pane" wx:if="{{activeTab === 2}}">
+      <view class="empty-state" wx:if="{{appeals.length === 0}}">
+        <text class="empty-icon">📁</text>
+        <text class="empty-title">暂无申诉记录</text>
+        <text class="empty-desc">若对处置有疑问，可在对应项点击提交申诉</text>
+      </view>
+
+      <view class="appeal-card record-card" wx:for="{{appeals}}" wx:key="_id">
+        <view class="card-top">
+          <view class="scope-tag">{{item.targetType === 'post' ? '帖子复核申诉' : '账号处罚申诉'}}</view>
+          <view class="status-pill status-pending" wx:if="{{item.status === 'pending'}}">待审核</view>
+          <view class="status-pill status-approved" wx:elif="{{item.status === 'approved'}}">已通过</view>
+          <view class="status-pill status-rejected" wx:elif="{{item.status === 'rejected'}}">已驳回</view>
+          <view class="status-pill" wx:else>{{item.status}}</view>
+        </view>
+
+        <view class="record-body">
+          <view class="speech-box">
+            <text class="speech-label">我的申诉陈述：</text>
+            <text class="speech-content">{{item.reason}}</text>
+          </view>
+
+          <view class="feedback-box" wx:if="{{item.processReason}}">
+            <text class="feedback-lbl">复审答复：</text>
+            <text class="feedback-val">{{item.processReason}}</text>
+          </view>
+        </view>
+
+        <view class="card-footer">
+          <text class="time-sub">{{item.createdAt ? '提交于 ' + item.createdAt : ''}}</text>
+        </view>
+      </view>
+    </view>
+
+  </view>
+</view>

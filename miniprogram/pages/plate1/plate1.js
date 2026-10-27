@@ -2,6 +2,7 @@ var app = getApp()
 var utils = require('../../utils/util')
 var postService = require('../../services/post-service')
 var postListService = require('../../services/post-list-service')
+var sectionService = require('../../services/section-service')
 var command = postListService.command
 Page({
   //页面的初始数据
@@ -15,7 +16,10 @@ Page({
     searchcache: "",
     kong: false,
     istrue: false,
-    option11111: ["A", "B", "C", "D", "E"]
+    option11111: ["A", "B", "C", "D", "E"],
+    sectionGroupName: '',
+    sectionGroupColor: '',
+    sectionDesc: ''
   },
   //跳转到详情！！！！！！！！！！！
   // xiangqing(){
@@ -178,13 +182,35 @@ Page({
       }
     }
     var choosetitle1 = options.choosetitle1 ? JSON.parse(options.choosetitle1) : (app.choosetitle1 || []);
-    var choosetitle = options.choosetitle
+    var rawTitle = options.choosetitle || ''
+    var choosetitle = rawTitle
+    try {
+      if (typeof rawTitle === 'string' && rawTitle.includes('%')) {
+        choosetitle = decodeURIComponent(rawTitle)
+      }
+    } catch (e) {
+      console.warn('解码 choosetitle 失败:', e)
+      choosetitle = rawTitle
+    }
     app.choosetitle1 = choosetitle1
+
+    const schoolId = (app.currentSchool && (app.currentSchool.schoolId || app.currentSchool.name)) || ''
+    const matchedMeta = sectionService.findSectionByName(choosetitle, schoolId, choosetitle1)
+    let sectionGroupName = ''
+    let sectionGroupColor = ''
+    let sectionDesc = ''
+    if (matchedMeta) {
+      sectionGroupName = matchedMeta.groupName || '校园板块'
+      sectionGroupColor = matchedMeta.groupColor || ''
+      sectionDesc = matchedMeta.desc || ''
+    }
 
     this.setData({
       choosetitle: String(choosetitle),
       choosetitle1,
-
+      sectionGroupName,
+      sectionGroupColor,
+      sectionDesc,
       choosetitlezhuanfa: options.choosetitle1,
       movehight: systeminfo.windowHeight,
       movehight2: systeminfo.windowHeight - 100
@@ -546,16 +572,14 @@ Page({
   ////////////////////////////
   // 发布新帖
   addnews() {
-    var choosetitle = this.data.choosetitlezhuanfa
-    var choosetitle111 = this.data.choosetitle
-    var tctitle = "选择话题"
-    var posttitle = "说说今天的新鲜事 "
+    var choosetitle = this.data.choosetitlezhuanfa || ''
+    var choosetitle111 = this.data.choosetitle || ''
+    var tctitle = "选择发布版块"
+    var posttitle = choosetitle111 ? ("说说关于 #" + choosetitle111 + " 的新鲜事...") : "说说今天的新鲜事 "
 
-    console.log("hhjhhhhh", choosetitle)
     wx.navigateTo({
-      url: '../post/post?choosetitle=' + choosetitle + "&tctitle=" + tctitle + "&posttitle=" + posttitle + "&choosetitle111=" + choosetitle111
+      url: '../post/post?choosetitle=' + encodeURIComponent(choosetitle) + "&tctitle=" + encodeURIComponent(tctitle) + "&posttitle=" + encodeURIComponent(posttitle) + "&choosetitle111=" + encodeURIComponent(choosetitle111)
     })
-
   },
 
   //回到首页////

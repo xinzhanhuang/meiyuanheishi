@@ -16,6 +16,10 @@ let logs = []
 let posts = []
 let appeals = []
 let openid = 'author-openid'
+let failAudit = false
+let transactionQueue = Promise.resolve()
+let nearbyPosts = []
+let beforeTransaction = null
 
 const command = {
   in: values => ({ in: values }),
@@ -40,6 +44,12 @@ function matches(row, query) {
 const db = {
   command,
   runTransaction: async fn => {
+    const previous = transactionQueue
+    let release
+    transactionQueue = new Promise(resolve => { release = resolve })
+    await previous
+    if (beforeTransaction) { const hook = beforeTransaction; beforeTransaction = null; hook() }
+    const snapshot = JSON.parse(JSON.stringify({ posts, appeals, users, logs }))
     const tx = {
       collection: name => {
         if (name === 'ss') return {
@@ -72,6 +82,7 @@ const db = {
             return { _id }
           },
           doc: id => ({
+            get: async () => ({ data: appeals.find(item => item._id === id) || null }),
             update: async ({ data }) => {
               const a = appeals.find(item => item._id === id)
               if (a) Object.assign(a, data)
@@ -79,12 +90,18 @@ const db = {
           })
         }
         if (name === 'admin_logs') return {
-          add: async ({ data }) => { logs.push(data) }
+          add: async ({ data }) => { if (failAudit) throw new Error('audit unavailable'); logs.push(data) }
         }
         throw new Error(`tx unexpected ${name}`)
       }
     }
-    return fn(tx)
+    try { return await fn(tx) } catch (error) {
+      posts = snapshot.posts
+      appeals = snapshot.appeals
+      logs = snapshot.logs
+      users.splice(0, users.length, ...snapshot.users)
+      throw error
+    } finally { release() }
   },
   collection(name) {
     if (name === 'system') return { doc: () => ({ get: async () => ({ data: { system: { glids: [] } } }) }) }
@@ -121,7 +138,7 @@ const db = {
       })
     }
     if (name === 'tianmeizhoubian') return {
-      doc: () => ({ get: async () => ({ data: null }) })
+      doc: id => ({ get: async () => ({ data: nearbyPosts.find(post => post._id === id) || null }) })
     }
     if (name === 'appeals') return {
       add: async ({ data }) => {
@@ -204,6 +221,7 @@ test.beforeEach(() => {
       hostHiddenByRole: 'big_host',
       hostHiddenByUserId: 'big-user-1',
       moderationSource: 'host_action',
+      moderatedAt: 1699999999000,
       time: 1700000000000,
       authorId: 'author-user',
       ss_xx: { nr: '被大主持1隐藏的帖子', username: '作者名字' }
@@ -214,6 +232,8 @@ test.beforeEach(() => {
       postType: 'ss',
       status: 'hidden',
       moderationStatus: 'hidden',
+      moderationSource: 'report_threshold',
+      moderatedAt: 1699999999000,
       time: 1700000000000,
       authorId: 'author-user',
       ss_xx: { nr: '累计举报达到10次自动封禁', jubao: [0, 10] }
@@ -225,6 +245,9 @@ test.beforeEach(() => {
   appeals = []
   logs = []
   openid = 'author-openid'
+  failAudit = false
+  nearbyPosts = []
+  beforeTransaction = null
 })
 
 test('P0-6 作者提交申诉记录原处理人，大主持原处理人回避（SELF_REVIEW_DENIED）', async () => {
@@ -266,6 +289,20 @@ test('P0-6 作者提交申诉记录原处理人，大主持原处理人回避（
   openid = 'small-openid'
   const smallListRes = await admin.main({ action: 'listAppeals', schoolId: 'A' })
   assert.equal(smallListRes.code, 'PERMISSION_DENIED')
+})
+
+test('申诉待办查询只返回当前学校未处理记录，已审结记录不点亮红点', async () => {
+  appeals.push(
+    { _id: 'pending-a', schoolId: 'A', targetType: 'post', status: 'pending', createdAt: 3 },
+    { _id: 'closed-a', schoolId: 'A', targetType: 'post', status: 'approved', createdAt: 2 },
+    { _id: 'pending-b', schoolId: 'B', targetType: 'post', status: 'pending', createdAt: 1 }
+  )
+  openid = 'big-openid-2'
+  const result = await admin.main({ action: 'listAppeals', schoolId: 'A', status: 'pending' })
+  assert.equal(result.success, true)
+  assert.deepEqual(result.data.appeals.map(item => item._id), ['pending-a'])
+  assert.equal((await admin.main({ action: 'listAppeals', schoolId: 'A', status: 'approved' })).code,
+    'INVALID_ARGUMENT')
 })
 
 test('P0-6 非原处理人大主持批准申诉后帖子恢复且通知作者；重复处理幂等', async () => {
@@ -376,4 +413,187 @@ test('P0-6 累计举报封禁普通大主持无权恢复，HQ 成功兜底恢复
   // 验证作者收到驳回通知
   const author = users.find(u => u.userId === 'author-user')
   assert.equal(author.message.some(m => m.type === 'post_moderation' && m.moderationAction === 'appeal_rejected'), true)
+})
+
+function addPendingPostAppeal(overrides = {}) {
+  const row = {
+    _id: `appeal-${appeals.length + 1}`, targetType: 'post', postId: 'post-1',
+    postCollection: 'ss', targetUserId: 'author-user', schoolId: 'A',
+    originalModeratorUserId: 'big-user-1', status: 'pending', createdAt: 1700000000000,
+    ...overrides
+  }
+  appeals.push(row)
+  return row
+}
+
+test('P0-4 原总部处理人也必须回避；伪造操作者与学校参数不能绕过', async () => {
+  posts[0].hostHiddenByUserId = 'hq-user'
+  posts[0].hostHiddenByRole = 'hq_admin'
+  const appeal = addPendingPostAppeal({ originalModeratorUserId: 'hq-user' })
+  openid = 'hq-openid'
+  const denied = await admin.main({ action: 'processAppeal', appealId: appeal._id,
+    userId: 'big-user-2', role: 'big_host', schoolId: 'B', status: 'approved', reason: '自己复核' })
+  assert.equal(denied.code, 'SELF_REVIEW_DENIED')
+  assert.equal(appeal.status, 'pending')
+  assert.equal(posts[0].status, 'hidden')
+  assert.equal(logs.length, 0)
+})
+
+test('P0-4 历史申诉处理人无法可靠确定时保持待复核，总部也不得猜测', async () => {
+  posts[0].hostHiddenByUserId = null
+  const appeal = addPendingPostAppeal({ originalModeratorUserId: null })
+  for (const identity of ['big-openid-2', 'hq-openid']) {
+    openid = identity
+    const result = await admin.main({ action: 'processAppeal', appealId: appeal._id,
+      status: 'approved', reason: '尝试复核' })
+    assert.equal(result.code, 'MANUAL_REVIEW_REQUIRED')
+  }
+  assert.equal(appeal.status, 'pending')
+  assert.equal(posts[0].status, 'hidden')
+  assert.equal(logs.length, 0)
+})
+
+test('P0-4 历史处理决定有唯一可信日志关联时可确认原处理人', async () => {
+  posts[0].hostHiddenByUserId = null
+  posts[0].moderationRequestId = 'hide-request-1'
+  logs.push({ requestId: 'hide-request-1', action: 'hideHostPost',
+    actorId: 'big-user-1', target: { postId: 'post-1' },
+    after: { moderationStatus: 'hidden' } })
+  const appeal = addPendingPostAppeal({ originalModeratorUserId: null })
+  openid = 'big-openid-1'
+  assert.equal((await admin.main({ action: 'processAppeal', appealId: appeal._id,
+    status: 'approved', reason: '自己复核' })).code, 'SELF_REVIEW_DENIED')
+  openid = 'big-openid-2'
+  assert.equal((await admin.main({ action: 'processAppeal', appealId: appeal._id,
+    status: 'approved', reason: '独立复核', postId: 'post-report-threshold' })).success, true)
+  assert.equal(posts[0].status, 'active')
+  assert.equal(posts[1].status, 'hidden')
+})
+
+test('P0-4 跨校、小主持人、撤权及过期授权均不能裁决本校帖子申诉', async () => {
+  const appeal = addPendingPostAppeal()
+  for (const identity of ['big-openid-b', 'small-openid']) {
+    openid = identity
+    const result = await admin.main({ action: 'processAppeal', appealId: appeal._id,
+      userId: 'hq-user', schoolId: 'A', status: 'approved', reason: '越权尝试' })
+    assert.equal(result.success, false)
+  }
+  openid = 'big-openid-2'
+  roles.find(role => role.userId === 'big-user-2').active = false
+  assert.equal((await admin.main({ action: 'processAppeal', appealId: appeal._id,
+    status: 'approved', reason: '已撤职' })).code, 'PERMISSION_DENIED')
+  roles.find(role => role.userId === 'big-user-2').active = true
+  roles.find(role => role.userId === 'big-user-2').expiresAt = Date.now() - 1000
+  assert.equal((await admin.main({ action: 'processAppeal', appealId: appeal._id,
+    status: 'approved', reason: '已过期' })).code, 'PERMISSION_DENIED')
+  assert.equal(appeal.status, 'pending')
+  assert.equal(posts[0].status, 'hidden')
+  assert.equal(logs.length, 0)
+})
+
+test('P0-4 无其他合格复核人时保持待复核，伪造帖子 ID 和学校不改变目标', async () => {
+  const appeal = addPendingPostAppeal()
+  roles.find(role => role.userId === 'big-user-2').active = false
+  roles.find(role => role.userId === 'hq-user').active = false
+  openid = 'big-openid-1'
+  assert.equal((await admin.main({ action: 'processAppeal', appealId: appeal._id,
+    postId: 'post-report-threshold', schoolId: 'B', status: 'approved', reason: '自审' })).code,
+  'SELF_REVIEW_DENIED')
+  openid = 'big-openid-2'
+  assert.equal((await admin.main({ action: 'processAppeal', appealId: appeal._id,
+    status: 'approved', reason: '已撤权' })).code, 'PERMISSION_DENIED')
+  assert.equal(appeal.status, 'pending')
+  assert.equal(posts[0].status, 'hidden')
+  assert.equal(posts[1].status, 'hidden')
+  assert.equal(logs.length, 0)
+})
+
+test('P0-4 周边与普通帖同 ID 时只识别申诉真实集合，周边保持待复核', async () => {
+  nearbyPosts = [{ _id: 'post-1', schoolId: 'A', status: 'hidden', moderationStatus: 'hidden',
+    authorId: 'author-user', moderatedAt: 1699999999000, ss_xx: { nr: '周边内容' } }]
+  openid = 'author-openid'
+  const created = await admin.main({ action: 'createAppeal', postId: 'post-1',
+    postCollection: 'tianmeizhoubian', reason: '周边内容申诉' })
+  assert.equal(created.success, true)
+  assert.equal(appeals[0].postCollection, 'tianmeizhoubian')
+  openid = 'hq-openid'
+  const result = await admin.main({ action: 'processAppeal', appealId: appeals[0]._id,
+    status: 'approved', reason: '尝试恢复同 ID 普通帖' })
+  assert.equal(result.code, 'MANUAL_REVIEW_REQUIRED')
+  assert.equal(appeals[0].status, 'pending')
+  assert.equal(posts[0].status, 'hidden')
+  assert.equal(nearbyPosts[0].status, 'hidden')
+  const legacy = addPendingPostAppeal({ postCollection: null })
+  assert.equal((await admin.main({ action: 'processAppeal', appealId: legacy._id,
+    status: 'approved', reason: '集合不明' })).code, 'MANUAL_REVIEW_REQUIRED')
+})
+
+test('P0-4 帖子处理状态变化及来源不明时不自动恢复', async () => {
+  const appeal = addPendingPostAppeal({ postDecision: {
+    schoolId: 'A', authorId: 'author-user', status: 'hidden', moderationStatus: 'hidden',
+    moderationSource: 'host_action', moderatorUserId: 'big-user-1',
+    moderatedAt: 1699999999000, reportCount: 0
+  } })
+  openid = 'big-openid-2'
+  posts[0].hostHiddenByUserId = 'hq-user'
+  assert.equal((await admin.main({ action: 'processAppeal', appealId: appeal._id,
+    status: 'approved', reason: '旧决定' })).code, 'POST_STATE_CHANGED')
+  posts[0].hostHiddenByUserId = 'big-user-1'
+  posts[0].moderationSource = 'unknown'
+  assert.equal((await admin.main({ action: 'processAppeal', appealId: appeal._id,
+    status: 'approved', reason: '未知来源' })).code, 'POST_STATE_CHANGED')
+  assert.equal(posts[0].status, 'hidden')
+  assert.equal(appeal.status, 'pending')
+})
+
+test('P0-4 两次并发裁决仅一次成功，日志只有一条', async () => {
+  const appeal = addPendingPostAppeal()
+  openid = 'big-openid-2'
+  const results = await Promise.all([1, 2].map(index => admin.main({ action: 'processAppeal',
+    appealId: appeal._id, requestId: `concurrent-${index}`, status: 'approved', reason: '复核通过' })))
+  assert.equal(results.filter(item => item.success).length, 1)
+  assert.equal(results.filter(item => item.code === 'ALREADY_RESOLVED').length, 1)
+  assert.equal(posts[0].status, 'active')
+  assert.equal(logs.filter(item => item.action === 'processAppeal').length, 1)
+})
+
+test('P0-4 新建申诉绑定处理快照，成功后同一裁决重复提交不会再次恢复或写日志', async () => {
+  openid = 'author-openid'
+  const created = await admin.main({ action: 'createAppeal', postId: 'post-1',
+    postCollection: 'ss', reason: '申请复核' })
+  assert.equal(created.success, true)
+  assert.equal(appeals[0].postDecision.moderatorUserId, 'big-user-1')
+  openid = 'big-openid-2'
+  const event = { action: 'processAppeal', appealId: created.data.appealId,
+    status: 'approved', reason: '确认恢复' }
+  assert.equal((await admin.main(event)).success, true)
+  const logCount = logs.length
+  const repeated = await admin.main(event)
+  assert.equal(repeated.success, true)
+  assert.equal(repeated.data.duplicate, true)
+  assert.equal(logs.length, logCount)
+})
+
+test('P0-4 管理日志失败则申诉与帖子恢复整体回滚', async () => {
+  const appeal = addPendingPostAppeal()
+  openid = 'big-openid-2'
+  failAudit = true
+  const result = await admin.main({ action: 'processAppeal', appealId: appeal._id,
+    status: 'approved', reason: '审计失败模拟' })
+  assert.equal(result.success, false)
+  assert.equal(appeals[0].status, 'pending')
+  assert.equal(posts[0].status, 'hidden')
+  assert.equal(logs.length, 0)
+})
+
+test('P0-4 事务开始前状态改变时拒绝旧快照覆盖', async () => {
+  const appeal = addPendingPostAppeal()
+  openid = 'big-openid-2'
+  beforeTransaction = () => { posts[0].moderationSource = 'new_decision' }
+  const result = await admin.main({ action: 'processAppeal', appealId: appeal._id,
+    status: 'approved', reason: '旧状态尝试' })
+  assert.equal(result.code, 'POST_STATE_CHANGED')
+  assert.equal(appeals[0].status, 'pending')
+  assert.equal(posts[0].status, 'hidden')
+  assert.equal(logs.length, 0)
 })

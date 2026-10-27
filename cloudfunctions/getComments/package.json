@@ -1,0 +1,9 @@
+{
+  "name": "getComments",
+  "version": "1.0.0",
+  "description": "梅院黑市 2.0 独立评论读取云函数 (游标分页、热评精选、二级回复展开、白名单脱敏)",
+  "main": "index.js",
+  "dependencies": {
+    "wx-server-sdk": "~2.6.3"
+  }
+}

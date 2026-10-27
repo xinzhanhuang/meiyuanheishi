@@ -54,7 +54,8 @@ test('visitor receives display and own flags without private dispatch fields or 
   assert.equal(result.success, true)
   assert.equal(result.post.love, true)
   assert.equal(result.post.bookmarked, true)
-  assert.equal(result.post.ss_xx.huifunr[0].pllove, true)
+  // 黑市 2.0 评论统一由 getComments (post_comments) 独立加载，详情接口不再返回旧版内嵌评论
+  assert.deepEqual(result.post.ss_xx.huifunr, [], 'detailPost huifunr 恒为空数组')
   assert.equal(result.post.isOwner, false)
   for (const value of ['owner-phone', 'owner-wechat', 'start-address', 'end-address', 'taker-phone',
     'secret-openid', 'reporter', 'dianzanid', 'Mazhu', 'dianzhanID', 'takeorderid']) {
@@ -83,10 +84,12 @@ test('edit requires server resolved owner and school match', async () => {
   assert.equal((await loadDetail(order, 'owner').api.main({ ...args(), schoolId: 'b' })).errCode, 'CONTENT_NOT_FOUND')
 })
 
-test('ordinary ten-report post is not exposed through public detail, including to its author', async () => {
+test('ordinary ten-report post is not exposed through public detail, but author can view with isModeratedHidden for appeal', async () => {
   const reported = { ...order, postType: 'post', ss_xx: { ...order.ss_xx, orderdetail: { openlocationtitle: '' }, jubao: [[], 10] } }
   assert.equal((await loadDetail(reported, 'visitor').api.main(args())).errCode, 'CONTENT_NOT_FOUND')
-  assert.equal((await loadDetail(reported, 'owner').api.main(args())).errCode, 'CONTENT_NOT_FOUND')
+  const ownerResult = await loadDetail(reported, 'owner').api.main(args())
+  assert.equal(ownerResult.success, true)
+  assert.equal(ownerResult.post.isModeratedHidden, true)
 })
 
 test('around editable fields are owner only and public listing fields keep distinct meaning', async () => {

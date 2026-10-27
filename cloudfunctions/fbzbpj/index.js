@@ -12,6 +12,23 @@ cloud.init({
 1.pinglun
 2.huifu
 */
+async function activeRestriction(db, userId, schoolId, type) {
+  let result
+  try {
+    result = await db.collection('user_restrictions').where({ userId, active: true }).limit(100).get()
+  } catch (error) {
+    return null
+  }
+  const now = Date.now()
+  return (result.data || []).find(item => {
+    const expiresAt = Number(item.expiresAt)
+    if (expiresAt && expiresAt <= now) return false
+    const inSchool = item.scopeSchoolId === '*' || !item.scopeSchoolId || item.scopeSchoolId === schoolId
+    const inType = item.type === type || item.type === 'both' || item.type === 'global_ban' || item.type === 'emergency_freeze' || item.type === 'mute'
+    return inSchool && inType
+  }) || null
+}
+
 async function activeGlobalRestriction(db, userId) {
   let result
   try {
@@ -31,7 +48,12 @@ exports.main = async (event = {}, context) => {
   }).limit(1).get()
   const actor = actorResult.data[0]
   if (!actor) return { success: false, errCode: 'USER_NOT_FOUND' }
-  if (await activeGlobalRestriction(cloud.database(), actor._id)) return { success: false, code: 'ACCOUNT_RESTRICTED', errCode: 'ACCOUNT_RESTRICTED', message: '当前账号暂时受到限制' }
+  if (actor.ban === true) {
+    return { success: false, code: 'ACCOUNT_BANNED', errCode: 'ACCOUNT_BANNED', message: '当前账号已被封禁' }
+  }
+  if (!actor.userId) return { success: false, errCode: 'USER_ID_MISSING' }
+  const actorUserId = actor.userId
+  if (await activeGlobalRestriction(cloud.database(), actorUserId)) return { success: false, code: 'ACCOUNT_RESTRICTED', errCode: 'ACCOUNT_RESTRICTED', message: '当前账号暂时受到限制' }
 
   if (event.action === 'ratePost') {
     const rating = Number(event.rating)
@@ -49,6 +71,8 @@ exports.main = async (event = {}, context) => {
       if (requestedSchoolId && requestedSchoolId !== targetSchoolId) {
         return { success: false, errCode: 'SCHOOL_MISMATCH' }
       }
+      const restricted = await activeRestriction(cloud.database(), actorUserId, targetSchoolId, 'comment')
+      if (restricted) return { success: false, code: 'ACCOUNT_RESTRICTED', errCode: 'ACCOUNT_RESTRICTED', message: '当前账号暂时受到限制' }
       const detail = (result.data && result.data.ss_xx) || {}
       const count = Math.max(1, Array.isArray(detail.huifunr) ? detail.huifunr.length : 1)
       const previousCount = Math.max(0, count - 1)
@@ -121,6 +145,8 @@ exports.main = async (event = {}, context) => {
     return { success: false, errCode: 'POST_NOT_FOUND' }
   }
   event.pinglunnr.schoolId = schoolId
+  const restricted = await activeRestriction(cloud.database(), actorUserId, schoolId, 'comment')
+  if (restricted) return { success: false, code: 'ACCOUNT_RESTRICTED', errCode: 'ACCOUNT_RESTRICTED', message: '当前账号暂时禁止评论' }
   var path = "pages/plate-zhoubian/plate-zhoubian?id=" + id + "&zhoubianfenxiang=true&liuyan=" + liuyan + "&schoolId=" + encodeURIComponent(schoolId)
   if (pd[1] != "") {
     //这说明是回复评论

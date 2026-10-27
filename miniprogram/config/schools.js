@@ -23,7 +23,7 @@ function normalizeSchool(record) {
   if (!record || typeof record !== 'object') return null
   const id = String(record.id || record.schoolId || record._id || '').trim()
   const name = String(record.name || '').trim()
-  if (!id || !name || !['active', 'preparing'].includes(record.status)) return null
+  if (!id || !name || !['active', 'preparing', 'paused'].includes(record.status)) return null
   return {
     id,
     name,

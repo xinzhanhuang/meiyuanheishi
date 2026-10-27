@@ -8,7 +8,7 @@ function availableSchools(app) {
   const catalog = schoolContext.list(app)
   return Object.keys(catalog || {})
     .map(id => catalog[id])
-    .filter(school => school && ['active', 'preparing'].includes(school.status))
+    .filter(school => school && ['active', 'preparing', 'paused'].includes(school.status))
 }
 
 function matches(school, query) {
@@ -48,6 +48,11 @@ function selectBrowseSchool(app, schoolId) {
 function selectMainSchool(app, schoolId) {
   const result = validateSchoolSelection(app, schoolId)
   if (!result.valid) throw invalidSelection(result)
+  if (result.school && result.school.status === 'paused') {
+    const error = new Error('该学校已暂停运营，暂不支持绑定为主学校')
+    error.code = 'SCHOOL_PAUSED'
+    throw error
+  }
   if (!app || typeof app.setMainSchoolId !== 'function') {
     const error = new Error('设置主学校失败：app.setMainSchoolId 不可用')
     error.code = 'MAIN_SCHOOL_API_UNAVAILABLE'

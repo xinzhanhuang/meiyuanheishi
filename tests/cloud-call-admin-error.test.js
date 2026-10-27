@@ -26,3 +26,13 @@ test('older errCode and errMsg responses remain readable', async () => {
   })
   delete global.wx
 })
+
+test('primitive boolean true returned by cloud function resolves successfully without TypeError', async () => {
+  global.wx = { cloud: { callFunction: async () => ({
+    requestID: 'request-boolean-true', result: true
+  }) } }
+  const res = await callCloudFunction('fbpl', { pinglunnr: {}, pd: [] })
+  assert.equal(res, true)
+  delete global.wx
+})
+

@@ -1,7 +1,7 @@
 <scroll-view enable-flex="true" scroll-y>
   <!--内容发布页面-->
   <view class="waiceng">
-    <view>发布到：{{publishSchoolName}}</view>
+    <view wx:if="{{neworder}}">发布到：{{publishSchoolName}}</view>
     <!-- 注意 -->
     <view wx:if="{{neworder}}" class="notice-bar-warning">
       <view class="notice-text">注意：开启订阅消息可及时获取派单情况，联系方式至少填写一个。发布后点击页面右上角仍可修改。</view>
@@ -15,22 +15,18 @@
 
 
     <form bindsubmit="tijiao">
-      <!-- <view class="A form-container"> -->
-        <!-- 第一部分，板块+子类 -->
-
-        <view wx:if="{{neworder}}" class="section-container">
+      <!-- ==================== 1. 派单模式 (严密保留原逻辑与表单字段) ==================== -->
+      <block wx:if="{{neworder}}">
+        <view class="section-container">
           <view class="gap-5"></view>
-
           <view class="oderdetail">
             <view>
               <view class="label-title">手机号码</view>
               <view class="label-subtitle">仅接单人可见</view>
             </view>
-
             <view class="input-wrapper">
               <input placeholder-class='phcolor' class="input-right" value="{{lianxi}}" name="lianxi" type="number" maxlength="11" placeholder="请输入电话"></input>
             </view>
-
           </view>
           <!-- 微信 -->
           <view class="contact-row">
@@ -38,190 +34,106 @@
               <view class="label-title">微信号</view>
               <view class="label-subtitle">仅接单人可见</view>
             </view>
-
             <view class="input-wrapper">
               <input placeholder-class='phcolor' class="input-right" value="{{weixin}}" name="weixin" placeholder="请输入微信"></input>
             </view>
-
           </view>
         </view>
 
-
         <!-- 类型 -->
-
-        <view wx:if="{{neworder}}" class="type-section">
-
+        <view class="type-section">
           <view bindtap="choosetitle" class="oderdetail">
             <view>
               <view class="type-label">类型</view>
             </view>
-
             <view class="type-value">{{openlocationtitle}}></view>
-
           </view>
-
         </view>
 
         <!-- 地点 -->
         <view wx:if="{{openlocation}}">
-
-
-          <view wx:if="{{neworder}}" class="type-section">
-
+          <view class="type-section">
             <view class="oderdetail">
               <view>
                 <view class="type-label">取件地点</view>
               </view>
-
               <view class="input-wrapper">
                 <input placeholder-class='phcolor' class="input-right" value="{{starPOINT}}" name="starPOINT" placeholder="（选填）"></input>
-
               </view>
             </view>
-
           </view>
-
-
-
-          <view wx:if="{{neworder}}" class="type-section">
-
+          <view class="type-section">
             <view class="oderdetail">
               <view>
                 <view class="type-label">送达地点</view>
               </view>
-
               <view class="input-wrapper">
                 <input placeholder-class='phcolor' class="input-right" value="{{endPOINT}}" name="endPOINT" placeholder="（选填）"></input>
-
               </view>
             </view>
-
           </view>
-
         </view>
 
         <!-- 标题 -->
-
-        <view wx:if="{{neworder}}" class="type-section">
-
+        <view class="type-section">
           <view class="oderdetail">
             <view>
               <view class="type-label">标题</view>
             </view>
-
             <view class="input-wrapper">
               <input placeholder-class='phcolor' class="input-right" value="{{ordertitle}}" name="ordertitle" maxlength="20" placeholder="用作转发文案 5-20字"></input>
-
             </view>
           </view>
-
         </view>
 
-
-
         <!-- 描述需求 -->
-
         <view class="desc-section">
-
           <view class="desc-header">
             <view>
-              <view class="desc-title {{neworder?'':'desc-title-white'}}">描述需求</view>
+              <view class="desc-title">描述需求</view>
             </view>
           </view>
-
-          <!-- 描述 -->
           <view class="wd-list textarea-box">
             <textarea placeholder-class='phcolor' name="wbnr" placeholder="{{posttitle}}" bindinput="wbnr" value='{{wbnr}}' class="textarea-full" maxlength="599" />
             <view class="zs word-count-box">
               <text class="sy word-count">{{sy}}</text>
             </view>
           </view>
-
         </view>
 
-
-
-        <!-- 第一部分，板块+子类 -->
-        <view wx:if="{{neworder}}" class="price-section">
+        <!-- 赏金 -->
+        <view class="price-section">
           <view class="price-row">
             <view>
               <view class="price-label">赏金</view>
               <view class="price-subtitle">最少2元</view>
             </view>
-
             <view class="price-input-box">
               <input placeholder-class='phcolor' class="price-input" value="{{jg}}" name="jg" type="number" maxlength="11" placeholder="请输入 "></input>
             </view>
-
           </view>
           <view class="price-unit">元</view>
         </view>
 
-        <!-- 注意 -->
-        <view wx:if="{{neworder}}" class="tips-text">
+        <view class="tips-text">
           帮拿带取送买等服务，建议根据物品大小、重量、数量及其运输距离等设置较为合理的赏金，可以加快接单速度噢！
         </view>
-        <!-- 分类 -->
-        <view class="topic-selector" bindtap="choosetitle" wx:if="{{choosetitle}}">
 
+        <!-- 派单类型选择（保留原派单体验） -->
+        <view class="topic-selector" bindtap="choosetitle" wx:if="{{choosetitle}}">
           <view class="topic-label">发布话题</view>
           <view class="topic-value">{{choosetitle111}} ＞</view>
-
         </view>
 
-        <!-- 弹窗话题 -->
+        <!-- 派单弹窗类型选择 (保留派单原体验) -->
         <view data-weui-theme="{{theme}}" hidden="{{!istrue}}" catchtouchmove="ture">
-
           <view class="weui-demo-dialog {{istrue ? 'weui-demo-dialog_show' : ''}}">
             <view class="weui-mask" bindtap="closeDialog"></view>
             <view class="weui-half-screen-dialog" catchtap="stopEvent">
-
               <view class="dialog-title-box">
                 <text class="weui-half-screen-dialog__title">{{tctitle}}</text>
-
               </view>
-
-
-              <scroll-view enable-flex="true" class="dialog-scroll" scroll-y wx:if="{{choosetitle}}">
-                <view wx:for="{{choosetitle}}" wx:for-item="item" wx:for-index="index" wx:key="index">
-
-                  <view class="topic-item-box">
-
-                    <view class="topic-tag-box">
-
-                      <view class="topic-tag">
-                        <view class="topic-tag-text">{{item.title11}}</view>
-                      </view>
-
-                    </view>
-
-                    <view class="topic-desc-box">
-
-                      <view class="topic-desc">{{item.title22}}</view>
-
-                      <view class="topic-select-btn">
-                        <view class="topic-select-text" data-choosetitle="{{item.title11}}" bindtap="choosetitledetil">选择</view>
-                      </view>
-
-
-                    </view>
-
-                    <view class="divider"></view>
-
-                  </view>
-
-
-                </view>
-
-                <view class="create-topic-box" bindtap="addtitle">
-                  <text class="create-topic-text">没有找到合适的标题？点此创建话题</text>
-
-                </view>
-              </scroll-view>
-
-
-              <view wx:if="{{!choosetitle}}" class="type-select-box">
-
+              <view class="type-select-box">
                 <view bindtap="openlocation" data-ordertype="1" class="type-option">
                   <view class="type-option-text">帮拿带取</view>
                 </view>
@@ -231,42 +143,12 @@
                 <view bindtap="openlocation" data-ordertype="3" class="type-option-last">
                   <view class="type-option-text">其他类型</view>
                 </view>
-
               </view>
-
-
-
             </view>
           </view>
         </view>
 
-        <!-- 投票 -->
-        <view wx:if="{{votebutton}}" class="vote-box">
-          <view class="input-group">
-            <view class="input-wrp">
-              <input bindinput="bindInput" value="{{voteOption}}" placeholder="投票选项（限10字内）" maxlength="10" confirm-type="send" bindconfirm="addVoteOption" />
-            </view>
-            <view class="btn-wrp" bindtap="addVoteOption">
-              <view class="btn">添加</view>
-            </view>
-          </view>
-
-
-          <view class="list">
-            <view class="item" wx:for="{{publish.voteOption}}" wx:key="index" wx:for-index="index" wx:for-item="item" bindtap="deleteVoteOption" data-src="{{item.option}}">
-              <view wx:if="{{index==0}}" class="voteoption1"> <text class="votetext ">选项A</text> <text class="votetext1 ">{{item.option}}</text> </view>
-              <view wx:if="{{index==1}}" class="voteoption1"> <text class="votetext ">选项B</text> <text class="votetext1 ">{{item.option}}</text> </view>
-              <view wx:if="{{index==2}}" class="voteoption1"> <text class="votetext ">选项C</text> <text class="votetext1 ">{{item.option}}</text> </view>
-              <view wx:if="{{index==3}}" class="voteoption1"> <text class="votetext ">选项D</text> <text class="votetext1 ">{{item.option}}</text> </view>
-              <view wx:if="{{index==4}}" class="voteoption1"> <text class="votetext ">选项E</text> <text class="votetext1 ">{{item.option}}</text> </view>
-            </view>
-          </view>
-
-        </view>
-      <!-- </view> -->
-
-      
-        <!-- 第四部分，添加图片 -->
+        <!-- 派单添加图片 -->
         <view class="container">
           <block wx:for="{{imgs}}" wx:for-item="item0" wx:for-index="index0" wx:key="*this">
             <view class="image-container">
@@ -279,48 +161,183 @@
           </view>
         </view>
 
+        <!-- 占位符，防止内容被底部固定栏遮挡 -->
+        <view class="bottom-placeholder" style="height: 200rpx;"></view>
 
+        <!-- 派单提交栏 -->
+        <view class="input-panel input-panel-bottom">
 
-      <!-- 占位符，防止内容被底部固定栏遮挡 -->
-      <view style="height: 200rpx;"></view>
-
-      <!-- 第六部分，提交按钮 -->
-      <view class="input-panel input-panel-bottom">
-        <view class="upload-icon-box">
-          <view bindtap="chooseImg" class="upload-icon-wrapper">
-            <image src="/images/上传图.png" class="upload-icon"></image>
+          <view class="upload-icon-box">
+            <view bindtap="chooseImg" class="upload-icon-wrapper">
+              <image src="/images/上传图.png" class="upload-icon"></image>
+            </view>
+            <view bindtap="chooseImg" wx:if="{{neworder}}"> <text class="upload-text">图片</text></view>
           </view>
 
-          <view bindtap="chooseImg"> <text class="upload-text">图片</text></view>
+          <view class="submit-btn-wrapper-new"> <button form-type="submit" class="submitsend" size="mini">立即发布</button> </view>
         </view>
+      </block>
 
+      <!-- ==================== 2. 普通发帖模式 (朵朵 1:1 风格) ==================== -->
+      <block wx:else>
+        <view class="duo-post-page-wrap">
+          <!-- ① 顶部板块选择栏 (左侧菜单图标、中间板块标题、右侧箭头、下方格式说明) -->
+          <view class="duo-post-topic-bar" bindtap="navigateToSelectTopic" hover-class="duo-tap-hover">
+            <view class="duo-post-topic-header">
+              <view class="duo-post-topic-left">
+                <!-- 菜单三条横杠图标 -->
+                <view class="duo-post-menu-icon">
+                  <view class="menu-bar"></view>
+                  <view class="menu-bar"></view>
+                  <view class="menu-bar"></view>
+                </view>
+                <text class="duo-post-topic-name">{{choosetitle111 && choosetitle111 !== '请选择话题' ? choosetitle111 : '选择板块'}}</text>
+              </view>
+              <text class="duo-post-topic-arrow">›</text>
+            </view>
+            <view class="duo-post-topic-desc">
+              {{selectedSection && selectedSection.description ? selectedSection.description : '板块格式说明'}}
+            </view>
+          </view>
+          <!-- 灰色分割横杆 -->
+          <view class="duo-post-divider"></view>
 
-
-        <!-- 投票按钮 -->
-        <view wx:if="{{!neworder}}">
-          <view class="vote-btn-wrapper">
-            <view bindtap="votebutton" wx:if="{{votebutton}}">
-              <image src="/images/投票1.png" class="vote-icon"></image>
-
+          <!-- ② 主内容区域：左侧正文输入，右侧圆形马甲头像与浅灰长条功能区 -->
+          <view class="duo-post-main-row post-desc-section">
+            <!-- 左侧输入正文 -->
+            <view class="duo-post-editor-col post-textarea-box">
+              <textarea 
+                class="duo-post-textarea post-textarea-full" 
+                name="wbnr" 
+                placeholder="在此处输入正文" 
+                placeholder-class="duo-post-placeholder" 
+                bindinput="wbnr" 
+                value="{{wbnr}}" 
+                maxlength="599" 
+              />
+              <!-- 若选中了位置，在正文下方展示位置胶囊 -->
+              <view wx:if="{{locationName}}" class="duo-location-badge">
+                <image class="duo-loc-icon" src="/images/post/icon_position.png" mode="aspectFit"></image>
+                <text class="duo-loc-text">{{locationName}}</text>
+                <text class="duo-loc-close" catchtap="removeLocation">×</text>
+              </view>
             </view>
 
-            <view bindtap="votebutton" wx:else="">
-              <image src="/images/投票.png" class="vote-icon"></image>
-            </view>
+            <!-- 右侧：马甲切换头像 + 浅灰竖条胶囊功能区 -->
+            <view class="duo-post-aside-col">
+              <!-- 圆形马甲头像切换按钮 -->
+              <view class="duo-avatar-btn identity-switch-btn identity-switch-btn-post" bindtap="openIdentitySheet" hover-class="btn-hover">
+                <image class="duo-avatar-img identity-avatar-img" src="{{activeIdentity.avatar || '/images/message/touxiang1.png'}}" mode="aspectFill"></image>
+                <view class="duo-avatar-sub-badge" wx:if="{{activeIdentity.isMask}}">
+                  <text class="duo-avatar-sub-text">马</text>
+                </view>
+              </view>
 
+              <!-- 浅灰色竖向胶囊功能条 -->
+              <view class="duo-vertical-capsule">
+                <!-- ① 定位 -->
+                <view class="duo-capsule-item {{locationName ? 'duo-capsule-item-active' : ''}}" bindtap="onChooseLocationTap">
+                  <image class="duo-capsule-icon" src="/images/post/icon_position.png" mode="aspectFit"></image>
+                </view>
+                <!-- ② 投票 -->
+                <view class="duo-capsule-item tool-btn-post {{votebutton ? 'duo-capsule-item-active' : ''}}" bindtap="votebutton">
+                  <image class="duo-capsule-icon vote-icon" src="{{votebutton ? '/images/post/icon_vote_on.png' : '/images/post/icon_vote.png'}}" mode="aspectFit"></image>
+                </view>
+                <!-- ③ 表情 -->
+                <view class="duo-capsule-item" bindtap="onFaceTap">
+                  <image class="duo-capsule-icon" src="/images/post/icon_face.png" mode="aspectFit"></image>
+                </view>
+                <!-- ④ 录音 -->
+                <view class="duo-capsule-item" bindtap="onRecordTap">
+                  <image class="duo-capsule-icon" src="/images/post/icon_mic.png" mode="aspectFit"></image>
+                </view>
+              </view>
+            </view>
           </view>
 
+          <!-- ③ 下方媒体添加区 (仅保留添加照片) -->
+          <view class="duo-post-media-wrap">
+            <!-- 未选图片时，单方框：添加照片 -->
+            <view wx:if="{{imgs.length === 0}}" class="duo-media-dash-row">
+              <view class="duo-dash-box duo-dash-box-single" bindtap="chooseImg" hover-class="duo-dash-hover">
+                <image class="duo-dash-icon" src="/images/post/icon_add_pic.png" mode="aspectFit"></image>
+                <text class="duo-dash-label">添加照片</text>
+              </view>
+            </view>
 
-          <view bindtap="votebutton"> <text class="vote-text">投票</text></view>
+            <!-- 已选图片时，九宫格网格展示 -->
+            <view wx:else class="container post-image-grid duo-post-grid">
+              <block wx:for="{{imgs}}" wx:for-item="item0" wx:for-index="index0" wx:key="*this">
+                <view class="image-container post-image-item">
+                  <image src="{{item0}}" mode="aspectFill" class="image post-image" bindtap="previewImg" data-index="{{index0}}" />
+                  <image src="/images/post/dlt.png" bindtap="deleteImg" class="delete-icon post-delete-icon" data-index="{{index0}}" />
+                </view>
+              </block>
+              <view bindtap="chooseImg" wx:if="{{imgs.length >= 1 && imgs.length < 9}}" class="post-image-add-wrapper">
+                <image src="/images/添加.png" mode="aspectFill" class="add-img-icon post-add-img-icon" />
+              </view>
+            </view>
+          </view>
 
+          <!-- ④ 投票卡片 (如果开启了投票，对齐朵朵 DuoRelease 1:1) -->
+          <view wx:if="{{votebutton}}" class="duo-vote-module-container duo-post-vote-card vote-box-post">
+            <view class="duo-vote-module-title">投票</view>
+            <view class="duo-vote-options-card duo-division-bottom">
+              <view class="duo-vote-option-container">
+                <view class="duo-vote-option duo-division-bottom" wx:for="{{vote.options}}" wx:key="optionIndex" wx:for-index="optionIndex" wx:for-item="option">
+                  <view wx:if="{{optionIndex >= 2}}" bindtap="deleteVoteOption" data-option-index="{{optionIndex}}">
+                    <image class="duo-option-operate" src="/images/vote/vote_option_delete.png"></image>
+                  </view>
+                  <input
+                    bindinput="bindInput"
+                    class="duo-option-input {{optionIndex <= 1 ? 'duo-special-padding-left' : ''}}"
+                    data-option-index="{{optionIndex}}"
+                    maxlength="20"
+                    placeholder="编辑选项{{optionIndex + 1}}"
+                    value="{{option.text ? option.text : ''}}"
+                  />
+                  <view wx:if="{{!option.image.path && !option.image.url}}" bindtap="addOptionImage" class="duo-item-image-icon-container duo-vote-item-image-all" data-option-index="{{optionIndex}}" data-index="{{optionIndex}}">
+                    <image class="duo-vote-item-image-icon" src="/images/vote/vote_item_icon.png"></image>
+                  </view>
+                  <view wx:else class="duo-vote-item-image-all duo-vote-item-image-border duo-relative">
+                    <view catchtap="deleteOptionImage" class="duo-vote-item-image-del" data-option-index="{{optionIndex}}" data-index="{{optionIndex}}">
+                      <image class="duo-vote-item-image-del-icon" src="/images/vote/btn_picture_del_red.png"></image>
+                    </view>
+                    <image catchtap="previewVoteImage" class="duo-vote-item-image" data-option-index="{{optionIndex}}" data-index="{{optionIndex}}" mode="aspectFill" src="{{option.image.path ? option.image.path : option.image.url}}"></image>
+                  </view>
+                </view>
+                <view wx:if="{{vote.options.length < maxVoteLength}}" bindtap="addVoteOption" class="duo-vote-option-add">
+                  <image class="duo-option-operate" src="/images/vote/vote_option_add.png"></image>
+                  <view class="duo-add-option-text">添加选项</view>
+                </view>
+              </view>
+            </view>
+
+            <view class="duo-vote-option-container duo-vote-settings-card">
+              <view class="duo-option-more-container duo-division-bottom">
+                <view class="duo-option-more-label">可多选</view>
+                <switch bindchange="bindSwitchMulti" checked="{{vote.type === 2}}" color="#384f8f"></switch>
+              </view>
+              <view class="duo-option-more-container">
+                <view catchtap="voteTimeTip" class="duo-vote-time-label-row">
+                  <text>投票有效期</text>
+                  <image class="duo-icon-warn-big" src="/images/vote/icon_speed_warn.png"></image>
+                </view>
+                <view class="duo-option-more-container-special">
+                  <input bindinput="bindVoteDuration" class="duo-vote-time-input" placeholder="输入有效期" type="number" value="{{voteDuration}}" />
+                  <view>天</view>
+                </view>
+              </view>
+            </view>
+          </view>
+
+          <!-- ⑤ 底部占位符与固定发布大按钮 (Fixed at viewport bottom) -->
+          <view class="duo-post-bottom-placeholder"></view>
+          <view class="duo-post-footer-bar">
+            <button form-type="submit" class="submitsend submitsend-post duo-large-publish-btn">发布</button>
+          </view>
         </view>
-
-        <!-- <virw wx:if="{{neworder}}" style="color: rgb(136, 136, 136);font-size: 20rpx;margin-left: 28rpx;" >选填</virw> -->
-
-        <view class="{{neworder?'submit-btn-wrapper-new':'submit-btn-wrapper'}}"> <button form-type="submit" class="submitsend" size="mini">立即发布</button> </view>
-
-      </view>
-
+      </block>
     </form>
 
     <!-- 下面是用于图片压缩的画布 -->
@@ -330,7 +347,113 @@
 
   </view>
 
-
-
-
 </scroll-view>
+
+<!-- 切换账号半屏弹窗 (对齐 plate2 视觉) -->
+<view wx:if="{{showIdentitySheet}}" class="identity-sheet-container" catchtouchmove="preventTouchMove">
+  <view class="identity-sheet-mask" bindtap="closeIdentitySheet"></view>
+  <view class="identity-sheet-dialog">
+    <view class="identity-sheet-header">
+      <text class="identity-sheet-title">切换账号</text>
+      <text class="identity-sheet-close" bindtap="closeIdentitySheet">×</text>
+    </view>
+
+    <scroll-view scroll-y class="identity-sheet-body">
+      <!-- 身份卡片列表 -->
+      <view class="identity-cards-list">
+        <!-- 主号卡片 -->
+        <view class="identity-card {{activeIdentity.identityId === primaryIdentity.identityId ? 'identity-card-active' : ''}}" 
+              bindtap="selectIdentity" data-identity-id="{{primaryIdentity.identityId}}">
+          <image class="identity-card-avatar" src="{{primaryIdentity.avatar || '/images/message/touxiang1.png'}}" mode="aspectFill"></image>
+          <view class="identity-card-info">
+            <view class="identity-card-name-row">
+              <text class="identity-card-name">{{primaryIdentity.nickname}}</text>
+              <text class="identity-tag identity-tag-primary">主号</text>
+            </view>
+            <view class="identity-card-stats">
+              <text class="stats-icon">📄</text><text class="stats-num">{{primaryIdentity.postCount || 0}}</text>
+              <text class="stats-icon" style="margin-left: 16rpx;">💬</text><text class="stats-num">{{primaryIdentity.commentCount || 0}}</text>
+            </view>
+          </view>
+          <view class="identity-card-check">
+            <view class="check-circle {{activeIdentity.identityId === primaryIdentity.identityId ? 'check-circle-checked' : ''}}">
+              <text wx:if="{{activeIdentity.identityId === primaryIdentity.identityId}}">✓</text>
+            </view>
+          </view>
+        </view>
+
+        <!-- 马甲卡片列表 -->
+        <block wx:for="{{maskList}}" wx:key="identityId">
+          <view class="identity-card {{activeIdentity.identityId === item.identityId ? 'identity-card-active' : ''}}"
+                bindtap="selectIdentity" data-identity-id="{{item.identityId}}">
+            <image class="identity-card-avatar" src="{{item.avatar || '/images/message/touxiang1.png'}}" mode="aspectFill"></image>
+            <view class="identity-card-info">
+              <view class="identity-card-name-row">
+                <text class="identity-card-name">{{item.nickname}}</text>
+                <text class="identity-tag identity-tag-mask">马甲</text>
+              </view>
+              <view class="identity-card-stats">
+                <text class="mask-date-text">马甲身份</text>
+              </view>
+            </view>
+            <view class="identity-card-actions">
+              <text class="delete-mask-btn" catchtap="deleteMaskItem" data-identity-id="{{item.identityId}}">删除</text>
+              <view class="check-circle {{activeIdentity.identityId === item.identityId ? 'check-circle-checked' : ''}}">
+                <text wx:if="{{activeIdentity.identityId === item.identityId}}">✓</text>
+              </view>
+            </view>
+          </view>
+        </block>
+      </view>
+
+      <!-- + 获取新马甲 按钮 -->
+      <view class="create-mask-trigger-btn" bindtap="openCreateMaskModal">
+        <text class="create-mask-trigger-plus">+</text>
+        <text class="create-mask-trigger-text">获取新马甲</text>
+      </view>
+    </scroll-view>
+  </view>
+</view>
+
+<!-- 新建马甲弹窗 (支持系统表情包随机头像) -->
+<view wx:if="{{showCreateMaskModal}}" class="create-mask-modal-container" catchtouchmove="preventTouchMove">
+  <view class="create-mask-modal-mask" bindtap="closeCreateMaskModal"></view>
+  <view class="create-mask-modal-dialog">
+    <view class="create-mask-modal-title">创建新马甲</view>
+    <view class="create-mask-modal-desc">系统表情随机头像，最多拥有2个马甲</view>
+
+    <!-- 随机表情大头像展示与随机换一个 -->
+    <view class="create-mask-avatar-wrapper">
+      <view class="create-mask-avatar-box">
+        <image class="create-mask-avatar-preview" src="{{newMaskAvatar}}" mode="aspectFill"></image>
+        <view class="random-dice-btn" bindtap="randomizeMaskEmoji" hover-class="btn-hover">
+          <text class="random-dice-icon">🎲</text>
+        </view>
+      </view>
+      <text class="create-mask-avatar-tip" bindtap="randomizeMaskEmoji">点击🎲随机换一个表情</text>
+    </view>
+
+    <!-- 表情候选选择条 -->
+    <scroll-view scroll-x class="emoji-picker-scroll" enable-flex="true">
+      <view class="emoji-picker-list">
+        <block wx:for="{{emojiPickerList}}" wx:key="*this">
+          <view class="emoji-picker-item {{selectedEmoji === item ? 'emoji-picker-item-active' : ''}}"
+                bindtap="selectEmoji" data-emoji="{{item}}">
+            <text class="emoji-char">{{item}}</text>
+          </view>
+        </block>
+      </view>
+    </scroll-view>
+
+    <!-- 昵称输入 -->
+    <view class="create-mask-input-box">
+      <input class="create-mask-input" maxlength="20" placeholder="请输入马甲昵称" value="{{newMaskNickname}}" bindinput="onMaskNicknameInput" />
+    </view>
+
+    <!-- 操作按钮 -->
+    <view class="create-mask-modal-actions">
+      <button class="create-mask-btn cancel-btn" bindtap="closeCreateMaskModal">取消</button>
+      <button class="create-mask-btn submit-btn" bindtap="submitCreateMask" loading="{{createMaskLoading}}">确定创建</button>
+    </view>
+  </view>
+</view>

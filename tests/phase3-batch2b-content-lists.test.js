@@ -72,7 +72,7 @@ test('one list read returns public cards and actor flags without private fields'
   assert.equal(response.list.length, 1)
   assert.equal(response.list[0].love, true)
   assert.equal(response.list[0].bookmarked, true)
-  assert.equal(response.list[0].ss_xx.huifunr[0].wbnr, '公开评论')
+  assert.equal(response.list[0].ss_xx.huifunr.length, 0, '旧帖子无 V2 评论时必须显示空预览')
   const serialized = JSON.stringify(response)
   for (const secret of ['private-phone', 'private-wechat', 'private-start', 'private-end',
     'private-taker', 'owner-secret', 'reporter', 'internal-taker', 'dianzanid', 'Mazhu']) {

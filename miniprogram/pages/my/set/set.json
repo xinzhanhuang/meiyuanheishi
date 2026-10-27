@@ -2,5 +2,7 @@
   "usingComponents": {
     "mp-actionSheet": "weui-miniprogram/actionsheet/actionsheet"
   },
-  "navigationBarTitleText": "天美黑市"
+  "navigationBarTitleText": "个人信息",
+  "navigationBarBackgroundColor": "#5a85ea",
+  "navigationBarTextStyle": "white"
 }

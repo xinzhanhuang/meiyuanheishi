@@ -14,12 +14,25 @@ Component({
         openid: {
             type: String,
             value: ''
+        },
+        hideComments: {
+            type: Boolean,
+            value: false
+        },
+        leftAction: {
+            type: String,
+            value: 'favorite'
+        },
+        isPinned: {
+            type: Boolean,
+            value: false
         }
     },
 
     data: {
         authorSchoolVisible: false,
-        authorSchoolLabel: ''
+        authorSchoolLabel: '',
+        likeAnim: false
     },
 
     observers: {
@@ -30,11 +43,19 @@ Component({
 
     methods: {
         updateAuthorSchool: function (item) {
-            var detail = item && item.ss_xx || {}
-            var visible = !detail.niming1 && utils.getAuthorSchoolId(item) !== utils.getPostSchoolId(item)
+            var authorSchoolId = utils.getAuthorSchoolId(item)
+            if (!authorSchoolId) {
+                this.setData({ authorSchoolVisible: false, authorSchoolLabel: '' })
+                return
+            }
+            var app = typeof getApp === 'function' ? getApp() : null
+            var currentBrowsingSchoolId = (app && typeof app.getCurrentSchoolId === 'function' && app.getCurrentSchoolId()) || ''
+            var isSameSchool = Boolean(currentBrowsingSchoolId && authorSchoolId === currentBrowsingSchoolId)
+            var visible = !isSameSchool
+            var label = visible ? utils.getSchoolLabel(authorSchoolId) : ''
             this.setData({
                 authorSchoolVisible: visible,
-                authorSchoolLabel: visible ? utils.getSchoolLabel(utils.getAuthorSchoolId(item)) : ''
+                authorSchoolLabel: label
             })
         },
         // Handle tap on the whole item
@@ -43,6 +64,36 @@ Component({
                 item: this.data.item,
                 index: this.data.index
             });
+        },
+
+        // Handle click on avatar -> navigate to user public profile
+        onAvatarTap: function (e) {
+            var item = this.data.item;
+            if (!item) return;
+            var detail = item.ss_xx || {};
+            if (detail.niming1) {
+                wx.showToast({ title: '匿名同学未公开主页', icon: 'none' });
+                return;
+            }
+            if (item.isMask || item.maskId || detail.isMask) {
+                var maskId = item.maskId || detail.maskId || item.identityId || detail.identityId || 'mask';
+                wx.navigateTo({
+                    url: '/pages/user-home/user-home?maskId=' + encodeURIComponent(maskId) +
+                         '&maskName=' + encodeURIComponent(detail.username || '神秘同学') +
+                         '&maskAvatar=' + encodeURIComponent(detail.userphoto || '') +
+                         '&schoolId=' + encodeURIComponent(item.schoolId || '')
+                });
+                return;
+            }
+            var userId = item.userId || item.authorId || detail.lzid || item._openid;
+            if (userId) {
+                wx.navigateTo({
+                    url: '/pages/user-home/user-home?userId=' + encodeURIComponent(userId)
+                });
+            } else {
+                console.warn('发帖人信息缺失:', item);
+                wx.showToast({ title: '未找到发帖人主页', icon: 'none' });
+            }
         },
 
         // Handle long press on avatar
@@ -102,8 +153,33 @@ Component({
 
         // Handle like tap
         onLikeTap: function (e) {
+            const currentLove = this.data.item && this.data.item.love;
+            if (!currentLove) {
+                this.setData({ likeAnim: true });
+                clearTimeout(this._likeAnimTimer);
+                this._likeAnimTimer = setTimeout(() => {
+                    this.setData({ likeAnim: false });
+                }, 500);
+            }
             this.triggerEvent('like', {
                 item: this.data.item,
+                index: this.data.index
+            });
+        },
+
+        // Handle favorite tap
+        onFavoriteTap: function (e) {
+            this.triggerEvent('favorite', {
+                item: this.data.item,
+                index: this.data.index
+            });
+        },
+
+        // Handle share tap
+        onShareTap: function (e) {
+            this.triggerEvent('share', {
+                item: this.data.item,
+                id: this.data.item ? this.data.item._id : '',
                 index: this.data.index
             });
         },
@@ -114,6 +190,28 @@ Component({
                 item: this.data.item,
                 index: this.data.index
             });
+        },
+
+        // Handle more options tap
+        onMoreTap: function (e) {
+            this.triggerEvent('more', {
+                item: this.data.item,
+                index: this.data.index
+            });
+        },
+
+        onVoteToDetail: function (e) {
+            this.onItemTap(e);
+        },
+
+        onVoteSuccess: function (e) {
+            var detail = (e && e.detail) || {};
+            if (detail.voteDetail) {
+                this.setData({
+                    'item.vote': detail.voteDetail,
+                    'item.voteResult': detail.voteResult || []
+                });
+            }
         }
     }
 })

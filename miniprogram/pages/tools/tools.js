@@ -432,42 +432,15 @@ Page({
       return;
     }
 
-    var mine = false;
-    var myid = app.userInfo._id;
-    // Check if user is admin
-    if (app.glids) {
-      for (var ii = 0; ii < app.glids.length; ii++) {
-        if (app.glids[ii] == myid) {
-          mine = true;
-          break;
+    // 复制周边帖子ID
+    const copyId = e.currentTarget.dataset.id;
+    if (copyId) {
+      wx.setClipboardData({
+        data: String(copyId),
+        success: () => {
+          wx.showToast({ title: '帖子ID已复制', icon: 'none' });
         }
-      }
-    }
-
-    if (mine == true) {
-      var that = this;
-      wx.showModal({
-        title: '提示',
-        content: '确认封贴？(请勿随意封贴)',
-        success(res) {
-          if (res.confirm) {
-            var ssid = e.currentTarget.dataset.id;
-            wx.cloud.callFunction({
-              name: "jubaoplus",
-              data: {
-                id: ssid,
-                time: new Date().getTime(),
-                ywnr: '管理员封贴',
-                jbrid: app.userInfo._id,
-                type: 'tianmeizhoubian'
-              }
-            });
-            wx.showToast({ title: '封了', icon: 'none' });
-            // Refresh current tab
-            that.jiazai(that.data.currentTab);
-          }
-        }
-      })
+      });
     }
   },
 

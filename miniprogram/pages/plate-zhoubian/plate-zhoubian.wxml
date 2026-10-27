@@ -197,9 +197,10 @@
 
         <view class="grid-item">
           <button style="background-color: #ffffff; display:flex;justify-content:center;align-items:center;margin-top: -5rpx;" size="mini" class="share-btn" open-type="share">
-            <image class="tp action-icon" src="/images/icon/zhuanfa.png"></image>
+            <image class="tp action-icon" src="/images/icon/icon_share_detail.gif"></image>
             <view class="wz share-text"> 分享</view>
           </button>
+
         </view>
       </view>
 
@@ -281,13 +282,13 @@
               </view>
 
 
-              <view wx:if="{{item0.pinglunID}}">
+              <view class="comment-action-row" wx:if="{{item0.pinglunID}}">
                 <!-- 🔥热评 -->
-                <view class="hot-comment-icon-container">
-                  <image wx:if="{{index0>=ss_xx.ss_xx.huifunr.length-3&&item0.pldianzannb>9}}" lazy-load="true" src="/images/plhotmax.gif" class="broadcast-icon" />
-                  <text wx:if="{{index0>=ss_xx.ss_xx.huifunr.length-3&&item0.pldianzannb>9}}" class="hot-comment-text">热评 </text>
+                <view class="hot-comment-icon-container" wx:if="{{index0>=ss_xx.ss_xx.huifunr.length-3&&item0.pldianzannb>9}}">
+                  <image lazy-load="true" src="/images/plhotmax.gif" class="broadcast-icon" />
+                  <text class="hot-comment-text">热评 </text>
                 </view>
-                <button style="width: 180rpx;" class="dianzan like-btn" bindtap="pldianzan" data-plnr="{{item0.wbnr}}" data-zilei="{{ss_xx.ss_xx.zilei}}" data-pllzid="{{item0.plrid}}" data-plid="{{item0.pinglunID}}" data-id="{{ss_xx._id}}" data-index0="{{index0}}">
+                <button class="dianzan like-btn" bindtap="pldianzan" data-plnr="{{item0.wbnr}}" data-zilei="{{ss_xx.ss_xx.zilei}}" data-pllzid="{{item0.plrid}}" data-plid="{{item0.pinglunID}}" data-id="{{ss_xx._id}}" data-index0="{{index0}}">
                   <view class="wz like-count"> {{item0.pldianzannb}}</view>
                   <image class="tp like-icon" wx:if="{{item0.pllove}}" src="/images/icon/zan2.png"></image>
                   <image class="tp like-icon" wx:if="{{!item0.pllove}}" src="/images/icon/zan1.png"></image>

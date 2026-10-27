@@ -81,18 +81,33 @@ var processSubName = function (name) {
 }
 
 
-var processSubReplyName = function (name, part) {
+var processSubReplyName = function (name, part, post) {
   if (!name) return "";
   var separator = " 回复 ";
   var wz = name.indexOf(separator);
-  if (wz < 0) return part === "from" ? processSubName(name) : "";
-  var from = name.substring(0, wz);
-  var to = name.substring(wz + separator.length);
-  if (name.length > 15) {
-    from = from.length > 4 ? from.substring(0, 4) + "..." : from;
-    to = to.length > 8 ? to.substring(0, 8) + "..." : to;
+  var from = wz < 0 ? name : name.substring(0, wz);
+  var to = wz < 0 ? "" : name.substring(wz + separator.length);
+
+  if (post && post.ss_xx && post.ss_xx.username) {
+    var authorName = post.ss_xx.username;
+    if (from === '楼主') from = authorName;
+    if (to === '楼主') to = authorName;
   }
-  return part === "to" ? to : from;
+
+  if (part === "to") {
+    if (!to) return "";
+    return to.length > 5 ? to.substring(0, 5) + "..." : to;
+  }
+
+  return from.length > 10 ? from.substring(0, 10) + "..." : from;
+}
+
+var getCommentDisplayName = function (name, post) {
+  if (!name) return "";
+  if (name === '楼主' && post && post.ss_xx && post.ss_xx.username) {
+    name = post.ss_xx.username;
+  }
+  return processTopName(name);
 }
 
 var getZileiName = function(zilei) {
@@ -111,12 +126,117 @@ var sub = function(str, start, end) {
   return str.substring(start, end);
 }
 
+var isLouzhu = function(item, post) {
+  if (!item) return false;
+  if (item.louzhu === true || item.louzhu === 'true' || item.louzhu === 1 || item.louzhu === '1') {
+    return true;
+  }
+  var name = item.name || '';
+  if (name === '楼主' || name.indexOf('楼主 回复 ') === 0 || name.indexOf('楼主:') === 0 || name.indexOf('楼主：') === 0) {
+    return true;
+  }
+  if (!post) return false;
+  var postDetail = post.ss_xx || {};
+  var postIsMask = post.isMask === true || postDetail.isMask === true;
+  var postAuthorId = postIsMask 
+    ? (post.maskId || postDetail.maskId || post.userId) 
+    : (postDetail.lzid || post.authorId || post.userId);
+  
+  var itemIsMask = item.isMask === true;
+  var itemAuthorId = itemIsMask 
+    ? (item.identityId || item.maskId || item.plrid) 
+    : (item.plrid || item.authorId || item.userId);
+
+  if (postIsMask === itemIsMask && postAuthorId && itemAuthorId && ('' + postAuthorId === '' + itemAuthorId)) {
+    return true;
+  }
+
+  if (!postIsMask && !itemIsMask && postDetail.username && item.name && postDetail.username === item.name) {
+    if (postDetail.userphoto && item.photo && postDetail.userphoto === item.photo) {
+      return true;
+    }
+  }
+
+  return false;
+}
+
+var getCommentGender = function(comment, post) {
+  if (!comment) return '';
+  if (comment.gender) return comment.gender;
+  if (isLouzhu(comment, post) && post && post.ss_xx && post.ss_xx.gender) {
+    return post.ss_xx.gender;
+  }
+  return '';
+}
+
+var shouldShowSubReplyTarget = function (item1, item0, post) {
+  if (!item1 || !item1.name) return false;
+
+  var to = processSubReplyName(item1.name, "to", post);
+  if (!to) return false;
+
+  // 1. 优先使用权威评论 ID (replyToCommentId 与 一级根评论 ID) 精准判定
+  var parentId = item0 ? (item0.commentId || item0._id || item0.pinglunID || '') : '';
+  var targetId = item1.replyToCommentId || '';
+
+  if (targetId && parentId) {
+    // 1.1 若 replyToCommentId 等于根评论 ID，说明是直接回复一级根评论，不显示“回复 XXX”
+    if ('' + targetId === '' + parentId) {
+      return false;
+    }
+    // 1.2 若 replyToCommentId 明确指向另一条二级评论 (与根评论不同)，则必须显示“回复 XXX”，即便昵称相同也绝不隐藏
+    return true;
+  }
+
+  // 2. 缺少权威 replyToCommentId 的历史评论数据兼容：
+  // 2.1 若显式标记为直接回复一级评论 (lv === 1)，则不展示目标
+  if (item1.lv === 1 || item1.lv === '1') {
+    return false;
+  }
+
+  // 2.2 历史旧版字段 bhfid 与 根评论 plrid 校验
+  if (item1.bhfid && item0 && item0.plrid && ('' + item1.bhfid === '' + item0.plrid)) {
+    if (item1.bhfpl && item0.wbnr && item1.bhfpl === item0.wbnr) {
+      return false;
+    }
+  }
+
+  // 2.3 历史无 ID 数据的纯文本启发式判断兜底
+  var separator = " 回复 ";
+  var wz = item1.name.indexOf(separator);
+  var rawTo = wz < 0 ? "" : item1.name.substring(wz + separator.length);
+  if (post && post.ss_xx && post.ss_xx.username && rawTo === '楼主') {
+    rawTo = post.ss_xx.username;
+  }
+
+  if (item0 && item0.name) {
+    var parentName = getCommentDisplayName(item0.name, post);
+    var rawParentName = item0.name;
+    var truncatedParentName = parentName.length > 5 ? parentName.substring(0, 5) + "..." : parentName;
+    if (
+      to === parentName || 
+      to === rawParentName || 
+      to === truncatedParentName ||
+      rawTo === parentName || 
+      rawTo === rawParentName
+    ) {
+      return false;
+    }
+  }
+
+  return true;
+}
+
 module.exports = {
   timeChn: timeChn,
   getVoteOptionLetter: getVoteOptionLetter,
   processTopName: processTopName,
+  getCommentDisplayName: getCommentDisplayName,
   processSubName: processSubName,
   processSubReplyName: processSubReplyName,
   getZileiName: getZileiName,
-  sub: sub
+  sub: sub,
+  isLouzhu: isLouzhu,
+  getCommentGender: getCommentGender,
+  shouldShowSubReplyTarget: shouldShowSubReplyTarget
 }

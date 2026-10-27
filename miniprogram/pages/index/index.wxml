@@ -28,9 +28,9 @@
 
   <view class="add-btn-container">
     <movable-area class="movable-area" style="height:{{movehight}}px;">
-      <movable-view class="moveview movable-view" style="height:{{yincang?220:'100'}}rpx;" direction="all" x="500" y="{{movehight2-80}}" hidden="{{istrue}}">
+      <movable-view class="moveview movable-view" style="height:{{showSearchFab?220:'100'}}rpx;" direction="all" x="500" y="{{movehight2-80}}" hidden="{{istrue}}">
         <image src="/images/add.png" bindtap="add" class="goTop" mode="widthFix"></image>
-        <image src="/images/topup.png" bindtap="goTop" class="goTop" mode="widthFix" hidden="{{!yincang}}"></image>
+        <image src="/images/search_fab.png" bindtap="zhankaisearch" class="goTop" mode="widthFix" hidden="{{!showSearchFab}}"></image>
       </movable-view>
     </movable-area>
   </view>
@@ -45,7 +45,10 @@
         <text bindtap="openSchoolHome">{{currentSchoolName}}</text><text wx:if="{{schoolSelectorVisible}}" class="school-switch-arrow" catchtap="openSchoolSelector">切换 👈</text>
       </view>
       <view catchtap="zhankaisearch" class="search-bar" style="margin-top:{{searchMarginTop+schoolNavOffset+5}}px;height:{{searchHeight}}px;">
-        <swiper class="broadcastList" vertical="true" autoplay="true" circular="true" interval="3000">
+        <view class="search-text search-default-text" wx:if="{{!hotsearckeys || hotsearckeys.length === 0}}">
+          🔍 搜索
+        </view>
+        <swiper wx:else class="broadcastList" vertical="true" autoplay="true" circular="true" interval="3000">
           <block wx:for="{{hotsearckeys}}" wx:key="index">
             <swiper-item>
               <view class="search-text">
@@ -65,9 +68,9 @@
 
   <!-- 主页 -->
   <view class="zhuye main-content" style="margin-top:{{navHeight+10}}px;">
-    <!-- 广告 -->
-    <view class="top0" hidden="{{search}}">
-      <view class="recommend-top-itemshijian1">
+    <!-- 商业/推广横幅 (若存在则展示) -->
+    <view class="top0" hidden="{{search}}" wx:if="{{bannerList1 && (bannerList1[2] || bannerList1[3])}}">
+      <view class="recommend-top-itemshijian1 full-banner">
         <view class="banner-height">
           <block wx:for="{{bannerList1}}" wx:for-item="item" wx:key="index" wx:if="{{index==3}}">
             <image class="slide_image banner-img-large" src="{{item.cover}}" bindtap="toBannerDetail" data-title="{{item.title}}" data-type="1" />
@@ -77,31 +80,37 @@
           </block>
         </view>
       </view>
+    </view>
 
-
-      <view class="recommend-top-itemshijian2">
-        <view class="banner-height">
-          <view class="hot-title-container">
-            <view class="hot-title-inner">
-              <image lazy-load="true" src="/images/plhotmax.gif" class="hot-icon" />
-              <image lazy-load="true" src="/images/plhotmax.gif" class="hot-icon" />
-              <text class="hot-text">全校热帖</text>
-            </view>
+    <!-- 朵朵原版 1:1 复刻全校热帖模块 -->
+    <view class="top-hot-card-wrap hot-strip-container" hidden="{{search}}" wx:if="{{ss_xx1 && ss_xx1.length > 0}}">
+      <!-- 左侧明显的大面积橙红色榜单区域 -->
+      <view class="top-hot-left-badge hot-strip-badge" bindtap="zuiretiezi">
+        <view class="top-hot-badge-content">
+          <text class="top-hot-badge-title">全校热帖</text>
+          <view class="top-hot-badge-arrow">
+            <text class="top-hot-arrow-symbol">›</text>
           </view>
-
-
-          <view class="hot-list-container">
-            <view wx:for="{{ss_xx1}}" wx:key="index" wx:for-item="item0" wx:for-index="index0" bindtap="xiangqing" data-id="{{item0._id}}" data-openid="{{item0._openid}}" data-love="{{item0.love}}" data-index="{{index0}}" data-openlocationtitle="{{item0.ss_xx.orderdetail.openlocationtitle}}" data-reping="1111">
-              <view class="B22255"> <text class="hot-item-index">{{index0+1}}. </text>
-                <text>{{item0.ss_xx.nr}}</text> <text wx:if="{{!item0.ss_xx.nr}}">[图片]</text>
-              </view>
-              <view class="hot-item-look">{{item0.ss_xx.look}}围观</view>
-            </view>
-          </view>
-
-          <view hidden="{{ss_xx1.nr}}" bindtap="zuiretiezi" class="more-hot-posts">➡️ 更多校内热帖>></view>
-
         </view>
+        <view class="top-hot-badge-decor"></view>
+      </view>
+
+      <!-- 右侧内容纵向轮播区域 -->
+      <view class="hot-list-wrap">
+        <swiper class="hot-list-swiper hot-strip-swiper" vertical="true" autoplay="{{ss_xx1.length > 1}}" circular="{{ss_xx1.length > 1}}" interval="3000" duration="400">
+          <block wx:for="{{ss_xx1}}" wx:key="index" wx:for-item="item0" wx:for-index="index0" wx:if="{{index0 < 5}}">
+            <swiper-item>
+              <view class="hot-list-card-item hot-strip-item" catchtap="xiangqing" data-id="{{item0._id}}" data-openid="{{item0._openid}}" data-love="{{item0.love}}" data-index="{{index0}}" data-openlocationtitle="{{item0.ss_xx.orderdetail.openlocationtitle}}" data-reping="1111">
+                <!-- 排名数字（朵朵原版 01/02/03 排版） -->
+                <text class="item-hot-index hot-strip-rank-num {{index0 < 3 ? 'top-rank' : ''}}">{{index0 < 9 ? '0' + (index0 + 1) : (index0 + 1)}}</text>
+                <!-- 热帖标题 -->
+                <text class="hot-item-content hot-strip-text">{{item0.ss_xx.nr || '[图片]'}}</text>
+                <!-- 围观数 -->
+                <text class="hot-item-reading hot-strip-look">{{item0.ss_xx.look}} 围观</text>
+              </view>
+            </swiper-item>
+          </block>
+        </swiper>
       </view>
     </view>
 
@@ -120,12 +129,12 @@
     </view>
 
     <!-- 通知条 -->
-    <view class="broadcastbox">
+    <view class="broadcastbox" wx:if="{{bannerList1 && bannerList1.length > 4}}">
       <swiper class="broadcastList" vertical="true" autoplay="true" circular="true" interval="3000">
         <block wx:for="{{bannerList1}}" wx:key="index" wx:if="{{index>3}}">
           <swiper-item>
             <view class='broadcastListInde' data-jumptype="{{item.jumptype}}" data-title="{{item.title}}" data-id="{{item.title}}" data-type="1" bindtap="xiangqing">
-              <view class="broadcastheadimgurl"><text>00</text></view>
+              <view class="broadcastheadimgurl"><text>📢</text></view>
               <view class='broadcastContent'>{{item.gonggao}}</view>
             </view>
           </swiper-item>
@@ -133,9 +142,9 @@
       </swiper>
     </view>
 
-<!-- 热点 -->
+    <!-- 热点小蓝条：在发布提示条可见时主动避让，不发生视觉层叠遮挡 -->
     <view class="container content-container" style="margin-top:{{navHeight+5}}px;">
-      <view wx:if="{{ss_xx1.length>0}}" class="hot-swiper-container" hidden="{{!yincang}}">
+      <view wx:if="{{ss_xx1.length>0}}" class="hot-swiper-container" hidden="{{!yincang || publishBanner.visible}}">
         <swiper class="broadcastList" vertical="true" autoplay="true" circular="true" interval="3000">
           <block wx:for="{{ss_xx1}}" wx:key="index" wx:for-item="item0" wx:for-index="index0" wx:if="{{index0<=5}}">
             <swiper-item>
@@ -153,9 +162,37 @@
     </view>
 
 
+    <!-- 置顶帖复用普通帖子卡片，只多一个置顶标记。 -->
+    <view wx:if="{{homePinPost && !search}}" class="posts-container">
+      <post-item
+        item="{{homePinPost}}"
+        index="{{-1}}"
+        openid="{{homePinPost._openid}}"
+        leftAction="mazhu"
+        isPinned="{{true}}"
+        bind:mazhu="onPostMazhu"
+        bind:share="onPostShare"
+        bind:itemtap="onPostTap"
+        bind:avatarlongpress="onPostAvatarLongPress"
+        bind:topictap="onPostTopicTap"
+        bind:like="onPostLike"
+        bind:favorite="onPostFavorite"
+        bind:imageload="onPostImageLoad"
+        bind:more="onPostMore"
+      />
+    </view>
+
     <!-- 说说显示所有 -->
     <view class="A posts-container">
-      <view class="daoxu" wx:for="{{ss_xx}}" wx:key="index" wx:for-item="item0" wx:for-index="index0">
+      <view class="daoxu" wx:for="{{ss_xx}}" wx:key="index" wx:for-item="item0" wx:for-index="index0" wx:if="{{!homePinPost || homePinPost._id !== item0._id}}">
+        <!-- 朵朵同款：上次看到这里分水岭分割卡片 -->
+        <view wx:if="{{item0._id === lastReadPostId && index0 > 0}}" class="last-read-card">
+          <image class="last-read-icon" src="/images/home/icon_time_machine.png" mode="aspectFit" />
+          <view class="last-read-title">上次看到这里</view>
+          <view class="last-read-sub">想看更多错过的精彩内容？</view>
+          <view class="last-read-action" bindtap="scrollToTop">回到最新内容 ↑</view>
+        </view>
+
         <!-- 广告轮播图 -->
         <view hidden="{{!bannerList2}}" class="container1" wx:if="{{index0==5||index0==15||index0==25||index0==35||index0==35||index0==45}}">
           <swiper class="swiper_wrapper" duration="400" indicator-dots autoplay circular>
@@ -167,16 +204,20 @@
           </swiper>
         </view>
 
-
         <post-item 
           item="{{item0}}" 
           index="{{index0}}" 
           openid="{{item0._openid}}"
+          leftAction="mazhu"
+          bind:mazhu="onPostMazhu"
+          bind:share="onPostShare"
           bind:itemtap="onPostTap"
           bind:avatarlongpress="onPostAvatarLongPress"
           bind:topictap="onPostTopicTap"
           bind:like="onPostLike"
+          bind:favorite="onPostFavorite"
           bind:imageload="onPostImageLoad"
+          bind:more="onPostMore"
         />
       </view>
     </view>
@@ -191,7 +232,6 @@
 </scroll-view>
 
 
-<!-- 发布弹窗 -->
 <!-- 发布弹窗 -->
 <page-container 
   show="{{istrue}}" 
@@ -220,3 +260,95 @@
       </view>
   </view>
 </page-container>
+
+<!-- 朵朵原版一级弹窗：帖子操作（对齐详情页） -->
+<view class="more-operate-mask" wx:if="{{showMoreModal}}" bindtap="closeAllPopups" catchtouchmove="preventD"></view>
+<view class="more-operate-panel {{showMoreModal ? 'panel-show' : ''}}" catchtap="preventBubble" catchtouchmove="preventD">
+  <view class="more-operate-header">
+    <text class="more-operate-title">帖子操作</text>
+  </view>
+
+  <!-- 操作卡片网格（两列布局） -->
+  <view class="more-operate-grid">
+    <!-- 转发给好友 -->
+    <button open-type="share" class="more-operate-card btn-reset" bindtap="handleMenuShareFriend" data-id="{{moreActivePost._id}}" data-post="{{moreActivePost}}">
+      <image class="more-operate-card-icon" src="/images/icon/icon_share.png" mode="aspectFit" />
+      <text class="more-operate-card-text">转发给好友</text>
+    </button>
+
+    <!-- 转发到朋友圈 -->
+    <view class="more-operate-card" bindtap="handleMenuShareTimeline">
+      <text class="more-operate-card-emoji">🌐</text>
+      <text class="more-operate-card-text">转发到朋友圈</text>
+    </view>
+
+    <!-- 内容修改（发帖人或主持人） -->
+    <view wx:if="{{moreIsOwner || moreIsAdmin}}" class="more-operate-card" bindtap="handleMenuEdit">
+      <text class="more-operate-card-emoji">🔧</text>
+      <text class="more-operate-card-text">内容修改</text>
+    </view>
+
+    <!-- 状态修改（发帖人或主持人） -->
+    <view wx:if="{{moreIsOwner || moreIsAdmin}}" class="more-operate-card" bindtap="handleMenuStatus">
+      <text class="more-operate-card-emoji">🚫</text>
+      <text class="more-operate-card-text">状态修改</text>
+    </view>
+
+    <!-- 举报 -->
+    <view class="more-operate-card danger-card" bindtap="openReportPopup">
+      <image class="more-operate-card-icon" src="/images/icon/icon_report.png" mode="aspectFit" />
+      <text class="more-operate-card-text danger-text">举报</text>
+    </view>
+
+    <!-- 隐藏帖子（仅有权限的管理员显示） -->
+    <view wx:if="{{hostMenuAction === 'hideHostPost'}}" class="more-operate-card host-card" bindtap="handleMenuHostAction">
+      <text class="more-operate-card-emoji">🛡️</text>
+      <text class="more-operate-card-text">隐藏帖子</text>
+    </view>
+    <view wx:elif="{{hostMenuAction === 'restoreHostPost'}}" class="more-operate-card host-card" bindtap="handleMenuHostAction">
+      <text class="more-operate-card-emoji">🔓</text>
+      <text class="more-operate-card-text">恢复帖子</text>
+    </view>
+    <view wx:elif="{{hostMenuAction === 'suggestionHostPost'}}" class="more-operate-card host-card" bindtap="handleMenuHostAction">
+      <text class="more-operate-card-emoji">💡</text>
+      <text class="more-operate-card-text">建议处理</text>
+    </view>
+    <view wx:if="{{hostCanPin}}" class="more-operate-card host-card" bindtap="handleHostPinAction">
+      <text class="more-operate-card-emoji">📌</text>
+      <text wx:if="{{hostPinMenuMode === 'cancel'}}" class="more-operate-card-text">取消置顶</text>
+      <text wx:elif="{{hostPinMenuMode === 'occupied'}}" class="more-operate-card-text">本校已有置顶</text>
+      <text wx:elif="{{hostPinMenuMode === 'unknown'}}" class="more-operate-card-text">置顶管理</text>
+      <text wx:else class="more-operate-card-text">置顶帖子</text>
+    </view>
+  </view>
+  <view class="modal-safe-area"></view>
+</view>
+
+<!-- 朵朵原版二级弹窗：举报原因（对齐详情页） -->
+<view class="report-dialog-mask" wx:if="{{showReportDialog}}" bindtap="closeReportDialog" catchtouchmove="preventD"></view>
+<view class="report-dialog-panel {{showReportDialog ? 'panel-show' : ''}}" catchtap="preventBubble" catchtouchmove="preventD">
+  <view class="report-dialog-header">
+    <view class="report-dialog-title-box">
+      <text class="report-dialog-title">举报原因</text>
+      <text class="report-dialog-subtitle">请选择举报原因（可多选），共同维护校园真实友善氛围</text>
+    </view>
+    <!-- 标题栏右上角文字提交按钮 -->
+    <view class="report-header-submit-btn {{(selectedReportIndices.length === 0 && checkedReportIndex === -1) || isSubmittingReport ? 'disabled' : ''}}" bindtap="submitReport">
+      {{isSubmittingReport ? '提交中' : '提交'}}
+    </view>
+  </view>
+
+  <!-- 5 项多选原因列表 -->
+  <view class="report-reasons-list">
+    <block wx:for="{{reportReasons}}" wx:key="index">
+      <view class="report-reason-item" bindtap="toggleReportReason" data-index="{{index}}">
+        <text class="report-reason-text {{checkedReportMap[index] || checkedReportIndex === index ? 'selected' : ''}}">{{item}}</text>
+        <view class="report-check-box {{checkedReportMap[index] || checkedReportIndex === index ? 'checked' : ''}}">
+          <text wx:if="{{checkedReportMap[index] || checkedReportIndex === index}}" class="check-icon">✓</text>
+        </view>
+      </view>
+    </block>
+  </view>
+
+  <view class="modal-safe-area"></view>
+</view>

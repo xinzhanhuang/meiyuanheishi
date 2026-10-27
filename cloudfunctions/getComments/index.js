@@ -1,0 +1,821 @@
+const cloud = require('wx-server-sdk')
+
+cloud.init({ env: cloud.DYNAMIC_CURRENT_ENV })
+
+const DEFAULT_SCHOOL_ID = 'tjarts'
+const DEFAULT_PAGE_SIZE = 20
+const MAX_PAGE_SIZE = 50
+const HOT_COMMENT_MIN_LIKES = 10
+const PREVIEW_REPLY_LIMIT = 3
+
+function getPostSchoolId(post) {
+  const topLevel = post && typeof post.schoolId === 'string' ? post.schoolId.trim() : ''
+  const nested = post && post.ss_xx && typeof post.ss_xx.schoolId === 'string' ? post.ss_xx.schoolId.trim() : ''
+  return (topLevel || nested).slice(0, 64) || DEFAULT_SCHOOL_ID
+}
+
+function matchesSchoolContext(requestedSchoolId, postSchoolId) {
+  if (!requestedSchoolId) return true
+  return requestedSchoolId.trim() === postSchoolId
+}
+
+function isPostExplicitlyRestored(post) {
+  const restoredAt = post && Number(post.restoredAt)
+  if (!restoredAt) return false
+  if (post.status !== 'active' || post.moderationStatus !== 'active') return false
+  const moderatedAt = Number(post.moderatedAt)
+  return !moderatedAt || restoredAt >= moderatedAt
+}
+
+function isPostUnavailable(post, collectionName = 'ss') {
+  if (!post) return true
+  if (['hidden', 'deleted'].includes(post.status)) return true
+  if (['hidden', 'deleted'].includes(post.moderationStatus)) return true
+  const detail = post.ss_xx || {}
+  if (collectionName === 'ss' && Array.isArray(detail.jubao) && Number(detail.jubao[1]) >= 10) {
+    if (!isPostExplicitlyRestored(post)) return true
+  }
+  if (collectionName === 'tianmeizhoubian' && detail.checked !== undefined && [false, 2].includes(detail.checked)) {
+    return true
+  }
+  return false
+}
+
+function resolveSchoolStatus(schoolDoc) {
+  if (!schoolDoc) return 'active'
+  const rawStatus = schoolDoc.status !== undefined ? schoolDoc.status : schoolDoc.state
+  if (rawStatus === true || rawStatus === 1) return 'active'
+  if (rawStatus === false || rawStatus === 0) return 'paused'
+  if (rawStatus !== undefined && rawStatus !== null && rawStatus !== '') {
+    const normalized = String(rawStatus).trim().toLowerCase()
+    if (['active', 'open', 'opened', 'enabled', 'normal', 'online'].includes(normalized)) {
+      return 'active'
+    }
+    return normalized
+  }
+  return 'active'
+}
+
+async function isUserAdmin(db, userId, schoolId) {
+  if (!userId) return false
+  try {
+    const rolesRes = await db.collection('admin_roles').where({
+      userId,
+      active: true
+    }).limit(10).get()
+    const roles = (rolesRes && rolesRes.data) || []
+    return roles.some(r => r.role === 'hq_admin' || r.schoolId === schoolId || r.scopeSchoolId === '*' || r.scopeSchoolId === schoolId)
+  } catch (_) {
+    return false
+  }
+}
+
+async function getActor(db, openid) {
+  if (!openid) return null
+  try {
+    const result = await db.collection('users').where({ _openid: openid }).limit(1).get()
+    return result.data && result.data[0] || null
+  } catch (err) {
+    console.warn('获取当前用户信息异常:', err && err.message || err)
+    return null
+  }
+}
+
+async function getSchoolNameMap(db, schoolIds) {
+  const map = {}
+  if (!Array.isArray(schoolIds) || schoolIds.length === 0) return map
+  const uniqueIds = [...new Set(schoolIds.filter(Boolean))]
+  if (uniqueIds.length === 0) return map
+  try {
+    const res = await db.collection('schools').where({
+      _id: db.command.in(uniqueIds)
+    }).limit(100).get().catch(() => ({ data: [] }))
+    for (const doc of (res.data || [])) {
+      const sid = doc._id || doc.schoolId || doc.id
+      const sname = doc.shortName || doc.name || doc.schoolName || sid
+      if (sid) map[sid] = sname
+    }
+  } catch (_) {}
+  return map
+}
+
+async function batchCheckLikes(db, userId, commentIds) {
+  const likedSet = new Set()
+  if (!userId || !Array.isArray(commentIds) || commentIds.length === 0) return likedSet
+  const uniqueIds = [...new Set(commentIds.filter(Boolean))]
+  if (uniqueIds.length === 0) return likedSet
+
+  const _ = db.command
+  try {
+    const res = await db.collection('comment_likes').where({
+      userId: userId,
+      commentId: _.in(uniqueIds)
+    }).limit(100).get()
+    for (const item of (res.data || [])) {
+      if (item && item.commentId) likedSet.add(item.commentId)
+    }
+  } catch (err) {
+    console.warn('批量查询点赞状态异常:', err && err.message || err)
+  }
+  return likedSet
+}
+
+function formatComment(comment, postInfo, likedSet, schoolNameMap) {
+  if (!comment) return null
+  const postSchoolId = postInfo.schoolId || DEFAULT_SCHOOL_ID
+  const isDeleted = comment.status === 'deleted_by_user'
+  const isBanned = comment.status === 'banned_by_admin' || comment.status === 'hidden'
+
+  if (isBanned) return null
+
+  // 已删除的一级评论，必须有可见有效二级回复才输出安全占位；若没有存活回复则完全不返回
+  if (isDeleted) {
+    const effectiveReplyCount = Number(comment.replyCount || 0)
+    if (effectiveReplyCount <= 0) return null
+    return {
+      commentId: comment._id,
+      postId: comment.postId,
+      level: 1,
+      content: '该评论已删除',
+      images: [],
+      authorSnapshot: {
+        nickname: '已删除',
+        avatar: '/images/message/touxiang1.png',
+        gender: ''
+      },
+      authorSchoolId: '',
+      authorSchoolLabel: '',
+      authorSchoolVisible: false,
+      isLouzhu: false,
+      isMask: false,
+      publicAuthorId: '',
+      likeCount: 0,
+      replyCount: effectiveReplyCount,
+      pllove: false,
+      canReply: false,
+      status: 'deleted_by_user',
+      createdAt: Number(comment.createdAt || 0),
+      previewReplies: []
+    }
+  }
+
+  const isMask = comment.isMask === true
+  const publicAuthorId = isMask
+    ? (comment.identityId || comment.maskId || 'mask')
+    : (comment.identityId || comment.authorUserId || '')
+
+  // 严格根据公开身份比对，不使用真实主号反查；马甲贴下相同马甲发评公开展示为楼主，主身份发帖主身份发评展示为楼主
+  const isLouzhu = Boolean(
+    postInfo.postPublicAuthorId &&
+    publicAuthorId &&
+    publicAuthorId === postInfo.postPublicAuthorId &&
+    isMask === Boolean(postInfo.isPostMask)
+  )
+
+  const authorSchoolId = (comment.authorSchoolId || '').trim()
+  const authorSchoolLabel = schoolNameMap[authorSchoolId] || authorSchoolId || ''
+  // 规则：一级评论仅外校显示标签，二级回复无论如何不显示
+  const authorSchoolVisible = Boolean(
+    comment.level === 1 && authorSchoolId && authorSchoolId !== postSchoolId
+  )
+
+  const result = {
+    commentId: comment._id,
+    postId: comment.postId,
+    level: Number(comment.level || 1),
+    content: String(comment.content || ''),
+    images: Array.isArray(comment.images) ? comment.images : [],
+    authorSnapshot: {
+      nickname: (comment.authorSnapshot && comment.authorSnapshot.nickname) || (isMask ? '匿名学友' : '校园用户'),
+      avatar: (comment.authorSnapshot && comment.authorSnapshot.avatar) || '/images/message/touxiang1.png',
+      gender: (comment.authorSnapshot && comment.authorSnapshot.gender) || ''
+    },
+    authorSchoolId,
+    authorSchoolLabel,
+    authorSchoolVisible,
+    isLouzhu,
+    isMask,
+    publicAuthorId,
+    likeCount: Math.max(0, Number(comment.likeCount || 0)),
+    isHot: Math.max(0, Number(comment.likeCount || 0)) >= HOT_COMMENT_MIN_LIKES,
+    isPinned: Boolean(postInfo.pinnedCommentId && postInfo.pinnedCommentId === comment._id),
+    isFeatured: false,
+    pllove: likedSet.has(comment._id),
+    canReply: !postInfo.isPostHidden,
+    status: 'normal',
+    createdAt: Number(comment.createdAt || 0)
+  }
+
+  if (comment.level === 1) {
+    result.replyCount = Math.max(0, Number(comment.replyCount || 0))
+    result.previewReplies = []
+  } else if (comment.level === 2) {
+    result.rootCommentId = comment.rootCommentId || ''
+    result.replyToCommentId = comment.replyToCommentId || ''
+    if (comment.replyToTarget) {
+      result.replyToTarget = {
+        nickname: String(comment.replyToTarget.nickname || ''),
+        publicAuthorId: String(comment.replyToTarget.publicAuthorId || '')
+      }
+    }
+  }
+
+  return result
+}
+
+exports.main = async (event = {}, context) => {
+  const wxContext = cloud.getWXContext()
+  const db = cloud.database()
+  const _ = db.command
+
+  const action = typeof event.action === 'string' && event.action.trim() ? event.action.trim() : 'getComments'
+  const postId = typeof event.postId === 'string' ? event.postId.trim() : ''
+
+  if (!postId) {
+    return { success: false, errCode: 'INVALID_ARGUMENT', errMsg: 'postId 不能为空' }
+  }
+
+  // 1. 验证主贴及学校状态与访问权限
+  let post = null
+  const postCol = event.collection === 'tianmeizhoubian' ? 'tianmeizhoubian' : 'ss'
+  try {
+    const postRes = await db.collection(postCol).doc(postId).get()
+    post = postRes.data || null
+  } catch (err) {
+    return { success: false, errCode: 'POST_NOT_FOUND', errMsg: '帖子不存在' }
+  }
+
+  if (!post) {
+    return { success: false, errCode: 'POST_NOT_FOUND', errMsg: '帖子不存在' }
+  }
+
+  const postSchoolId = getPostSchoolId(post)
+  if (!matchesSchoolContext(event.schoolId, postSchoolId)) {
+    return { success: false, errCode: 'SCHOOL_MISMATCH', errMsg: '学校上下文不匹配' }
+  }
+
+  // 获取当前请求者信息
+  const actor = await getActor(db, wxContext.OPENID)
+  const actorUserId = (actor && actor.userId) || ''
+
+  // 判定当前用户是否为原帖作者或管理员
+  const rowOwnerId = (post.ss_xx && post.ss_xx.lzid) || post.authorId || post.userId || ''
+  const rowOpenId = post._openid || (post.ss_xx && post.ss_xx._openid) || ''
+  const isOwner = !!(
+    (actorUserId && (actorUserId === rowOwnerId || actorUserId === post.userId || (post.ss_xx && actorUserId === post.ss_xx.lzid))) ||
+    (wxContext.OPENID && rowOpenId && wxContext.OPENID === rowOpenId)
+  )
+  const isAdmin = await isUserAdmin(db, actorUserId, postSchoolId)
+
+  const isUnavailable = isPostUnavailable(post, postCol)
+  if (isUnavailable && !isOwner && !isAdmin) {
+    return { success: false, code: 'POST_UNAVAILABLE', errCode: 'POST_UNAVAILABLE', errMsg: '内容已被下架或删除' }
+  }
+
+  // 验证学校运营状态
+  let schoolDoc = null
+  try {
+    const sRes = await db.collection('schools').doc(postSchoolId).get().catch(() => null)
+    if (sRes && sRes.data) {
+      schoolDoc = sRes.data
+    } else {
+      const bySchoolId = await db.collection('schools').where({ schoolId: postSchoolId }).limit(1).get().catch(() => ({ data: [] }))
+      schoolDoc = bySchoolId.data && bySchoolId.data[0] || null
+    }
+  } catch (_) {}
+
+  const schoolStatus = resolveSchoolStatus(schoolDoc)
+  if (schoolStatus !== 'active') {
+    return { success: false, errCode: 'SCHOOL_NOT_ACTIVE', errMsg: '该校区尚未开放或已暂停运营' }
+  }
+
+  // 提取帖子公开身份与马甲属性
+  const postDetail = post.ss_xx || {}
+  const isPostMask = post.isMask === true || postDetail.isMask === true
+  const postPublicAuthorId = isPostMask
+    ? (post.maskId || postDetail.maskId || post.identityId || postDetail.identityId || '')
+    : (postDetail.lzid || post.authorId || post.userId || '')
+  const postInfo = {
+    postId,
+    schoolId: postSchoolId,
+    postPublicAuthorId,
+    isPostMask,
+    isPostHidden: isUnavailable
+  }
+
+  // ==========================================
+  // ACTION: getReplies (二级回复游标分页)
+  // ==========================================
+  if (action === 'getReplies') {
+    const rootCommentId = typeof event.rootCommentId === 'string' ? event.rootCommentId.trim() : ''
+    if (!rootCommentId) {
+      return { success: false, errCode: 'INVALID_ARGUMENT', errMsg: 'rootCommentId 不能为空' }
+    }
+
+    // 校验一级评论是否存在且未被管理员下架
+    let rootComment = null
+    try {
+      const rRes = await db.collection('post_comments').doc(rootCommentId).get()
+      rootComment = rRes.data || null
+    } catch (_) {
+      return { success: false, errCode: 'COMMENT_NOT_FOUND', errMsg: '一级评论不存在' }
+    }
+
+    if (!rootComment || rootComment.postId !== postId) {
+      return { success: false, errCode: 'COMMENT_NOT_FOUND', errMsg: '一级评论不存在' }
+    }
+
+    if (rootComment.status === 'banned_by_admin' || rootComment.status === 'hidden') {
+      return { success: false, errCode: 'COMMENT_UNAVAILABLE', errMsg: '该评论已被管理员屏蔽' }
+    }
+
+    let pageSize = Number(event.pageSize)
+    if (!Number.isFinite(pageSize) || pageSize <= 0) pageSize = DEFAULT_PAGE_SIZE
+    if (pageSize > MAX_PAGE_SIZE) pageSize = MAX_PAGE_SIZE
+
+    const lastCreatedAt = event.lastCreatedAt !== undefined && event.lastCreatedAt !== null ? Number(event.lastCreatedAt) : null
+    const lastCommentId = typeof event.lastCommentId === 'string' ? event.lastCommentId.trim() : ''
+
+    if (lastCreatedAt !== null && (!Number.isFinite(lastCreatedAt) || !lastCommentId)) {
+      return { success: false, errCode: 'INVALID_CURSOR', errMsg: '无效的游标参数' }
+    }
+
+    let queryCond = {
+      rootCommentId,
+      level: 2,
+      status: 'normal'
+    }
+
+    if (lastCreatedAt !== null && lastCommentId) {
+      queryCond = _.and([
+        queryCond,
+        _.or([
+          { createdAt: _.gt(lastCreatedAt) },
+          { createdAt: lastCreatedAt, _id: _.gt(lastCommentId) }
+        ])
+      ])
+    }
+
+    const replyRes = await db.collection('post_comments')
+      .where(queryCond)
+      .orderBy('createdAt', 'asc')
+      .orderBy('_id', 'asc')
+      .limit(pageSize)
+      .get()
+
+    const rawReplies = replyRes.data || []
+    const hasMore = rawReplies.length === pageSize
+    const nextCursor = (rawReplies.length > 0 && hasMore)
+      ? {
+          lastCreatedAt: rawReplies[rawReplies.length - 1].createdAt,
+          lastCommentId: rawReplies[rawReplies.length - 1]._id
+        }
+      : null
+
+    // 收集所有发评人学校与点赞批量匹配
+    const schoolIdsToFetch = [postSchoolId, ...rawReplies.map(r => r.authorSchoolId)]
+    const schoolNameMap = await getSchoolNameMap(db, schoolIdsToFetch)
+    const replyIds = rawReplies.map(r => r._id)
+    const likedSet = await batchCheckLikes(db, actor && actor.userId, replyIds)
+
+    const list = rawReplies
+      .map(r => formatComment(r, postInfo, likedSet, schoolNameMap))
+      .filter(Boolean)
+
+    return {
+      success: true,
+      list,
+      hasMore,
+      nextCursor
+    }
+  }
+
+  // ==========================================
+  // ACTION: pinComment / unpinComment / togglePinComment (楼主专属置顶/取消置顶)
+  // ==========================================
+  if (action === 'pinComment' || action === 'unpinComment' || action === 'togglePinComment') {
+    if (!actor || !actor.userId) {
+      return { success: false, errCode: 'UNAUTHORIZED', errMsg: '请先登录' }
+    }
+
+    // 严格鉴权：只有楼主可以置顶评论（马甲发帖服务端校验归属，严禁根据前端参数判断）
+    let isPostOwner = Boolean(actor.userId && (
+      actor.userId === post.authorId ||
+      actor.userId === post.userId ||
+      (post.ss_xx && actor.userId === post.ss_xx.lzid)
+    ))
+    if (!isPostOwner) {
+      // 马甲发帖场景反查：提取帖子上的马甲标识并在当前用户的 masks 数组中校验归属
+      const postMaskId = post.identityId || (post.ss_xx && post.ss_xx.identityId) ||
+                         post.maskId || (post.ss_xx && post.ss_xx.maskId) ||
+                         (post.isMask ? (post.authorId || (post.ss_xx && post.ss_xx.lzid)) : '')
+      if (postMaskId && Array.isArray(actor.masks)) {
+        isPostOwner = actor.masks.some(m => m && (m.identityId === postMaskId || m.maskId === postMaskId))
+      }
+    }
+
+    if (!isPostOwner) {
+      return { success: false, errCode: 'PERMISSION_DENIED', errMsg: '只有帖子作者可以置顶评论' }
+    }
+
+    const isPinAction = action === 'pinComment' ? true : (action === 'unpinComment' ? false : Boolean(event.pinned))
+    const commentId = typeof event.commentId === 'string' ? event.commentId.trim() : ''
+
+    if (isPinAction) {
+      if (!commentId) {
+        return { success: false, errCode: 'INVALID_ARGUMENT', errMsg: 'commentId 不能为空' }
+      }
+
+      // 校验目标评论
+      let targetComment = null
+      try {
+        const cRes = await db.collection('post_comments').doc(commentId).get()
+        targetComment = cRes.data || null
+      } catch (_) {
+        return { success: false, errCode: 'COMMENT_NOT_FOUND', errMsg: '评论不存在' }
+      }
+
+      if (!targetComment || targetComment.postId !== postId) {
+        return { success: false, errCode: 'COMMENT_NOT_FOUND', errMsg: '评论不存在或不属于本帖' }
+      }
+
+      if (Number(targetComment.level) !== 1) {
+        return { success: false, errCode: 'INVALID_COMMENT_LEVEL', errMsg: '只能置顶一级评论' }
+      }
+
+      if (targetComment.status !== 'normal') {
+        return { success: false, errCode: 'COMMENT_NOT_ACTIVE', errMsg: '不能置顶已删除或异常的评论' }
+      }
+
+      // 原子更新帖子主表中的根字段 pinnedCommentId (唯一权威来源，无多余双写)
+      await db.collection(postCol).doc(postId).update({
+        data: {
+          pinnedCommentId: commentId
+        }
+      })
+
+      return {
+        success: true,
+        action: 'pin',
+        postId,
+        pinnedCommentId: commentId
+      }
+    } else {
+      // 取消置顶：唯一权威来源 pinnedCommentId 置空
+      const currentPinnedId = typeof post.pinnedCommentId === 'string' ? post.pinnedCommentId.trim() : null
+      if (!commentId || currentPinnedId === commentId) {
+        await db.collection(postCol).doc(postId).update({
+          data: {
+            pinnedCommentId: null
+          }
+        })
+      }
+
+      return {
+        success: true,
+        action: 'unpin',
+        postId,
+        pinnedCommentId: null
+      }
+    }
+  }
+
+  // ==========================================
+  // ACTION: getFeaturedComments (已废弃系统自动精选置顶，保持安全兼容返回空列表)
+  // ==========================================
+  if (action === 'getFeaturedComments') {
+    return {
+      success: true,
+      featuredComments: []
+    }
+  }
+
+  // ==========================================
+  // ACTION: locateComment (精准定位目标评论及上下文)
+  // ==========================================
+  if (action === 'locateComment') {
+    const rawTargetId = (typeof event.replyId === 'string' && event.replyId.trim())
+      ? event.replyId.trim()
+      : ((typeof event.commentId === 'string' && event.commentId.trim()) ? event.commentId.trim() : '')
+
+    if (!rawTargetId) {
+      return { success: false, errCode: 'INVALID_ARGUMENT', errMsg: '缺少定位目标 ID' }
+    }
+
+    // 1. 精确获取目标评论文档
+    let targetDoc = null
+    try {
+      const tRes = await db.collection('post_comments').doc(rawTargetId).get()
+      targetDoc = tRes.data || null
+    } catch (_) {
+      return { success: false, errCode: 'COMMENT_NOT_FOUND', errMsg: '评论不存在' }
+    }
+
+    if (!targetDoc || targetDoc.postId !== postId) {
+      return { success: false, errCode: 'COMMENT_NOT_FOUND', errMsg: '评论不存在或不属于本帖' }
+    }
+
+    // 2. 状态检查与数据脱敏防泄露
+    if (['banned_by_admin', 'deleted_by_governance', 'hidden'].includes(targetDoc.status)) {
+      return { success: false, errCode: 'COMMENT_GOVERNANCE_REMOVED', errMsg: '该评论因违规已被处理' }
+    }
+
+    const isTargetLevel1 = Number(targetDoc.level || 1) === 1
+    const rawPinnedId = typeof post.pinnedCommentId === 'string' && post.pinnedCommentId.trim() ? post.pinnedCommentId.trim() : null
+
+    // 如果是一级已删除评论，仅当其有回复时允许作为占位定位；否则直接视为删除不可定位
+    if (targetDoc.status === 'deleted_by_user') {
+      if (!isTargetLevel1 || Number(targetDoc.replyCount || 0) <= 0) {
+        return { success: false, errCode: 'COMMENT_DELETED', errMsg: '该评论已被删除' }
+      }
+    }
+
+    // 3. 确定根评论文档与所属分类
+    let rootDoc = null
+    let targetIsPinned = false
+
+    if (isTargetLevel1) {
+      rootDoc = targetDoc
+      targetIsPinned = Boolean(rawPinnedId && rawPinnedId === rootDoc._id)
+    } else {
+      // 二级回复：通过 rootCommentId 读取权威根评论
+      const rootId = targetDoc.rootCommentId
+      if (!rootId) {
+        return { success: false, errCode: 'ROOT_COMMENT_NOT_FOUND', errMsg: '所属根评论缺失' }
+      }
+      try {
+        const rRes = await db.collection('post_comments').doc(rootId).get()
+        rootDoc = rRes.data || null
+      } catch (_) {
+        return { success: false, errCode: 'ROOT_COMMENT_NOT_FOUND', errMsg: '所属根评论不存在' }
+      }
+
+      if (!rootDoc || rootDoc.postId !== postId) {
+        return { success: false, errCode: 'ROOT_COMMENT_NOT_FOUND', errMsg: '所属根评论不存在或不属于本帖' }
+      }
+
+      if (['banned_by_admin', 'deleted_by_governance', 'hidden'].includes(rootDoc.status)) {
+        return { success: false, errCode: 'COMMENT_GOVERNANCE_REMOVED', errMsg: '该评论所在会话已被处理' }
+      }
+
+      targetIsPinned = Boolean(rawPinnedId && rawPinnedId === rootDoc._id)
+    }
+
+    // 4. 如果目标是二级回复，需要拉取覆盖目标回复的回复列表
+    let repliesList = []
+    if (!isTargetLevel1) {
+      try {
+        const repRes = await db.collection('post_comments').where({
+          rootCommentId: rootDoc._id,
+          level: 2,
+          status: 'normal'
+        }).orderBy('createdAt', 'asc').orderBy('_id', 'asc').limit(50).get()
+        repliesList = repRes.data || []
+      } catch (err) {
+        console.warn('拉取定位二级回复列表失败:', err)
+      }
+    } else {
+      try {
+        const repRes = await db.collection('post_comments').where({
+          rootCommentId: rootDoc._id,
+          level: 2,
+          status: 'normal'
+        }).orderBy('createdAt', 'asc').orderBy('_id', 'asc').limit(PREVIEW_REPLY_LIMIT).get()
+        repliesList = repRes.data || []
+      } catch (err) {
+        console.warn('拉取定位预览回复失败:', err)
+      }
+    }
+
+    // 5. 学校字典与点赞状态装载
+    const allCommentsForSchool = [rootDoc, ...repliesList]
+    const schoolIdsToFetch = [postSchoolId, ...allCommentsForSchool.map(c => c.authorSchoolId)]
+    const schoolNameMap = await getSchoolNameMap(db, schoolIdsToFetch)
+    const allCommentIds = allCommentsForSchool.map(c => c._id)
+    const likedSet = await batchCheckLikes(db, actor && actor.userId, allCommentIds)
+
+    // 6. 格式化根评论与二级回复
+    const formattedRoot = formatComment(rootDoc, postInfo, likedSet, schoolNameMap)
+    const formattedReplies = repliesList.map(r => formatComment(r, postInfo, likedSet, schoolNameMap)).filter(Boolean)
+    if (formattedRoot) {
+      formattedRoot.previewReplies = formattedReplies
+      formattedRoot.huifu = formattedReplies
+      formattedRoot.isPinned = targetIsPinned
+    }
+
+    return {
+      success: true,
+      targetId: rawTargetId,
+      rootCommentId: rootDoc._id,
+      isPinned: targetIsPinned,
+      isLevel1: isTargetLevel1,
+      targetComment: formatComment(targetDoc, postInfo, likedSet, schoolNameMap),
+      rootComment: formattedRoot,
+      replies: formattedReplies
+    }
+  }
+
+  // ==========================================
+  // ACTION: getComments (主列表分页，含楼主置顶与双向排序)
+  // ==========================================
+  const sortBy = (event.sortBy === 'like') ? 'like' : 'time'
+  let pageSize = Number(event.pageSize)
+  if (!Number.isFinite(pageSize) || pageSize <= 0) pageSize = DEFAULT_PAGE_SIZE
+  if (pageSize > MAX_PAGE_SIZE) pageSize = MAX_PAGE_SIZE
+
+  // 1. 读取并验证楼主置顶评论 (唯一权威来源: post.pinnedCommentId，严禁回退 ss_xx)
+  const rawPinnedId = typeof post.pinnedCommentId === 'string' && post.pinnedCommentId.trim() ? post.pinnedCommentId.trim() : null
+  let pinnedDoc = null
+  let validPinnedCommentId = null
+
+  if (rawPinnedId) {
+    try {
+      const pRes = await db.collection('post_comments').doc(rawPinnedId).get()
+      if (pRes.data && pRes.data.postId === postId && Number(pRes.data.level) === 1 && pRes.data.status === 'normal') {
+        pinnedDoc = pRes.data
+        validPinnedCommentId = rawPinnedId
+      } else {
+        // 置顶评论已被删除、屏蔽或状态异常：置顶失效，自动解绑 (仅清空根字段)
+        db.collection(postCol).doc(postId).update({
+          data: { pinnedCommentId: null }
+        }).catch(() => {})
+      }
+    } catch (_) {
+      db.collection(postCol).doc(postId).update({
+        data: { pinnedCommentId: null }
+      }).catch(() => {})
+    }
+  }
+
+  // 2. 构造普通列表分页查询
+  const statusCondition = _.or([
+    { status: 'normal' },
+    { status: 'deleted_by_user', replyCount: _.gt(0) }
+  ])
+
+  const baseFilter = {
+    postId,
+    level: 1
+  }
+
+  // 排除置顶评论，保证普通列表中严格不出现重复记录
+  if (validPinnedCommentId) {
+    baseFilter._id = _.neq(validPinnedCommentId)
+  }
+
+  const queryConditions = [baseFilter, statusCondition]
+
+  let dbQuery = db.collection('post_comments')
+
+  if (sortBy === 'like') {
+    // === 点赞排序 (likeCount DESC, createdAt DESC, _id DESC) ===
+    const lastLikeCount = event.lastLikeCount !== undefined && event.lastLikeCount !== null ? Number(event.lastLikeCount) : null
+    const lastCreatedAt = event.lastCreatedAt !== undefined && event.lastCreatedAt !== null ? Number(event.lastCreatedAt) : null
+    const lastCommentId = typeof event.lastCommentId === 'string' ? event.lastCommentId.trim() : ''
+
+    if (lastLikeCount !== null || lastCreatedAt !== null || lastCommentId) {
+      if (lastLikeCount === null || lastCreatedAt === null || !lastCommentId || !Number.isFinite(lastLikeCount) || !Number.isFinite(lastCreatedAt)) {
+        return { success: false, errCode: 'INVALID_CURSOR', errMsg: '无效的点赞排序游标参数' }
+      }
+      const cursorCond = _.or([
+        { likeCount: _.lt(lastLikeCount) },
+        { likeCount: lastLikeCount, createdAt: _.lt(lastCreatedAt) },
+        { likeCount: lastLikeCount, createdAt: lastCreatedAt, _id: _.lt(lastCommentId) }
+      ])
+      queryConditions.push(cursorCond)
+    }
+
+    dbQuery = dbQuery
+      .where(_.and(queryConditions))
+      .orderBy('likeCount', 'desc')
+      .orderBy('createdAt', 'desc')
+      .orderBy('_id', 'desc')
+      .limit(pageSize)
+
+  } else {
+    // === 时间排序 (createdAt DESC, _id DESC) ===
+    const lastCreatedAt = event.lastCreatedAt !== undefined && event.lastCreatedAt !== null ? Number(event.lastCreatedAt) : null
+    const lastCommentId = typeof event.lastCommentId === 'string' ? event.lastCommentId.trim() : ''
+
+    if (lastCreatedAt !== null || lastCommentId) {
+      if (lastCreatedAt === null || !lastCommentId || !Number.isFinite(lastCreatedAt)) {
+        return { success: false, errCode: 'INVALID_CURSOR', errMsg: '无效的时间排序游标参数' }
+      }
+      const cursorCond = _.or([
+        { createdAt: _.lt(lastCreatedAt) },
+        { createdAt: lastCreatedAt, _id: _.lt(lastCommentId) }
+      ])
+      queryConditions.push(cursorCond)
+    }
+
+    dbQuery = dbQuery
+      .where(_.and(queryConditions))
+      .orderBy('createdAt', 'desc')
+      .orderBy('_id', 'desc')
+      .limit(pageSize)
+  }
+
+  const listRes = await dbQuery.get()
+  const rawComments = listRes.data || []
+  const rawCount = rawComments.length
+  const hasMore = rawCount === pageSize
+
+  let nextCursor = null
+  if (rawCount > 0 && hasMore) {
+    const lastItem = rawComments[rawCount - 1]
+    if (sortBy === 'like') {
+      nextCursor = {
+        lastLikeCount: Math.max(0, Number(lastItem.likeCount || 0)),
+        lastCreatedAt: Number(lastItem.createdAt || 0),
+        lastCommentId: lastItem._id
+      }
+    } else {
+      nextCursor = {
+        lastCreatedAt: Number(lastItem.createdAt || 0),
+        lastCommentId: lastItem._id
+      }
+    }
+  }
+
+  // 3. 收集需要拉取 previewReplies 的根评论（置顶评论 + 当前页普通根评论）
+  const allRootComments = []
+  if (pinnedDoc) allRootComments.push(pinnedDoc)
+  allRootComments.push(...rawComments)
+
+  const rootCommentsWithReplies = allRootComments.filter(c => {
+    return (c.replyCount || 0) > 0 && (c.status === 'normal' || c.status === 'deleted_by_user')
+  })
+  const rootIds = [...new Set(rootCommentsWithReplies.map(c => c._id))]
+
+  const previewRepliesMap = new Map()
+  if (rootIds.length > 0) {
+    const previewQueries = rootIds.map(async (rid) => {
+      try {
+        const res = await db.collection('post_comments').where({
+          rootCommentId: rid,
+          level: 2,
+          status: 'normal'
+        }).orderBy('createdAt', 'asc').orderBy('_id', 'asc').limit(PREVIEW_REPLY_LIMIT).get()
+        return { rid, list: res.data || [] }
+      } catch (err) {
+        console.warn('拉取单条一级评论预览回复异常:', rid, err)
+        return { rid, list: [] }
+      }
+    })
+
+    const previewResults = await Promise.all(previewQueries)
+    for (const item of previewResults) {
+      previewRepliesMap.set(item.rid, item.list)
+    }
+  }
+
+  // 4. 批量查询学校字典
+  const allCommentsForSchool = [...allRootComments]
+  for (const replies of previewRepliesMap.values()) {
+    allCommentsForSchool.push(...replies)
+  }
+  const schoolIdsToFetch = [postSchoolId, ...allCommentsForSchool.map(c => c.authorSchoolId)]
+  const schoolNameMap = await getSchoolNameMap(db, schoolIdsToFetch)
+
+  // 5. 批量查询当前用户的点赞状态
+  const allCommentIds = allCommentsForSchool.map(c => c._id)
+  const likedSet = await batchCheckLikes(db, actor && actor.userId, allCommentIds)
+
+  // 6. 格式化装载 previewReplies
+  postInfo.pinnedCommentId = validPinnedCommentId
+
+  function formatCommentItem(c) {
+    const rawReplies = previewRepliesMap.get(c._id) || []
+    if (c.status === 'deleted_by_user' && rawReplies.length === 0) {
+      return null
+    }
+    const formatted = formatComment(c, postInfo, likedSet, schoolNameMap)
+    if (!formatted) return null
+    if (formatted.level === 1) {
+      formatted.previewReplies = rawReplies
+        .map(r => formatComment(r, postInfo, likedSet, schoolNameMap))
+        .filter(Boolean)
+      if (c.status === 'deleted_by_user') {
+        if (formatted.previewReplies.length === 0) return null
+        formatted.replyCount = formatted.previewReplies.length < PREVIEW_REPLY_LIMIT
+          ? formatted.previewReplies.length
+          : Math.max(formatted.previewReplies.length, Number(c.replyCount || 0))
+      }
+    }
+    return formatted
+  }
+
+  const pinnedComment = pinnedDoc ? formatCommentItem(pinnedDoc) : null
+  const comments = rawComments.map(c => formatCommentItem(c)).filter(Boolean)
+
+  return {
+    success: true,
+    pinnedComment,
+    list: comments,
+    comments,
+    featuredComments: [],
+    hasMore,
+    nextCursor,
+    sortBy
+  }
+}

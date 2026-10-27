@@ -4,7 +4,10 @@ const fs = require('node:fs')
 const vm = require('node:vm')
 const path = require('node:path')
 
-const pageSource = fs.readFileSync(path.join(__dirname, '../miniprogram/pages/audit-list/audit-list.js'), 'utf8')
+const auditListPath = fs.existsSync(path.join(__dirname, '../miniprogram/package-admin/pages/audit-list/audit-list.js'))
+  ? path.join(__dirname, '../miniprogram/package-admin/pages/audit-list/audit-list.js')
+  : path.join(__dirname, '../miniprogram/pages/audit-list/audit-list.js')
+const pageSource = fs.readFileSync(auditListPath, 'utf8')
 const tick = () => new Promise(resolve => setImmediate(resolve))
 
 function createAuditListPage(app, service, wxOverrides = {}) {

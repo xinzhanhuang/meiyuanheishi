@@ -1,0 +1,152 @@
+<wxs module="tools" src="/utils/filter.wxs" />
+
+<view class="user-home-page">
+  <!-- 顶部个人资料卡片 (朵朵原版毛玻璃高质感名片) -->
+  <view class="profile-card">
+    <!-- 头部信息行：大头像与右侧信息 -->
+    <view class="profile-header">
+      <view class="profile-avatar-wrap">
+        <image class="profile-avatar" src="{{profile.userphoto || '/images/message/touxiang1.png'}}" mode="aspectFill" bindtap="previewAvatar"></image>
+        <image class="profile-avatar-badge" wx:if="{{profile.isMask}}" src="/images/menu/menu_mask.png" mode="aspectFit"></image>
+      </view>
+      <view class="profile-main-info">
+        <text class="profile-id-text" wx:if="{{profile.showIdOnProfile !== false && (profile.displayId || profile.userId)}}">ID: {{profile.displayId || profile.userId}}</text>
+        <view class="name-row">
+          <text class="profile-name">{{profile.username || '校园同学'}}</text>
+        </view>
+        <view class="school-capsule" wx:if="{{profile.showPersonalInfo !== false && (profile.schoolLabel || profile.schoolId)}}">
+          <text class="school-text">{{profile.schoolLabel || profile.schoolId || '梅院'}} | 在读</text>
+        </view>
+      </view>
+    </view>
+
+    <!-- 中间交互行：左侧性别，右侧人气值 + 最近访客胶囊 -->
+    <view class="profile-mid-row">
+      <view class="gender-square">
+        <image wx:if="{{profile.gender === '男生♂' || profile.gender === '男'}}" class="gender-square-icon" src="/images/icon/man.png" mode="aspectFit"></image>
+        <image wx:elif="{{profile.gender === '女生♀' || profile.gender === '女'}}" class="gender-square-icon" src="/images/icon/women.png" mode="aspectFit"></image>
+        <text wx:else class="gender-square-text">保密</text>
+      </view>
+
+      <view class="profile-stat-box">
+        <!-- 人气值 -->
+        <view class="popularity-row">
+          <text class="popularity-label">人气值:</text>
+          <text class="popularity-val">{{popularity || (visitorCount > 0 ? visitorCount * 2 + 5 : 7)}}</text>
+        </view>
+
+        <!-- 最近访客胶囊 (朵朵同款深色半透明圆角气泡) -->
+        <view class="duo-visitor-bubble" bindtap="openVisitorSheet">
+          <view class="avatar-stack">
+            <block wx:if="{{recentVisitors.length > 0}}">
+              <image wx:for="{{recentVisitors}}" wx:key="visitorUserId" wx:if="{{index < 4}}" class="stack-avatar" src="{{item.visitorAvatar || '/images/message/touxiang1.png'}}" mode="aspectFill" style="z-index: {{10 - index}};"></image>
+            </block>
+            <block wx:else>
+              <image class="stack-avatar" src="/images/message/touxiang1.png" mode="aspectFill"></image>
+            </block>
+          </view>
+          <view class="visitor-bubble-texts">
+            <text class="bubble-title">最近访客</text>
+            <text class="bubble-count">+{{visitorCount || 0}}</text>
+          </view>
+        </view>
+      </view>
+    </view>
+
+    <!-- 底部操作按钮：设置个人信息 (本人视角展示) -->
+    <view class="profile-btn-row" wx:if="{{profile.isSelf || isOwnProfile}}" bindtap="toUserSettings">
+      <view class="profile-action-btn">
+        <text>设置个人信息</text>
+      </view>
+    </view>
+  </view>
+
+  <!-- 选项卡导航 (左侧历史发帖 + 右侧马甲身份管理) -->
+  <view class="content-tabs">
+    <view class="tab-item active">
+      <text class="tab-title">历史发帖</text>
+      <text class="tab-count" wx:if="{{posts.length > 0}}">({{posts.length}})</text>
+      <view class="tab-indicator"></view>
+    </view>
+
+    <!-- 右侧马甲身份管理按钮 (本人视角展示) -->
+    <view class="mask-manage-entry" wx:if="{{profile.isSelf || isOwnProfile}}" bindtap="toMaskManagement">
+      <image class="mask-manage-icon" src="/images/menu/menu_mask.png" mode="aspectFit"></image>
+      <text class="mask-manage-label">马甲身份管理</text>
+    </view>
+  </view>
+
+  <!-- 帖子列表 -->
+  <view class="post-feed" wx:if="{{posts.length > 0}}">
+    <view class="post-feed-item" wx:for="{{posts}}" wx:key="_id">
+      <post-item 
+        item="{{item}}" 
+        index="{{index}}" 
+        openid="{{item._openid}}"
+        hideComments="{{true}}"
+        bind:itemtap="onPostTap"
+        bind:topictap="onPostTopicTap"
+        bind:like="onPostLike"
+        bind:favorite="onPostFavorite"
+      />
+    </view>
+  </view>
+
+  <!-- 首次加载状态 -->
+  <view class="loading-state" wx:if="{{isLoading && posts.length === 0}}">
+    <image class="loading-img" src="/images/loading2.gif" mode="aspectFit"></image>
+    <text class="loading-text">正在加载主页信息...</text>
+  </view>
+
+  <!-- 空状态 -->
+  <view class="empty-state" wx:if="{{!isLoading && posts.length === 0}}">
+    <image class="empty-icon" src="/images/fangdajin1.png" mode="aspectFit"></image>
+    <view class="empty-title">暂无公开动态</view>
+    <view class="empty-desc">该同学目前还没有公开发布的内容</view>
+  </view>
+
+  <!-- 底部触底提示 -->
+  <view class="bottom-tip" wx:if="{{posts.length > 0}}">
+    <text wx:if="{{isLoadingMore}}">加载更多中...</text>
+    <text wx:elif="{{noMore}}">已展示全部公开动态</text>
+  </view>
+
+  <!-- 最近访客抽屉 (朵朵同款半屏列表浮层) -->
+  <view class="visitor-sheet-mask {{showVisitorSheet ? 'active' : ''}}" bindtap="closeVisitorSheet" catchtouchmove="preventTouchMove" wx:if="{{showVisitorSheet}}">
+    <view class="visitor-sheet-panel" catchtap="preventTouchMove">
+      <view class="visitor-sheet-header">
+        <view class="visitor-sheet-title-box">
+          <text class="visitor-sheet-title">最近访客</text>
+          <text class="visitor-sheet-subtitle" wx:if="{{visitorCount > 0}}">共 {{visitorCount}} 人访问过你的主页</text>
+        </view>
+        <view class="visitor-sheet-close" bindtap="closeVisitorSheet">
+          <text class="visitor-sheet-close-icon">✕</text>
+        </view>
+      </view>
+
+      <scroll-view class="visitor-sheet-body" scroll-y="true">
+        <block wx:if="{{recentVisitors.length > 0}}">
+          <view class="visitor-row-item" wx:for="{{recentVisitors}}" wx:key="visitorUserId" bindtap="onVisitorTap" data-user-id="{{item.visitorUserId}}">
+            <view class="visitor-row-avatar-box">
+              <image class="visitor-row-avatar" src="{{item.visitorAvatar || '/images/message/touxiang1.png'}}" mode="aspectFill"></image>
+              <image wx:if="{{item.visitorGender === '男生♂' || item.visitorGender === '男'}}" class="visitor-row-gender" src="/images/icon/man.png" mode="aspectFit"></image>
+              <image wx:elif="{{item.visitorGender === '女生♀' || item.visitorGender === '女'}}" class="visitor-row-gender" src="/images/icon/women.png" mode="aspectFit"></image>
+            </view>
+            <view class="visitor-row-info">
+              <view class="visitor-row-name-line">
+                <text class="visitor-row-name">{{item.visitorName}}</text>
+                <text class="visitor-row-freq" wx:if="{{item.count > 1}}">来访{{item.count}}次</text>
+              </view>
+              <text class="visitor-row-time">{{item.timeText || '刚刚'}}来过</text>
+            </view>
+            <image class="visitor-row-arrow" src="/images/icon/you.png" mode="widthFix"></image>
+          </view>
+        </block>
+        <view class="visitor-sheet-empty" wx:else>
+          <image class="visitor-sheet-empty-img" src="/images/fangdajin1.png" mode="aspectFit"></image>
+          <text class="visitor-sheet-empty-text">最近还没有人来访过~</text>
+        </view>
+      </scroll-view>
+    </view>
+  </view>
+</view>

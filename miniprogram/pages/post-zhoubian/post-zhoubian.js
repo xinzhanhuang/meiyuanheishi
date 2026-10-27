@@ -939,16 +939,53 @@ Page({
       };
 
       // Ensure Config Loaded
-      if (!app.zilei || app.zilei.length === 0) {
+      const currentSchoolId = this.publishSchoolId || (typeof app.getCurrentSchoolId === 'function' ? app.getCurrentSchoolId() : '') || 'tjarts';
+      const isCacheValid = Array.isArray(app.zilei) && app.zilei.length > 0 && app.zileiSchoolId === currentSchoolId;
+
+      if (!isCacheValid) {
         wx.showLoading({ title: '准备配置...' });
-        db.collection('lunbotu3').where({ schooltype: '天津美术学院' }).get().then(res => {
-          if (res.data && res.data.length > 0) {
-            app.zilei = res.data[0].zilei;
+        const currentSchool = (app.schools && app.schools[currentSchoolId]) ||
+                              (app.currentSchool && app.currentSchool.id === currentSchoolId ? app.currentSchool : null) ||
+                              (typeof app.getCurrentSchool === 'function' ? app.getCurrentSchool() : null);
+        const currentSchoolName = (currentSchool && currentSchool.name) || '';
+        const isTjarts = currentSchoolId === 'tjarts' || currentSchoolName === '天津美术学院';
+
+        // 严格规则：仅当当前学校为天津美院时才允许匹配历史名称 '天津美术学院'
+        // 其他学校（如厦工艺 xmut）只查当前学校自己的标识，绝不混入美院配置
+        const matchKeys = isTjarts
+          ? ['tjarts', '天津美术学院']
+          : Array.from(new Set([currentSchoolId, currentSchoolName].filter(Boolean)));
+
+        // 一次网络请求获取匹配候选（limit 5 足够容纳同校的所有可能记录，无需发起二次请求）
+        db.collection('lunbotu3').where({
+          schooltype: db.command.in(matchKeys)
+        }).limit(5).get().then(res => {
+          // 竞态防御：异步回调返回时，重新核验当前学校上下文是否已发生变化
+          const activeSchoolIdNow = this.publishSchoolId || (typeof app.getCurrentSchoolId === 'function' ? app.getCurrentSchoolId() : '') || 'tjarts';
+          if (activeSchoolIdNow !== currentSchoolId) {
+            console.warn(`[post-zhoubian] 丢弃过期学校(${currentSchoolId})的异步分类结果，当前激活学校已变更为 ${activeSchoolIdNow}`);
+            initEditData();
+            return;
+          }
+
+          const docs = (res && res.data) || [];
+          // 确定性优先级策略：必须优先选择精准匹配 schoolId 的配置，历史中文名称仅作向下兼容回退
+          const preferredDoc = docs.find(doc => doc && (doc.schooltype === currentSchoolId || doc.schoolId === currentSchoolId))
+                            || docs.find(doc => doc && doc.schooltype === currentSchoolName)
+                            || docs[0];
+
+          if (preferredDoc && Array.isArray(preferredDoc.zilei) && preferredDoc.zilei.length > 0) {
+            app.zilei = preferredDoc.zilei;
+            app.zileiSchoolId = currentSchoolId;
+          } else {
+            console.warn(`[post-zhoubian] 当前学校(${currentSchoolId})未在lunbotu3配置周边分类，采用安全降级默认值`);
+            app.zilei = null;
+            app.zileiSchoolId = null;
           }
           initEditData();
         }).catch(e => {
           console.error("Config load failed", e);
-          initEditData(); // Try anyway
+          initEditData(); // 失败时依然触发流程，由 initEditData 内部做兜底和 hideLoading，页面绝不卡死
         });
       } else {
         initEditData();

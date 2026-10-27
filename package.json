@@ -1,0 +1,9 @@
+{
+  "name": "meiyuan-blackmarket-2.0",
+  "version": "2.0.0-rc.2",
+  "private": true,
+  "description": "梅院黑市 2.0 校园小程序主工程",
+  "scripts": {
+    "test": "node --test tests/*.test.js"
+  }
+}

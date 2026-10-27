@@ -1,0 +1,10 @@
+{
+  "usingComponents": {
+    "post-item": "/components/post-item/post-item"
+  },
+  "navigationBarTitleText": "主页",
+  "enablePullDownRefresh": true,
+  "backgroundTextStyle": "dark",
+  "navigationBarBackgroundColor": "#ffffff",
+  "navigationBarTextStyle": "black"
+}

@@ -6,6 +6,7 @@ const userMethods = require('../../../utils/wd-user')
 const userService = require('../../../services/user-service')
 const adminService = require('../../../services/admin-service')
 const messageService = require('../../../services/message-service')
+const identityService = require('../../../services/identity-service')
 
 Page({
   ...userMethods,
@@ -19,7 +20,11 @@ Page({
     isgl: false, // 是否是管理员
     messagenumber: 0,
     systemmessagenumber: 0,
-    dzmessagenumber: 0 // 点赞消息数量
+    dzmessagenumber: 0, // 点赞消息数量
+    postCount: 0,
+    orderCount: 0,
+    favCount: 0,
+    schoolLabel: ''
   },
 
   resumePendingPost() {
@@ -42,15 +47,24 @@ Page({
   /** 管理入口每次从服务端权限上下文刷新，撤职后不沿用旧缓存。 */
   getgl() {
     const userId = app.userInfo && app.userInfo.userId
-    this.setData({ isgl: false })
+    this.setData({ isgl: false, roleTitle: '', adminRole: '' })
     if (!userId) return Promise.resolve()
     return adminService.getContextCached().then(ctx => {
-      if (app.userInfo && app.userInfo.userId === userId)
-        this.setData({ isgl: Boolean(ctx && (ctx.role === 'super_admin' || ctx.role === 'school_admin' ||
-          ctx.role === 'school_moderator' || ctx.role === 'hq_admin' ||
-          ctx.role === 'big_host' || ctx.role === 'small_host' ||
-          ctx.v2 && (ctx.v2.isHqAdmin || ctx.v2.schools && ctx.v2.schools.length))) })
-    }).catch(() => { if (app.userInfo && app.userInfo.userId === userId) this.setData({ isgl: false }) })
+      if (app.userInfo && app.userInfo.userId === userId) {
+        const info = (adminService.parseRoleInfo ? adminService.parseRoleInfo(ctx) : null) || {}
+        const hasValidRole = Boolean(ctx && ctx.v2 &&
+          (ctx.v2.isHqAdmin || ctx.v2.schools && ctx.v2.schools.length))
+        this.setData({
+          isgl: Boolean(info.hasRole || hasValidRole),
+          adminRole: info.role || (ctx && ctx.role) || '',
+          roleTitle: info.roleTitle || (hasValidRole ? '管理员' : '')
+        })
+      }
+    }).catch(() => {
+      if (app.userInfo && app.userInfo.userId === userId) {
+        this.setData({ isgl: false, roleTitle: '', adminRole: '' })
+      }
+    })
   },
 
   /**
@@ -124,9 +138,27 @@ Page({
    * 查看我的头像
    */
   chakantouxiang() {
-    var url = app.userInfo.userinfo.userphoto
-    wx.previewImage({
-      urls: [url],
+    if (!this.data.login || this.data.username === '未登陆') {
+      this.getather()
+      return
+    }
+    const userphoto = this.data.userphoto || (app.userInfo && app.userInfo.userinfo && app.userInfo.userinfo.userphoto) || ''
+    wx.showActionSheet({
+      itemList: ['查看我的公开主页', '查看头像大图', '修改个人资料'],
+      success: (res) => {
+        if (res.tapIndex === 0) {
+          this.toMyPublicHome()
+        } else if (res.tapIndex === 1) {
+          if (userphoto) {
+            wx.previewImage({
+              current: userphoto,
+              urls: [userphoto]
+            })
+          }
+        } else if (res.tapIndex === 2) {
+          wx.navigateTo({ url: '../set/set' })
+        }
+      }
     })
   },
 
@@ -172,6 +204,91 @@ Page({
     this.bindUserWatcher()
     this.checkred()
     this.getgl()
+    this.loadUserAssets()
+  },
+
+  /**
+   * 加载发帖、派单与收藏数据资产统计
+   */
+  loadUserAssets() {
+    userService.getUserAssetsCount().then(stats => {
+      const homeSchoolId = (app.getMainSchoolId && app.getMainSchoolId()) ||
+        (app.userInfo && (app.userInfo.homeSchoolId || app.userInfo.schoolId)) || ''
+      const catalog = typeof app.getSchools === 'function' ? app.getSchools() : {}
+      const homeSchool = homeSchoolId && (catalog[homeSchoolId] || null)
+      const browseSchool = app.currentSchool || null
+      const schoolLabel = (homeSchool && (homeSchool.shortName || homeSchool.name)) ||
+        (browseSchool && (browseSchool.shortName || browseSchool.name)) || '梅院'
+
+      this.setData({
+        postCount: stats.postCount || 0,
+        orderCount: stats.orderCount || 0,
+        favCount: stats.favCount || 0,
+        schoolLabel
+      })
+    }).catch(e => {})
+  },
+
+  toSchoolSelector() {
+    wx.navigateTo({ url: '/pages/school-selector/school-selector?returnUrl=pages/my/wd/wd' })
+  },
+
+  /**
+   * 查看本人公开主页
+   */
+  toMyPublicHome() {
+    const u = app.userInfo || {}
+    const userId = u.userId || u._id || u._openid
+    if (!userId) {
+      wx.showToast({ title: '请先登录', icon: 'none' })
+      return
+    }
+    wx.navigateTo({
+      url: `/pages/user-home/user-home?userId=${encodeURIComponent(userId)}`
+    })
+  },
+
+  /**
+   * 马甲身份管理面板 (Phase 9 朵朵同款)
+   */
+  toMaskManagement() {
+    const user = app.userInfo
+    if (!user || !user.userId) {
+      wx.showToast({ title: '请先登录', icon: 'none' })
+      return
+    }
+    const info = identityService.buildIdentities(user)
+    const masks = info.masks || []
+    const itemList = ['查看我的真实公开主页']
+    masks.forEach((m) => {
+      itemList.push(`查看马甲: ${m.nickname}`)
+    })
+    if (masks.length < 2) {
+      itemList.push('+ 创建新马甲身份')
+    }
+
+    wx.showActionSheet({
+      itemList: itemList,
+      success: (res) => {
+        const tapIdx = res.tapIndex
+        if (tapIdx === 0) {
+          this.toMyPublicHome()
+        } else if (tapIdx <= masks.length) {
+          const selectedMask = masks[tapIdx - 1]
+          wx.navigateTo({
+            url: `/pages/user-home/user-home?maskId=${encodeURIComponent(selectedMask.identityId)}&maskName=${encodeURIComponent(selectedMask.nickname)}&maskAvatar=${encodeURIComponent(selectedMask.avatar)}`
+          })
+        } else {
+          // 创建新马甲身份
+          identityService.createMask(user).then(res => {
+            wx.showToast({ title: '马甲创建成功', icon: 'success' })
+            this.loadUserAssets()
+          }).catch(err => {
+            wx.showToast({ title: err.message || '创建失败', icon: 'none' })
+          })
+        }
+      }
+    })
   },
 
   /**
@@ -212,10 +329,18 @@ Page({
     var visible = messageService.getVisibleUserMessages(app.userInfo || {}, app);
     var categorized = visible.categorized || messageService.categorizeMessages(visible.message || []);
 
-    var interactiveWeidu = (categorized.interactive || []).length + (categorized.order || []).length;
-    var systemWeidu = (categorized.system || []).length;
-    var dzweidu = (visible.dzmessage || []).length;
-    var totalWeidu = (visible.message || []).length + dzweidu; // 总未读数量
+    var unreadCounts = categorized.unreadCounts || {};
+    var interactiveWeidu = typeof unreadCounts.interactive === 'number'
+      ? unreadCounts.interactive
+      : (categorized.interactive || []).filter(m => !m.read).length;
+    var orderWeidu = typeof unreadCounts.order === 'number'
+      ? unreadCounts.order
+      : (categorized.order || []).filter(m => !m.read).length;
+    var systemWeidu = typeof unreadCounts.system === 'number'
+      ? unreadCounts.system
+      : (categorized.system || []).filter(m => !m.read).length;
+    var dzweidu = (visible.dzmessage || []).filter(m => !m.read).length;
+    var totalWeidu = interactiveWeidu + orderWeidu + systemWeidu; // 总未读数量
 
     if (app.userInfo && app.userInfo.userinfo) {
       var LCU = app.userInfo.userinfo.LCU == true;
@@ -235,26 +360,32 @@ Page({
     // 更新页面数据
     this.setData({
       messagenumber: interactiveWeidu > 0 ? interactiveWeidu.toString() : 0,
+      ordermessagenumber: orderWeidu > 0 ? orderWeidu.toString() : 0,
       systemmessagenumber: systemWeidu > 0 ? systemWeidu.toString() : 0,
       dzmessagenumber: dzweidu > 0 ? dzweidu.toString() : 0
     })
 
+    var targetIndex = app.messageTabIndex !== undefined ? app.messageTabIndex : 1;
     if (totalWeidu != 0) {
-      // 有未读消息，设置底部导航栏红点
+      // 有未读消息，设置底部消息导航栏红点
       wx.setTabBarBadge({
-        index: app.myTabIndex,
-        text: totalWeidu.toString()
+        index: targetIndex,
+        text: totalWeidu > 99 ? '99+' : totalWeidu.toString()
       })
       app.hongdian = true
     } else {
       // 没有未读消息时，强制移除红点
       try {
-        wx.removeTabBarBadge({ index: app.myTabIndex })
+        wx.removeTabBarBadge({ index: targetIndex })
         app.hongdian = false
       } catch (e) {
         app.hongdian = false
       }
     }
+    // 确保我的页面没有红点残留
+    try {
+      wx.removeTabBarBadge({ index: app.myTabIndex || 2 })
+    } catch (e) {}
   },
 
   /**

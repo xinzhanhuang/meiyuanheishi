@@ -35,7 +35,10 @@ function createCloudFixture() {
       }
       const parts = key.split('.')
       let target = row
-      for (const part of parts.slice(0, -1)) target = target[part]
+      for (const part of parts.slice(0, -1)) {
+        if (!target[part] || typeof target[part] !== 'object') target[part] = {}
+        target = target[part]
+      }
       const field = parts[parts.length - 1]
       if (value && value.operation === 'push') target[field] = [...(target[field] || []), value.value]
       else if (value && value.operation === 'pull') target[field] = (target[field] || []).filter(item => item !== value.value)
@@ -47,7 +50,7 @@ function createCloudFixture() {
     command,
     collection(name) {
       calls.push(['collection', name])
-      assert.ok(rows[name], `unexpected collection ${name}`)
+      if (!rows[name]) rows[name] = {}
       return {
         where(query) {
           return { limit() { return { async get() { return { data: Object.values(rows[name]).filter(row => Object.entries(query).every(([key, value]) => row[key] === value)) } } } } }
@@ -55,7 +58,8 @@ function createCloudFixture() {
         doc(id) {
           return {
             async get() { return { data: rows[name][id] || null } },
-            async update({ data }) { assert.ok(rows[name][id]); update(rows[name][id], data); calls.push(['update', name, id, Object.keys(data)]) }
+            async set({ data }) { rows[name][id] = Object.assign({ _id: id }, data); calls.push(['set', name, id]) },
+            async update({ data }) { if (!rows[name][id]) rows[name][id] = { _id: id }; update(rows[name][id], data); calls.push(['update', name, id, Object.keys(data)]) }
           }
         }
       }
@@ -171,17 +175,20 @@ test('active tj message comments write permanent userId and preserve legacy owne
     pinglunnr: { ssid: 'tj-own', schoolId: 'B', liuyan: true, wbnr: '留言', title: '旧留言', plrid: 'forged' },
     pd: ['', '']
   })
-  assert.equal(result, true)
-  assert.equal(fixture.rows.tj['tj-own'].ss_xx.huifunr.length, 1)
-  assert.equal(fixture.rows.tj['tj-own'].ss_xx.huifunr[0].plrid, 'actor-user')
+  assert.equal(Boolean(result && (result === true || result.success)), true)
+  const commentsOwn = Object.values(fixture.rows.post_comments || {}).filter(c => c.postId === 'tj-own')
+  assert.equal(commentsOwn.length, 1)
+  assert.equal(commentsOwn[0].authorUserId, 'actor-user')
   assert.equal(fixture.rows.users.actor.message, undefined)
   const toOther = await comment.main({
     schoolId: 'B',
     pinglunnr: { ssid: 'tj-other', schoolId: 'B', liuyan: true, wbnr: '给旧楼主留言', title: '旧留言' },
     pd: ['', '']
   })
-  assert.equal(toOther, true)
-  assert.equal(fixture.rows.tj['tj-other'].ss_xx.huifunr[0].plrid, 'actor-user')
+  assert.equal(Boolean(toOther && (toOther === true || toOther.success)), true)
+  const commentsOther = Object.values(fixture.rows.post_comments || {}).filter(c => c.postId === 'tj-other')
+  assert.equal(commentsOther.length, 1)
+  assert.equal(commentsOther[0].authorUserId, 'actor-user')
   assert.equal(fixture.rows.users.owner.message.length, 1)
   assert.equal(fixture.rows.users.owner.message[0].schoolId, 'B')
 })

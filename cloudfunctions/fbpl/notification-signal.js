@@ -29,14 +29,30 @@ async function ensureSignal(db, user) {
 }
 
 async function bumpForUser(db, user) {
-  if (!(await ensureSignal(db, user))) return false
+  if (!user || !user.userId) return false
   try {
-    await db.collection(COLLECTION).doc(user.userId).update({ data: {
-      version: db.command.inc(1),
-      updatedAt: Date.now()
-    } })
-    return true
+    const res = await db.collection(COLLECTION).doc(user.userId).update({
+      data: {
+        version: db.command.inc(1),
+        updatedAt: Date.now()
+      }
+    })
+    if (res && res.stats && res.stats.updated > 0) return true
+    if (await ensureSignal(db, user)) {
+      await db.collection(COLLECTION).doc(user.userId).update({
+        data: { version: db.command.inc(1), updatedAt: Date.now() }
+      }).catch(() => {})
+      return true
+    }
   } catch (error) {
+    if (await ensureSignal(db, user)) {
+      try {
+        await db.collection(COLLECTION).doc(user.userId).update({
+          data: { version: db.command.inc(1), updatedAt: Date.now() }
+        })
+        return true
+      } catch (_) {}
+    }
     console.error('通知信号更新失败', user.userId, error)
     return false
   }

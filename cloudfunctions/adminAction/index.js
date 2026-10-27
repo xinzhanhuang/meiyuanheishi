@@ -1,32 +1,37 @@
 const cloud = require('wx-server-sdk')
 const crypto = require('crypto')
+const smallHostMonthly = require('./small-host-monthly-metrics')
+const { schoolContribution } = require('./school-contribution')
+const homePin = require('./home-pin')
+const { createHostApplicationManager } = require('./host-application')
+const { createCommentGovernance } = require('./comment-governance')
 
 cloud.init({ env: cloud.DYNAMIC_CURRENT_ENV })
 
 const db = cloud.database()
 const _ = db.command
 const DEFAULT_SCHOOL_ID = 'tjarts'
-const ROLES = ['super_admin', 'school_admin', 'school_moderator']
 const V2_ROLES = ['hq_admin', 'big_host', 'small_host']
+const DISABLED_ELECTION_ACTIONS = ['createHostElection', 'castHostElectionVote', 'resolveHostElection', 'getPublicElection']
 const V2_CONTEXT_PERMISSION = 'context.view'
 const V2_CONTENT_ACTIONS = [
   'listHostPosts', 'getHostPost', 'hideHostPost', 'restoreHostPost', 'listHostPostLogs',
-  'suggestHostPost', 'listHostSuggestions', 'resolveHostSuggestion', 'listMyHostSuggestions'
+  'suggestHostPost', 'listHostSuggestions', 'resolveHostSuggestion', 'listMyHostSuggestions',
+  'getHostPinStatus', 'pinHostPost', 'cancelHostPin'
 ]
+const HOST_PIN_ACTIONS = ['getHostPinStatus', 'pinHostPost', 'cancelHostPin']
 const ROLE_PAGE_SIZE = 100
 const ROLE_PERMISSIONS = {
-  super_admin: ['*'],
-  school_admin: [
+  hq_admin: [
     'dashboard', 'listUsers', 'getUser', 'listPendingPosts', 'reviewPost', 'hidePost',
     'softDeletePost', 'restorePost', 'listReports', 'resolveReport', 'restrictUser',
-    'createGlobalBanRequest', 'createAppeal', 'listAppeals', 'listLogs'
-  ],
-  school_moderator: [
-    'dashboard', 'listPendingPosts', 'reviewPost', 'hidePost', 'listReports', 'resolveReport',
-    'createGlobalBanRequest'
+    'restoreRestriction', 'emergencyFreeze', 'createGlobalBanRequest',
+    'approveGlobalBan', 'rejectGlobalBan', 'listGlobalBanRequests',
+    'listUserRestrictions', 'listAppeals', 'processAppeal', 'listLogs', 'deleteComment'
   ]
 }
 const POST_COLLECTIONS = ['ss', 'tianmeizhoubian']
+
 
 function text(value, max) {
   return typeof value === 'string' ? value.trim().slice(0, max || 256) : ''
@@ -58,7 +63,7 @@ function postSchoolId(post) {
 }
 
 function targetAuthorId(post) {
-  return text(post && (post.authorId || (post.ss_xx && (post.ss_xx.authorId || post.ss_xx.lzid))), 128)
+  return text(post && (post.userId || post.authorId || (post.ss_xx && (post.ss_xx.userId || post.ss_xx.authorId || post.ss_xx.lzid))), 128)
 }
 
 function schoolWhere(schoolId, where) {
@@ -104,29 +109,25 @@ function publicRestriction(item) {
   })
 }
 
-function permission(role, action) {
-  const list = ROLE_PERMISSIONS[role] || []
-  return list.includes('*') || list.includes(action)
+async function activeGlobalRestriction(userId) {
+  let result
+  try {
+    result = await db.collection('user_restrictions').where({ userId, active: true }).limit(100).get()
+  } catch (error) {
+    return null
+  }
+  const now = Date.now()
+  return (result.data || []).find(item => (item.scopeSchoolId === '*' || !item.scopeSchoolId) &&
+    ['global_ban', 'emergency_freeze'].includes(item.type) && (!Number(item.expiresAt) || Number(item.expiresAt) > now)) || null
 }
 
-function scopeIncludes(roleRecord, schoolId) {
-  return roleRecord.role === 'super_admin' ||
-    (Array.isArray(roleRecord.schoolIds) && roleRecord.schoolIds.includes(schoolId))
+function permission(role, action) {
+  const list = ROLE_PERMISSIONS[role] || []
+  return list.includes(action)
 }
 
 function roleForSchool(roleRecord, schoolId) {
-  if (!roleRecord || !schoolId) return null
-  if (roleRecord.role === 'super_admin') return roleRecord
-  const records = roleRecord.roleRecords || [roleRecord]
-  return records.find(item => item.role === 'school_admin' && scopeIncludes(item, schoolId)) ||
-    records.find(item => item.role === 'school_moderator' && scopeIncludes(item, schoolId)) || null
-}
-
-// 保留全部学校范围；具体权限始终由目标学校的角色记录决定。
-function mergeRoleRecords(records) {
-  const first = records.find(item => item.role === 'school_admin') || records[0]
-  const schoolIds = records.reduce((all, item) => all.concat(Array.isArray(item.schoolIds) ? item.schoolIds : []), [])
-  return Object.assign({}, first, { schoolIds: Array.from(new Set(schoolIds)), roleRecords: records })
+  return roleRecord && roleRecord.role === 'hq_admin' ? roleRecord : null
 }
 
 async function readActor(openid) {
@@ -170,7 +171,7 @@ function v2Context(records, userId, requestedSchoolId, now = Date.now()) {
   const schools = Array.from(bySchool.entries())
     .filter(([, grants]) => grants.length === 1)
     .map(([schoolId, grants]) => ({ schoolId, role: grants[0].role, permissions: [V2_CONTEXT_PERMISSION,
-      'listHostPosts', 'getHostPost', 'listHostPostLogs',
+      'listHostPosts', 'getHostPost', 'listHostPostLogs', 'getHostPinStatus', 'pinHostPost', 'cancelHostPin',
       ...(grants[0].role === 'big_host' ? ['hideHostPost', 'restoreHostPost'] : [])] }))
     .sort((a, b) => a.schoolId.localeCompare(b.schoolId))
   const selected = schools.find(item => item.schoolId === requestedSchoolId) || null
@@ -213,7 +214,7 @@ function hostPostView(post) {
       username: text(detail.username, 80), userphoto: text(detail.userphoto, 512) } }
 }
 
-async function syncAuthorModerationState(db, _, { postId, authorId, action, reason, schoolId, appealId, decision, now }) {
+async function syncAuthorModerationState(db, _, { postId, authorId, action, reason, schoolId, appealId, decision, now, content }) {
   if (!authorId) return
   try {
     const authorResult = await db.collection('users').where({ userId: authorId }).limit(1).get()
@@ -222,8 +223,10 @@ async function syncAuthorModerationState(db, _, { postId, authorId, action, reas
 
     const articles = Array.isArray(owner.wenzhang) ? owner.wenzhang.slice() : []
     const article = articles.find(item => item && (item.id === postId || item.postId === postId))
-    const isHide = action === 'hideHostPost' || (action === 'resolveHostSuggestion' && decision === 'adopt')
-    const isRestore = action === 'restoreHostPost' || (action === 'processAppeal' && decision === 'approved')
+    const isHide = action === 'hideHostPost' || action === 'hidePost' || (action === 'resolveHostSuggestion' && decision === 'adopt')
+    const isRestore = action === 'restoreHostPost' || action === 'restorePost' || (action === 'processAppeal' && decision === 'approved')
+
+    const postContent = text(content, 2000) || (article && (article.nr || article.ywnr || article.zbtitle || article.title)) || ''
 
     if (article) {
       if (isHide) {
@@ -250,7 +253,7 @@ async function syncAuthorModerationState(db, _, { postId, authorId, action, reas
         moderationAction: decision === 'approved' ? 'appeal_approved' : 'appeal_rejected',
         moderationReason: reason,
         name: decision === 'approved' ? '申诉已通过' : '申诉未通过',
-        plnr: reason, liuyan: false
+        plnr: reason, ywnr: postContent, nr: postContent, liuyan: false
       }
       if (existingIdx !== -1) {
         messages[existingIdx] = notification
@@ -267,7 +270,7 @@ async function syncAuthorModerationState(db, _, { postId, authorId, action, reas
         moderationAction: isHide ? 'hidden' : 'restored',
         moderationReason: reason,
         name: isHide ? '帖子已隐藏' : '帖子已恢复',
-        plnr: reason, liuyan: false
+        plnr: reason, ywnr: postContent, nr: postContent, liuyan: false
       }
       if (existingIdx !== -1) {
         messages[existingIdx] = notification
@@ -290,7 +293,209 @@ async function syncAuthorModerationState(db, _, { postId, authorId, action, reas
   }
 }
 
-async function hostContentAction(event, actor, legacyHq, roleRecords, requestId, action) {
+async function schoolForPin(schoolId) {
+  const collection = db.collection('schools')
+  const direct = await collection.doc(schoolId).get().catch(error => {
+    if (missingPinDocument(error)) return { data: null }
+    throw error
+  })
+  if (direct && direct.data && (direct.data.id || direct.data.schoolId || direct.data._id) === schoolId)
+    return direct.data
+  for (const field of ['id', 'schoolId']) {
+    const page = await collection.where({ [field]: schoolId }).limit(2).get()
+    if (page.data && page.data.length === 1) return page.data[0]
+    if (page.data && page.data.length > 1) return null
+  }
+  return null
+}
+
+function missingPinDocument(error) {
+  if (!error) return false
+  if (['DOCUMENT_NOT_FOUND', 'DATABASE_DOCUMENT_NOT_EXIST'].includes(error.code)) return true
+  const message = typeof error.message === 'string' ? error.message.toLowerCase() : ''
+  return message.includes('document') && (message.includes('not found') || message.includes('not exist')) &&
+    !message.includes('collection')
+}
+
+async function canCancelHostPin(pin, actor, actorRole) {
+  if (actorRole === 'hq_admin') return true
+  if (pin.pinnedByUserId) return pin.pinnedByUserId === actor.userId
+  // 旧置顶位没有记录置顶人；仅以当次置顶的可信审计记录补足归属。
+  try {
+    const page = await db.collection('admin_logs').where({ schoolId: pin.schoolId,
+      action: 'pinHostPost', 'target.postId': pin.postId,
+      'result.expiresAt': pin.expiresAt }).limit(2).get()
+    return page.data && page.data.length === 1 && page.data[0].actorId === actor.userId
+  } catch (error) {
+    return false
+  }
+}
+
+async function hostPinAction(event, actor, roleRecords, requestId, action) {
+  const schoolId = actionSchool(event)
+  const postId = text(event.postId, 128)
+  if (!schoolId || schoolId !== event.schoolId || !postId)
+    return fail('INVALID_ARGUMENT', '请指定帖子和学校', requestId)
+  const now = Date.now()
+  const v2 = v2Context(roleRecords.filter(item => item && item.schemaVersion === 2), actor.userId, schoolId, now)
+  if (!v2Permission(v2, action, schoolId)) return fail('SCHOOL_SCOPE_DENIED', '无该校置顶权限', requestId)
+  const school = await schoolForPin(schoolId)
+  if (!school || !['active', 'preparing'].includes(school.status)) return fail('INVALID_SCHOOL', '学校不存在或不可用', requestId)
+  const actorRole = v2.isHqAdmin ? 'hq_admin' : v2.schools.find(item => item.schoolId === schoolId).role
+  const grants = actorRole === 'hq_admin' ? [] : roleRecords.filter(item =>
+    item.schoolId === schoolId && item.role === actorRole && validV2Grant(item, actor.userId, now))
+  const hqGrants = actorRole === 'hq_admin' ? roleRecords.filter(item =>
+    item.role === 'hq_admin' && validV2Grant(item, actor.userId, now)) : []
+  if (actorRole !== 'hq_admin' && grants.length !== 1) return fail('SCHOOL_SCOPE_DENIED', '主持人授权状态异常', requestId)
+  if (actorRole === 'hq_admin' && hqGrants.length !== 1) return fail('PERMISSION_DENIED', '总部授权状态异常', requestId)
+  const grant = grants[0]
+  const postResult = await db.collection('ss').doc(postId).get().catch(error => {
+    if (missingPinDocument(error)) return { data: null }
+    throw error
+  })
+  const post = postResult && postResult.data
+  if (!post || postSchoolId(post) !== schoolId || !homePin.visibleOrdinaryPost(post))
+    return fail('POST_NOT_AVAILABLE', '帖子不可置顶', requestId)
+  const limit = homePin.weeklyLimit(actorRole)
+  const used = homePin.usedThisWeek(grant, now)
+  const pinSeatId = homePin.pinSeatId(schoolId)
+  // On first use there is no seat document yet. Querying by _id distinguishes
+  // that normal empty state from an SDK-specific single-document get error.
+  const seatPage = await db.collection('admin_roles').where({ _id: pinSeatId }).limit(1).get()
+  const seat = seatPage && Array.isArray(seatPage.data) ? seatPage.data[0] : null
+  if (seat && (seat.recordType !== 'home_pin_school_seat' || seat.schoolId !== schoolId))
+    return fail('PIN_SEAT_CONFLICT', '置顶位配置异常', requestId)
+  const active = homePin.activePin(seat, now)
+  let occupied = false
+  if (active) {
+    const current = await db.collection('ss').doc(seat.postId).get().catch(error => {
+      if (missingPinDocument(error)) return { data: null }
+      throw error
+    })
+    occupied = !!(current && current.data && postSchoolId(current.data) === schoolId &&
+      homePin.visibleOrdinaryPost(current.data))
+  }
+  const canCancel = action !== 'pinHostPost' && occupied && seat.postId === postId &&
+    await canCancelHostPin(seat, actor, actorRole)
+  if (action === 'getHostPinStatus') return ok({ schoolId, postId, role: actorRole,
+    weeklyLimit: limit, weeklyUsed: used, weeklyRemaining: limit == null ? null : Math.max(0, limit - used),
+    occupiedUntil: occupied ? seat.expiresAt : null,
+    currentPostId: occupied ? seat.postId : null, canCancel: !!canCancel }, requestId)
+
+  if (action === 'cancelHostPin') {
+    if (!occupied || seat.postId !== postId) return fail('PIN_NOT_ACTIVE', '该帖当前未置顶', requestId)
+    if (!canCancel) return fail('PIN_CANCEL_DENIED', '仅置顶人或总部可取消', requestId)
+    let canceled
+    try {
+      await db.runTransaction(async transaction => {
+        const seatRef = transaction.collection('admin_roles').doc(pinSeatId)
+        const currentSeat = (await seatRef.get()).data
+        if (!currentSeat || currentSeat.recordType !== 'home_pin_school_seat' ||
+            currentSeat.schoolId !== schoolId || currentSeat.postId !== postId ||
+            currentSeat.expiresAt !== seat.expiresAt || !homePin.activePin(currentSeat, now))
+          throw new Error('PIN_STATE_CHANGED')
+        if (currentSeat.pinnedByUserId && actorRole !== 'hq_admin' &&
+            currentSeat.pinnedByUserId !== actor.userId) throw new Error('PIN_CANCEL_DENIED')
+        const roleRef = transaction.collection('admin_roles').doc(actorRole === 'hq_admin' ? hqGrants[0]._id : grant._id)
+        const currentGrant = (await roleRef.get()).data
+        if (!validV2Grant(currentGrant, actor.userId, now) ||
+            currentGrant.role !== actorRole ||
+            (actorRole !== 'hq_admin' && currentGrant.schoolId !== schoolId))
+          throw new Error('PIN_PERMISSION_CHANGED')
+        const postRef = transaction.collection('ss').doc(postId)
+        const currentPost = (await postRef.get()).data
+        if (!currentPost || postSchoolId(currentPost) !== schoolId || !homePin.visibleOrdinaryPost(currentPost))
+          throw new Error('PIN_POST_CHANGED')
+        await roleRef.update({ data: { pinLastActionAt: now } })
+        await seatRef.update({ data: { expiresAt: now, canceledAt: now, canceledByUserId: actor.userId } })
+        await postRef.update({ data: { homePinExpiresAt: now } })
+        canceled = { postId, schoolId, canceledAt: now, weeklyRemaining: limit == null ? null : Math.max(0, limit - used) }
+        await appendLog(transaction, logData(actor, { role: actorRole }, 'cancelHostPin', requestId,
+          { postId }, currentSeat, { expiresAt: now, canceledAt: now }, schoolId, canceled))
+      })
+    } catch (error) {
+      if (error && error.message === 'PIN_STATE_CHANGED') return fail('PIN_STATE_CHANGED', '置顶状态已变化，请刷新后重试', requestId)
+      if (error && error.message === 'PIN_CANCEL_DENIED') return fail('PIN_CANCEL_DENIED', '仅置顶人或总部可取消', requestId)
+      if (error && error.message === 'PIN_PERMISSION_CHANGED') return fail('SCHOOL_SCOPE_DENIED', '管理权限已变化', requestId)
+      if (error && error.message === 'PIN_POST_CHANGED') return fail('PIN_STATE_CHANGED', '帖子状态已变化，请刷新后重试', requestId)
+      throw error
+    }
+    return ok(canceled, requestId)
+  }
+
+  const hours = event.hours
+  if (!Number.isInteger(hours) || !homePin.HOURS.includes(hours))
+    return fail('INVALID_DURATION', '请选择有效的置顶时长', requestId)
+  let result
+  try {
+    await db.runTransaction(async transaction => {
+      const schoolInTx = (await transaction.collection('schools').doc(school._id).get()).data
+      const postRef = transaction.collection('ss').doc(postId)
+      const postInTx = (await postRef.get()).data
+      if (!schoolInTx || (schoolInTx.id || schoolInTx.schoolId || schoolInTx._id) !== schoolId ||
+          !['active', 'preparing'].includes(schoolInTx.status)) throw new Error('PIN_SCHOOL_CHANGED')
+      if (!postInTx || postSchoolId(postInTx) !== schoolId || !homePin.visibleOrdinaryPost(postInTx))
+        throw new Error('PIN_POST_CHANGED')
+      const seatRef = transaction.collection('admin_roles').doc(pinSeatId)
+      const pin = (await seatRef.get().catch(error => {
+        if (missingPinDocument(error)) return { data: null }
+        throw error
+      })).data
+      if (pin && (pin.recordType !== 'home_pin_school_seat' || pin.schoolId !== schoolId))
+        throw new Error('PIN_SEAT_CONFLICT')
+      if (homePin.activePin(pin, now)) {
+        const pinned = pin.postId === postId ? postInTx
+          : (await transaction.collection('ss').doc(pin.postId).get().catch(error => {
+            if (missingPinDocument(error)) return { data: null }
+            throw error
+          })).data
+        if (pinned && postSchoolId(pinned) === schoolId && homePin.visibleOrdinaryPost(pinned)) {
+          if (pin.postId !== postId) throw new Error('PIN_OCCUPIED')
+          result = { postId, schoolId, expiresAt: pin.expiresAt, duplicate: true }
+          return
+        }
+      }
+      let roleRef = null
+      let remaining = null
+      if (grant) {
+        roleRef = transaction.collection('admin_roles').doc(grant._id)
+        const currentGrant = (await roleRef.get()).data
+        if (!validV2Grant(currentGrant, actor.userId, now) || currentGrant.schoolId !== schoolId ||
+            currentGrant.role !== actorRole) throw new Error('PIN_PERMISSION_CHANGED')
+        const currentUsed = homePin.usedThisWeek(currentGrant, now)
+        if (currentUsed >= limit) throw new Error('PIN_WEEKLY_LIMIT')
+        await roleRef.update({ data: { pinWeekStartAt: homePin.weekStartAt(now), pinWeekUsed: currentUsed + 1 } })
+        remaining = limit - currentUsed - 1
+      } else {
+        // Read and touch the trusted HQ grant within this transaction so a concurrent
+        // revocation cannot commit alongside the pin operation.
+        roleRef = transaction.collection('admin_roles').doc(hqGrants[0]._id)
+        const currentGrant = (await roleRef.get()).data
+        if (!validV2Grant(currentGrant, actor.userId, now) || currentGrant.role !== 'hq_admin')
+          throw new Error('PIN_PERMISSION_CHANGED')
+        await roleRef.update({ data: { pinLastActionAt: now } })
+      }
+      const expiresAt = now + hours * 60 * 60 * 1000
+      await seatRef.set({ data: { recordType: 'home_pin_school_seat', schoolId, postId,
+        pinnedByUserId: actor.userId, startedAt: now, expiresAt } })
+      await postRef.update({ data: { homePinStartedAt: now, homePinExpiresAt: expiresAt } })
+      result = { postId, schoolId, expiresAt, hours, weeklyRemaining: remaining }
+      await appendLog(transaction, logData(actor, { role: actorRole }, 'pinHostPost', requestId,
+        { postId }, pin || null, { expiresAt }, schoolId, result))
+    })
+  } catch (error) {
+    if (error && error.message === 'PIN_OCCUPIED') return fail('PIN_OCCUPIED', '本校已有置顶帖，请等待到期', requestId)
+    if (error && error.message === 'PIN_SEAT_CONFLICT') return fail('PIN_SEAT_CONFLICT', '置顶位配置异常', requestId)
+    if (error && error.message === 'PIN_WEEKLY_LIMIT') return fail('PIN_WEEKLY_LIMIT', '本周置顶次数已用完', requestId)
+    if (error && error.message === 'PIN_PERMISSION_CHANGED') return fail('SCHOOL_SCOPE_DENIED', '管理权限已变化', requestId)
+    if (error && ['PIN_SCHOOL_CHANGED', 'PIN_POST_CHANGED'].includes(error.message))
+      return fail('PIN_STATE_CHANGED', '学校或帖子状态已变化，请刷新后重试', requestId)
+    throw error
+  }
+  return ok(result, requestId)
+}
+
+async function hostContentAction(event, actor, roleRecords, requestId, action) {
   const requestedSchoolId = actionSchool(event)
   const allowedSchools = await readAllowedSchools()
   const v2 = v2Context(roleRecords.filter(item => item && item.schemaVersion === 2 &&
@@ -298,7 +503,7 @@ async function hostContentAction(event, actor, legacyHq, roleRecords, requestId,
   if (action === 'listHostPosts' || action === 'listHostPostLogs') {
     if (!requestedSchoolId || requestedSchoolId !== event.schoolId || !allowedSchools.has(requestedSchoolId))
       return fail('INVALID_SCHOOL', '请指定有效学校', requestId)
-    if (!legacyHq && !v2Permission(v2, action, requestedSchoolId)) return fail('SCHOOL_SCOPE_DENIED', '无该校管理权限', requestId)
+    if (!v2Permission(v2, action, requestedSchoolId)) return fail('SCHOOL_SCOPE_DENIED', '无该校管理权限', requestId)
     if (action === 'listHostPostLogs') {
       const page = await db.collection('admin_logs').where({ schoolId: requestedSchoolId,
         action: _.in(['hideHostPost', 'restoreHostPost']) }).orderBy('createdAt', 'desc').limit(30).get()
@@ -328,7 +533,7 @@ async function hostContentAction(event, actor, legacyHq, roleRecords, requestId,
       for (const item of items) {
         offset++
         if (ordinaryHostPost(item)) rows.push({ ...hostPostView(item),
-          canRestore: (legacyHq || v2.isHqAdmin || item.hostHiddenByRole === 'big_host') &&
+          canRestore: (v2.isHqAdmin || item.hostHiddenByRole === 'big_host') &&
             Number(Array.isArray(item.ss_xx && item.ss_xx.jubao) && item.ss_xx.jubao[1]) < 10 &&
             item.status === 'hidden' && item.moderationStatus === 'hidden' })
         if (rows.length >= limit) break
@@ -340,7 +545,7 @@ async function hostContentAction(event, actor, legacyHq, roleRecords, requestId,
   if (action === 'listHostSuggestions') {
     if (!requestedSchoolId || requestedSchoolId !== event.schoolId || !allowedSchools.has(requestedSchoolId))
       return fail('INVALID_SCHOOL', '请指定有效学校', requestId)
-    if (!legacyHq && !v2Permission(v2, 'listHostSuggestions', requestedSchoolId))
+    if (!v2Permission(v2, 'listHostSuggestions', requestedSchoolId))
       return fail('SCHOOL_SCOPE_DENIED', '无该校大主持人权限', requestId)
     const limit = Number.isInteger(event.limit) ? event.limit : 20
     const skip = Number.isInteger(event.skip) ? event.skip : 0
@@ -375,7 +580,7 @@ async function hostContentAction(event, actor, legacyHq, roleRecords, requestId,
     const realSchoolId = suggestion.schoolId
     if (!realSchoolId || !allowedSchools.has(realSchoolId)) return fail('INVALID_SCHOOL', '建议学校无效', requestId)
     if (requestedSchoolId && requestedSchoolId !== realSchoolId) return fail('SCHOOL_SCOPE_DENIED', '建议学校不匹配', requestId)
-    if (!legacyHq && !v2Permission(v2, 'resolveHostSuggestion', realSchoolId)) return fail('SCHOOL_SCOPE_DENIED', '无权裁决该校建议', requestId)
+    if (!v2Permission(v2, 'resolveHostSuggestion', realSchoolId)) return fail('SCHOOL_SCOPE_DENIED', '无权裁决该校建议', requestId)
 
     if (suggestion.status !== 'pending') {
       if (suggestion.decision === decision) {
@@ -388,7 +593,7 @@ async function hostContentAction(event, actor, legacyHq, roleRecords, requestId,
     if (decision === 'adopt' && !reviewReason) return fail('INVALID_ARGUMENT', '采纳建议需填写处理原因', requestId)
 
     const now = Date.now()
-    const actorRole = legacyHq || { role: v2.isHqAdmin ? 'hq_admin' : 'big_host' }
+    const actorRole = { role: v2.isHqAdmin ? 'hq_admin' : 'big_host' }
 
     if (decision === 'adopt') {
       const postRes = await db.collection('ss').doc(suggestion.postId).get().catch(error => {
@@ -403,7 +608,7 @@ async function hostContentAction(event, actor, legacyHq, roleRecords, requestId,
             status: 'hidden', moderationStatus: 'hidden',
             hostHiddenByRole: actorRole.role,
             hostHiddenByUserId: actor.userId,
-            moderationSource: 'small_host_suggestion',
+            moderationSource: suggestion.sourceType || 'small_host_suggestion',
             moderationReasonPublic: reviewReason,
             moderatedAt: now,
             updatedAt: now
@@ -460,7 +665,7 @@ async function hostContentAction(event, actor, legacyHq, roleRecords, requestId,
   const realSchoolId = postSchoolId(post)
   if (!realSchoolId || !allowedSchools.has(realSchoolId)) return fail('INVALID_SCHOOL', '帖子学校无效', requestId)
   if (requestedSchoolId && requestedSchoolId !== realSchoolId) return fail('SCHOOL_SCOPE_DENIED', '帖子学校不匹配', requestId)
-  if (!legacyHq && !v2Permission(v2, action, realSchoolId)) return fail('SCHOOL_SCOPE_DENIED', '无该校管理权限', requestId)
+  if (!v2Permission(v2, action, realSchoolId)) return fail('SCHOOL_SCOPE_DENIED', '无该校管理权限', requestId)
   if (action === 'suggestHostPost') {
     if (['hidden', 'deleted'].includes(post.status) || ['hidden', 'deleted'].includes(post.moderationStatus) ||
         Number(post.ss_xx && Array.isArray(post.ss_xx.jubao) && post.ss_xx.jubao[1]) >= 10) {
@@ -477,7 +682,7 @@ async function hostContentAction(event, actor, legacyHq, roleRecords, requestId,
 
     const now = Date.now()
     const detail = post.ss_xx || {}
-    const actorRole = legacyHq || (v2.isHqAdmin ? { role: 'hq_admin' } : (v2.schools.find(s => s.schoolId === realSchoolId) || { role: 'small_host' }))
+    const actorRole = v2.isHqAdmin ? { role: 'hq_admin' } : (v2.schools.find(s => s.schoolId === realSchoolId) || { role: 'small_host' })
     const suggestionData = {
       postId,
       schoolId: realSchoolId,
@@ -503,20 +708,20 @@ async function hostContentAction(event, actor, legacyHq, roleRecords, requestId,
     return ok({ suggestionId: inserted._id, postId, schoolId: realSchoolId, status: 'pending' }, requestId)
   }
   if (action === 'getHostPost') {
-    const canManage = !!legacyHq || v2Permission(v2, 'hideHostPost', realSchoolId)
+    const canManage = v2Permission(v2, 'hideHostPost', realSchoolId)
     return ok({ post: hostPostView(post),
       canHide: canManage && Number(post.ss_xx && Array.isArray(post.ss_xx.jubao) && post.ss_xx.jubao[1]) < 10 &&
         !['hidden', 'deleted'].includes(post.moderationStatus) &&
         !['hidden', 'deleted'].includes(post.status),
       canRestore: canManage && post.moderationStatus === 'hidden' && post.status === 'hidden' &&
         Number(post.ss_xx && Array.isArray(post.ss_xx.jubao) && post.ss_xx.jubao[1]) < 10 &&
-        (!!legacyHq || v2.isHqAdmin || post.hostHiddenByRole === 'big_host') }, requestId)
+        (v2.isHqAdmin || post.hostHiddenByRole === 'big_host') }, requestId)
   }
   if (action === 'restoreHostPost' && Number(post.ss_xx && Array.isArray(post.ss_xx.jubao) && post.ss_xx.jubao[1]) >= 10)
     return fail('REPORT_THRESHOLD_REVIEW_REQUIRED', '累计举报隐藏帖需先完成总部复核', requestId)
   if (action === 'restoreHostPost' && (post.moderationStatus !== 'hidden' || post.status !== 'hidden'))
     return fail('INVALID_STATE', '仅可恢复隐藏帖子', requestId)
-  if (action === 'restoreHostPost' && !legacyHq && !v2.isHqAdmin && post.hostHiddenByRole !== 'big_host')
+  if (action === 'restoreHostPost' && !v2.isHqAdmin && post.hostHiddenByRole !== 'big_host')
     return fail('PERMISSION_DENIED', '非本校主持人隐藏的帖子须由总部恢复', requestId)
   if (action === 'hideHostPost' && (['hidden', 'deleted'].includes(post.moderationStatus) ||
       ['hidden', 'deleted'].includes(post.status) ||
@@ -526,13 +731,14 @@ async function hostContentAction(event, actor, legacyHq, roleRecords, requestId,
   if (!reason) return fail('INVALID_ARGUMENT', '请填写处理原因', requestId)
   const now = Date.now()
   const update = action === 'hideHostPost'
-    ? { status: 'hidden', moderationStatus: 'hidden', hostHiddenByRole: legacyHq || v2.isHqAdmin ? 'hq_admin' : 'big_host',
+    ? { status: 'hidden', moderationStatus: 'hidden', hostHiddenByRole: v2.isHqAdmin ? 'hq_admin' : 'big_host',
       hostHiddenByUserId: actor.userId,
       moderationSource: 'host_action', moderationReasonPublic: reason, moderatedAt: now, updatedAt: now }
     : { status: 'active', moderationStatus: 'active', hostHiddenByRole: null, hostHiddenByUserId: null,
-      moderationSource: null, moderationReasonPublic: null, restoredAt: now, updatedAt: now }
+      moderationSource: null, moderationReasonPublic: null, restoredAt: now, updatedAt: now,
+      'ss_xx.isModeratedHidden': false, 'ss_xx.moderationNotice': '' }
   const result = { postId, schoolId: realSchoolId, moderationStatus: update.moderationStatus, reason }
-  const actorRole = legacyHq || { role: v2.isHqAdmin ? 'hq_admin' : 'big_host' }
+  const actorRole = { role: v2.isHqAdmin ? 'hq_admin' : 'big_host' }
   try {
     await db.runTransaction(async transaction => {
       const current = await transaction.collection('ss').doc(postId).get()
@@ -544,13 +750,31 @@ async function hostContentAction(event, actor, legacyHq, roleRecords, requestId,
       await appendLog(transaction, logData(actor, actorRole, action, requestId,
         { postId }, { moderationStatus: post.moderationStatus }, { moderationStatus: update.moderationStatus }, realSchoolId, result))
     })
+    if (action === 'restoreHostPost') {
+      try {
+        const pendingAppealsRes = await db.collection('appeals').where({ postId, status: 'pending' }).limit(10).get()
+        const pendingAppeals = (pendingAppealsRes && pendingAppealsRes.data) || []
+        for (const ap of pendingAppeals) {
+          await db.collection('appeals').doc(ap._id).update({
+            data: {
+              status: 'approved',
+              processedBy: actor.userId,
+              processedByRole: actorRole.role,
+              processedAt: now,
+              processReason: reason || '管理员已恢复该帖子展示'
+            }
+          }).catch(() => {})
+        }
+      } catch (_) {}
+    }
     await syncAuthorModerationState(db, _, {
       postId,
       authorId: targetAuthorId(post),
       action,
       reason,
       schoolId: realSchoolId,
-      now
+      now,
+      content: (post && post.ss_xx && post.ss_xx.nr) || (post && post.title) || ''
     })
   } catch (error) {
     if (error && error.message === 'POST_STATE_CHANGED')
@@ -587,9 +811,14 @@ function hostGrantSummary(record, now = Date.now()) {
   }
 }
 
-async function listHostGrants(event, actor, legacyHq, roleRecords, requestId) {
+function legacyHostAssessment(record) {
+  return !record || typeof record.recordType !== 'string' ||
+    !/^(small|big)_host_monthly_/.test(record.recordType)
+}
+
+async function listHostGrants(event, actor, roleRecords, requestId) {
   const v2 = v2Context(roleRecords.filter(item => item && item.schemaVersion === 2), actor.userId, '')
-  if (!legacyHq && !v2.isHqAdmin) return fail('PERMISSION_DENIED', '仅总部可查询主持人授权', requestId)
+  if (!v2.isHqAdmin) return fail('PERMISSION_DENIED', '仅总部可查询主持人授权', requestId)
   const schoolId = actionSchool(event)
   if (event.schoolId != null && (!schoolId || schoolId !== event.schoolId)) {
     return fail('INVALID_ARGUMENT', '学校参数无效', requestId)
@@ -624,6 +853,16 @@ function hostSeatId(userId, schoolId) {
   return `host_v2_${crypto.createHash('sha256').update(JSON.stringify([userId, schoolId])).digest('hex')}`
 }
 
+function bigHostSchoolSeatId(schoolId) {
+  return `big_host_school_${crypto.createHash('sha256').update(schoolId).digest('hex')}`
+}
+
+async function activeBigHosts(schoolId) {
+  const result = await db.collection('admin_roles').where({ schemaVersion: 2,
+    subjectIdType: 'userId', role: 'big_host', schoolId, active: true }).limit(3).get()
+  return (result.data || []).filter(item => validV2Grant(item, item.userId, Date.now()))
+}
+
 async function activeHostGrants(userId, schoolId) {
   const rows = []
   for (let offset = 0; ; offset += ROLE_PAGE_SIZE) {
@@ -636,9 +875,44 @@ async function activeHostGrants(userId, schoolId) {
   }
 }
 
-async function changeHostGrant(event, actor, legacyHq, roleRecords, requestId, action) {
+async function applyHostGrantInTx(transaction, { userId, schoolId, roleName, actor, actorRole, requestId, now }) {
+  const seatId = hostSeatId(userId, schoolId)
+  const seatRef = transaction.collection('admin_roles').doc(seatId)
+  const currentResult = await seatRef.get().catch(error => {
+    if (error && (error.code === 'DOCUMENT_NOT_FOUND' || error.code === 'DATABASE_DOCUMENT_NOT_EXIST')) return { data: null }
+    throw error
+  })
+  const current = currentResult && currentResult.data
+  if (current && (current.schemaVersion !== 2 || current.subjectIdType !== 'userId' ||
+      current.userId !== userId || current.schoolId !== schoolId ||
+      !['big_host', 'small_host'].includes(current.role))) throw new Error('HOST_SEAT_CONFLICT')
+  if (current && current.active === true && current.revokedAt == null) {
+    if (current.role !== roleName) return { conflict: true }
+    return { grantId: seatId, userId, schoolId, role: roleName, active: true,
+      appointedAt: current.appointedAt, alreadyAppointed: true }
+  }
+  const data = {
+    schemaVersion: 2, subjectIdType: 'userId', userId, schoolId,
+    role: roleName, active: true, createdAt: (current && current.createdAt) || now,
+    appointedAt: now,
+    updatedAt: now, createdBy: (current && current.createdBy) || actor.userId,
+    updatedBy: actor.userId, revokedAt: null, revokedBy: null, revokeReason: null,
+    challengeOpen: false, challengeElectionId: null, challengeOpenedAt: null,
+    // Reappointment or role change must not reset the current week's pin allowance.
+    pinWeekStartAt: current && current.pinWeekStartAt || null,
+    pinWeekUsed: current && current.pinWeekUsed || 0
+  }
+  await seatRef.set({ data })
+  const result = { grantId: seatId, userId, schoolId, role: roleName, active: true, appointedAt: now }
+  await appendLog(transaction, logData(actor, actorRole, 'appointHost', requestId,
+    { userId, schoolId, grantId: seatId }, current && { role: current.role, active: current.active },
+    { role: roleName, active: true }, schoolId, result))
+  return result
+}
+
+async function changeHostGrant(event, actor, roleRecords, requestId, action) {
   const v2 = v2Context(roleRecords.filter(item => item && item.schemaVersion === 2), actor.userId, '')
-  if (!legacyHq && !v2.isHqAdmin) return fail('PERMISSION_DENIED', '仅总部可任免主持人', requestId)
+  if (!v2.isHqAdmin) return fail('PERMISSION_DENIED', '仅总部可任免主持人', requestId)
   const userId = text(event.userId, 128)
   const schoolId = actionSchool(event)
   const reason = text(event.reason, 1000)
@@ -657,9 +931,15 @@ async function changeHostGrant(event, actor, legacyHq, roleRecords, requestId, a
   // serializes every new appointment/revocation for the same user and school.
   const active = await activeHostGrants(userId, schoolId)
   if (active.some(item => item._id !== seatId)) return fail('GRANT_CONFLICT', '该校已有非标准主持人授权，需单独核查', requestId)
-  const actorRole = legacyHq || { role: 'hq_admin' }
+  if (action === 'appointHost' && roleName === 'big_host') {
+    const existingBig = await activeBigHosts(schoolId)
+    if (existingBig.some(item => item.userId !== userId) || existingBig.length > 1)
+      return fail('BIG_HOST_OCCUPIED', '该校已有大主持人，请先处理现任身份', requestId)
+  }
+  const actorRole = { role: 'hq_admin' }
   let result
-  await db.runTransaction(async transaction => {
+  try {
+    await db.runTransaction(async transaction => {
     const seatRef = transaction.collection('admin_roles').doc(seatId)
     const currentResult = await seatRef.get().catch(error => {
       if (error && (error.code === 'DOCUMENT_NOT_FOUND' || error.code === 'DATABASE_DOCUMENT_NOT_EXIST')) return { data: null }
@@ -669,58 +949,67 @@ async function changeHostGrant(event, actor, legacyHq, roleRecords, requestId, a
     if (current && (current.schemaVersion !== 2 || current.subjectIdType !== 'userId' ||
         current.userId !== userId || current.schoolId !== schoolId ||
         !['big_host', 'small_host'].includes(current.role))) throw new Error('HOST_SEAT_CONFLICT')
+    const bigSeatRef = transaction.collection('admin_roles').doc(bigHostSchoolSeatId(schoolId))
+    let bigSeat = null
+    if ((action === 'appointHost' && roleName === 'big_host') || (action === 'revokeHost' && current && current.role === 'big_host')) {
+      const seatResult = await bigSeatRef.get().catch(error => {
+        if (error && ['DOCUMENT_NOT_FOUND', 'DATABASE_DOCUMENT_NOT_EXIST'].includes(error.code)) return { data: null }
+        throw error
+      })
+      bigSeat = seatResult && seatResult.data
+      if (bigSeat && bigSeat.recordType !== 'big_host_school_seat') throw new Error('BIG_HOST_SEAT_CONFLICT')
+    }
     if (action === 'appointHost') {
-      if (current && current.active === true && current.revokedAt == null) {
-        if (current.role !== roleName) { result = { conflict: true }; return }
-        result = { grantId: seatId, userId, schoolId, role: roleName, active: true, alreadyAppointed: true }
-        return
-      }
+      if (roleName === 'big_host' && bigSeat && bigSeat.active === true && bigSeat.userId !== userId)
+        throw new Error('BIG_HOST_OCCUPIED')
       const now = Date.now()
-      const data = { schemaVersion: 2, subjectIdType: 'userId', userId, schoolId,
-        role: roleName, active: true, createdAt: current && current.createdAt || now,
-        updatedAt: now, createdBy: current && current.createdBy || actor.userId,
-        updatedBy: actor.userId, revokedAt: null, revokedBy: null, revokeReason: null }
-      await seatRef.set({ data })
-      result = { grantId: seatId, userId, schoolId, role: roleName, active: true }
-      await appendLog(transaction, logData(actor, actorRole, action, requestId,
-        { userId, schoolId, grantId: seatId }, current && { role: current.role, active: current.active },
-        { role: roleName, active: true }, schoolId, result))
+      result = await applyHostGrantInTx(transaction, {
+        userId, schoolId, roleName, actor, actorRole, requestId, now
+      })
+      if (roleName === 'big_host' && result && !result.conflict)
+        await bigSeatRef.set({ data: { recordType: 'big_host_school_seat', schoolId,
+          userId, grantId: seatId, active: true, updatedAt: now } })
     } else {
       if (!current || current.active !== true || current.revokedAt != null) {
-        result = { grantId: seatId, userId, schoolId, active: false, alreadyRevoked: true }
+        result = { grantId: seatId, userId, schoolId, role: current && current.role,
+          revokedAt: current && current.revokedAt, active: false, alreadyRevoked: true }
         return
       }
       const now = Date.now()
       await seatRef.update({ data: { active: false, revokedAt: now, revokedBy: actor.userId,
         revokeReason: reason, updatedAt: now, updatedBy: actor.userId } })
-      result = { grantId: seatId, userId, schoolId, role: current.role, active: false }
+      if (current.role === 'big_host' && bigSeat && bigSeat.active === true && bigSeat.userId === userId)
+        await bigSeatRef.set({ data: { recordType: 'big_host_school_seat', schoolId,
+          userId, grantId: seatId, active: false, updatedAt: now } })
+      result = { grantId: seatId, userId, schoolId, role: current.role, active: false, revokedAt: now }
       await appendLog(transaction, logData(actor, actorRole, action, requestId,
         { userId, schoolId, grantId: seatId }, { role: current.role, active: true },
         { role: current.role, active: false }, schoolId, result))
     }
-  })
-  if (result && result.conflict) return fail('ROLE_CHANGE_REQUIRED', '请先撤职，再任命另一角色', requestId)
-  return ok(result, requestId)
-}
-
-async function readLegacyHq(actor) {
-  const systemResult = await db.collection('system').doc('system01').get().catch(() => ({ data: null }))
-  const legacyIds = systemResult.data && systemResult.data.system && systemResult.data.system.glids
-  if (Array.isArray(legacyIds) && legacyIds.includes(actor._id)) {
-    return { userId: actor.userId, role: 'super_admin', schoolIds: [], source: 'system.glids', active: true }
+    })
+  } catch (error) {
+    if (error && error.message === 'BIG_HOST_OCCUPIED')
+      return fail('BIG_HOST_OCCUPIED', '该校已有大主持人，请先处理现任身份', requestId)
+    throw error
   }
-  return null
+  if (result && result.conflict) return fail('ROLE_CHANGE_REQUIRED', '请先撤职，再任命另一角色', requestId)
+  if (result && result.role && (result.appointedAt || result.revokedAt)) {
+    try {
+      await sendDirectHostGrantNotification(result, action)
+      result.notificationDelivered = true
+    } catch (error) {
+      console.warn('主持人任免通知待重试:', error && error.message || error)
+      result.notificationPending = true
+    }
+  }
+  return ok(result, requestId)
 }
 
 async function readRole(actor, roleRecords) {
   if (!actor || !actor.userId) return null
-  const records = (roleRecords || await readActiveRoleRecords(actor.userId)).filter(item =>
-    ROLES.includes(item.role) && item.schemaVersion !== 2)
-  if (!records.length) return null
-  if (records.some(item => item.role === 'super_admin')) {
-    return Object.assign({}, records.find(item => item.role === 'super_admin'), { role: 'super_admin' })
-  }
-  return mergeRoleRecords(records)
+  const records = roleRecords || await readActiveRoleRecords(actor.userId)
+  const context = v2Context(records, actor.userId, '')
+  return context.isHqAdmin ? { userId: actor.userId, role: 'hq_admin', schoolIds: ['*'], active: true } : null
 }
 
 function actionSchool(event) {
@@ -793,6 +1082,30 @@ async function appendLog(transaction, values) {
   await transaction.collection('admin_logs').add({ data: values })
 }
 
+let hostApplicationManager = null
+function getHostApplicationManager() {
+  if (!hostApplicationManager) {
+    hostApplicationManager = createHostApplicationManager({
+      db, _, text, fail, ok, actionSchool, readAllowedSchools,
+      activeHostGrants, activeGlobalRestriction, v2Context,
+      applyHostGrantInTx, appendLog, logData
+    })
+  }
+  return hostApplicationManager
+}
+
+let commentGovernance = null
+function getCommentGovernance() {
+  if (!commentGovernance) {
+    commentGovernance = createCommentGovernance({
+      db, _, text, fail, ok, postSchoolId, actionSchool,
+      readAllowedSchools, v2Context, roleForSchool, scopeError,
+      appendLog, logData
+    })
+  }
+  return commentGovernance
+}
+
 function duration(value, fallback) {
   const number = Number(value)
   return Number.isFinite(number) && number > 0 ? Math.min(number, 365 * 24 * 60 * 60 * 1000) : fallback
@@ -804,7 +1117,7 @@ function requiredReason(value, message) {
 
 async function dashboard(event, role, requestId) {
   const requestedSchoolId = text(event.schoolId, 64)
-  if (role.role !== 'super_admin' && !requestedSchoolId) {
+  if (role.role !== 'hq_admin' && !requestedSchoolId) {
     return fail('SCHOOL_SCOPE_DENIED', '请指定已授权学校', requestId)
   }
   const denied = requestedSchoolId ? scopeError(role, 'dashboard', requestedSchoolId) : ''
@@ -826,13 +1139,13 @@ async function dashboard(event, role, requestId) {
     pendingPosts += (await db.collection(collectionName).where(pendingWhere).count()).total || 0
     reports += (await db.collection(collectionName).where(reportWhere).count()).total || 0
   }
-  return ok({ role: selectedRole.role, schoolIds: role.role === 'super_admin' ? ['*'] : (role.schoolIds || []), permissions: ROLE_PERMISSIONS[selectedRole.role], schoolId: requestedSchoolId || null, stats: { users: users.total || 0, todayLoginUsers: todayLoginUsers.total || 0, pendingPosts, reports }, todayLoginUsers: todayLoginUsers.total || 0 }, requestId)
+  return ok({ role: selectedRole.role, schoolIds: role.role === 'hq_admin' ? ['*'] : (role.schoolIds || []), permissions: ROLE_PERMISSIONS[selectedRole.role], schoolId: requestedSchoolId || null, stats: { users: users.total || 0, todayLoginUsers: todayLoginUsers.total || 0, pendingPosts, reports }, todayLoginUsers: todayLoginUsers.total || 0 }, requestId)
 }
 
 async function checkRestriction(event, actor, role, requestId) {
   const targetId = text(event.userId || event.targetUserId, 128) || actor.userId
   const requestedSchoolId = text(event.schoolId, 64)
-  if (targetId !== actor.userId && (!role || (role.role !== 'super_admin' && scopeError(role, 'getUser', requestedSchoolId)))) return fail('PERMISSION_DENIED', '只能查询本人限制', requestId)
+  if (targetId !== actor.userId && (!role || (role.role !== 'hq_admin' && scopeError(role, 'getUser', requestedSchoolId)))) return fail('PERMISSION_DENIED', '只能查询本人限制', requestId)
   const target = await getUser(targetId)
   if (!target) return fail('USER_NOT_FOUND', '用户不存在', requestId)
   if (!target.userId) return fail('USER_ID_MISSING', '目标用户缺少永久 ID', requestId)
@@ -849,9 +1162,59 @@ async function checkRestriction(event, actor, role, requestId) {
   return ok({ restricted: restrictions.length > 0, restrictions }, requestId)
 }
 
+async function readAppealPost(postId, collectionHint) {
+  if (collectionHint && !POST_COLLECTIONS.includes(collectionHint)) return { ambiguous: true }
+  const read = async collection => {
+    try {
+      const result = await db.collection(collection).doc(postId).get()
+      return result.data || null
+    } catch (error) {
+      // 找不到文档或读取失败安全返回 null，不向外抛出异常
+      return null
+    }
+  }
+  if (collectionHint) return { collection: collectionHint, post: await read(collectionHint) }
+  const ordinary = await read('ss')
+  const nearby = await read('tianmeizhoubian')
+  if (ordinary && nearby) return { ambiguous: true }
+  return { collection: ordinary ? 'ss' : 'tianmeizhoubian', post: ordinary || nearby }
+}
+
+function appealPostDecision(post) {
+  const detail = post && post.ss_xx || {}
+  return {
+    schoolId: postSchoolId(post),
+    authorId: targetAuthorId(post),
+    status: post && post.status || null,
+    moderationStatus: post && post.moderationStatus || null,
+    moderationSource: post && post.moderationSource || null,
+    moderatorUserId: post && (post.hostHiddenByUserId || detail.hostHiddenByUserId) || null,
+    moderatedAt: post && post.moderatedAt || null,
+    reportCount: Number(Array.isArray(detail.jubao) && detail.jubao[1]) || 0
+  }
+}
+
+function appealDecisionUnchanged(before, current) {
+  return before && Object.keys(before).every(key => before[key] === current[key])
+}
+
+function appealFailure(code) {
+  return Object.assign(new Error(code), { code })
+}
+
+async function readAppealedRestriction(collection, restrictionId) {
+  try {
+    const result = await collection.doc(restrictionId).get()
+    return result.data || null
+  } catch (error) {
+    if (error && (error.code === 'DOCUMENT_NOT_FOUND' || error.code === 'DATABASE_DOCUMENT_NOT_EXIST')) return null
+    return null
+  }
+}
+
 async function createAppeal(event, actor, role, requestId) {
   const targetId = event.targetUserId ? text(event.targetUserId, 128) : actor.userId
-  if (targetId !== actor.userId && (!role || role.role !== 'super_admin')) return fail('PERMISSION_DENIED', '只能为本人申诉', requestId)
+  if (targetId !== actor.userId && (!role || role.role !== 'hq_admin')) return fail('PERMISSION_DENIED', '只能为本人申诉', requestId)
   const reason = requiredReason(event.reason, '请填写申诉理由')
   if (!text(event.reason, 1000)) return fail('INVALID_ARGUMENT', reason, requestId)
   const duplicate = await alreadyDone(requestId, actor.userId)
@@ -860,22 +1223,24 @@ async function createAppeal(event, actor, role, requestId) {
   const postId = text(event.postId, 128)
   let appealSchoolId = text(event.schoolId, 64)
   let originalModeratorUserId = null
+  let postCollection = null
+  let postDecision = null
   if (postId) {
-    let postDoc = await db.collection('ss').doc(postId).get().catch(err => {
-      if (err && (err.code === 'DOCUMENT_NOT_FOUND' || err.code === 'DATABASE_DOCUMENT_NOT_EXIST')) return { data: null }
-      throw err
-    })
-    let postData = postDoc.data
-    if (!postData) {
-      const zbDoc = await db.collection('tianmeizhoubian').doc(postId).get().catch(err => {
-        if (err && (err.code === 'DOCUMENT_NOT_FOUND' || err.code === 'DATABASE_DOCUMENT_NOT_EXIST')) return { data: null }
-        throw err
-      })
-      postData = zbDoc.data
-    }
+    const target = await readAppealPost(postId, text(event.postCollection, 32))
+    if (target.ambiguous) return fail('POST_TARGET_AMBIGUOUS', '帖子归属不明确', requestId)
+    const postData = target.post
     if (!postData) return fail('POST_NOT_FOUND', '帖子不存在', requestId)
     const authorId = targetAuthorId(postData)
-    if (authorId !== actor.userId && (!role || role.role !== 'super_admin')) {
+
+    const isPostOwner = (
+      (authorId && (targetId === authorId || actor.userId === authorId)) ||
+      (postData.userId && (targetId === postData.userId || actor.userId === postData.userId)) ||
+      (postData.authorId && (targetId === postData.authorId || actor.userId === postData.authorId)) ||
+      (postData.ss_xx && (targetId === postData.ss_xx.lzid || actor.userId === postData.ss_xx.lzid)) ||
+      (actor._openid && (actor._openid === postData._openid || (postData.ss_xx && actor._openid === postData.ss_xx._openid)))
+    )
+
+    if (!isPostOwner && (!role || role.role !== 'hq_admin')) {
       return fail('PERMISSION_DENIED', '只能为自己的帖子申诉', requestId)
     }
     const isHidden = ['hidden', 'deleted'].includes(postData.status) ||
@@ -883,9 +1248,12 @@ async function createAppeal(event, actor, role, requestId) {
                      Number(Array.isArray(postData.ss_xx && postData.ss_xx.jubao) && postData.ss_xx.jubao[1]) >= 10 ||
                      (postData.ss_xx && [false, 2].includes(postData.ss_xx.checked))
     if (!isHidden) return fail('INVALID_STATE', '该帖子未被隐藏或封禁，无需申诉', requestId)
-    appealSchoolId = postSchoolId(postData) || postData.schoolId || appealSchoolId || ''
+    appealSchoolId = postSchoolId(postData)
+    if (!appealSchoolId) return fail('SCHOOL_SCOPE_DENIED', '帖子缺少可信学校归属', requestId)
 
     originalModeratorUserId = (postData && (postData.hostHiddenByUserId || (postData.ss_xx && postData.ss_xx.hostHiddenByUserId))) || null
+    postCollection = target.collection
+    postDecision = appealPostDecision(postData)
 
     const existingAppeal = await db.collection('appeals').where({
       targetUserId: actor.userId,
@@ -895,6 +1263,13 @@ async function createAppeal(event, actor, role, requestId) {
     if (existingAppeal.data && existingAppeal.data.length > 0) {
       return fail('APPEAL_ALREADY_PENDING', '该帖子已有申诉正在处理中', requestId)
     }
+  } else {
+    const restrictionId = text(event.restrictionId, 128)
+    if (!restrictionId) return fail('MANUAL_REVIEW_REQUIRED', '处罚关联不明确，须由总部人工核实', requestId)
+    const restriction = await readAppealedRestriction(db.collection('user_restrictions'), restrictionId)
+    if (!restriction || !text(restriction.userId, 128) || restriction.userId !== targetId)
+      return fail('RESTRICTION_TARGET_MISMATCH', '处罚记录与申诉用户不一致', requestId)
+    appealSchoolId = text(restriction.scopeSchoolId, 64)
   }
 
   const appeal = {
@@ -902,6 +1277,8 @@ async function createAppeal(event, actor, role, requestId) {
     targetType: postId ? 'post' : 'restriction',
     restrictionId: text(event.restrictionId, 128),
     postId: postId || null,
+    postCollection,
+    postDecision,
     schoolId: appealSchoolId || null,
     originalModeratorUserId: postId ? (originalModeratorUserId || null) : null,
     reason,
@@ -911,13 +1288,21 @@ async function createAppeal(event, actor, role, requestId) {
     createdAt: Date.now(),
     requestId
   }
-  let added
+  let addedId = ''
   const actorRole = role || { role: 'user', schoolIds: [] }
-  await db.runTransaction(async transaction => {
-    added = await transaction.collection('appeals').add({ data: appeal })
-    await appendLog(transaction, logData(actor, actorRole, 'createAppeal', requestId, { appealId: added._id }, null, { status: 'pending' }, '', { appealId: added._id, status: 'pending' }))
-  })
-  return ok({ appealId: added._id, status: 'pending', postId: postId || null }, requestId)
+  try {
+    await db.runTransaction(async transaction => {
+      const added = await transaction.collection('appeals').add({ data: appeal })
+      addedId = added._id
+      await appendLog(transaction, logData(actor, actorRole, 'createAppeal', requestId, { appealId: added._id }, null, { status: 'pending' }, '', { appealId: added._id, status: 'pending' }))
+    })
+  } catch (txErr) {
+    console.warn('事务写入申诉失败，尝试直接写入 appeals 集合:', txErr)
+    const directRes = await db.collection('appeals').add({ data: appeal })
+    addedId = directRes._id
+    await db.collection('admin_logs').add({ data: logData(actor, actorRole, 'createAppeal', requestId, { appealId: addedId }, null, { status: 'pending' }, '', { appealId: addedId, status: 'pending' }) }).catch(() => {})
+  }
+  return ok({ appealId: addedId, status: 'pending', postId: postId || null }, requestId)
 }
 
 async function getMyRestrictions(actor, requestId) {
@@ -934,13 +1319,13 @@ async function listMyAppeals(actor, requestId) {
   })) }, requestId)
 }
 
-async function handleAppealsAction(event, actor, role, legacyHq, roleRecords, requestId, action) {
+async function handleAppealsAction(event, actor, role, roleRecords, requestId, action) {
   const allowedSchools = await readAllowedSchools().catch(() => new Set())
   const validV2 = (roleRecords || []).filter(item => item && item.schemaVersion === 2 &&
     (item.role === 'hq_admin' || allowedSchools.has(item.schoolId)) && validV2Grant(item, actor.userId, Date.now()))
-  const isLegacySuper = role && role.role === 'super_admin'
-  const isHqAdmin = isLegacySuper || (legacyHq && legacyHq.role === 'super_admin') || validV2.some(item => item.role === 'hq_admin')
-  const hostGrants = validV2.filter(item => item.role === 'big_host')
+  const context = v2Context(validV2, actor.userId, '')
+  const isHqAdmin = context.isHqAdmin
+  const hostGrants = context.schools.filter(item => item.role === 'big_host')
 
   if (!isHqAdmin && !hostGrants.length) {
     return fail('PERMISSION_DENIED', '无申诉处理权限', requestId)
@@ -949,6 +1334,10 @@ async function handleAppealsAction(event, actor, role, legacyHq, roleRecords, re
   if (action === 'listAppeals') {
     const requestedSchoolId = actionSchool(event)
     const where = {}
+    if (event.status != null) {
+      if (event.status !== 'pending') return fail('INVALID_ARGUMENT', '申诉状态无效', requestId)
+      where.status = 'pending'
+    }
     if (!isHqAdmin) {
       if (!requestedSchoolId || !hostGrants.some(g => g.schoolId === requestedSchoolId)) {
         return fail('SCHOOL_SCOPE_DENIED', '无该校申诉查看权限', requestId)
@@ -968,15 +1357,24 @@ async function handleAppealsAction(event, actor, role, legacyHq, roleRecords, re
   const decision = ['approved', 'rejected'].includes(event.status) ? event.status : ''
   if (!appealId || !decision) return fail('INVALID_ARGUMENT', '申诉参数无效', requestId)
 
-  const duplicate = await alreadyDone(requestId, actor.userId)
-  if (duplicate) return ok(Object.assign({}, duplicate, { duplicate: true }), requestId)
-
   const appealResult = await db.collection('appeals').doc(appealId).get().catch(() => ({ data: null }))
   const appealData = appealResult.data
   if (!appealData) return fail('APPEAL_NOT_FOUND', '申诉不存在', requestId)
 
   const isPostAppeal = appealData.targetType === 'post' || !!appealData.postId
-  const appealSchoolId = appealData.schoolId || ''
+  if (isPostAppeal && !appealData.postId) return fail('POST_NOT_FOUND', '申诉缺少目标帖子', requestId)
+  let target = null
+  let currentDecision = null
+  let verifiedLegacyDecision = false
+  if (isPostAppeal) {
+    target = await readAppealPost(appealData.postId, appealData.postCollection)
+    if (target.ambiguous || !target.post || !postSchoolId(target.post))
+      return fail('MANUAL_REVIEW_REQUIRED', '目标帖子不明确，须由总部人工核实', requestId)
+    currentDecision = appealPostDecision(target.post)
+    if (target.collection !== 'ss' || !ordinaryHostPost(target.post))
+      return fail('MANUAL_REVIEW_REQUIRED', '该内容暂不支持自动裁决', requestId)
+  }
+  const appealSchoolId = isPostAppeal ? currentDecision.schoolId : (appealData.schoolId || '')
 
   if (!isHqAdmin) {
     if (!isPostAppeal) return fail('PERMISSION_DENIED', '账号处罚申诉须由总部处理', requestId)
@@ -985,82 +1383,153 @@ async function handleAppealsAction(event, actor, role, legacyHq, roleRecords, re
     }
   }
 
+  if (isPostAppeal) {
+    let originalModeratorUserId = appealData.originalModeratorUserId
+    if (originalModeratorUserId && currentDecision.moderatorUserId &&
+        originalModeratorUserId !== currentDecision.moderatorUserId)
+      return fail('POST_STATE_CHANGED', '原处理人记录与当前帖子不一致', requestId)
+    originalModeratorUserId = originalModeratorUserId || currentDecision.moderatorUserId
+    if (!originalModeratorUserId && target.post.moderationRequestId) {
+      const logResult = await db.collection('admin_logs').where({ requestId: target.post.moderationRequestId,
+        'target.postId': appealData.postId }).limit(2).get()
+      const matching = (logResult.data || []).filter(item => item &&
+        ['hideHostPost', 'hidePost'].includes(item.action) && item.after &&
+        item.after.moderationStatus === 'hidden' && item.actorIdType !== 'users._id')
+      if (matching.length === 1 && text(matching[0].actorId, 128)) {
+        const loggedUser = await db.collection('users').where({ userId: matching[0].actorId }).limit(1).get()
+        if (loggedUser.data && loggedUser.data.length === 1) {
+          originalModeratorUserId = matching[0].actorId
+          verifiedLegacyDecision = true
+        }
+      }
+    }
+    const automaticReport = !originalModeratorUserId && currentDecision.reportCount >= 10 &&
+      currentDecision.moderationSource === 'report_threshold'
+    if (!originalModeratorUserId && !automaticReport)
+      return fail('MANUAL_REVIEW_REQUIRED', '历史处理人无法确认，须由总部人工核实', requestId)
+    if (originalModeratorUserId === actor.userId) {
+      return fail('SELF_REVIEW_DENIED', '原处理人须回避，请由其他大主持人或总部复核', requestId)
+    }
+  }
+
   if (appealData.status !== 'pending') {
     if (appealData.status === decision) return ok({ appealId, status: decision, duplicate: true }, requestId)
     return fail('ALREADY_RESOLVED', '该申诉已被处理', requestId)
   }
 
+  let appealedRestriction = null
+  if (!isPostAppeal) {
+    if ((appealData.targetType && appealData.targetType !== 'restriction') ||
+        !text(appealData.restrictionId, 128) || !text(appealData.targetUserId, 128))
+      return fail('MANUAL_REVIEW_REQUIRED', '历史处罚关联不明确，须由总部人工核实', requestId)
+    appealedRestriction = await readAppealedRestriction(db.collection('user_restrictions'), appealData.restrictionId)
+    if (!appealedRestriction || !text(appealedRestriction.userId, 128) ||
+        appealedRestriction.userId !== appealData.targetUserId)
+      return fail('MANUAL_REVIEW_REQUIRED', '处罚记录与申诉无法可靠关联，须由总部人工核实', requestId)
+    if (decision === 'approved' && appealedRestriction.active !== true)
+      return fail('RESTRICTION_STATE_CHANGED', '该处罚已解除，请人工核实', requestId)
+  }
+
+  if (isPostAppeal && (appealData.schoolId !== currentDecision.schoolId ||
+      appealData.targetUserId !== currentDecision.authorId ||
+      (appealData.postDecision && !appealDecisionUnchanged(appealData.postDecision, currentDecision)) ||
+      (!appealData.postDecision && (!currentDecision.moderatedAt || !appealData.createdAt ||
+        currentDecision.moderatedAt > appealData.createdAt))))
+    return fail('POST_STATE_CHANGED', '帖子处理决定已变化，请人工核实', requestId)
+  if (isPostAppeal && (currentDecision.status !== 'hidden' || currentDecision.moderationStatus !== 'hidden'))
+    return fail('MANUAL_REVIEW_REQUIRED', '帖子当前并非明确隐藏状态，须由总部人工核实', requestId)
+
   const processReason = text(event.reason, 1000)
   if (!processReason) return fail('INVALID_ARGUMENT', '请填写申诉处理理由', requestId)
-
-  if (isPostAppeal) {
-    let originalModeratorUserId = appealData.originalModeratorUserId
-    if (!originalModeratorUserId && appealData.postId) {
-      const pDoc = await db.collection('ss').doc(appealData.postId).get().catch(() => ({ data: null }))
-      originalModeratorUserId = pDoc.data && (pDoc.data.hostHiddenByUserId || (pDoc.data.ss_xx && pDoc.data.ss_xx.hostHiddenByUserId))
-    }
-    if (originalModeratorUserId && originalModeratorUserId === actor.userId && !isHqAdmin) {
-      return fail('SELF_REVIEW_DENIED', '原处理人须回避，请由其他大主持人或总部复核', requestId)
-    }
-  }
 
   const now = Date.now()
   const actorRole = isHqAdmin ? { role: 'hq_admin' } : { role: 'big_host' }
 
-  let postToRestore = null
-  if (decision === 'approved' && isPostAppeal && appealData.postId) {
-    const postRes = await db.collection('ss').doc(appealData.postId).get().catch(() => ({ data: null }))
-    postToRestore = postRes.data
-    if (postToRestore && postToRestore.status === 'hidden') {
-      const jubaoCount = Number(postToRestore.ss_xx && Array.isArray(postToRestore.ss_xx.jubao) && postToRestore.ss_xx.jubao[1]) || 0
-      if (!isHqAdmin && jubaoCount >= 10) {
-        return fail('REPORT_THRESHOLD_REVIEW_REQUIRED', '累计举报隐藏帖需先完成总部复核', requestId)
-      }
-      if (!isHqAdmin && postToRestore.hostHiddenByRole !== 'big_host') {
-        return fail('PERMISSION_DENIED', '非本校主持人隐藏的帖子须由总部恢复', requestId)
-      }
+  const postToRestore = target && target.post
+  if (decision === 'approved' && isPostAppeal) {
+    if (currentDecision.status !== 'hidden' || currentDecision.moderationStatus !== 'hidden')
+      return fail('INVALID_STATE', '仅可恢复当前隐藏的普通帖子', requestId)
+    const source = currentDecision.moderationSource
+    const hostSource = (source === 'host_action' || source === 'small_host_suggestion') &&
+      ['big_host', 'hq_admin'].includes(postToRestore.hostHiddenByRole)
+    const reportSource = currentDecision.reportCount >= 10 && source === 'report_threshold'
+    const legacySource = source === 'legacy_admin' && verifiedLegacyDecision
+    if (!hostSource && !reportSource && !legacySource)
+      return fail('MANUAL_REVIEW_REQUIRED', '隐藏来源不明确，须由总部人工核实', requestId)
+    if (!isHqAdmin && currentDecision.reportCount >= 10) {
+      return fail('REPORT_THRESHOLD_REVIEW_REQUIRED', '累计举报隐藏帖需先完成总部复核', requestId)
+    }
+    if (!isHqAdmin && (!hostSource || postToRestore.hostHiddenByRole !== 'big_host')) {
+      return fail('PERMISSION_DENIED', '非本校主持人隐藏的帖子须由总部恢复', requestId)
     }
   }
 
   const result = { appealId, status: decision, postId: appealData.postId || null }
   let notifiedOwner = ''
 
-  await db.runTransaction(async transaction => {
-    await transaction.collection('appeals').doc(appealId).update({
-      data: {
-        status: decision,
-        processedBy: actor.userId,
-        processedByRole: actorRole.role,
-        processedAt: now,
-        processReason
+  try {
+    await db.runTransaction(async transaction => {
+      const latestAppeal = await transaction.collection('appeals').doc(appealId).get()
+      if (!latestAppeal.data || latestAppeal.data.status !== 'pending') throw appealFailure('ALREADY_RESOLVED')
+      if (!isPostAppeal && (latestAppeal.data.restrictionId !== appealData.restrictionId ||
+          latestAppeal.data.targetUserId !== appealData.targetUserId ||
+          latestAppeal.data.targetType !== appealData.targetType || !!latestAppeal.data.postId))
+        throw appealFailure('RESTRICTION_STATE_CHANGED')
+      if (!isPostAppeal) {
+        const latestRestriction = await readAppealedRestriction(transaction.collection('user_restrictions'), appealData.restrictionId)
+        if (!latestRestriction || latestRestriction.userId !== appealData.targetUserId ||
+            latestRestriction.userId !== appealedRestriction.userId)
+          throw appealFailure('RESTRICTION_STATE_CHANGED')
+        if (decision === 'approved' && latestRestriction.active !== true)
+          throw appealFailure('RESTRICTION_STATE_CHANGED')
       }
-    })
+      if (isPostAppeal) {
+        const latestPost = await transaction.collection('ss').doc(appealData.postId).get()
+        if (!latestPost.data || !appealDecisionUnchanged(currentDecision, appealPostDecision(latestPost.data)) ||
+            !ordinaryHostPost(latestPost.data) ||
+            latestPost.data.status !== 'hidden' || latestPost.data.moderationStatus !== 'hidden')
+          throw appealFailure('POST_STATE_CHANGED')
+      }
+      await transaction.collection('appeals').doc(appealId).update({
+        data: {
+          status: decision,
+          processedBy: actor.userId,
+          processedByRole: actorRole.role,
+          processedAt: now,
+          processReason
+        }
+      })
 
-    if (decision === 'approved' && appealData.restrictionId) {
-      await transaction.collection('user_restrictions').doc(appealData.restrictionId).update({
-        data: { active: false, endedAt: now, endedBy: actor.userId }
-      }).catch(() => {})
-    }
-
-    if (isPostAppeal && appealData.postId) {
-      if (decision === 'approved') {
-        await transaction.collection('ss').doc(appealData.postId).update({
-          data: {
-            status: 'active', moderationStatus: 'active',
-            hostHiddenByRole: null, hostHiddenByUserId: null,
-            moderationSource: null, moderationReasonPublic: null,
-            restoredAt: now, updatedAt: now
-          }
+      if (decision === 'approved' && !isPostAppeal) {
+        await transaction.collection('user_restrictions').doc(appealData.restrictionId).update({
+          data: { active: false, endedAt: now, endedBy: actor.userId, updatedAt: now }
         })
       }
-    }
 
-    await appendLog(transaction, logData(actor, actorRole, action, requestId,
-      { appealId, postId: appealData.postId || null },
-      { status: appealData.status },
-      { status: decision },
-      appealSchoolId, result))
-  })
+      if (isPostAppeal) {
+        if (decision === 'approved') {
+          await transaction.collection('ss').doc(appealData.postId).update({
+            data: {
+              status: 'active', moderationStatus: 'active',
+              hostHiddenByRole: null, hostHiddenByUserId: null,
+              moderationSource: null, moderationReasonPublic: null,
+              restoredAt: now, updatedAt: now
+            }
+          })
+        }
+      }
+
+      await appendLog(transaction, logData(actor, actorRole, action, requestId,
+        isPostAppeal ? { appealId, postId: appealData.postId || null } : { appealId, restrictionId: appealData.restrictionId },
+        isPostAppeal ? { status: appealData.status } : { status: appealData.status, restrictionActive: appealedRestriction.active },
+        isPostAppeal ? { status: decision } : { status: decision, restrictionActive: decision === 'approved' ? false : appealedRestriction.active },
+        appealSchoolId, result))
+    })
+  } catch (error) {
+    if (error && ['ALREADY_RESOLVED', 'POST_STATE_CHANGED', 'RESTRICTION_STATE_CHANGED'].includes(error.code))
+      return fail(error.code, '申诉或帖子状态已变化，请刷新后重试', requestId)
+    throw error
+  }
 
   if (isPostAppeal && appealData.postId) {
     await syncAuthorModerationState(db, _, {
@@ -1115,33 +1584,138 @@ async function listPendingPosts(event, role, requestId) {
 async function listPublicHosts(event, requestId) {
   const schoolId = actionSchool(event)
   if (!schoolId) return fail('INVALID_ARGUMENT', '缺少学校参数', requestId)
-  const rolesRes = await db.collection('admin_roles').where({
-    schemaVersion: 2,
-    schoolId,
-    active: true,
-    role: _.in(['big_host', 'small_host'])
-  }).limit(50).get().catch(() => ({ data: [] }))
-
-  const grants = rolesRes.data || []
+  const base = { schemaVersion: 2, subjectIdType: 'userId', schoolId, active: true }
+  const [bigRes, smallRes] = await Promise.all([
+    db.collection('admin_roles').where({ ...base, role: 'big_host' }).limit(3).get(),
+    db.collection('admin_roles').where({ ...base, role: 'small_host' }).limit(50).get()
+  ])
+  const grants = [...(bigRes.data || []), ...(smallRes.data || [])]
+    .filter(item => validV2Grant(item, item.userId, Date.now()))
   if (!grants.length) {
     return ok({ hosts: [], schoolId }, requestId)
   }
 
-  const hosts = []
-  for (const grant of grants) {
+  const hosts = await Promise.all(grants.map(async grant => {
     const uRes = await db.collection('users').where({ userId: grant.userId }).limit(1).get().catch(() => ({ data: [] }))
     const u = uRes.data && uRes.data[0]
-    hosts.push({
+    return {
       userId: grant.userId,
       role: grant.role,
       roleName: grant.role === 'big_host' ? '大主持人' : '小主持人',
       username: u && u.userinfo && u.userinfo.username || '校园主持人',
       userphoto: u && u.userinfo && u.userinfo.userphoto || '',
       schoolId
-    })
-  }
+    }
+  }))
   return ok({ hosts, schoolId }, requestId)
 }
+
+// HQ first screen reads a small page of school summaries. Counts use
+// school-scoped queries; no historical post/user documents are sent to UI.
+async function getHqHome(event, actor, roleRecords, requestId) {
+  if (!v2Context(roleRecords || [], actor.userId, '').isHqAdmin)
+    return fail('PERMISSION_DENIED', '仅总部可查看学校概览', requestId)
+  const skip = Number.isInteger(event.skip) ? event.skip : 0
+  const limit = Number.isInteger(event.limit) ? event.limit : 6
+  if (skip < 0 || limit < 1 || limit > 10) return fail('INVALID_ARGUMENT', '分页参数无效', requestId)
+  const now = Date.now()
+  const since = now - 7 * 86400000
+  const safeCount = query => query.count().then(result => ({ total: result.total || 0, available: true }))
+    .catch(() => ({ total: 0, available: false }))
+  const schoolsRes = await db.collection('schools').where({ status: 'active' })
+    .orderBy('_id', 'asc').skip(skip).limit(limit + 1).get()
+  const rows = schoolsRes.data || []
+  const schools = await Promise.all(rows.slice(0, limit).map(async school => {
+    const schoolId = school.id || school.schoolId || school._id
+    const roleRows = []
+    for (let offset = 0; ; offset += ROLE_PAGE_SIZE) {
+      const page = await db.collection('admin_roles').where({ schemaVersion: 2,
+        subjectIdType: 'userId', schoolId, active: true,
+        role: _.in(['big_host', 'small_host']) })
+        .orderBy('_id', 'asc').skip(offset).limit(ROLE_PAGE_SIZE).get()
+      const items = page.data || []
+      roleRows.push(...items.filter(item => validV2Grant(item, item.userId, now)))
+      if (items.length < ROLE_PAGE_SIZE) break
+    }
+    const pendingPostReportQuery = schoolWhere(schoolId, _.and([
+      { 'ss_xx.jubao.1': _.gt(0) },
+      _.or([{ 'ss_xx.reportStatus': _.exists(false) },
+        { 'ss_xx.reportStatus': null }, { 'ss_xx.reportStatus': 'pending' }])
+    ]))
+    const [users, activeUsers, newPosts, pendingApplications, postReports, nearbyReports,
+      commentReports, suggestions, assessmentErrors] = await Promise.all([
+      safeCount(db.collection('users').where({ homeSchoolId: schoolId, registrationCompleted: true })),
+      safeCount(db.collection('users').where({ homeSchoolId: schoolId, registrationCompleted: true,
+        logintime: _.gte(since) })),
+      safeCount(db.collection('ss').where(schoolWhere(schoolId, { createdAt: _.gte(since) }))),
+      safeCount(db.collection('host_applications').where({ schoolId, status: 'pending',
+        createdAt: _.gt(0) })),
+      safeCount(db.collection('ss').where(pendingPostReportQuery)),
+      safeCount(db.collection('tianmeizhoubian').where(pendingPostReportQuery)),
+      safeCount(db.collection('comment_reports').where({ schoolId, status: 'pending' })),
+      safeCount(db.collection('moderation_suggestions').where({ schoolId, status: 'pending' })),
+      safeCount(db.collection('host_assessments').where({ schoolId, status: 'verification_required' }))
+    ])
+    const bigHosts = roleRows.filter(item => item.role === 'big_host')
+    const smallHosts = roleRows.filter(item => item.role === 'small_host')
+    return { schoolId, name: school.name || school.schoolName || schoolId,
+      registeredUsers: users.total || 0, activeUsers7d: activeUsers.total || 0,
+      newPosts7d: newPosts.total || 0, bigHostOnDuty: bigHosts.length === 1,
+      bigHostConflict: bigHosts.length > 1,
+      smallHostCount: smallHosts.length, pendingApplications: pendingApplications.total || 0,
+      pendingReports: (postReports.total || 0) + (nearbyReports.total || 0) + (commentReports.total || 0),
+      pendingSuggestions: suggestions.total || 0,
+      challengeOpen: bigHosts.some(item => item.challengeOpen === true),
+      assessmentErrors: assessmentErrors.total || 0,
+      partialData: [users, activeUsers, newPosts, pendingApplications, postReports,
+        nearbyReports, commentReports, suggestions, assessmentErrors].some(item => !item.available) }
+  }))
+  return ok({ schools, hasMore: rows.length > limit, nextSkip: skip + schools.length }, requestId)
+}
+
+function safeAnnouncement(item) {
+  if (!item) return null
+  return {
+    _id: item._id || item.id,
+    id: item._id || item.id,
+    schoolId: schoolIdOf(item.schoolId),
+    title: text(item.title, 100),
+    content: text(item.content, 2000),
+    status: item.status || 'active',
+    publisherRole: item.publisherRole || 'big_host',
+    publisherUserId: item.publisherUserId || '',
+    createdAt: item.createdAt || null,
+    updatedAt: item.updatedAt || null,
+    offlineAt: item.offlineAt || null,
+    offlineReason: item.offlineReason ? text(item.offlineReason, 500) : '',
+    reopenedAt: item.reopenedAt || null,
+    reopenReason: item.reopenReason ? text(item.reopenReason, 500) : ''
+  }
+}
+
+async function listPublicAnnouncements(event, requestId) {
+  const schoolId = actionSchool(event) || schoolIdOf(event.schoolId)
+  if (!schoolId) return fail('INVALID_ARGUMENT', '缺少学校参数', requestId)
+
+  const totalCountRes = await db.collection('announcements').where({ schoolId }).count().catch(() => ({ total: 0 }))
+  const enabledV2 = Boolean(totalCountRes && totalCountRes.total > 0)
+
+  const listRes = await db.collection('announcements')
+    .where({ schoolId, status: 'active' })
+    .orderBy('createdAt', 'desc')
+    .limit(20)
+    .get()
+    .catch(() => ({ data: [] }))
+
+  const announcements = (listRes.data || []).map(safeAnnouncement)
+  return ok({
+    announcements,
+    enabledV2,
+    total: announcements.length,
+    schoolId
+  }, requestId)
+}
+
 
 function getMonthRange(monthStr) {
   let year, month
@@ -1160,7 +1734,33 @@ function getMonthRange(monthStr) {
   return { start, end, monthKey }
 }
 
+function parseKpiPeriod(event = {}) {
+  const period = String(event.period || event.month || '').trim()
+  const now = Date.now()
+  if (period === '7d') {
+    const start = now - 7 * 86400 * 1000
+    return { start, end: now, periodKey: '7d', periodLabel: '近7天', monthKey: '7d' }
+  }
+  if (period === '30d') {
+    const start = now - 30 * 86400 * 1000
+    return { start, end: now, periodKey: '30d', periodLabel: '近30天', monthKey: '30d' }
+  }
+  if (/^\d{4}-\d{2}$/.test(period)) {
+    const range = getMonthRange(period)
+    const parts = period.split('-')
+    return { start: range.start, end: range.end, periodKey: range.monthKey, periodLabel: `${parts[0]}年${Number(parts[1])}月`, monthKey: range.monthKey }
+  }
+  if (event.month) {
+    const range = getMonthRange(event.month)
+    return { start: range.start, end: range.end, periodKey: range.monthKey, periodLabel: range.monthKey, monthKey: range.monthKey }
+  }
+  // 默认近30天
+  const start = now - 30 * 86400 * 1000
+  return { start, end: now, periodKey: '30d', periodLabel: '近30天', monthKey: '30d' }
+}
+
 async function computeHostMetrics(userId, schoolId, start, end) {
+  // 1. 真实拉新与转化
   const refRes = await db.collection('host_referral_events').where({
     inviterUserId: userId,
     schoolId,
@@ -1168,15 +1768,80 @@ async function computeHostMetrics(userId, schoolId, start, end) {
   }).count().catch(() => ({ total: 0 }))
   const referrals = refRes.total || 0
 
-  const postRes = await db.collection('ss').where({
+  const activeRefRes = await db.collection('host_referral_events').where({
+    inviterUserId: userId,
+    schoolId,
+    hasActiveBehavior: true,
+    createdAt: _.and(_.gte(start), _.lt(end))
+  }).count().catch(() => ({ total: 0 }))
+  const activeReferrals = activeRefRes.total || 0
+
+  // 2. 统计周期内发帖数量、互助派单数量及获得互动（评论与点赞）
+  const postsQuery = {
     authorId: userId,
     schoolId,
     status: 'active',
     moderationStatus: 'active',
     time: _.and(_.gte(start), _.lt(end))
-  }).count().catch(() => ({ total: 0 }))
-  const posts = postRes.total || 0
+  }
+  const postRes = await db.collection('ss').where(postsQuery).count().catch(() => ({ total: 0 }))
+  let totalPosts = postRes.total || 0
 
+  let ordinaryPosts = 0
+  let orders = 0
+  let receivedLikes = 0
+  let receivedComments = 0
+
+  try {
+    const queryObj = db.collection('ss').where(postsQuery)
+    if (typeof queryObj.limit === 'function') {
+      const postsList = []
+      let skip = 0
+      const pageSize = 100
+      const maxScan = 500
+      while (skip < maxScan) {
+        let page
+        if (typeof queryObj.skip === 'function') {
+          page = await queryObj.skip(skip).limit(pageSize).get()
+        } else {
+          page = await queryObj.limit(pageSize).get()
+        }
+        const data = (page && Array.isArray(page.data)) ? page.data : []
+        if (data.length === 0) break
+        postsList.push(...data)
+        if (data.length < pageSize || postsList.length >= totalPosts || typeof queryObj.skip !== 'function') break
+        skip += data.length
+      }
+      if (totalPosts === 0 && postsList.length > 0) {
+        totalPosts = postsList.length
+      }
+      for (const p of postsList) {
+        if (p && p.postType === 'order') {
+          orders++
+        } else {
+          ordinaryPosts++
+        }
+        const detail = (p && p.ss_xx) || {}
+        const likes = (detail.dianzannb !== undefined && detail.dianzannb !== null && !Number.isNaN(Number(detail.dianzannb)))
+          ? Math.max(0, Number(detail.dianzannb))
+          : (Array.isArray(detail.dianzanid) ? detail.dianzanid.length : 0)
+        const comments = (detail.huifunb !== undefined && detail.huifunb !== null && !Number.isNaN(Number(detail.huifunb)))
+          ? Math.max(0, Number(detail.huifunb))
+          : (Array.isArray(detail.huifunr) ? detail.huifunr.length : 0)
+        receivedLikes += likes
+        receivedComments += comments
+      }
+      if (totalPosts > (ordinaryPosts + orders)) {
+        ordinaryPosts += (totalPosts - (ordinaryPosts + orders))
+      }
+    } else {
+      ordinaryPosts = totalPosts
+    }
+  } catch (err) {
+    ordinaryPosts = totalPosts
+  }
+
+  // 3. 治理互动
   const sugRes = await db.collection('moderation_suggestions').where({
     suggestedByUserId: userId,
     schoolId,
@@ -1192,18 +1857,28 @@ async function computeHostMetrics(userId, schoolId, start, end) {
   }).count().catch(() => ({ total: 0 }))
   const adoptedSuggestions = adoptRes.total || 0
 
-  return { referrals, posts, suggestions, adoptedSuggestions }
+  return {
+    referrals,
+    activeReferrals,
+    posts: totalPosts,
+    ordinaryPosts,
+    orders,
+    receivedLikes,
+    receivedComments,
+    suggestions,
+    adoptedSuggestions
+  }
 }
 
-async function handleHostKpiAction(event, actor, legacyHq, roleRecords, requestId, action) {
+async function handleHostKpiAction(event, actor, roleRecords, requestId, action) {
   const schoolId = actionSchool(event)
   if (!schoolId) return fail('INVALID_ARGUMENT', '缺少学校参数', requestId)
-  const isHqAdmin = !!legacyHq || (roleRecords && roleRecords.some(r => r.role === 'hq_admin' && r.active === true))
-  const userRoles = (roleRecords || []).filter(r => r.active === true && (r.schoolId === schoolId || r.schoolId === '*'))
-  const isBigHost = userRoles.some(r => r.role === 'big_host' && r.schoolId === schoolId)
-  const isSmallHost = userRoles.some(r => r.role === 'small_host' && r.schoolId === schoolId)
+  const context = v2Context(roleRecords || [], actor.userId, schoolId)
+  const isHqAdmin = context.isHqAdmin
+  const isBigHost = context.schools.some(r => r.role === 'big_host' && r.schoolId === schoolId)
+  const isSmallHost = context.schools.some(r => r.role === 'small_host' && r.schoolId === schoolId)
 
-  const { start, end, monthKey } = getMonthRange(event.month)
+  const { start, end, periodKey, periodLabel, monthKey } = parseKpiPeriod(event)
 
   if (action === 'getMyHostKpi') {
     if (!isHqAdmin && !isBigHost && !isSmallHost) {
@@ -1215,44 +1890,156 @@ async function handleHostKpiAction(event, actor, legacyHq, roleRecords, requestI
     const historyRes = await db.collection('host_assessments').where({
       userId: actor.userId,
       schoolId
-    }).orderBy('month', 'desc').limit(12).get().catch(() => ({ data: [] }))
+    }).orderBy('createdAt', 'desc').limit(100).get().catch(() => ({ data: [] }))
 
     return ok({
       userId: actor.userId,
       schoolId,
       role: currentRole,
+      period: periodKey,
+      periodLabel,
       month: monthKey,
       metrics,
       rule: { minReferrals: 10, minPosts: 5, minSuggestions: 2 },
-      history: historyRes.data || []
+      history: (historyRes.data || []).filter(legacyHostAssessment).slice(0, 12)
     }, requestId)
   }
 
   if (action === 'listSchoolHostKpis') {
-    if (!isHqAdmin && !isBigHost) {
-      return fail('PERMISSION_DENIED', '仅大主持或总部可查看本校KPI列表', requestId)
+    if (!isHqAdmin) {
+      return fail('PERMISSION_DENIED', '仅总部可查看完整主持人KPI列表', requestId)
     }
-    const smallHostsRes = await db.collection('admin_roles').where({
+    const roleQuery = {
       schemaVersion: 2,
-      schoolId,
-      role: 'small_host',
       active: true
-    }).limit(100).get().catch(() => ({ data: [] }))
+    }
+    if (schoolId !== '*') {
+      roleQuery.schoolId = schoolId
+    }
+    if (!isHqAdmin) {
+      roleQuery.role = 'small_host'
+    } else {
+      roleQuery.role = db.command.in(['big_host', 'small_host'])
+    }
+
+    const smallHostsRes = await db.collection('admin_roles').where(roleQuery).limit(100).get().catch(() => ({ data: [] }))
 
     const list = []
     for (const grant of (smallHostsRes.data || [])) {
-      const metrics = await computeHostMetrics(grant.userId, schoolId, start, end)
+      const grantSchoolId = grant.schoolId || schoolId
+      const metrics = await computeHostMetrics(grant.userId, grantSchoolId, start, end)
       const uRes = await db.collection('users').where({ userId: grant.userId }).limit(1).get().catch(() => ({ data: [] }))
       const u = uRes.data && uRes.data[0]
+
+      const latestAssessRes = await db.collection('host_assessments')
+        .where({ userId: grant.userId, schoolId: grantSchoolId })
+        .orderBy('createdAt', 'desc')
+        .limit(100)
+        .get()
+        .catch(() => ({ data: [] }))
+      const latestAssessment = (latestAssessRes.data || []).find(legacyHostAssessment) || null
+
       list.push({
         userId: grant.userId,
-        username: u && u.userinfo && u.userinfo.username || '小主持人',
-        userphoto: u && u.userinfo && u.userinfo.userphoto || '',
+        schoolId: grantSchoolId,
+        role: grant.role,
+        roleName: grant.role === 'big_host' ? '大主持人' : '小主持人',
+        username: (u && u.userinfo && u.userinfo.username) || (grant.role === 'big_host' ? '大主持人' : '小主持人'),
+        userphoto: (u && u.userinfo && u.userinfo.userphoto) || '',
         metrics,
-        grantCreatedAt: grant.createdAt
+        grantCreatedAt: grant.createdAt,
+        latestAssessment
       })
     }
-    return ok({ list, schoolId, month: monthKey }, requestId)
+    return ok({ list, schoolId, period: periodKey, periodLabel, month: monthKey }, requestId)
+  }
+
+  if (action === 'recordHostAssessment') {
+    if (!isHqAdmin) {
+      return fail('PERMISSION_DENIED', '仅总部可记录人工考核', requestId)
+    }
+    const targetUserId = text(event.targetUserId, 128)
+    if (!targetUserId) return fail('INVALID_ARGUMENT', '被考核用户ID必填', requestId)
+    const rating = text(event.rating, 32)
+    const validRatings = ['excellent', 'good', 'needs_improvement']
+    if (!validRatings.includes(rating)) {
+      return fail('INVALID_ARGUMENT', '考核结果无效，必须为优秀、合格或待改进', requestId)
+    }
+    const comments = text(event.comments, 500)
+    if (!comments) {
+      return fail('INVALID_ARGUMENT', '请填写评价意见', requestId)
+    }
+    const targetSchoolId = schoolId
+
+    const targetRoleRes = await db.collection('admin_roles').where({
+      schemaVersion: 2,
+      userId: targetUserId,
+      schoolId: targetSchoolId,
+      active: true
+    }).limit(5).get().catch(() => ({ data: [] }))
+    const targetGrant = targetRoleRes.data && targetRoleRes.data[0]
+    if (!targetGrant) {
+      return fail('TARGET_NOT_HOST', '目标用户不是该校活跃主持人', requestId)
+    }
+    if (!isHqAdmin && targetGrant.role !== 'small_host') {
+      return fail('PERMISSION_DENIED', '校园大主持仅可考核本校小主持', requestId)
+    }
+
+    const metricsSnapshot = await computeHostMetrics(targetUserId, targetSchoolId, start, end)
+    const ratingTextMap = {
+      excellent: '优秀',
+      good: '合格',
+      needs_improvement: '待改进'
+    }
+
+    const now = Date.now()
+    const assessId = `assess_${targetSchoolId}_${targetUserId}_${now}`
+    const record = {
+      _id: assessId,
+      userId: targetUserId,
+      schoolId: targetSchoolId,
+      targetRole: targetGrant.role,
+      period: periodKey,
+      periodLabel,
+      rating,
+      ratingText: ratingTextMap[rating] || rating,
+      comments,
+      metricsSnapshot,
+      evaluatedBy: actor.userId,
+      evaluatorRole: isHqAdmin ? 'hq_admin' : 'big_host',
+      createdAt: now
+    }
+
+    await db.collection('host_assessments').doc(assessId).set({ data: record })
+
+    await appendLog(db, logData(actor, isHqAdmin ? 'hq_admin' : 'big_host', 'recordHostAssessment', requestId,
+      { targetUserId, schoolId: targetSchoolId, assessId, rating }, null, { rating, comments }, targetSchoolId, { assessId }))
+
+    return ok({ assessment: record }, requestId)
+  }
+
+  if (action === 'listHostAssessments') {
+    const targetUserId = text(event.targetUserId, 128)
+    if (!isHqAdmin) {
+      if (targetUserId && targetUserId !== actor.userId) {
+        return fail('PERMISSION_DENIED', '无权查看他人考核记录', requestId)
+      }
+    }
+    const query = { schoolId }
+    if (targetUserId) {
+      query.userId = targetUserId
+    } else if (!isHqAdmin) {
+      query.userId = actor.userId
+    }
+
+    const res = await db.collection('host_assessments')
+      .where(query)
+      .orderBy('createdAt', 'desc')
+      .limit(100)
+      .get()
+      .catch(() => ({ data: [] }))
+
+    return ok({ assessments: (res.data || []).filter(legacyHostAssessment).slice(0, 50), schoolId }, requestId)
   }
 
   if (action === 'settleHostMonthlyAssessment') {
@@ -1291,6 +2078,344 @@ async function handleHostKpiAction(event, actor, legacyHq, roleRecords, requestI
   }
 
   return fail('UNKNOWN_ACTION', '未知的KPI操作', requestId)
+}
+
+// Natural-month assessments are independent from the legacy KPI/manual evaluation.
+async function handleHostMonthlyAction(event, actor, roleRecords, requestId, action) {
+  const schoolId = actionSchool(event)
+  if (!schoolId || schoolId !== event.schoolId) return fail('INVALID_ARGUMENT', '学校参数无效', requestId)
+  const targetRole = action === 'getBigHostMonthlyProgress' || action === 'listBigHostMonthlyResults'
+    ? 'big_host' : 'small_host'
+  const recordType = targetRole === 'big_host' ? 'big_host_monthly_v1' : 'small_host_monthly_v2'
+  const valid = (roleRecords || []).filter(item => validV2Grant(item, actor.userId, Date.now()))
+  const context = v2Context(valid, actor.userId, schoolId)
+  const schools = await readAllowedSchools()
+  if (!schools.has(schoolId)) return fail('INVALID_SCHOOL', '学校不可用', requestId)
+  if (action === 'getSmallHostMonthlyProgress' || action === 'getBigHostMonthlyProgress') {
+    const grants = valid.filter(item => item.schoolId === schoolId && item.role === targetRole)
+    if (grants.length !== 1 || !context.schools.some(item => item.schoolId === schoolId && item.role === targetRole))
+      return fail('PERMISSION_DENIED', '无本校对应主持人身份', requestId)
+    const grant = grants[0]
+    const month = smallHostMonthly.monthKeyAt(Date.now())
+    const metrics = await smallHostMonthly.countMonthlyContent(db, actor.userId, schoolId, month)
+    const appointedAt = Number.isSafeInteger(grant.appointedAt) && grant.appointedAt > 0 ? grant.appointedAt : null
+    const status = !appointedAt ? 'appointment_unknown'
+      : smallHostMonthly.monthKeyAt(appointedAt) === month ? 'exempt'
+        : metrics.capped ? 'verification_required'
+          : metrics.posts >= 5 && metrics.comments >= 5 ? 'passed' : 'in_progress'
+    const historyMonths = []
+    let historyMonth = month
+    for (let i = 0; i < 3; i++) {
+      historyMonth = smallHostMonthly.previousMonth(historyMonth)
+      historyMonths.push(historyMonth)
+    }
+    const history = appointedAt ? (await Promise.all(historyMonths.map(async key => {
+      const id = `shm_${crypto.createHash('sha256').update(JSON.stringify([
+        recordType, schoolId, actor.userId, key, appointedAt
+      ])).digest('hex')}`
+      const record = await db.collection('host_assessments').doc(id).get().catch(error => {
+        if (error && ['DOCUMENT_NOT_FOUND', 'DATABASE_DOCUMENT_NOT_EXIST'].includes(error.code))
+          return { data: null }
+        throw error
+      })
+      const item = record && record.data
+      return item && item.appointedAt === appointedAt ? {
+        month: key, status: item.status, posts: item.metrics && item.metrics.posts || 0,
+        comments: item.metrics && item.metrics.comments || 0,
+        consecutiveFailures: item.consecutiveFailures || 0
+      } : null
+    }))).filter(Boolean) : []
+    return ok({ month, schoolId, posts: metrics.posts, comments: metrics.comments,
+      requiredPosts: 5, requiredComments: 5, remainingPosts: Math.max(0, 5 - metrics.posts),
+      remainingComments: Math.max(0, 5 - metrics.comments), status,
+      challengeOpen: targetRole === 'big_host' && grant.challengeOpen === true,
+      consecutiveFailures: history[0] && history[0].month === historyMonths[0]
+        ? history[0].consecutiveFailures : 0,
+      history,
+      nextMonth: status === 'exempt' ? smallHostMonthly.monthKeyAt(smallHostMonthly.monthRange(month).end) : null,
+      metricsCapped: metrics.capped }, requestId)
+  }
+  const bigCanReadSmall = targetRole === 'small_host' && context.schools.some(item =>
+    item.schoolId === schoolId && item.role === 'big_host')
+  if (!context.isHqAdmin && !bigCanReadSmall)
+    return fail('PERMISSION_DENIED', '无权查看该校考核结果', requestId)
+  const month = event.month || smallHostMonthly.monthKeyAt(Date.now())
+  try { smallHostMonthly.monthRange(month) } catch (_) { return fail('INVALID_MONTH', '月份参数无效', requestId) }
+  const limit = Number.isInteger(event.limit) ? event.limit : 20
+  const skip = Number.isInteger(event.skip) ? event.skip : 0
+  if (limit < 1 || limit > 100 || skip < 0) return fail('INVALID_ARGUMENT', '分页参数无效', requestId)
+  const currentMonth = smallHostMonthly.monthKeyAt(Date.now())
+  if (month > currentMonth) return fail('INVALID_MONTH', '不能查询未来月份', requestId)
+  if (month < currentMonth) {
+    const result = await db.collection('host_assessments').where({
+      recordType, schoolId, month
+    }).orderBy('_id', 'asc').skip(skip).limit(limit + 1).get()
+    const rows = result.data || []
+    return ok({ month, schoolId, list: rows.slice(0, limit).map(item => ({
+      userId: item.userId, schoolId: item.schoolId, role: targetRole,
+      posts: item.metrics && item.metrics.posts || 0,
+      comments: item.metrics && item.metrics.comments || 0,
+      status: item.status, consecutiveFailures: item.consecutiveFailures || 0,
+      settledAt: item.settledAt
+    })), hasMore: rows.length > limit, nextSkip: skip + Math.min(limit, rows.length) }, requestId)
+  }
+  const grants = []
+  for (let offset = 0; ; offset += ROLE_PAGE_SIZE) {
+    const page = await db.collection('admin_roles').where({ schemaVersion: 2,
+      subjectIdType: 'userId', role: targetRole, schoolId, active: true
+    }).orderBy('_id', 'asc').skip(offset).limit(ROLE_PAGE_SIZE).get()
+    const rows = page.data || []
+    grants.push(...rows.filter(item => validV2Grant(item, item.userId, Date.now())))
+    if (rows.length < ROLE_PAGE_SIZE) break
+  }
+  const counts = new Map()
+  grants.forEach(item => counts.set(item.userId, (counts.get(item.userId) || 0) + 1))
+  const rows = grants.filter(item => counts.get(item.userId) === 1).slice(skip, skip + limit)
+  const list = []
+  for (const grant of rows) {
+    const count = await smallHostMonthly.countMonthlyContent(db, grant.userId, schoolId, month)
+    const appointedAt = Number.isSafeInteger(grant.appointedAt) && grant.appointedAt > 0 ? grant.appointedAt : null
+    const priorId = `shm_${crypto.createHash('sha256').update(JSON.stringify([
+      recordType, schoolId, grant.userId, smallHostMonthly.previousMonth(month), appointedAt || null
+    ])).digest('hex')}`
+    const priorResult = await db.collection('host_assessments').doc(priorId).get().catch(error => {
+      if (error && ['DOCUMENT_NOT_FOUND', 'DATABASE_DOCUMENT_NOT_EXIST'].includes(error.code)) return { data: null }
+      throw error
+    })
+    const prior = priorResult && priorResult.data
+    list.push({ userId: grant.userId, schoolId, role: targetRole, posts: count.posts,
+      comments: count.comments, status: !appointedAt ? 'appointment_unknown'
+        : smallHostMonthly.monthKeyAt(appointedAt) === month ? 'exempt'
+          : count.capped ? 'verification_required'
+            : count.posts >= 5 && count.comments >= 5 ? 'passed' : 'in_progress',
+      challengeOpen: targetRole === 'big_host' && grant.challengeOpen === true,
+      metricsCapped: count.capped, consecutiveFailures: prior && prior.appointedAt === appointedAt
+        ? prior.consecutiveFailures || 0 : 0 })
+  }
+  const validTotal = grants.filter(item => counts.get(item.userId) === 1).length
+  return ok({ month, schoolId, list, hasMore: validTotal > skip + limit,
+    nextSkip: skip + rows.length }, requestId)
+}
+
+async function trackGrowthEvent(event, actor, requestId) {
+  const schoolId = text(event.schoolId, 64) || (actor && actor.schoolId) || ''
+  const source = text(event.source, 64) || 'direct'
+  const sourcePostId = text(event.sourcePostId || event.postId, 128) || ''
+  const inviterUserId = text(event.inviterUserId || event.operatorId, 128) || ''
+  const campaignId = text(event.campaignId, 128) || ''
+  const growthAction = text(event.growthAction || event.action, 32) || 'open'
+  const userId = (actor && actor.userId) || text(event.userId, 128) || ''
+  const now = Date.now()
+
+  const docData = {
+    userId,
+    schoolId,
+    source,
+    sourcePostId,
+    inviterUserId,
+    campaignId,
+    growthAction,
+    createdAt: now
+  }
+
+  try {
+    await db.collection('growth_events').add({ data: docData })
+  } catch (err) {
+    // 容错降级
+  }
+
+  return ok({ tracked: true, source, schoolId }, requestId)
+}
+
+async function getOperationsDashboard(event, actor, roleRecords, requestId) {
+  const requestedSchoolId = text(event.schoolId, 64)
+  const context = v2Context(roleRecords || [], actor.userId, requestedSchoolId)
+  const isHqAdmin = context.isHqAdmin
+  const userRoles = context.schools
+  const isBigHostForSchool = context.schools.some(r => r.role === 'big_host' && r.schoolId === requestedSchoolId)
+  const isSmallHostForSchool = context.schools.some(r => r.role === 'small_host' && r.schoolId === requestedSchoolId)
+
+  if (requestedSchoolId && !isHqAdmin && !isBigHostForSchool && !isSmallHostForSchool) {
+    return fail('PERMISSION_DENIED', '无权访问该校运营数据看板', requestId)
+  }
+  if (!requestedSchoolId && !isHqAdmin) {
+    const firstRole = userRoles.find(r => r.role === 'big_host' || r.role === 'small_host')
+    if (!firstRole) {
+      return fail('PERMISSION_DENIED', '无权访问运营数据看板', requestId)
+    }
+  }
+
+  const activeSchoolId = requestedSchoolId || (userRoles[0] && userRoles[0].schoolId) || 'A'
+  const isBigHost = isBigHostForSchool || userRoles.some(r => r.role === 'big_host' && (r.schoolId === activeSchoolId || r.schoolId === '*'))
+  const isSmallHost = !isHqAdmin && !isBigHost && userRoles.some(r => r.role === 'small_host' && r.schoolId === activeSchoolId)
+
+  const { start, end, monthKey } = getMonthRange(event.month)
+  const now = Date.now()
+  const startOfDay = new Date()
+  startOfDay.setHours(0, 0, 0, 0)
+  const todayStart = startOfDay.getTime()
+  const sevenDaysAgo = now - 7 * 24 * 60 * 60 * 1000
+
+  // 1. 小主持视角
+  if (isSmallHost && !isBigHost && !isHqAdmin) {
+    const metrics = await computeHostMetrics(actor.userId, activeSchoolId, start, end)
+    const passed = metrics.referrals >= 10 && metrics.posts >= 5 && metrics.suggestions >= 2
+    return ok({
+      view: 'small_host',
+      role: 'small_host',
+      schoolId: activeSchoolId,
+      month: monthKey,
+      myGrowth: {
+        totalReferrals: metrics.referrals,
+        activeReferrals: metrics.activeReferrals || 0,
+        conversionRate: metrics.referrals > 0 ? Math.round(((metrics.activeReferrals || 0) / metrics.referrals) * 100) : 0
+      },
+      myContributions: {
+        posts: metrics.posts,
+        suggestions: metrics.suggestions,
+        adoptedSuggestions: metrics.adoptedSuggestions
+      },
+      assessment: {
+        passed,
+        requirements: { minReferrals: 10, minPosts: 5, minSuggestions: 2 }
+      }
+    }, requestId)
+  }
+
+  // 2. 本校详细统计 (大主持视角与超管单校下钻)
+  const totalUsersRes = await db.collection('users').where(schoolWhere(activeSchoolId, {})).count().catch(() => ({ total: 0 }))
+  const todayUsersRes = await db.collection('users').where(schoolWhere(activeSchoolId, { logintime: _.gte(todayStart) })).count().catch(() => ({ total: 0 }))
+  const recent7UsersRes = await db.collection('users').where(schoolWhere(activeSchoolId, { createdAt: _.gte(sevenDaysAgo) })).count().catch(() => ({ total: 0 }))
+
+  const totalPostsRes = await db.collection('ss').where(schoolWhere(activeSchoolId, { status: 'active' })).count().catch(() => ({ total: 0 }))
+  const totalOrdersRes = await db.collection('ss').where(schoolWhere(activeSchoolId, { postType: 'order', status: 'active' })).count().catch(() => ({ total: 0 }))
+  const todayPostsRes = await db.collection('ss').where(schoolWhere(activeSchoolId, { time: _.gte(todayStart) })).count().catch(() => ({ total: 0 }))
+  const hiddenPostsRes = await db.collection('ss').where(schoolWhere(activeSchoolId, { moderationStatus: 'hidden' })).count().catch(() => ({ total: 0 }))
+
+  const reportsRes = await db.collection('ss').where(schoolWhere(activeSchoolId, { 'ss_xx.jubao.1': _.gt(0) })).count().catch(() => ({ total: 0 }))
+  const aiRisksRes = await db.collection('moderation_suggestions').where(schoolWhere(activeSchoolId, { createdAt: _.gte(start) })).count().catch(() => ({ total: 0 }))
+
+  const totalRefRes = await db.collection('host_referral_events').where({ schoolId: activeSchoolId }).count().catch(() => ({ total: 0 }))
+  const activeRefRes = await db.collection('host_referral_events').where({ schoolId: activeSchoolId, hasActiveBehavior: true }).count().catch(() => ({ total: 0 }))
+  const totalRefs = totalRefRes.total || 0
+  const activeRefs = activeRefRes.total || 0
+  const conversionRate = totalRefs > 0 ? Math.round((activeRefs / totalRefs) * 100) : 0
+
+  const growthEventsRes = await db.collection('growth_events').where({ schoolId: activeSchoolId }).limit(100).get().catch(() => ({ data: [] }))
+  const sourcesMap = { host_invite: totalRefs, post_share: 0, school_share: 0, direct: 0 }
+  for (const ev of (growthEventsRes.data || [])) {
+    const s = ev.source || 'direct'
+    if (s !== 'host_invite') {
+      sourcesMap[s] = (sourcesMap[s] || 0) + 1
+    }
+  }
+  const totalSources = Object.values(sourcesMap).reduce((a, b) => a + b, 0) || 1
+  const growthSources = Object.entries(sourcesMap).map(([key, count]) => ({
+    source: key,
+    label: key === 'host_invite' ? '主持人邀请' : (key === 'post_share' ? '帖子分享' : (key === 'school_share' ? '主页分享' : '直接访问')),
+    count,
+    percentage: Math.round((count / totalSources) * 100)
+  }))
+
+  const smallHostsRes = await db.collection('admin_roles').where({
+    schemaVersion: 2,
+    schoolId: activeSchoolId,
+    role: 'small_host',
+    active: true
+  }).limit(50).get().catch(() => ({ data: [] }))
+  const hostRankings = []
+  for (const grant of (smallHostsRes.data || [])) {
+    const m = await computeHostMetrics(grant.userId, activeSchoolId, start, end)
+    const uRes = await db.collection('users').where({ userId: grant.userId }).limit(1).get().catch(() => ({ data: [] }))
+    const u = uRes.data && uRes.data[0]
+    hostRankings.push({
+      userId: grant.userId,
+      username: (u && u.userinfo && u.userinfo.username) || '小主持人',
+      userphoto: (u && u.userinfo && u.userinfo.userphoto) || '',
+      referrals: m.referrals,
+      activeReferrals: m.activeReferrals || 0,
+      posts: m.posts,
+      suggestions: m.suggestions
+    })
+  }
+  hostRankings.sort((a, b) => (b.activeReferrals || b.referrals) - (a.activeReferrals || a.referrals))
+
+  const schoolDetail = {
+    schoolId: activeSchoolId,
+    month: monthKey,
+    userStats: {
+      totalUsers: totalUsersRes.total || 0,
+      todayActiveUsers: todayUsersRes.total || 0,
+      recent7DaysNewUsers: recent7UsersRes.total || 0
+    },
+    contentStats: {
+      totalPosts: totalPostsRes.total || 0,
+      totalOrders: totalOrdersRes.total || 0,
+      todayNewPosts: todayPostsRes.total || 0,
+      hiddenPostsCount: hiddenPostsRes.total || 0
+    },
+    governanceStats: {
+      totalReports: reportsRes.total || 0,
+      aiRiskDetected: aiRisksRes.total || 0,
+      hiddenCount: hiddenPostsRes.total || 0
+    },
+    growthStats: {
+      totalReferrals: totalRefs,
+      activeReferrals: activeRefs,
+      conversionRate
+    },
+    growthSources,
+    hostRankings
+  }
+
+  // 3. 超管视角
+  if (isHqAdmin) {
+    const schoolsRes = await db.collection('schools').where({}).limit(50).get().catch(() => ({ data: [] }))
+    const allSchools = schoolsRes.data && schoolsRes.data.length > 0 ? schoolsRes.data : [{ _id: 'A', status: 'active' }, { _id: 'B', status: 'active' }]
+    const multiSchoolList = []
+    let hqTotalUsers = 0
+    let hqTodayActives = 0
+    let hqTotalPosts = 0
+
+    for (const sc of allSchools) {
+      const sId = sc._id || sc.schoolId
+      const sUsers = (await db.collection('users').where(schoolWhere(sId, {})).count().catch(() => ({ total: 0 }))).total || 0
+      const sToday = (await db.collection('users').where(schoolWhere(sId, { logintime: _.gte(todayStart) })).count().catch(() => ({ total: 0 }))).total || 0
+      const sPosts = (await db.collection('ss').where(schoolWhere(sId, { status: 'active' })).count().catch(() => ({ total: 0 }))).total || 0
+      const sHosts = (await db.collection('admin_roles').where({ schoolId: sId, active: true }).count().catch(() => ({ total: 0 }))).total || 0
+      const sRefs = (await db.collection('host_referral_events').where({ schoolId: sId }).count().catch(() => ({ total: 0 }))).total || 0
+
+      hqTotalUsers += sUsers
+      hqTodayActives += sToday
+      hqTotalPosts += sPosts
+
+      multiSchoolList.push({
+        schoolId: sId,
+        status: sc.status || 'active',
+        userCount: sUsers,
+        todayActiveCount: sToday,
+        postCount: sPosts,
+        hostCount: sHosts,
+        referralTotal: sRefs
+      })
+    }
+
+    return ok({
+      view: 'hq_admin',
+      role: 'hq_admin',
+      month: monthKey,
+      selectedSchool: schoolDetail,
+      overview: {
+        totalUsers: hqTotalUsers,
+        todayActiveUsers: hqTodayActives,
+        totalPosts: hqTotalPosts,
+        totalSchools: allSchools.length
+      },
+      schoolComparison: multiSchoolList
+    }, requestId)
+  }
+
+  return ok(Object.assign({ view: 'big_host', role: 'big_host' }, schoolDetail), requestId)
 }
 
 async function getPublicElection(event, actor, requestId) {
@@ -1395,8 +2520,8 @@ async function castHostElectionVote(event, actor, requestId) {
   return ok({ electionId, candidateUserId, success: true }, requestId)
 }
 
-async function handleElectionAdminAction(event, actor, legacyHq, roleRecords, requestId, action) {
-  const isHqAdmin = !!legacyHq || (roleRecords && roleRecords.some(r => r.role === 'hq_admin' && r.active === true))
+async function handleElectionAdminAction(event, actor, roleRecords, requestId, action) {
+  const isHqAdmin = v2Context(roleRecords || [], actor.userId, '').isHqAdmin
   if (!isHqAdmin) return fail('PERMISSION_DENIED', '仅总部可发起或决议竞选', requestId)
 
   const now = Date.now()
@@ -1525,11 +2650,375 @@ async function handleElectionAdminAction(event, actor, legacyHq, roleRecords, re
   return fail('UNKNOWN_ACTION', '未知竞选操作', requestId)
 }
 
+function generateFingerprint(content = '') {
+  return String(content || '')
+    .toLowerCase()
+    .replace(/[^\u4e00-\u9fa5a-z0-9]/g, '')
+    .slice(0, 200)
+}
+
+async function handleSpamSampleAction(event, actor, role, roleRecords, requestId, action) {
+  const allowedSchools = await readAllowedSchools().catch(() => new Set())
+  const validV2 = (roleRecords || []).filter(item => item && item.schemaVersion === 2 &&
+    (item.role === 'hq_admin' || allowedSchools.has(item.schoolId)) && validV2Grant(item, actor.userId, Date.now()))
+  const context = v2Context(validV2, actor.userId, '')
+  const isHqAdmin = context.isHqAdmin
+  const hostGrants = context.schools.filter(item => item.role === 'big_host')
+  const isHost = isHqAdmin || context.schools.length > 0
+
+  if (!isHost) {
+    return fail('PERMISSION_DENIED', '无垃圾样本库管理权限', requestId)
+  }
+
+  const requestedSchoolId = actionSchool(event)
+
+  if (action === 'listSpamSamples') {
+    if (!isHqAdmin && requestedSchoolId && !context.schools.some(item => item.schoolId === requestedSchoolId)) {
+      return fail('SCHOOL_SCOPE_DENIED', '无该校样本查看权限', requestId)
+    }
+    const targetSchool = requestedSchoolId || (hostGrants[0] && hostGrants[0].schoolId) || ''
+    const where = targetSchool
+      ? { scope: _.in([targetSchool, '*']) }
+      : (isHqAdmin ? {} : { scope: '*' })
+    const limit = Number.isInteger(event.limit) ? Math.min(event.limit, 100) : 50
+    const res = await db.collection('spam_samples').where(where).orderBy('createdAt', 'desc').limit(limit).get().catch(() => ({ data: [] }))
+    return ok({ samples: res.data || [], schoolId: targetSchool }, requestId)
+  }
+
+  if (!isHqAdmin && !hostGrants.length) {
+    return fail('PERMISSION_DENIED', '仅大主持或超管可维护垃圾样本库', requestId)
+  }
+
+  if (action === 'createSpamSample') {
+    const rawContent = text(event.content, 1000)
+    if (!rawContent) return fail('INVALID_ARGUMENT', '样本内容不能为空', requestId)
+    const reason = text(event.reason, 200) || '高频违规模板'
+    const category = text(event.category, 32) || 'spam'
+    const sourcePostId = text(event.sourcePostId, 128) || null
+
+    let scope = text(event.scope, 64)
+    if (!isHqAdmin) {
+      if (!requestedSchoolId || !hostGrants.some(item => item.schoolId === requestedSchoolId)) {
+        return fail('SCHOOL_SCOPE_DENIED', '大主持仅可维护本校垃圾样本', requestId)
+      }
+      scope = requestedSchoolId
+    } else {
+      scope = scope || '*'
+    }
+
+    const now = Date.now()
+    const fingerprint = generateFingerprint(rawContent)
+    const sampleRecord = {
+      content: rawContent,
+      fingerprint,
+      category,
+      scope,
+      matchStrategy: text(event.matchStrategy, 32) || 'similarity',
+      threshold: Number.isFinite(event.threshold) ? event.threshold : 0.75,
+      reason,
+      status: 'active',
+      sourcePostId,
+      addedByUserId: actor.userId,
+      addedByRole: isHqAdmin ? 'hq_admin' : 'big_host',
+      createdAt: now,
+      updatedAt: now
+    }
+
+    let added
+    await db.runTransaction(async transaction => {
+      added = await transaction.collection('spam_samples').add({ data: sampleRecord })
+      await appendLog(transaction, logData(actor, { role: isHqAdmin ? 'hq_admin' : 'big_host' }, 'createSpamSample', requestId,
+        { sampleId: added._id, scope, category }, null, sampleRecord, scope === '*' ? '' : scope, { sampleId: added._id }))
+    })
+
+    return ok({ sampleId: added._id, scope, status: 'active' }, requestId)
+  }
+
+  if (action === 'toggleSpamSampleStatus') {
+    const sampleId = text(event.sampleId, 128)
+    if (!sampleId) return fail('INVALID_ARGUMENT', '缺少样本 ID', requestId)
+    const newStatus = event.status === 'disabled' ? 'disabled' : 'active'
+    const reason = text(event.reason, 200) || (newStatus === 'disabled' ? '停用样本' : '启用样本')
+
+    const docRes = await db.collection('spam_samples').doc(sampleId).get().catch(() => ({ data: null }))
+    const sample = docRes.data
+    if (!sample) return fail('SAMPLE_NOT_FOUND', '样本不存在', requestId)
+
+    if (!isHqAdmin) {
+      if (sample.scope === '*' || !hostGrants.some(item => item.schoolId === sample.scope)) {
+        return fail('SCHOOL_SCOPE_DENIED', '大主持无权修改全局或其他校区样本', requestId)
+      }
+    }
+
+    const now = Date.now()
+    await db.runTransaction(async transaction => {
+      await transaction.collection('spam_samples').doc(sampleId).update({ data: { status: newStatus, updatedAt: now } })
+      await appendLog(transaction, logData(actor, { role: isHqAdmin ? 'hq_admin' : 'big_host' }, 'toggleSpamSampleStatus', requestId,
+        { sampleId, status: newStatus, reason }, { status: sample.status }, { status: newStatus }, sample.scope === '*' ? '' : sample.scope, { success: true }))
+    })
+
+    return ok({ sampleId, status: newStatus }, requestId)
+  }
+
+  return fail('UNKNOWN_ACTION', '未知的样本库操作', requestId)
+}
+
+async function handleAnnouncementAction(event, actor, role, roleRecords, requestId, action) {
+  const allowedSchools = await readAllowedSchools().catch(() => new Set())
+  const validV2 = (roleRecords || []).filter(item => item && item.schemaVersion === 2 &&
+    (item.role === 'hq_admin' || allowedSchools.has(item.schoolId)) && validV2Grant(item, actor.userId, Date.now()))
+  const context = v2Context(validV2, actor.userId, '')
+  const isHqAdmin = context.isHqAdmin
+  const hostGrants = context.schools.filter(item => item.role === 'big_host')
+
+  if (!isHqAdmin && hostGrants.length === 0) {
+    return fail('PERMISSION_DENIED', '仅总部管理员或本校大主持可管理校园公告', requestId)
+  }
+
+  if (action === 'listSchoolAnnouncementsAdmin') {
+    const schoolId = actionSchool(event) || schoolIdOf(event.schoolId)
+    if (!schoolId) return fail('INVALID_ARGUMENT', '缺少学校参数', requestId)
+    const isAllowed = isHqAdmin || hostGrants.some(s => s.schoolId === schoolId)
+    if (!isAllowed) {
+      return fail('SCHOOL_SCOPE_DENIED', '无权查看该校管理公告', requestId)
+    }
+    const skip = Math.max(0, parseInt(event.skip, 10) || 0)
+    const limit = Math.min(50, Math.max(1, parseInt(event.limit, 10) || 20))
+    const totalRes = await db.collection('announcements').where({ schoolId }).count().catch(() => ({ total: 0 }))
+    const total = totalRes.total || 0
+    const listRes = await db.collection('announcements')
+      .where({ schoolId })
+      .orderBy('createdAt', 'desc')
+      .skip(skip)
+      .limit(limit)
+      .get()
+      .catch(() => ({ data: [] }))
+    const announcements = (listRes.data || []).map(safeAnnouncement)
+    return ok({
+      announcements,
+      total,
+      skip,
+      limit,
+      hasMore: (skip + announcements.length) < total
+    }, requestId)
+  }
+
+  if (action === 'createSchoolAnnouncement') {
+    const schoolId = actionSchool(event) || schoolIdOf(event.schoolId)
+    if (!schoolId) return fail('INVALID_ARGUMENT', '缺少学校参数', requestId)
+    const isAllowed = isHqAdmin || hostGrants.some(s => s.schoolId === schoolId)
+    if (!isAllowed) {
+      return fail('SCHOOL_SCOPE_DENIED', '无权发布该校公告', requestId)
+    }
+    const title = text(event.title, 100).trim()
+    if (!title) return fail('INVALID_ARGUMENT', '公告标题不能为空（1-100字）', requestId)
+    const content = text(event.content, 2000).trim()
+    if (!content) return fail('INVALID_ARGUMENT', '公告正文不能为空（1-2000字）', requestId)
+
+    const schoolDoc = await db.collection('schools').doc(schoolId).get().catch(() => ({ data: null }))
+    if (!schoolDoc || !schoolDoc.data) {
+      return fail('SCHOOL_NOT_FOUND', '学校不存在', requestId)
+    }
+
+    const now = Date.now()
+    const announcementId = `ann_${schoolId}_${now}_${Math.random().toString(36).slice(2, 8)}`
+    const record = {
+      _id: announcementId,
+      id: announcementId,
+      schoolId,
+      title,
+      content,
+      status: 'active',
+      publisherUserId: actor.userId,
+      publisherRole: isHqAdmin ? 'hq_admin' : 'big_host',
+      createdAt: now,
+      updatedAt: now,
+      updatedBy: actor.userId
+    }
+
+    await db.runTransaction(async transaction => {
+      await transaction.collection('announcements').doc(announcementId).set({ data: record })
+      await appendLog(transaction, logData(actor, { role: isHqAdmin ? 'hq_admin' : 'big_host' }, 'createAnnouncement', requestId,
+        { announcementId, schoolId, title }, null, record, schoolId, { success: true }))
+    })
+
+    return ok({ announcementId, schoolId, status: 'active', success: true }, requestId)
+  }
+
+  if (action === 'updateSchoolAnnouncement') {
+    const announcementId = text(event.announcementId || event.id, 64).trim()
+    if (!announcementId) return fail('INVALID_ARGUMENT', '缺少公告 ID', requestId)
+
+    const existing = await db.collection('announcements').doc(announcementId).get().catch(() => ({ data: null }))
+    const current = existing && existing.data
+    if (!current) return fail('ANNOUNCEMENT_NOT_FOUND', '公告不存在', requestId)
+
+    const realSchoolId = current.schoolId
+    const isAllowed = isHqAdmin || hostGrants.some(s => s.schoolId === realSchoolId)
+    if (!isAllowed) {
+      return fail('SCHOOL_SCOPE_DENIED', '无权编辑该校公告', requestId)
+    }
+
+    const title = event.title !== undefined ? text(event.title, 100).trim() : current.title
+    const content = event.content !== undefined ? text(event.content, 2000).trim() : current.content
+    if (!title) return fail('INVALID_ARGUMENT', '公告标题不能为空', requestId)
+    if (!content) return fail('INVALID_ARGUMENT', '公告正文不能为空', requestId)
+
+    const now = Date.now()
+    const updateData = {
+      title,
+      content,
+      updatedAt: now,
+      updatedBy: actor.userId
+    }
+
+    const beforeSnapshot = {
+      title: current.title,
+      content: current.content
+    }
+
+    await db.runTransaction(async transaction => {
+      await transaction.collection('announcements').doc(announcementId).update({ data: updateData })
+      await appendLog(transaction, logData(actor, { role: isHqAdmin ? 'hq_admin' : 'big_host' }, 'updateAnnouncement', requestId,
+        { announcementId, schoolId: realSchoolId }, beforeSnapshot, updateData, realSchoolId, { success: true }))
+    })
+
+    return ok({ announcementId, schoolId: realSchoolId, success: true }, requestId)
+  }
+
+  if (action === 'setSchoolAnnouncementStatus') {
+    const announcementId = text(event.announcementId || event.id, 64).trim()
+    if (!announcementId) return fail('INVALID_ARGUMENT', '缺少公告 ID', requestId)
+
+    const targetStatus = text(event.status, 32).trim()
+    if (!['active', 'offline'].includes(targetStatus)) {
+      return fail('INVALID_ARGUMENT', '状态仅限 active 或 offline', requestId)
+    }
+    const reason = text(event.reason, 500).trim()
+    if (!reason) {
+      return fail('INVALID_ARGUMENT', '请填写状态变更理由', requestId)
+    }
+
+    const existing = await db.collection('announcements').doc(announcementId).get().catch(() => ({ data: null }))
+    const current = existing && existing.data
+    if (!current) return fail('ANNOUNCEMENT_NOT_FOUND', '公告不存在', requestId)
+
+    const realSchoolId = current.schoolId
+    const isAllowed = isHqAdmin || hostGrants.some(s => s.schoolId === realSchoolId)
+    if (!isAllowed) {
+      return fail('SCHOOL_SCOPE_DENIED', '无权操作该校公告', requestId)
+    }
+
+    if (current.status === targetStatus) {
+      return ok({ announcementId, schoolId: realSchoolId, status: targetStatus, unchanged: true }, requestId)
+    }
+
+    const now = Date.now()
+    const updateData = {
+      status: targetStatus,
+      updatedAt: now,
+      updatedBy: actor.userId
+    }
+    if (targetStatus === 'offline') {
+      updateData.offlineAt = now
+      updateData.offlineReason = reason
+    } else {
+      updateData.reopenedAt = now
+      updateData.reopenReason = reason
+    }
+
+    await db.runTransaction(async transaction => {
+      await transaction.collection('announcements').doc(announcementId).update({ data: updateData })
+      await appendLog(transaction, logData(actor, { role: isHqAdmin ? 'hq_admin' : 'big_host' }, 'setAnnouncementStatus', requestId,
+        { announcementId, schoolId: realSchoolId, status: targetStatus, reason }, { status: current.status }, updateData, realSchoolId, { success: true }))
+    })
+
+    return ok({ announcementId, schoolId: realSchoolId, previousStatus: current.status, status: targetStatus, success: true }, requestId)
+  }
+
+  return fail('UNKNOWN_ACTION', '未知的公告管理操作', requestId)
+}
+
+async function handleHideCommentV2(event, actor, role, roleRecords, requestId) {
+  return getCommentGovernance().handleHideCommentV2(event, actor, role, roleRecords, requestId)
+}
+
+async function handleRestoreCommentV2(event, actor, role, roleRecords, requestId) {
+  return getCommentGovernance().handleRestoreCommentV2(event, actor, role, roleRecords, requestId)
+}
+
+async function handleDeleteComment(event, actor, role, roleRecords, requestId) {
+  return getCommentGovernance().handleDeleteComment(event, actor, role, roleRecords, requestId)
+}
+
+async function sendHostApplicationNotification(db, _, params) {
+  return getHostApplicationManager().sendHostApplicationNotification(db, _, params)
+}
+
+async function sendDirectHostGrantNotification(grant, action) {
+  const user = await getUser(grant.userId)
+  if (!user || !user._id) throw new Error('NOTICE_TARGET_MISSING')
+  const changedAt = action === 'appointHost' ? grant.appointedAt : grant.revokedAt
+  const eventId = `host_direct:${grant.grantId}:${action}:${changedAt}`
+  let isNew = false
+  await db.runTransaction(async transaction => {
+    const ref = transaction.collection('users').doc(user._id)
+    const current = (await ref.get()).data
+    if (!current || current.userId !== grant.userId) throw new Error('NOTICE_TARGET_CHANGED')
+    const messages = Array.isArray(current.message) ? current.message.slice() : []
+    if (messages.some(item => item && item.id === eventId)) return
+    const appointed = action === 'appointHost'
+    const roleName = grant.role === 'big_host' ? '大主持人' : '小主持人'
+    messages.push({ id: eventId, type: 'host_grant', schoolId: grant.schoolId,
+      role: grant.role, decision: appointed ? 'approved' : 'revoked', time: changedAt,
+      name: appointed ? '主持人任命通知' : '主持人身份撤销通知',
+      plnr: appointed ? `你已被总部任命为本校${roleName}。` : `你在本校的${roleName}身份已由总部撤销。` })
+    await ref.update({ data: { message: messages } })
+    isNew = true
+  })
+  if (!isNew) return
+  try {
+    await db.collection('user_notification_signals').doc(grant.userId).update({
+      data: { version: _.inc(1), updatedAt: Date.now() }
+    })
+  } catch (_) { /* existing message center still reads users.message */ }
+}
+
+async function submitHostApplication(event, actor, requestId) {
+  return getHostApplicationManager().submitHostApplication(event, actor, requestId)
+}
+
+async function getMyHostApplication(event, actor, requestId) {
+  return getHostApplicationManager().getMyHostApplication(event, actor, requestId)
+}
+
+async function listHostApplicationsAdmin(event, actor, roleRecords, requestId) {
+  return getHostApplicationManager().listHostApplicationsAdmin(event, actor, roleRecords, requestId)
+}
+
+async function resolveHostApplication(event, actor, roleRecords, requestId) {
+  return getHostApplicationManager().resolveHostApplication(event, actor, roleRecords, requestId)
+}
+
 async function main(event = {}, context) {
   const action = text(event.action, 64)
   const openid = cloud.getWXContext().OPENID
   const requestId = requestIdOf(event, openid || 'anonymous', action)
+  // 竞选未验收：服务端统一拒绝，不能通过旧总部或新版角色路径修改真实授权。
+  if (DISABLED_ELECTION_ACTIONS.includes(action))
+    return fail('FEATURE_NOT_AVAILABLE', '主持人竞选暂未开放', requestId)
   if (action === 'listPublicHosts') return listPublicHosts(event, requestId)
+  if (action === 'getSchoolContribution') {
+    const schoolId = actionSchool(event)
+    if (!schoolId || !(await readAllowedSchools()).has(schoolId))
+      return fail('INVALID_SCHOOL', '学校不存在或状态不可用', requestId)
+    return ok(await schoolContribution(db, schoolId), requestId)
+  }
+  if (action === 'listPublicAnnouncements') return listPublicAnnouncements(event, requestId)
+  if (action === 'trackGrowthEvent') {
+    const actor = openid ? await readActor(openid).catch(() => null) : null
+    return trackGrowthEvent(event, actor, requestId)
+  }
   if (!openid) return fail('UNAUTHENTICATED', '未登录', requestId)
   const actor = await readActor(openid)
   if (!actor) return fail('USER_NOT_FOUND', '用户不存在', requestId)
@@ -1537,50 +3026,71 @@ async function main(event = {}, context) {
   if (action === 'getPublicElection') return getPublicElection(event, actor, requestId)
   if (action === 'castHostElectionVote') return castHostElectionVote(event, actor, requestId)
 
-  // Only getContext reads v2 grants in V1-1. Legacy actions continue to use legacy roles.
-  const legacyHq = await readLegacyHq(actor)
-  let roleRecords = null
-  if (action === 'getContext' || action === 'listHostGrants' || action === 'appointHost' || action === 'revokeHost' || action === 'listAppeals' || action === 'processAppeal' || action === 'getMyHostKpi' || action === 'listSchoolHostKpis' || action === 'settleHostMonthlyAssessment' || action === 'createHostElection' || action === 'resolveHostElection' || V2_CONTENT_ACTIONS.includes(action)) {
-    try { roleRecords = await readActiveRoleRecords(actor.userId) } catch (error) {
-      if (!legacyHq) throw error
-      // Optional v2 context must not disable the established system.glids HQ path.
-      roleRecords = []
+  const USER_SELF_ACTIONS = [
+    'checkRestriction', 'getMyRestrictions', 'listMyAppeals', 'createAppeal',
+    'getPublicElection', 'castHostElectionVote', 'trackGrowthEvent', 'listPublicHosts',
+    'listPublicAnnouncements', 'submitHostApplication', 'getMyHostApplication'
+  ]
+  if (!USER_SELF_ACTIONS.includes(action)) {
+    if (actor.ban === true || await activeGlobalRestriction(actor.userId)) {
+      return fail('ACCOUNT_RESTRICTED', '管理员账号已被限制，无法执行管理操作', requestId)
     }
   }
-  const role = legacyHq || await readRole(actor, roleRecords)
-  if (action === 'listHostGrants') return listHostGrants(event, actor, legacyHq, roleRecords, requestId)
-  if (action === 'appointHost' || action === 'revokeHost') return changeHostGrant(event, actor, legacyHq, roleRecords, requestId, action)
-  if (action === 'createHostElection' || action === 'resolveHostElection') return handleElectionAdminAction(event, actor, legacyHq, roleRecords, requestId, action)
-  if (V2_CONTENT_ACTIONS.includes(action)) return hostContentAction(event, actor, legacyHq, roleRecords, requestId, action)
+
+  // Only a current, unambiguous v2 grant can authorize management actions.
+  let roleRecords = null
+  if (action === 'getContext' || action === 'getHqHome' || action === 'getOperationsDashboard' || action === 'listHostGrants' || action === 'appointHost' || action === 'revokeHost' || action === 'listAppeals' || action === 'processAppeal' || action === 'getMyHostKpi' || action === 'listSchoolHostKpis' || action === 'settleHostMonthlyAssessment' || action === 'recordHostAssessment' || action === 'listHostAssessments' || action === 'getSmallHostMonthlyProgress' || action === 'listSmallHostMonthlyResults' || action === 'getBigHostMonthlyProgress' || action === 'listBigHostMonthlyResults' || action === 'createHostElection' || action === 'resolveHostElection' || action === 'listSpamSamples' || action === 'createSpamSample' || action === 'toggleSpamSampleStatus' || action === 'deleteComment' || action === 'hideComment' || action === 'restoreComment' || ['listSchoolsAdmin', 'createSchool', 'updateSchoolConfig', 'setSchoolStatus', 'listSchoolAnnouncementsAdmin', 'createSchoolAnnouncement', 'updateSchoolAnnouncement', 'setSchoolAnnouncementStatus', 'listHostApplicationsAdmin', 'resolveHostApplication'].includes(action) || V2_CONTENT_ACTIONS.includes(action)) {
+    roleRecords = await readActiveRoleRecords(actor.userId)
+  }
+  const role = await readRole(actor, roleRecords)
+  if (action === 'submitHostApplication') return submitHostApplication(event, actor, requestId)
+  if (action === 'getMyHostApplication') return getMyHostApplication(event, actor, requestId)
+  if (action === 'listHostApplicationsAdmin') return listHostApplicationsAdmin(event, actor, roleRecords, requestId)
+  if (action === 'resolveHostApplication') return resolveHostApplication(event, actor, roleRecords, requestId)
+  if (action === 'getHqHome') return getHqHome(event, actor, roleRecords, requestId)
+  if (action === 'getOperationsDashboard') {
+    return getOperationsDashboard(event, actor, roleRecords, requestId)
+  }
+  if (action === 'listHostGrants') return listHostGrants(event, actor, roleRecords, requestId)
+  if (action === 'appointHost' || action === 'revokeHost') return changeHostGrant(event, actor, roleRecords, requestId, action)
+  if (action === 'createHostElection' || action === 'resolveHostElection') return handleElectionAdminAction(event, actor, roleRecords, requestId, action)
+  if (action === 'listSpamSamples' || action === 'createSpamSample' || action === 'toggleSpamSampleStatus') {
+    return handleSpamSampleAction(event, actor, role, roleRecords, requestId, action)
+  }
+  if (action === 'hideComment') return handleHideCommentV2(event, actor, role, roleRecords, requestId)
+  if (action === 'deleteComment') return handleDeleteComment(event, actor, role, roleRecords, requestId)
+  if (action === 'restoreComment') return handleRestoreCommentV2(event, actor, role, roleRecords, requestId)
+  if (['listSchoolAnnouncementsAdmin', 'createSchoolAnnouncement', 'updateSchoolAnnouncement', 'setSchoolAnnouncementStatus'].includes(action)) {
+    return handleAnnouncementAction(event, actor, role, roleRecords, requestId, action)
+  }
+  if (HOST_PIN_ACTIONS.includes(action)) return hostPinAction(event, actor, roleRecords, requestId, action)
+  if (V2_CONTENT_ACTIONS.includes(action)) return hostContentAction(event, actor, roleRecords, requestId, action)
   if (action === 'checkRestriction') return checkRestriction(event, actor, role, requestId)
   if (action === 'getMyRestrictions') return getMyRestrictions(actor, requestId)
   if (action === 'listMyAppeals') return listMyAppeals(actor, requestId)
   // 申诉是普通用户能力，必须在管理角色校验之前处理。
   if (action === 'createAppeal') return createAppeal(event, actor, role, requestId)
-  if (action === 'listAppeals' || action === 'processAppeal') return handleAppealsAction(event, actor, role, legacyHq, roleRecords, requestId, action)
-  if (action === 'getMyHostKpi' || action === 'listSchoolHostKpis' || action === 'settleHostMonthlyAssessment') {
-    return handleHostKpiAction(event, actor, legacyHq, roleRecords, requestId, action)
+  if (action === 'listAppeals' || action === 'processAppeal') return handleAppealsAction(event, actor, role, roleRecords, requestId, action)
+  if (['getMyHostKpi', 'listSchoolHostKpis', 'settleHostMonthlyAssessment', 'recordHostAssessment', 'listHostAssessments'].includes(action)) {
+    return handleHostKpiAction(event, actor, roleRecords, requestId, action)
+  }
+  if (['getSmallHostMonthlyProgress', 'listSmallHostMonthlyResults',
+    'getBigHostMonthlyProgress', 'listBigHostMonthlyResults'].includes(action)) {
+    return handleHostMonthlyAction(event, actor, roleRecords, requestId, action)
   }
   if (action === 'getContext') {
     const requestedSchoolId = actionSchool(event)
-    const v2Records = roleRecords.filter(item => item && item.schemaVersion === 2)
-    const allowedSchools = v2Records.some(item => item.role !== 'hq_admin')
-      ? await readAllowedSchools().catch(error => { if (legacyHq) return new Set(); throw error })
-      : new Set()
-    const v2 = v2Context(v2Records.filter(item => item.role === 'hq_admin' || allowedSchools.has(item.schoolId)), actor.userId, requestedSchoolId)
-    if (!role || role.active === false) {
-      if (!v2Permission(v2, V2_CONTEXT_PERMISSION, requestedSchoolId) && !(!requestedSchoolId && v2.schools.length)) {
-        return fail(v2.schools.length ? 'SCHOOL_SCOPE_DENIED' : 'PERMISSION_DENIED', '无权访问管理上下文', requestId)
-      }
-      const selected = v2.selectedRole ? v2.schools.find(item => item.schoolId === requestedSchoolId) : v2.schools[0]
-      return ok({ role: v2.isHqAdmin ? 'hq_admin' : selected && selected.role,
-        schoolIds: v2.schools.map(item => item.schoolId), permissions: [], v2 }, requestId)
-    }
-    const schools = role.role === 'super_admin' ? ['*'] : (role.schoolIds || [])
-    const selectedSchoolId = role.role === 'super_admin' ? requestedSchoolId : (schools.includes(requestedSchoolId) ? requestedSchoolId : schools[0])
-    const selectedRole = role.role === 'super_admin' ? role : roleForSchool(role, selectedSchoolId)
-    if (!selectedRole || !permission(selectedRole.role, 'dashboard')) return fail('PERMISSION_DENIED', '无管理权限', requestId)
-    return ok({ role: selectedRole.role, schoolIds: schools, permissions: ROLE_PERMISSIONS[selectedRole.role], v2 }, requestId)
+    const allowedSchools = roleRecords.some(item => item && item.schemaVersion === 2 && item.role !== 'hq_admin')
+      ? await readAllowedSchools() : new Set()
+    const v2 = v2Context(roleRecords.filter(item => item && item.schemaVersion === 2 &&
+      (item.role === 'hq_admin' || allowedSchools.has(item.schoolId))), actor.userId, requestedSchoolId)
+    if (!v2.isHqAdmin && !v2.schools.length) return fail('PERMISSION_DENIED', '无管理权限', requestId)
+    if (!v2.isHqAdmin && requestedSchoolId && !v2Permission(v2, V2_CONTEXT_PERMISSION, requestedSchoolId))
+      return fail('SCHOOL_SCOPE_DENIED', '无该校管理权限', requestId)
+    const selected = v2.schools.find(item => item.schoolId === requestedSchoolId) || v2.schools[0]
+    return ok({ role: v2.isHqAdmin ? 'hq_admin' : selected.role,
+      schoolIds: v2.isHqAdmin ? ['*'] : v2.schools.map(item => item.schoolId),
+      permissions: v2.isHqAdmin ? ROLE_PERMISSIONS.hq_admin : [], v2 }, requestId)
   }
   if (!role || role.active === false) return fail('PERMISSION_DENIED', '无管理权限', requestId)
 
@@ -1627,6 +3137,8 @@ async function main(event = {}, context) {
       update.moderationStatus = 'active'
       update.status = 'active'
       update.restoredAt = now
+      update['ss_xx.isModeratedHidden'] = false
+      update['ss_xx.moderationNotice'] = ''
     }
     const after = Object.assign({}, before, { moderationStatus: update.moderationStatus, status: update.status, checked: update['ss_xx.checked'], updatedAt: now })
     const result = { postId: found.post._id, schoolId, moderationStatus: update.moderationStatus }
@@ -1634,37 +3146,282 @@ async function main(event = {}, context) {
       await transaction.collection(found.collectionName).doc(found.post._id).update({ data: update })
       await appendLog(transaction, logData(actor, role, action, requestId, { postId: found.post._id }, before, after, schoolId, result))
     })
+    if (action === 'restorePost') {
+      try {
+        const pendingAppealsRes = await db.collection('appeals').where({ postId: found.post._id, status: 'pending' }).limit(10).get()
+        const pendingAppeals = (pendingAppealsRes && pendingAppealsRes.data) || []
+        for (const ap of pendingAppeals) {
+          await db.collection('appeals').doc(ap._id).update({
+            data: {
+              status: 'approved',
+              processedBy: actor.userId,
+              processedByRole: role.role || 'hq_admin',
+              processedAt: now,
+              processReason: text(event.reason, 1000) || '总部管理员已恢复该内容'
+            }
+          }).catch(() => {})
+        }
+      } catch (_) {}
+      await syncAuthorModerationState(db, _, {
+        postId: found.post._id,
+        authorId: targetAuthorId(found.post),
+        action,
+        reason: text(event.reason, 1000) || '帖子已恢复正常展示',
+        schoolId,
+        now,
+        content: (found.post.ss_xx && found.post.ss_xx.nr) || found.post.title || ''
+      }).catch(() => {})
+    }
     return ok(result, requestId)
   }
 
   if (action === 'listReports' || action === 'resolveReport') {
-    const schoolId = actionSchool(event)
-    const denied = scopeError(role, action, schoolId)
-    if (denied) return fail(denied, '无权处理该学校举报', requestId)
+    let schoolId = actionSchool(event)
     if (action === 'listReports') {
+      const denied = scopeError(role, action, schoolId)
+      if (denied) return fail(denied, '无权处理该学校举报', requestId)
       const reports = []
       for (const collectionName of POST_COLLECTIONS) {
-        const items = await db.collection(collectionName).where(schoolWhere(schoolId, { 'ss_xx.jubao.1': _.gt(0) })).limit(100).get()
-        ;(items.data || []).forEach(post => reports.push({ postId: post._id, collectionName, schoolId: postSchoolId(post), reportCount: Number(post.ss_xx && post.ss_xx.jubao && post.ss_xx.jubao[1]) || 0, reportStatus: post.ss_xx && post.ss_xx.reportStatus }))
+        const pending = schoolWhere(schoolId, _.and([
+          { 'ss_xx.jubao.1': _.gt(0) },
+          _.or([{ 'ss_xx.reportStatus': _.exists(false) },
+            { 'ss_xx.reportStatus': null }, { 'ss_xx.reportStatus': 'pending' }])
+        ]))
+        const items = await db.collection(collectionName).where(pending).limit(100).get()
+        ;(items.data || []).forEach(post => reports.push({ postId: post._id, collectionName, schoolId: postSchoolId(post), reportCount: Number(post.ss_xx && post.ss_xx.jubao && post.ss_xx.jubao[1]) || 0, reportStatus: 'pending' }))
       }
+      try {
+        const commentQuery = (schoolId && schoolId !== '*') ? { schoolId, status: 'pending' } : { status: 'pending' }
+        const cReportsRes = await db.collection('comment_reports').where(commentQuery).limit(100).get()
+        ;(cReportsRes.data || []).forEach(cr => {
+          reports.push({
+            reportId: cr._id,
+            targetType: 'comment',
+            commentId: cr.commentId,
+            postId: cr.postId,
+            schoolId: cr.schoolId,
+            authorUserId: cr.authorUserId,
+            reporterUserId: cr.reporterUserId,
+            reason: cr.reason,
+            reportStatus: cr.status,
+            status: cr.status,
+            createdAt: cr.createdAt
+          })
+        })
+      } catch (_) {}
       return ok({ reports }, requestId)
     }
+
+    const isCommentReport = event.targetType === 'comment' || (event.reportId && String(event.reportId).startsWith('cr_')) || (event.commentId && !event.postId)
+    if (isCommentReport) {
+      const reportId = text(event.reportId, 128)
+      let report = null
+      if (reportId) {
+        const rRes = await db.collection('comment_reports').doc(reportId).get().catch(() => ({ data: null }))
+        report = rRes.data
+      } else if (event.commentId) {
+        const rRes = await db.collection('comment_reports').where({ commentId: text(event.commentId, 128) }).limit(1).get().catch(() => ({ data: [] }))
+        report = rRes.data && rRes.data[0]
+      }
+      if (!report) return fail('REPORT_NOT_FOUND', '举报记录不存在', requestId)
+      const realSchoolId = report.schoolId
+      if (schoolId && schoolId !== realSchoolId) {
+        return fail('SCHOOL_SCOPE_DENIED', '学校范围不匹配', requestId)
+      }
+      const denied = scopeError(role, action, realSchoolId)
+      if (denied) return fail(denied, '无权处理该学校举报', requestId)
+
+      const rawStatus = event.status === 'removed' ? 'resolved' : (event.status === 'ignored' ? 'dismissed' : event.status)
+      const decision = ['resolved', 'dismissed', 'escalated'].includes(rawStatus) ? rawStatus : ''
+      if (!decision) return fail('INVALID_ARGUMENT', '举报处理状态无效', requestId)
+      const reasonText = text(event.reason, 500)
+      if (!reasonText) return fail('INVALID_ARGUMENT', '请填写举报处理理由', requestId)
+
+      const duplicate = await alreadyDone(requestId, actor.userId)
+      if (duplicate) return ok(Object.assign({}, duplicate, { duplicate: true }), requestId)
+
+      const now = Date.now()
+      const collectionName = event.collection === 'tianmeizhoubian' ? 'tianmeizhoubian' : 'ss'
+      const isHqAdmin = Boolean(role && role.role === 'hq_admin')
+      const actorRole = isHqAdmin ? { role: 'hq_admin' } : (roleForSchool(role, realSchoolId) || { role: 'big_host' })
+
+      let result = null
+      try {
+        await db.runTransaction(async transaction => {
+          const curReportRes = await transaction.collection('comment_reports').doc(report._id).get()
+          const curReport = curReportRes.data
+          if (!curReport) throw new Error('REPORT_NOT_FOUND')
+
+          if (curReport.status === decision) {
+            result = { reportId: report._id, commentId: report.commentId, reportStatus: decision, schoolId: realSchoolId, idempotent: true }
+            return
+          }
+
+          const before = { reportStatus: curReport.status }
+          const after = { reportStatus: decision }
+          let commentOutcome = null
+
+          if (decision === 'resolved') {
+            const curCommentRes = await transaction.collection('post_comments').doc(curReport.commentId).get().catch(() => ({ data: null }))
+            const curComment = curCommentRes && curCommentRes.data
+            if (curComment && curComment.status !== 'banned_by_admin') {
+              const curPostRes = await transaction.collection(collectionName).doc(curReport.postId).get()
+              const curPost = curPostRes.data
+              if (!curPost) throw new Error('POST_NOT_FOUND')
+
+              const curHuifunb = Number(curPost.ss_xx && curPost.ss_xx.huifunb || 0)
+              let removedCount = 0
+
+              if (curComment.level === 1) {
+                const activeReplyCount = Math.max(0, Number(curComment.replyCount || 0))
+                if (curComment.status === 'normal') {
+                  removedCount = 1 + activeReplyCount
+                } else if (curComment.status === 'deleted_by_user') {
+                  removedCount = activeReplyCount
+                }
+                if (curHuifunb < removedCount) throw new Error('COUNTER_INCONSISTENT')
+                const nextHuifunb = Math.max(0, curHuifunb - removedCount)
+
+                const wasUserDeleted = curComment.status === 'deleted_by_user' || curComment.userDeleted === true
+                await transaction.collection('post_comments').doc(curReport.commentId).update({
+                  data: {
+                    status: 'banned_by_admin',
+                    userDeleted: wasUserDeleted,
+                    bannedAt: now,
+                    bannedBy: actor.userId,
+                    bannedReason: reasonText,
+                    updatedAt: now
+                  }
+                })
+
+                await transaction.collection(collectionName).doc(curReport.postId).update({
+                  data: { 'ss_xx.huifunb': nextHuifunb, updatedAt: now }
+                })
+
+                commentOutcome = { removedCount, nextTotal: nextHuifunb }
+              } else {
+                const rootCommentId = curComment.rootCommentId
+                if (!rootCommentId) throw new Error('CORRUPTED_COMMENT_DATA')
+                const curRootRes = await transaction.collection('post_comments').doc(rootCommentId).get()
+                const curRoot = curRootRes.data
+                if (!curRoot) throw new Error('ROOT_COMMENT_NOT_FOUND')
+
+                const curReplyCount = Math.max(0, Number(curRoot.replyCount || 0))
+                const wasReplyNormal = curComment.status === 'normal'
+
+                let nextReplyCount = curReplyCount
+                if (wasReplyNormal) {
+                  if (curReplyCount < 1) throw new Error('COUNTER_INCONSISTENT')
+                  nextReplyCount = curReplyCount - 1
+                }
+
+                let nextHuifunb = curHuifunb
+                if (wasReplyNormal && (curRoot.status === 'normal' || curRoot.status === 'deleted_by_user') &&
+                  curRoot.status !== 'banned_by_admin' && curRoot.status !== 'hidden') {
+                  removedCount = 1
+                  if (curHuifunb < 1) throw new Error('COUNTER_INCONSISTENT')
+                  nextHuifunb = curHuifunb - 1
+                }
+
+                await transaction.collection('post_comments').doc(curReport.commentId).update({
+                  data: {
+                    status: 'banned_by_admin',
+                    bannedAt: now,
+                    bannedBy: actor.userId,
+                    bannedReason: reasonText,
+                    updatedAt: now
+                  }
+                })
+
+                if (nextReplyCount !== curReplyCount) {
+                  await transaction.collection('post_comments').doc(rootCommentId).update({
+                    data: { replyCount: nextReplyCount, updatedAt: now }
+                  })
+                }
+
+                if (nextHuifunb !== curHuifunb) {
+                  await transaction.collection(collectionName).doc(curReport.postId).update({
+                    data: { 'ss_xx.huifunb': nextHuifunb, updatedAt: now }
+                  })
+                }
+
+                commentOutcome = { removedCount, nextTotal: nextHuifunb }
+              }
+            }
+          }
+
+          await transaction.collection('comment_reports').doc(report._id).update({
+            data: {
+              status: decision,
+              resolvedAt: now,
+              resolvedBy: actor.userId,
+              resolutionReason: reasonText,
+              updatedAt: now
+            }
+          })
+
+          result = { reportId: report._id, commentId: report.commentId, reportStatus: decision, schoolId: realSchoolId, commentOutcome }
+          await appendLog(transaction, logData(
+            actor,
+            actorRole,
+            'resolveReport',
+            requestId,
+            { reportId: report._id, commentId: report.commentId, postId: report.postId, targetType: 'comment' },
+            before,
+            after,
+            realSchoolId,
+            result
+          ))
+        })
+
+        return ok(result, requestId)
+      } catch (txErr) {
+        const msg = txErr && txErr.message || String(txErr)
+        if (msg === 'REPORT_NOT_FOUND') return fail('REPORT_NOT_FOUND', '举报记录不存在', requestId)
+        if (msg === 'POST_NOT_FOUND') return fail('POST_NOT_FOUND', '帖子不存在', requestId)
+        if (msg === 'COUNTER_INCONSISTENT') return fail('COUNTER_INCONSISTENT', '计数状态不一致，操作已终止', requestId)
+        throw txErr
+      }
+    }
+
     const found = await getPost(event.postId || event.id)
     if (!found) return fail('POST_NOT_FOUND', '帖子不存在', requestId)
     const realSchoolId = postSchoolId(found.post)
-    if (realSchoolId !== schoolId) return fail('SCHOOL_SCOPE_DENIED', '学校范围不匹配', requestId)
-    const decision = ['resolved', 'dismissed', 'escalated'].includes(event.status) ? event.status : ''
+    if (schoolId && realSchoolId !== schoolId) return fail('SCHOOL_SCOPE_DENIED', '学校范围不匹配', requestId)
+    const denied = scopeError(role, action, realSchoolId)
+    if (denied) return fail(denied, '无权处理该学校举报', requestId)
+    const rawStatus = event.status === 'removed' ? 'resolved' : (event.status === 'ignored' ? 'dismissed' : event.status)
+    const decision = ['resolved', 'dismissed', 'escalated'].includes(rawStatus) ? rawStatus : ''
     if (!decision) return fail('INVALID_ARGUMENT', '举报处理状态无效', requestId)
     if (!text(event.reason, 1000)) return fail('INVALID_ARGUMENT', '请填写举报处理理由', requestId)
     const duplicate = await alreadyDone(requestId, actor.userId)
     if (duplicate) return ok(Object.assign({}, duplicate, { duplicate: true }), requestId)
     const before = { reportStatus: found.post.ss_xx && found.post.ss_xx.reportStatus }
     const after = { reportStatus: decision }
-    const result = { postId: found.post._id, reportStatus: decision, schoolId }
+    const result = { postId: found.post._id, reportStatus: decision, schoolId: realSchoolId }
+    const reasonText = text(event.reason, 500)
+    const now = Date.now()
     await db.runTransaction(async transaction => {
-      await transaction.collection(found.collectionName).doc(found.post._id).update({ data: { 'ss_xx.reportStatus': decision, updatedAt: Date.now() } })
-      await appendLog(transaction, logData(actor, role, action, requestId, { postId: found.post._id }, before, after, schoolId, result))
+      const updateData = { 'ss_xx.reportStatus': decision, updatedAt: now }
+      if (decision === 'resolved') {
+        updateData.status = 'hidden'
+        updateData.moderationStatus = 'hidden'
+        updateData.moderationReasonPublic = reasonText
+        updateData.moderatedAt = now
+      }
+      await transaction.collection(found.collectionName).doc(found.post._id).update({ data: updateData })
+      await appendLog(transaction, logData(actor, role, action, requestId, { postId: found.post._id }, before, after, realSchoolId, result))
     })
+    if (decision === 'resolved') {
+      await syncAuthorModerationState(db, _, {
+        postId: found.post._id,
+        authorId: targetAuthorId(found.post),
+        action: 'hideHostPost',
+        reason: reasonText,
+        schoolId: realSchoolId,
+        now
+      })
+    }
     return ok(result, requestId)
   }
 
@@ -1715,12 +3472,43 @@ async function main(event = {}, context) {
     await db.runTransaction(async transaction => {
       if (action === 'restoreRestriction' && restrictionId) {
         await transaction.collection('user_restrictions').doc(restrictionId).update({ data: { active: false, endedAt: now, endedBy: actor.userId, updatedAt: now } })
+        const targetUserDoc = await transaction.collection('users').doc(target._id).get().catch(() => ({ data: null }))
+        if (targetUserDoc && targetUserDoc.data) {
+          const userMsgs = Array.isArray(targetUserDoc.data.message) ? targetUserDoc.data.message : []
+          const unbanNotice = {
+            id: `${now}_unban`,
+            type: 'user_restriction',
+            schoolId: restriction.scopeSchoolId === '*' ? (target.homeSchoolId || target.schoolId || 'all') : restriction.scopeSchoolId,
+            name: '系统安全中心',
+            plnr: `您的账号限制已解除：${event.reason || '管理员已恢复正常权限'}`,
+            content: `您的账号限制已解除：${event.reason || '管理员已恢复正常权限'}`,
+            time: now,
+            read: false
+          }
+          await transaction.collection('users').doc(target._id).update({ data: { message: [...userMsgs, unbanNotice] } })
+        }
       } else {
         const added = await transaction.collection('user_restrictions').add({ data: restriction })
         result.restrictionId = added._id
+        const targetUserDoc = await transaction.collection('users').doc(target._id).get().catch(() => ({ data: null }))
+        if (targetUserDoc && targetUserDoc.data) {
+          const userMsgs = Array.isArray(targetUserDoc.data.message) ? targetUserDoc.data.message : []
+          const banNotice = {
+            id: `${now}_ban`,
+            type: 'user_restriction',
+            schoolId: restriction.scopeSchoolId === '*' ? (target.homeSchoolId || target.schoolId || 'all') : restriction.scopeSchoolId,
+            name: '系统安全中心',
+            plnr: `账号受到限制：${restriction.reason || '违反社区规范'}`,
+            content: `账号受到限制：${restriction.reason || '违反社区规范'}`,
+            time: now,
+            read: false
+          }
+          await transaction.collection('users').doc(target._id).update({ data: { message: [...userMsgs, banNotice] } })
+        }
       }
       await appendLog(transaction, logData(actor, role, action, requestId, { userId: target.userId }, null, result, schoolId, result))
     })
+    bumpForDocumentId(db, target._id).catch(() => {})
     return ok(result, requestId)
   }
 
@@ -1747,7 +3535,7 @@ async function main(event = {}, context) {
   }
 
   if (action === 'approveGlobalBan' || action === 'rejectGlobalBan') {
-    if (!permission(role.role, 'manageAdminRoles') || role.role !== 'super_admin') return fail('PERMISSION_DENIED', '仅超级管理员可审批', requestId)
+    if (!permission(role.role, action)) return fail('PERMISSION_DENIED', '仅总部管理员可审批', requestId)
     const duplicate = await alreadyDone(requestId, actor.userId)
     if (duplicate) return ok(Object.assign({}, duplicate, { duplicate: true }), requestId)
     const moderationRequestId = text(event.moderationRequestId || event.requestIdTarget, 128)
@@ -1763,9 +3551,30 @@ async function main(event = {}, context) {
       await transaction.collection('moderation_requests').doc(moderationRequestId).update({ data: { status: decision, processedBy: actor.userId, processedAt: Date.now(), processReason: text(event.reason, 500) } })
       if (decision === 'approved') {
         await transaction.collection('user_restrictions').add({ data: { userId: request.targetUserId, scopeSchoolId: '*', type: 'global_ban', active: true, startsAt: Date.now(), expiresAt: event.expiresAt ? Number(event.expiresAt) : null, reason: request.reason, sourceRequestId: moderationRequestId, createdBy: actor.userId, createdAt: Date.now(), requestId } })
+        const targetUser = await getUser(request.targetUserId)
+        if (targetUser && targetUser._id) {
+          const targetDoc = await transaction.collection('users').doc(targetUser._id).get().catch(() => ({ data: null }))
+          if (targetDoc && targetDoc.data) {
+            const userMsgs = Array.isArray(targetDoc.data.message) ? targetDoc.data.message : []
+            const banNotice = {
+              id: `${Date.now()}_global_ban`,
+              type: 'user_restriction',
+              schoolId: targetUser.homeSchoolId || targetUser.schoolId || 'all',
+              name: '系统安全中心',
+              plnr: `账号已被全平台封禁：${request.reason || '违反社区规范'}`,
+              content: `账号已被全平台封禁：${request.reason || '违反社区规范'}`,
+              time: Date.now(),
+              read: false
+            }
+            await transaction.collection('users').doc(targetUser._id).update({ data: { message: [...userMsgs, banNotice] } })
+          }
+        }
       }
       await appendLog(transaction, logData(actor, role, action, requestId, { moderationRequestId }, { status: 'pending' }, { status: decision }, '', result))
     })
+    if (decision === 'approved') {
+      getUser(request.targetUserId).then(u => u && bumpForDocumentId(db, u._id)).catch(() => {})
+    }
     return ok(result, requestId)
   }
 
@@ -1773,25 +3582,18 @@ async function main(event = {}, context) {
 
   if (action === 'listLogs') {
     const schoolId = text(event.schoolId, 64)
-    if (role.role !== 'super_admin' && !schoolId) return fail('SCHOOL_SCOPE_DENIED', '请指定已授权学校', requestId)
+    if (role.role !== 'hq_admin' && !schoolId) return fail('SCHOOL_SCOPE_DENIED', '请指定已授权学校', requestId)
     if (schoolId) {
       const denied = scopeError(role, 'listLogs', schoolId)
       if (denied) return fail(denied, '无权查看该学校日志', requestId)
     } else if (!permission(role.role, 'listLogs')) return fail('PERMISSION_DENIED', '无权查看日志', requestId)
-    const where = role.role === 'super_admin' && !schoolId ? {} : { schoolId }
+    const where = role.role === 'hq_admin' && !schoolId ? {} : { schoolId }
     const result = await db.collection('admin_logs').where(where).orderBy('createdAt', 'desc').limit(Math.min(Math.max(Number(event.limit) || 100, 1), 100)).get()
     return ok({ logs: (result.data || []).map(safe) }, requestId)
   }
 
-  if (action === 'listAdminRoles') {
-    if (role.role !== 'super_admin') return fail('PERMISSION_DENIED', '仅超级管理员可查看管理员授权', requestId)
-    const where = event.active === undefined ? {} : { active: event.active === true }
-    const result = await db.collection('admin_roles').where(where).orderBy('createdAt', 'desc').limit(100).get()
-    return ok({ roles: (result.data || []).map(item => safe({ _id: item._id, userId: item.userId, role: item.role, schoolIds: item.schoolIds || [], active: item.active === true, createdAt: item.createdAt, updatedAt: item.updatedAt })) }, requestId)
-  }
-
   if (action === 'listGlobalBanRequests') {
-    if (role.role !== 'super_admin') return fail('PERMISSION_DENIED', '仅超级管理员可查看全平台封禁申请', requestId)
+    if (role.role !== 'hq_admin') return fail('PERMISSION_DENIED', '仅总部管理员可查看全平台封禁申请', requestId)
     const where = ['pending', 'approved', 'rejected'].includes(event.status) ? { type: 'global_ban', status: event.status } : { type: 'global_ban' }
     const result = await db.collection('moderation_requests').where(where).orderBy('createdAt', 'desc').limit(100).get()
     return ok({ requests: (result.data || []).map(safe) }, requestId)
@@ -1803,7 +3605,7 @@ async function main(event = {}, context) {
     if (requestedSchoolId) {
       const denied = scopeError(role, 'getUser', requestedSchoolId)
       if (denied) return fail(denied, '无权查看该学校用户限制', requestId)
-    } else if (role.role !== 'super_admin' && !targetUserId) {
+    } else if (role.role !== 'hq_admin' && !targetUserId) {
       return fail('INVALID_ARGUMENT', '请指定用户或学校', requestId)
     }
     let where = {}
@@ -1812,7 +3614,7 @@ async function main(event = {}, context) {
       const target = await getUser(targetUserId)
       if (!target) return fail('USER_NOT_FOUND', '用户不存在', requestId)
       targetSchoolId = schoolIdOf(target.schoolId)
-      if (role.role !== 'super_admin') {
+      if (role.role !== 'hq_admin') {
         const denied = scopeError(role, 'getUser', requestedSchoolId || schoolIdOf(target.schoolId))
         if (denied) return fail(denied, '无权查看该用户限制', requestId)
       }
@@ -1821,37 +3623,178 @@ async function main(event = {}, context) {
       where.scopeSchoolId = requestedSchoolId
     }
     const result = await db.collection('user_restrictions').where(where).orderBy('createdAt', 'desc').limit(100).get()
-    const visibleScope = requestedSchoolId || (targetUserId && role.role !== 'super_admin' ? targetSchoolId : '')
-    const visible = role.role === 'super_admin' || !visibleScope
+    const visibleScope = requestedSchoolId || (targetUserId && role.role !== 'hq_admin' ? targetSchoolId : '')
+    const visible = role.role === 'hq_admin' || !visibleScope
       ? (result.data || [])
       : (result.data || []).filter(item => item.scopeSchoolId === visibleScope)
     return ok({ restrictions: visible.map(safe) }, requestId)
   }
 
-  if (action === 'createAdminRole' || action === 'deactivateAdminRole') {
-    if (role.role !== 'super_admin') return fail('PERMISSION_DENIED', '仅超级管理员可管理管理员', requestId)
-    const duplicate = await alreadyDone(requestId, actor.userId)
-    if (duplicate) return ok(Object.assign({}, duplicate, { duplicate: true }), requestId)
-    const roleId = text(event.roleId, 128)
-    if (action === 'deactivateAdminRole') {
-      if (!roleId) return fail('INVALID_ARGUMENT', '缺少角色 ID', requestId)
-      const current = await db.collection('admin_roles').doc(roleId).get().catch(() => ({ data: null }))
-      if (!current.data) return fail('ROLE_NOT_FOUND', '角色不存在', requestId)
-      if (current.data.schemaVersion === 2) return fail('PERMISSION_DENIED', '新版授权不能通过旧入口撤销', requestId)
-      await db.runTransaction(async transaction => { await transaction.collection('admin_roles').doc(roleId).update({ data: { active: false, updatedAt: Date.now(), updatedBy: actor.userId } }); await appendLog(transaction, logData(actor, role, action, requestId, { roleId }, { active: true }, { active: false }, '', { roleId, active: false })) })
-      return ok({ roleId, active: false }, requestId)
+  if (['listSchoolsAdmin', 'createSchool', 'updateSchoolConfig', 'setSchoolStatus'].includes(action)) {
+    const allowedSchools = await readAllowedSchools().catch(() => new Set())
+    const v2 = v2Context((roleRecords || []).filter(item => item && item.schemaVersion === 2 &&
+      (item.role === 'hq_admin' || allowedSchools.has(item.schoolId))), actor.userId, '')
+    const isHqAdmin = v2.isHqAdmin === true
+    if (!isHqAdmin) return fail('PERMISSION_DENIED', '仅总部管理员可管理院校', requestId)
+
+    if (action === 'listSchoolsAdmin') {
+      const schoolsRes = await db.collection('schools').where({}).limit(100).get().catch(() => ({ data: [] }))
+      const rawList = schoolsRes.data || []
+      const rolesRes = await db.collection('admin_roles').where({ role: 'big_host', active: true }).limit(200).get().catch(() => ({ data: [] }))
+      const bigHostSchools = new Set((rolesRes.data || []).map(r => r.schoolId).filter(Boolean))
+
+      const schools = rawList.map(s => {
+        const id = s.id || s.schoolId || s._id
+        const hasBigHost = bigHostSchools.has(id)
+        const hasQrCode = !!(s.communityQrCode && String(s.communityQrCode).trim())
+        const hasDescription = !!(s.description && String(s.description).trim())
+        const hasSections = true
+        const sectionsNote = '系统默认配置'
+        const checklist = {
+          hasBigHost,
+          hasQrCode,
+          hasDescription,
+          hasSections,
+          sectionsNote,
+          allReady: hasBigHost && hasQrCode && hasDescription
+        }
+        return {
+          id,
+          _id: s._id || id,
+          name: s.name || '',
+          shortName: s.shortName || s.name || id,
+          status: s.status || 'preparing',
+          city: s.city || '',
+          logo: s.logo || '',
+          description: s.description || '',
+          contact: s.contact || '',
+          communityQrCode: s.communityQrCode || '',
+          createdAt: s.createdAt || null,
+          updatedAt: s.updatedAt || null,
+          checklist
+        }
+      })
+      return ok({ schools, total: schools.length }, requestId)
     }
-    const userId = text(event.userId, 128)
-    if (!userId) return fail('INVALID_ARGUMENT', '缺少用户 ID', requestId)
-    const target = await getUser(userId)
-    if (!target) return fail('USER_NOT_FOUND', '用户不存在', requestId)
-    const assignedRole = text(event.role, 32)
-    const schoolIds = Array.isArray(event.schoolIds) ? event.schoolIds.map(schoolIdOf).filter(Boolean).slice(0, 50) : []
-    if (!['school_admin', 'school_moderator'].includes(assignedRole) || !schoolIds.length) return fail('INVALID_ARGUMENT', '管理员角色或学校范围无效', requestId)
-    let added
-    if (!target.userId) return fail('USER_ID_MISSING', '目标用户缺少永久 ID', requestId)
-    await db.runTransaction(async transaction => { added = await transaction.collection('admin_roles').add({ data: { userId: target.userId, role: assignedRole, schoolIds, active: true, createdBy: actor.userId, createdAt: Date.now(), updatedAt: Date.now() } }); await appendLog(transaction, logData(actor, role, action, requestId, { roleId: added._id, userId: target.userId }, null, { role: assignedRole, schoolIds, active: true }, '', { roleId: added._id, active: true })) })
-    return ok({ roleId: added._id, userId: target.userId, role: assignedRole, schoolIds, active: true }, requestId)
+
+    if (action === 'createSchool') {
+      const id = text(event.id || event.schoolId, 64).trim().toLowerCase()
+      if (!id || !/^[a-zA-Z0-9_-]{1,64}$/.test(id)) {
+        return fail('INVALID_ARGUMENT', '学校 ID 格式不合规（1-64位英文字母、数字、下划线或短横线）', requestId)
+      }
+      const name = text(event.name, 100).trim()
+      if (!name) return fail('INVALID_ARGUMENT', '请输入学校全称', requestId)
+      const shortName = text(event.shortName, 50).trim() || name
+      const city = text(event.city, 50).trim()
+      const logo = text(event.logo, 500).trim()
+      const description = text(event.description, 2000).trim()
+      const contact = text(event.contact, 100).trim()
+      const communityQrCode = text(event.communityQrCode, 500).trim()
+
+      const existing = await db.collection('schools').doc(id).get().catch(() => ({ data: null }))
+      if (existing && existing.data) return fail('SCHOOL_EXISTS', '该学校 ID 已存在', requestId)
+
+      const now = Date.now()
+      const record = {
+        _id: id,
+        id,
+        schoolId: id,
+        name,
+        shortName,
+        status: 'preparing',
+        city,
+        logo,
+        description,
+        contact,
+        communityQrCode,
+        createdAt: now,
+        updatedAt: now,
+        createdBy: actor.userId
+      }
+
+      await db.runTransaction(async transaction => {
+        await transaction.collection('schools').doc(id).set({ data: record })
+        await appendLog(transaction, logData(actor, { role: 'hq_admin' }, 'createSchool', requestId,
+          { schoolId: id, name }, null, record, id, { schoolId: id, status: 'preparing' }))
+      })
+
+      return ok({ schoolId: id, status: 'preparing', success: true }, requestId)
+    }
+
+    if (action === 'updateSchoolConfig') {
+      const schoolId = text(event.schoolId || event.id, 64).trim()
+      if (!schoolId) return fail('INVALID_ARGUMENT', '缺少学校 ID', requestId)
+      const existing = await db.collection('schools').doc(schoolId).get().catch(() => ({ data: null }))
+      const current = existing && existing.data
+      if (!current) return fail('SCHOOL_NOT_FOUND', '学校不存在', requestId)
+
+      const name = text(event.name, 100).trim() || current.name
+      const shortName = text(event.shortName, 50).trim() || current.shortName || name
+      const city = event.city !== undefined ? text(event.city, 50).trim() : (current.city || '')
+      const logo = event.logo !== undefined ? text(event.logo, 500).trim() : (current.logo || '')
+      const description = event.description !== undefined ? text(event.description, 2000).trim() : (current.description || '')
+      const contact = event.contact !== undefined ? text(event.contact, 100).trim() : (current.contact || '')
+      const communityQrCode = event.communityQrCode !== undefined ? text(event.communityQrCode, 500).trim() : (current.communityQrCode || '')
+
+      const now = Date.now()
+      const updateData = {
+        name,
+        shortName,
+        city,
+        logo,
+        description,
+        contact,
+        communityQrCode,
+        updatedAt: now,
+        updatedBy: actor.userId
+      }
+
+      const beforeSnapshot = {
+        name: current.name,
+        shortName: current.shortName,
+        city: current.city,
+        logo: current.logo,
+        description: current.description,
+        contact: current.contact,
+        communityQrCode: current.communityQrCode
+      }
+
+      await db.runTransaction(async transaction => {
+        await transaction.collection('schools').doc(schoolId).update({ data: updateData })
+        await appendLog(transaction, logData(actor, { role: 'hq_admin' }, 'updateSchoolConfig', requestId,
+          { schoolId }, beforeSnapshot, updateData, schoolId, { success: true }))
+      })
+
+      return ok({ schoolId, success: true }, requestId)
+    }
+
+    if (action === 'setSchoolStatus') {
+      const schoolId = text(event.schoolId || event.id, 64).trim()
+      if (!schoolId) return fail('INVALID_ARGUMENT', '缺少学校 ID', requestId)
+      const newStatus = text(event.status, 32).trim()
+      if (!['preparing', 'active', 'paused'].includes(newStatus)) {
+        return fail('INVALID_ARGUMENT', '状态仅限 preparing / active / paused', requestId)
+      }
+      const reason = text(event.reason, 500).trim()
+      if (!reason) return fail('INVALID_ARGUMENT', '请填写状态变更理由', requestId)
+
+      const existing = await db.collection('schools').doc(schoolId).get().catch(() => ({ data: null }))
+      const current = existing && existing.data
+      if (!current) return fail('SCHOOL_NOT_FOUND', '学校不存在', requestId)
+
+      if (current.status === newStatus) {
+        return ok({ schoolId, status: newStatus, unchanged: true }, requestId)
+      }
+
+      const now = Date.now()
+      await db.runTransaction(async transaction => {
+        await transaction.collection('schools').doc(schoolId).update({ data: { status: newStatus, updatedAt: now, updatedBy: actor.userId } })
+        await appendLog(transaction, logData(actor, { role: 'hq_admin' }, 'setSchoolStatus', requestId,
+          { schoolId, status: newStatus, reason }, { status: current.status }, { status: newStatus, reason }, schoolId, { success: true }))
+      })
+
+      return ok({ schoolId, previousStatus: current.status, status: newStatus, success: true }, requestId)
+    }
   }
 
   return fail('UNKNOWN_ACTION', '不支持的管理操作', requestId)
@@ -1863,8 +3806,15 @@ exports.main = async (event = {}, context) => {
   } catch (error) {
     console.error('adminAction failed', error)
     const requestId = requestIdOf(event || {}, cloud.getWXContext().OPENID || 'anonymous', event && event.action)
-    return fail('INTERNAL_ERROR', '管理操作失败', requestId)
+    return fail('INTERNAL_ERROR', (error && error.message) || '管理操作失败', requestId)
   }
 }
 
-exports._private = { ROLE_PERMISSIONS, postSchoolId, safe, schoolIdOf, mergeRoleRecords, roleForSchool, scopeError, validV2Grant, v2Context, v2Permission }
+exports._private = {
+  ROLE_PERMISSIONS, postSchoolId, safe, schoolIdOf, roleForSchool, scopeError,
+  validV2Grant, v2Context, v2Permission, safeAnnouncement, applyHostGrantInTx, submitHostApplication,
+  getHqHome,
+  getMyHostApplication, listHostApplicationsAdmin, resolveHostApplication,
+  handleHideCommentV2, handleRestoreCommentV2,
+  _setTrustedConfig: () => {}, isCommentsV2Enabled: () => true
+}

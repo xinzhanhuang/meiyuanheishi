@@ -11,13 +11,14 @@
 .tab-item {
   flex: 1;
   text-align: center;
-  padding: 22rpx 0;
-  font-size: 28rpx;
+  padding: 22rpx 6rpx;
+  font-size: 26rpx;
   color: var(--color-text-secondary, #777);
   position: relative;
   display: flex;
   justify-content: center;
   align-items: center;
+  white-space: nowrap;
 }
 
 .tab-item.active {
@@ -29,13 +30,13 @@
 .badge {
   background-color: #ff4d49;
   color: #fff;
-  font-size: 20rpx;
-  min-width: 28rpx;
-  height: 28rpx;
-  line-height: 28rpx;
-  padding: 0 8rpx;
-  border-radius: 14rpx;
-  margin-left: 8rpx;
+  font-size: 18rpx;
+  min-width: 26rpx;
+  height: 26rpx;
+  line-height: 26rpx;
+  padding: 0 6rpx;
+  border-radius: 13rpx;
+  margin-left: 6rpx;
 }
 
 .badge.danger-badge {
@@ -114,10 +115,28 @@
   margin-bottom: 5rpx;
 }
 
+.user-row {
+  display: flex;
+  align-items: center;
+}
+
 .huifuren {
   color: var(--color-user, #5566A3);
   font-size: 28rpx;
   font-weight: 700;
+}
+
+.unread-dot {
+  width: 14rpx;
+  height: 14rpx;
+  border-radius: 50%;
+  background-color: #ff4d49;
+  margin-left: 10rpx;
+  display: inline-block;
+}
+
+.msg-read {
+  opacity: 0.82;
 }
 
 .time {
@@ -175,9 +194,110 @@
   padding: 10rpx;
 }
 
-.empty-tip {
+.empty-tip,
+.empty-state-wrap {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  justify-content: center;
+  padding: 160rpx 40rpx;
   text-align: center;
-  margin: 60rpx;
+}
+
+.empty-icon-img {
+  width: 180rpx;
+  height: 180rpx;
+  margin-bottom: 28rpx;
+  opacity: 0.8;
+}
+
+.empty-state-title {
+  font-size: 30rpx;
+  font-weight: 500;
+  color: #333333;
+  margin-bottom: 12rpx;
+}
+
+.empty-state-desc {
   font-size: 24rpx;
-  color: var(--color-text-secondary, #777777);
+  color: #999999;
+  line-height: 34rpx;
+}
+
+/* 小红书同款违规消息极简横条卡片 */
+.content-violation-card {
+  padding: 24rpx 28rpx !important;
+  background-color: var(--color-card, #ffffff);
+  border-bottom: 1rpx solid var(--color-border, #f0f0f0);
+}
+
+.post-violation-card {
+  width: 100%;
+  display: flex;
+  flex-direction: column;
+}
+
+.violation-header {
+  display: flex;
+  justify-content: space-between;
+  align-items: center;
+  margin-bottom: 14rpx;
+}
+
+.violation-title-wrap {
+  display: flex;
+  align-items: center;
+}
+
+.violation-title {
+  font-size: 29rpx;
+  font-weight: 600;
+  color: var(--color-text, #222222);
+}
+
+.violation-time {
+  font-size: 24rpx;
+  color: var(--color-text-muted, #999999);
+}
+
+.violation-body {
+  background-color: #f7f8fa;
+  border-radius: 12rpx;
+  padding: 16rpx 20rpx;
+  display: flex;
+  flex-direction: column;
+  gap: 8rpx;
+}
+
+.violation-content-row,
+.violation-reason-row {
+  display: flex;
+  align-items: flex-start;
+  font-size: 25rpx;
+  line-height: 36rpx;
+}
+
+.violation-label {
+  color: #888888;
+  flex-shrink: 0;
+}
+
+.violation-text {
+  color: #333333;
+  word-break: break-all;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  display: -webkit-box;
+  -webkit-box-orient: vertical;
+  -webkit-line-clamp: 2;
+}
+
+.violation-reason {
+  color: #e03131;
+  font-weight: 500;
+  word-break: break-all;
+}
+
+.card-restored .violation-reason {
+  color: #0f6c38;
 }

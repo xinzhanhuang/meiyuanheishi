@@ -23,12 +23,6 @@ async function getActor(openid) {
   return result.data[0]
 }
 
-async function isAdmin(actorId) {
-  const result = await db.collection('system').doc('system01').get()
-  const ids = result.data && result.data.system && result.data.system.glids
-  return Array.isArray(ids) && ids.includes(actorId)
-}
-
 async function activeGlobalRestriction(userId) {
   let result
   try {
@@ -55,7 +49,8 @@ async function managePost(event, actor) {
   if (!matchesSchoolContext(event, schoolId)) return { success: false, errCode: 'SCHOOL_MISMATCH' }
   const detail = post.ss_xx || {}
   const actorId = collectionName === 'ss' ? actor.userId : actor._id
-  if (!actorId || actorId !== detail.lzid && !(await isAdmin(actor._id))) {
+  // Management actions use adminAction; this endpoint is reserved for the author.
+  if (!actorId || actorId !== detail.lzid) {
     return { success: false, errCode: 'PERMISSION_DENIED' }
   }
 
@@ -91,6 +86,7 @@ async function managePost(event, actor) {
     if (!takeorder) {
       updates['ss_xx.orderdetail.takeorderid'] = ''
       updates['ss_xx.orderdetail.takeorderphone'] = ''
+      updates['ss_xx.orderdetail.takeordername'] = ''
     }
     await db.collection(collectionName).doc(event.postId).update({ data: updates })
     return { success: true, action: event.action, takeorder }
@@ -102,12 +98,26 @@ async function managePost(event, actor) {
       : await db.collection('users').doc(detail.lzid).get()
     const author = collectionName === 'ss' ? authorResult.data && authorResult.data[0] : authorResult.data
     if (!author) return { success: false, errCode: 'AUTHOR_NOT_FOUND' }
-    await db.runTransaction(async (transaction) => {
+    const txResult = await db.runTransaction(async (transaction) => {
+      const latestPostRes = await transaction.collection(collectionName).doc(event.postId).get()
+      const latestPost = latestPostRes.data
+      if (!latestPost) return { success: false, errCode: 'POST_NOT_FOUND' }
+      const latestDetail = latestPost.ss_xx || {}
+      const isOrderTaken = latestDetail.orderdetail && latestDetail.orderdetail.takeorder === true
+      if (isOrderTaken) {
+        return {
+          success: false,
+          errCode: 'ORDER_IN_PROGRESS',
+          errMsg: '该派单已有人接单，请先联系对方并重新开放派单，再进行删除。'
+        }
+      }
       await transaction.collection(collectionName).doc(event.postId).remove()
       await transaction.collection('users').doc(author._id).update({
         data: { wenzhang: _.pull({ id: _.eq(event.postId) }) }
       })
+      return { success: true }
     })
+    if (!txResult.success) return txResult
     const files = Array.isArray(detail.tp) ? detail.tp.filter(Boolean) : []
     if (files.length) {
       try { await cloud.deleteFile({ fileList: files }) } catch (error) { console.error('清理帖子图片失败', error) }
@@ -118,89 +128,246 @@ async function managePost(event, actor) {
   return { success: false, errCode: 'INVALID_ACTION' }
 }
 
+
+async function handleDeleteCommentV2(event, actor) {
+  const commentId = typeof event.commentId === 'string' ? event.commentId.trim() : ''
+  const postId = typeof event.postId === 'string' ? event.postId.trim() : ''
+  if (!commentId || !postId) {
+    return { success: false, errCode: 'INVALID_ARGUMENT', errMsg: 'commentId 和 postId 不能为空' }
+  }
+
+  const postCol = event.collection === 'tianmeizhoubian' ? 'tianmeizhoubian' : 'ss'
+
+  try {
+    const runTx = typeof db.runTransaction === 'function' ? db.runTransaction.bind(db) : async (fn) => fn(db)
+    const result = await runTx(async (transaction) => {
+      // 1. 读取帖子文档（校验帖子存在；下架或学校停运不阻断作者自删历史言论）
+      const postRes = await transaction.collection(postCol).doc(postId).get()
+      const post = postRes.data
+      if (!post) throw new Error('POST_NOT_FOUND')
+
+      // 2. 读取目标评论
+      const commentRes = await transaction.collection('post_comments').doc(commentId).get().catch(() => ({ data: null }))
+      let comment = commentRes && commentRes.data
+      if (!comment && post && post.ss_xx && Array.isArray(post.ss_xx.huifunr)) {
+        const legacyPl = post.ss_xx.huifunr.find(p => p.pinglunID === commentId || (p.plrid === (event._data && event._data.id0) && (!event._data.time || Number(p.time) === Number(event._data.time))))
+        if (legacyPl) {
+          comment = {
+            _id: commentId,
+            postId,
+            authorUserId: legacyPl.plrid || 'user',
+            level: 1,
+            content: legacyPl.wbnr || '',
+            status: 'normal',
+            replyCount: (legacyPl.huifu && legacyPl.huifu.length) || 0,
+            createdAt: legacyPl.time || Date.now()
+          }
+        }
+      }
+      if (!comment) throw new Error('COMMENT_NOT_FOUND')
+
+      // 3. 校验关联关系，杜绝跨帖非法删除
+      if (comment.postId !== postId) throw new Error('POST_MISMATCH')
+
+      // 4. 校验权限（评论作者自删，或本帖楼主管理删除）
+      const isCommentAuthor = comment.authorUserId === actor.userId
+      const postLzid = post && post.ss_xx && post.ss_xx.lzid
+      const isPostAuthor = Boolean(postLzid && (postLzid === actor.userId || postLzid === actor._id || postLzid === actor._openid))
+      if (!isCommentAuthor && !isPostAuthor) throw new Error('PERMISSION_DENIED')
+
+      // 5. 重复删除幂等退出，绝不重复扣减计数
+      if (comment.status === 'deleted_by_user') {
+        return {
+          success: true,
+          commentId,
+          level: comment.level,
+          deleted: 'comment',
+          idempotent: true,
+          status: 'deleted_by_user'
+        }
+      }
+
+      const currentHuifunb = Number((post.ss_xx && post.ss_xx.huifunb) || 0)
+      const now = Date.now()
+
+      if (comment.level === 1) {
+        // === 删除一级评论 ===
+        if (comment.status === 'normal' && currentHuifunb <= 0) {
+          throw new Error('COUNTER_INCONSISTENT')
+        }
+        const nextHuifunb = comment.status === 'normal' ? currentHuifunb - 1 : currentHuifunb
+
+        await transaction.collection('post_comments').doc(commentId).update({
+          data: {
+            status: 'deleted_by_user',
+            userDeleted: true,
+            updatedAt: now
+          }
+        }).catch(async (upErr) => {
+          if (upErr && (upErr.code === 'DOCUMENT_NOT_FOUND' || upErr.code === 'DATABASE_DOCUMENT_NOT_EXIST')) {
+            await transaction.collection('post_comments').doc(commentId).set({
+              data: Object.assign({}, comment, {
+                status: 'deleted_by_user',
+                userDeleted: true,
+                updatedAt: now
+              })
+            })
+          } else {
+            throw upErr
+          }
+        })
+
+        const isPinnedOnPost = post.pinnedCommentId === commentId
+
+        if (comment.status === 'normal' || isPinnedOnPost) {
+          const postUpdates = {}
+          if (comment.status === 'normal') {
+            postUpdates['ss_xx.huifunb'] = nextHuifunb
+            if (post.ss_xx && Array.isArray(post.ss_xx.huifunr)) {
+              const hIdx = post.ss_xx.huifunr.findIndex(p => p.pinglunID === commentId || (p.plrid === (event._data && event._data.id0) && (!event._data.time || Number(p.time) === Number(event._data.time))))
+              if (hIdx >= 0) {
+                post.ss_xx.huifunr.splice(hIdx, 1)
+                postUpdates['ss_xx.huifunr'] = post.ss_xx.huifunr
+              }
+            }
+          }
+          if (isPinnedOnPost) {
+            postUpdates.pinnedCommentId = null
+          }
+          await transaction.collection(postCol).doc(postId).update({
+            data: postUpdates
+          })
+        }
+
+        return {
+          success: true,
+          commentId,
+          level: 1,
+          deleted: 'comment',
+          idempotent: false,
+          status: 'deleted_by_user',
+          remainingReplies: Number(comment.replyCount || 0)
+        }
+      } else {
+        // === 删除二级回复 ===
+        const rootCommentId = comment.rootCommentId
+        if (!rootCommentId) throw new Error('ROOT_COMMENT_MISSING')
+
+        const rootRes = await transaction.collection('post_comments').doc(rootCommentId).get()
+        const rootComment = rootRes.data
+        if (!rootComment || rootComment.postId !== postId) throw new Error('ROOT_COMMENT_NOT_FOUND')
+
+        const currentReplyCount = Number(rootComment.replyCount || 0)
+        if (comment.status === 'normal' && currentReplyCount <= 0) {
+          throw new Error('REPLY_COUNT_INCONSISTENT')
+        }
+        const nextReplyCount = comment.status === 'normal' ? currentReplyCount - 1 : currentReplyCount
+
+        // 判断对帖子对外可见数 huifunb 的影响：
+        // 只有父评论分支处于对外可见状态（normal 或 deleted_by_user 占位）且子回复原为 normal 时，该子回复此前计入 huifunb
+        const isRootVisible = (rootComment.status === 'normal' || rootComment.status === 'deleted_by_user') &&
+          rootComment.status !== 'banned_by_admin' && rootComment.status !== 'hidden'
+
+        let nextHuifunb = currentHuifunb
+        if (comment.status === 'normal' && isRootVisible) {
+          if (currentHuifunb <= 0) throw new Error('COUNTER_INCONSISTENT')
+          nextHuifunb = currentHuifunb - 1
+        }
+
+        await transaction.collection('post_comments').doc(commentId).update({
+          data: {
+            status: 'deleted_by_user',
+            userDeleted: true,
+            updatedAt: now
+          }
+        })
+
+        if (comment.status === 'normal') {
+          await transaction.collection('post_comments').doc(rootCommentId).update({
+            data: { replyCount: nextReplyCount }
+          })
+          if (nextHuifunb !== currentHuifunb) {
+            await transaction.collection(postCol).doc(postId).update({
+              data: { 'ss_xx.huifunb': nextHuifunb }
+            })
+          }
+        }
+
+        return {
+          success: true,
+          commentId,
+          rootCommentId,
+          level: 2,
+          deleted: 'comment',
+          idempotent: false,
+          status: 'deleted_by_user',
+          remainingReplies: nextReplyCount
+        }
+      }
+    })
+
+    return result
+  } catch (err) {
+    const msg = err && err.message || String(err)
+    if (msg.includes('COMMENT_NOT_FOUND')) return { success: false, errCode: 'COMMENT_NOT_FOUND', errMsg: '评论不存在' }
+    if (msg.includes('POST_MISMATCH')) return { success: false, errCode: 'POST_MISMATCH', errMsg: '评论与帖子不匹配' }
+    if (msg.includes('PERMISSION_DENIED')) return { success: false, errCode: 'PERMISSION_DENIED', errMsg: '无权删除他人评论' }
+    if (msg.includes('POST_NOT_FOUND')) return { success: false, errCode: 'POST_NOT_FOUND', errMsg: '帖子不存在' }
+    if (msg.includes('COUNTER_INCONSISTENT')) return { success: false, errCode: 'COUNTER_INCONSISTENT', errMsg: '数据状态与回复计数不一致' }
+    if (msg.includes('REPLY_COUNT_INCONSISTENT')) return { success: false, errCode: 'REPLY_COUNT_INCONSISTENT', errMsg: '一级评论回复计数不一致' }
+    if (msg.includes('ROOT_COMMENT_NOT_FOUND')) return { success: false, errCode: 'ROOT_COMMENT_NOT_FOUND', errMsg: '一级评论不存在' }
+    console.error('评论删除事务失败:', err)
+    return { success: false, errCode: 'TRANSACTION_FAILED', errMsg: '删除失败，请稍后重试' }
+  }
+}
+
 exports.main = async (event = {}) => {
   const openid = cloud.getWXContext().OPENID
   if (!openid) return { success: false, errCode: 'UNAUTHENTICATED' }
   const actor = await getActor(openid)
   if (!actor) return { success: false, errCode: 'USER_NOT_FOUND' }
-  if (!await isAdmin(actor._id) && await activeGlobalRestriction(actor.userId || actor._id)) return { success: false, code: 'ACCOUNT_RESTRICTED', errCode: 'ACCOUNT_RESTRICTED', errMsg: 'Account restricted' }
+  if (!actor.userId) return { success: false, errCode: 'USER_ID_MISSING' }
+  if (await activeGlobalRestriction(actor.userId)) return { success: false, code: 'ACCOUNT_RESTRICTED', errCode: 'ACCOUNT_RESTRICTED', errMsg: 'Account restricted' }
 
   if (['editPost', 'toggleActivity', 'toggleOrder', 'deletePost'].includes(event.action)) {
     return managePost(event, actor)
   }
 
-  const data = event._data
-  if (!data || typeof data.id !== 'string' || !data.id) {
-    return { success: false, errCode: 'INVALID_ARGUMENT' }
+  // 黑市 2.0 全面统一 V2 独立评论删除
+  const targetPostId = typeof event.postId === 'string' && event.postId.trim()
+    ? event.postId.trim()
+    : (event._data && typeof event._data.id === 'string' ? event._data.id.trim() : '')
+  let targetCommentId = typeof event.commentId === 'string' && event.commentId.trim()
+    ? event.commentId.trim()
+    : (event._data && typeof event._data.commentId === 'string' ? event._data.commentId.trim() : '')
+
+  if (!targetCommentId && event._data && typeof event._data.pinglunID === 'string' && event._data.pinglunID.trim()) {
+    targetCommentId = event._data.pinglunID.trim()
   }
 
-  const collectionName = data.liuyan
-    ? 'tj'
-    : (data.type111 === 'tianmeizhoubian' ? 'tianmeizhoubian' : 'ss')
-  const admin = await isAdmin(actor._id)
-  const actorId = collectionName === 'tianmeizhoubian' ? actor._id : actor.userId
-  if (!actorId) return { success: false, errCode: 'USER_ID_MISSING' }
-
-  return db.runTransaction(async (transaction) => {
-    const postResult = await transaction.collection(collectionName).doc(data.id).get()
-    const post = postResult.data || {}
-    if (!postResult.data) return { success: false, errCode: 'POST_NOT_FOUND' }
-    const schoolId = getPostSchoolId(post)
-    if (!matchesSchoolContext(data, schoolId)) return { success: false, errCode: 'SCHOOL_MISMATCH' }
-    const detail = post.ss_xx || {}
-    const comments = Array.isArray(detail.huifunr) ? detail.huifunr.slice() : []
-    const parentIndex = comments.findIndex((comment) => {
-      return comment.plrid === data.id0 && comment.time == data.time
-    })
-    if (parentIndex < 0) {
-      return { success: false, errCode: 'COMMENT_NOT_FOUND' }
-    }
-
-    const parent = comments[parentIndex]
-    const deletingReply = data.id1 !== '' && data.id1 !== undefined && data.id1 !== null
-    let targetAuthorId = parent.plrid
-    let removedCount = 1
-
-    if (deletingReply) {
-      const replies = Array.isArray(parent.huifu) ? parent.huifu.slice() : []
-      const replyIndex = replies.findIndex((reply) => {
-        return reply.plrid === data.id1 && reply.time == data.time1
-      })
-      if (replyIndex < 0) return { success: false, errCode: 'REPLY_NOT_FOUND' }
-      targetAuthorId = replies[replyIndex].plrid
-      if (!admin && actorId !== targetAuthorId && actorId !== detail.lzid &&
-          !(collectionName === 'tj' && (actor._id === targetAuthorId || actor._id === detail.lzid))) {
-        return { success: false, errCode: 'PERMISSION_DENIED' }
+  if (!targetCommentId && event._data && event._data.id0) {
+    try {
+      const pDoc = await db.collection(event.collection === 'tianmeizhoubian' ? 'tianmeizhoubian' : 'ss').doc(targetPostId).get()
+      if (pDoc && pDoc.data && pDoc.data.ss_xx && Array.isArray(pDoc.data.ss_xx.huifunr)) {
+        const found = pDoc.data.ss_xx.huifunr.find(p => p.plrid === event._data.id0 && (!event._data.time || Number(p.time) === Number(event._data.time)))
+        if (found && found.pinglunID) targetCommentId = found.pinglunID
       }
-      replies.splice(replyIndex, 1)
-      parent.huifu = replies
-      parent.huifunb = Math.max(0, Number(parent.huifunb || 0) - 1)
-      comments[parentIndex] = parent
-    } else {
-      if (!admin && actorId !== targetAuthorId && actorId !== detail.lzid &&
-          !(collectionName === 'tj' && (actor._id === targetAuthorId || actor._id === detail.lzid))) {
-        return { success: false, errCode: 'PERMISSION_DENIED' }
-      }
-      removedCount += Number(parent.huifunb || 0)
-      comments.splice(parentIndex, 1)
+    } catch (_) {}
+    if (!targetCommentId) {
+      targetCommentId = `${targetPostId}_${event._data.id0}_${event._data.time || ''}`
     }
+  }
 
-    const currentTotal = Number(detail.huifunb || 0)
-    const nextTotal = data.liuyan && !deletingReply
-      ? currentTotal
-      : Math.max(0, currentTotal - removedCount)
-    await transaction.collection(collectionName).doc(data.id).update({
-      data: {
-        'ss_xx.huifunr': comments,
-        'ss_xx.huifunb': nextTotal
-      }
-    })
+  if (!targetPostId || !targetCommentId) {
+    return { success: false, errCode: 'INVALID_ARGUMENT', errMsg: '缺少 postId 或 commentId' }
+  }
 
-    return {
-      success: true,
-      deleted: deletingReply ? 'reply' : 'comment',
-      collection: collectionName,
-      removedCount
-    }
+  const normalizedEvent = Object.assign({}, event, {
+    postId: targetPostId,
+    commentId: targetCommentId,
+    schoolId: event.schoolId || (event._data && event._data.schoolId)
   })
+  return handleDeleteCommentV2(normalizedEvent, actor)
 }
+
+exports._private = { handleDeleteCommentV2, _setTrustedConfig: () => {}, isCommentsV2Enabled: () => true }

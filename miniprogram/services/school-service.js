@@ -24,7 +24,7 @@ function loadSchoolCatalog() {
   if (!db) return Promise.resolve(localFallback('cloud-unavailable'))
   let request
   try {
-    request = db.collection('schools').where({ status: db.command.in(['active', 'preparing']) }).get()
+    request = db.collection('schools').where({ status: db.command.in(['active', 'preparing', 'paused']) }).get()
   } catch (error) {
     return Promise.resolve(localFallback('cloud-read-failed', error))
   }

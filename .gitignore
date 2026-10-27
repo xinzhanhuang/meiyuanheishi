@@ -31,3 +31,7 @@ yarn-error.log*
 *.pfx
 *.key
 *.mobileprovision
+
+# Reference materials
+reference/
+

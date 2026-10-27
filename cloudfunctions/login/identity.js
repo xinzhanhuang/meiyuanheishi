@@ -1,13 +1,13 @@
 const crypto = require('crypto')
 
-const USER_ID_PREFIX = 'usr_'
-
 function newUserId() {
-  return USER_ID_PREFIX + crypto.randomBytes(16).toString('hex')
+  const buf = crypto.randomBytes(4)
+  const num = buf.readUInt32BE(0)
+  return String(10000000 + (num % 90000000))
 }
 
 function isUserId(value) {
-  return typeof value === 'string' && /^usr_[0-9a-f]{32}$/.test(value)
+  return typeof value === 'string' && (/^\d{8}$/.test(value) || /^usr_[0-9a-zA-Z_-]+$/.test(value))
 }
 
 // The document key only makes concurrent first visits by one WeChat account idempotent.

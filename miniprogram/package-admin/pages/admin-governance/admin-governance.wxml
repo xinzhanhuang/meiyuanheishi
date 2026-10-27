@@ -1,0 +1,1053 @@
+<view class="governance-page" wx:if="{{ready}}">
+  <!-- 顶部主持工作台身份看板 (朵朵同款深色高质感看板) -->
+  <view class="dashboard-header">
+    <view class="header-main">
+      <view class="identity-info">
+        <view class="role-badge-row">
+          <text class="role-pill">{{roleTitle || '校园主持人'}}</text>
+          <text class="school-tag">{{isHq && currentTab === 5 ? '全平台' : (currentSchoolName || currentSchoolId)}}</text>
+        </view>
+        <text class="greeting-text">维护良好校园秩序，营造清朗社区环境</text>
+      </view>
+
+      <!-- 仅在有多校管理权限或超管时显示切校 Picker -->
+      <view class="school-switch-box" wx:if="{{schools.length > 1 && currentTab !== 5}}">
+        <picker range="{{schoolNames}}" value="{{selectedSchoolIndex}}" bindchange="onSchoolChange">
+          <view class="switch-btn">
+            <text>切换校区</text>
+            <text class="arrow-down">▼</text>
+          </view>
+        </picker>
+      </view>
+    </view>
+
+    <!-- 统计概览三列 -->
+    <view class="stats-row" wx:if="{{currentTab !== 5}}">
+      <view class="stat-col" bindtap="switchTab" data-tab="0">
+        <text class="stat-val">{{posts.length || 0}}</text>
+        <text class="stat-name">待治理/隐藏帖</text>
+      </view>
+      <view class="stat-divider"></view>
+      <view class="stat-col" bindtap="switchTab" data-tab="1">
+        <text class="stat-val">{{(reports.length + aiSuggestions.length) || 0}}</text>
+        <text class="stat-name">待办复核</text>
+      </view>
+      <view class="stat-divider" wx:if="{{isBigHost || isHq}}"></view>
+      <view class="stat-col" wx:if="{{isBigHost || isHq}}" bindtap="switchTab" data-tab="2">
+        <text class="stat-val">{{appeals.length || 0}}</text>
+        <text class="stat-name">申诉待办</text>
+      </view>
+    </view>
+  </view>
+
+  <view class="personal-assessment" wx:if="{{smallHostMonthlyProgress || bigHostMonthlyProgress}}">
+    <view wx:if="{{smallHostMonthlyProgress}}" class="assessment-card">
+      <view class="assessment-title">我的小主持考核 · {{smallHostMonthlyProgress.month}}</view>
+      <view wx:if="{{smallHostMonthlyProgress.status === 'exempt'}}">上任当月免考，下月开始五帖五评</view>
+      <view wx:elif="{{smallHostMonthlyProgress.status === 'appointment_unknown'}}">任命时间待核实，暂不判定</view>
+      <view wx:elif="{{smallHostMonthlyProgress.status === 'passed'}}">本月已达标</view>
+      <view wx:else>本月进行中，还差{{smallHostMonthlyProgress.remainingPosts}}帖、{{smallHostMonthlyProgress.remainingComments}}评</view>
+      <view>有效发帖 {{smallHostMonthlyProgress.posts}}/5 · 有效评论 {{smallHostMonthlyProgress.comments}}/5</view>
+      <view>连续未达标 {{smallHostMonthlyProgress.consecutiveFailures || 0}} 个月</view>
+      <view wx:for="{{smallHostMonthlyProgress.history}}" wx:key="month" class="assessment-history">{{item.month}}：{{item.posts}}帖/{{item.comments}}评 · {{item.status === 'passed' ? '达标' : item.status === 'exempt' ? '免考' : item.status === 'warning' ? '提醒' : item.status === 'revoked' ? '已撤权' : '待核实'}}</view>
+    </view>
+    <view wx:if="{{bigHostMonthlyProgress}}" class="assessment-card">
+      <view class="assessment-title">我的大主持考核 · {{bigHostMonthlyProgress.month}}</view>
+      <view wx:if="{{bigHostMonthlyProgress.status === 'exempt'}}">上任当月免考，下月开始五帖五评</view>
+      <view wx:elif="{{bigHostMonthlyProgress.status === 'appointment_unknown'}}">任命时间待核实，暂不判定</view>
+      <view wx:elif="{{bigHostMonthlyProgress.status === 'passed'}}">本月已达标</view>
+      <view wx:else>本月进行中，还差{{bigHostMonthlyProgress.remainingPosts}}帖、{{bigHostMonthlyProgress.remainingComments}}评</view>
+      <view>有效发帖 {{bigHostMonthlyProgress.posts}}/5 · 有效评论 {{bigHostMonthlyProgress.comments}}/5</view>
+      <view>连续未达标 {{bigHostMonthlyProgress.consecutiveFailures || 0}} 个月</view>
+      <view wx:if="{{bigHostMonthlyProgress.challengeOpen}}">总部待处理：大主持人挑战状态</view>
+      <view wx:for="{{bigHostMonthlyProgress.history}}" wx:key="month" class="assessment-history">{{item.month}}：{{item.posts}}帖/{{item.comments}}评 · {{item.status === 'passed' ? '达标' : item.status === 'exempt' ? '免考' : item.status === 'warning' ? '提醒' : item.status === 'challenge_open' ? '待总部处理' : '待核实'}}</view>
+    </view>
+  </view>
+  <view class="personal-assessment" wx:if="{{personalMonthlyError}}">本月考核暂不可用：{{personalMonthlyError}}</view>
+
+  <!-- 工作台 Tab 切换 -->
+  <view class="nav-tabs {{isHq ? 'hq-tabs' : ''}}">
+    <view class="tab-item {{currentTab === 5 ? 'active' : ''}}" wx:if="{{isHq}}" data-tab="5" bindtap="switchTab"><text>总部首页</text></view>
+    <view class="tab-item {{currentTab === 0 ? 'active' : ''}}" data-tab="0" bindtap="switchTab">
+      <text>内容治理</text>
+      <view class="tab-line" wx:if="{{currentTab === 0}}"></view>
+    </view>
+    <view class="tab-item {{currentTab === 1 ? 'active' : ''}}" data-tab="1" bindtap="switchTab">
+      <text>举报待办</text>
+      <view class="badge-dot" wx:if="{{reports.length > 0}}"></view>
+      <view class="tab-line" wx:if="{{currentTab === 1}}"></view>
+    </view>
+    <view class="tab-item {{currentTab === 2 ? 'active' : ''}}" wx:if="{{isBigHost || isHq}}" data-tab="2" bindtap="switchTab">
+      <text>申诉复议</text>
+      <view class="badge-dot" wx:if="{{appeals.length > 0}}"></view>
+      <view class="tab-line" wx:if="{{currentTab === 2}}"></view>
+    </view>
+    <view class="tab-item {{currentTab === 3 ? 'active' : ''}}" data-tab="3" bindtap="switchTab">
+      <text>团队{{isHq ? '与审计' : ''}}</text>
+      <view class="tab-line" wx:if="{{currentTab === 3}}"></view>
+    </view>
+    <view class="tab-item {{currentTab === 4 ? 'active' : ''}}" data-tab="4" bindtap="switchTab">
+      <text>{{isSmallHost && !isBigHost && !isHq ? '成长看板' : '运营大盘'}}</text>
+      <view class="tab-line" wx:if="{{currentTab === 4}}"></view>
+    </view>
+  </view>
+
+  <!-- 页面主体内容区 -->
+  <view class="content-body">
+    <!-- 加载中指示器 -->
+    <view class="loading-state" wx:if="{{loading}}">
+      <view class="spinner"></view>
+      <text>正在拉取最新治理数据…</text>
+    </view>
+
+    <view class="tab-pane" wx:if="{{!loading && currentTab === 5 && isHq}}">
+      <view class="section-container">
+        <view class="section-title-bar"><text class="section-heading">{{hqHomeHasMore ? '待办事项（当前已加载学校）' : '待办事项'}}</text></view>
+        <view class="empty-state-sm" wx:if="{{!hqSchools.length}}">当前暂无已开放学校</view>
+        <block wx:for="{{hqSchools}}" wx:key="schoolId">
+          <view class="hq-school-title">{{item.name}}</view>
+          <view class="hq-todo" wx:if="{{item.pendingApplications > 0}}" data-schoolid="{{item.schoolId}}" data-tab="3" bindtap="openHqSchool">小主持申请待审批 · {{item.pendingApplications}} ›</view>
+          <view class="hq-todo" wx:if="{{item.bigHostConflict}}" data-schoolid="{{item.schoolId}}" data-tab="3" bindtap="openHqSchool">大主持授权异常，待核查 ›</view>
+          <view class="hq-todo" wx:elif="{{!item.bigHostOnDuty}}" data-schoolid="{{item.schoolId}}" data-tab="3" bindtap="openHqSchool">大主持岗位空缺 ›</view>
+          <view class="hq-todo" wx:if="{{item.challengeOpen}}" data-schoolid="{{item.schoolId}}" data-tab="3" bindtap="openHqSchool">大主持连续未达标，待总部处理 ›</view>
+          <view class="hq-todo" wx:if="{{item.pendingReports > 0}}" data-schoolid="{{item.schoolId}}" data-tab="1" bindtap="openHqSchool">未处理举报 · {{item.pendingReports}} ›</view>
+          <view class="hq-todo" wx:if="{{item.pendingSuggestions > 0}}" data-schoolid="{{item.schoolId}}" data-tab="1" bindtap="openHqSchool">违规内容待复核 · {{item.pendingSuggestions}} ›</view>
+          <view class="hq-todo" wx:if="{{item.assessmentErrors > 0}}" data-schoolid="{{item.schoolId}}" data-tab="3" bindtap="openHqSchool">考核数据待核实 · {{item.assessmentErrors}} ›</view>
+        </block>
+        <view class="empty-state-sm" wx:if="{{hqSchools.length && !hqHomeHasMore}}">自动考核与自动撤权结果见系统通知和历史记录，无需人工确认</view>
+        <button wx:if="{{hqHomeHasMore}}" bindtap="loadMoreHqSchools">继续加载其他学校待办</button>
+      </view>
+      <view class="section-container">
+        <view class="section-title-bar"><text class="section-heading">学校概览</text></view>
+        <view class="hq-overview-card" wx:for="{{hqSchools}}" wx:key="schoolId" data-schoolid="{{item.schoolId}}" data-tab="3" bindtap="openHqSchool">
+          <view class="hq-school-title">{{item.name}} ›</view>
+          <view>注册 {{item.registeredUsers}} · 近7日活跃 {{item.activeUsers7d}} · 近7日发帖 {{item.newPosts7d}}</view>
+          <view>大主持 {{item.bigHostConflict ? '授权异常' : item.bigHostOnDuty ? '在任' : '空缺'}} · 小主持 {{item.smallHostCount}} · 待处理举报 {{item.pendingReports}}</view>
+          <view wx:if="{{item.partialData}}">部分统计暂不可用，请在对应管理页核实</view>
+        </view>
+        <view class="empty-state-sm" wx:if="{{hqHomeError}}">概览暂不可用：{{hqHomeError}}</view>
+        <button wx:if="{{hqHomeHasMore}}" bindtap="loadMoreHqSchools">加载更多学校</button>
+      </view>
+    </view>
+
+    <!-- Tab 0: 内容治理 (违规/隐藏帖子) -->
+    <view class="tab-pane" wx:if="{{!loading && currentTab === 0}}">
+      <view class="section-container" wx:if="{{isSmallHost && !isBigHost && !isHq}}">
+        <view class="section-heading">建议处理正常帖子</view>
+        <view class="empty-state-sm">在本校普通帖子详情的“更多”中提交处理建议；这里集中查看已隐藏的帖子。</view>
+        <button class="btn-sub" size="mini" bindtap="browseNormalPosts">去浏览本校帖子</button>
+      </view>
+      <view class="empty-state" wx:if="{{posts.length === 0}}">
+        <text class="empty-icon">🛡️</text>
+        <text class="empty-title">当前校区暂无违规/被隐藏内容</text>
+        <text class="empty-desc">校园风清气正，感谢主持人的守护</text>
+      </view>
+
+      <view class="item-card post-card" wx:for="{{posts}}" wx:key="_id">
+        <view class="card-header">
+          <view class="author-row">
+            <image class="author-avatar" src="{{item.ss_xx.userphoto || '/images/message/touxiang1.png'}}" mode="aspectFill"></image>
+            <view class="author-meta">
+              <text class="author-name">{{item.ss_xx.username || '校园同学'}}</text>
+              <text class="post-time">{{item.time || '刚刚'}}</text>
+            </view>
+          </view>
+          <view class="status-tag status-hidden" wx:if="{{item.status === 'hidden' || item.moderationStatus === 'hidden'}}">已隐藏</view>
+          <view class="status-tag status-normal" wx:else>正常流通</view>
+        </view>
+
+        <view class="post-text">{{item.ss_xx.nr || '无文字内容'}}</view>
+
+        <!-- 缩略图片 -->
+        <view class="post-images" wx:if="{{item.ss_xx.tp && item.ss_xx.tp.length > 0}}">
+          <image wx:for="{{item.ss_xx.tp}}" wx:for-item="img" wx:key="*this" class="post-img" src="{{img}}" mode="aspectFill" data-urls="{{item.ss_xx.tp}}" data-current="{{img}}" bindtap="previewPostImage"></image>
+        </view>
+
+        <!-- 违规隐藏原因展示 -->
+        <view class="reason-banner" wx:if="{{item.moderationReasonPublic}}">
+          <text class="reason-label">隐藏原因：</text>
+          <text class="reason-val">{{item.moderationReasonPublic}}</text>
+        </view>
+
+        <!-- 操作按钮矩阵 -->
+        <view class="card-actions">
+          <button class="btn-sub" size="mini" data-id="{{item._id}}" bindtap="viewPostDetail">查看原帖</button>
+
+          <!-- 大主持 / 超管：恢复帖子 -->
+          <button class="btn-primary" size="mini" wx:if="{{item.canRestore && (isBigHost || isHq)}}" data-id="{{item._id}}" bindtap="handleRestorePost">恢复显示</button>
+
+          <!-- 大主持 / 超管：将违规帖沉淀为样本 -->
+          <button class="btn-sub" size="mini" wx:if="{{(item.status === 'hidden' || item.moderationStatus === 'hidden') && (isBigHost || isHq)}}" data-id="{{item._id}}" data-content="{{item.ss_xx.nr}}" bindtap="handleMakeSpamSample">沉淀为样本</button>
+        </view>
+      </view>
+
+      <view class="load-more-btn" wx:if="{{postHasMore}}" bindtap="loadMorePosts">
+        <text>点击加载更多内容</text>
+      </view>
+    </view>
+
+    <!-- Tab 1: 待办审核 (举报 + AI安全雷达) -->
+    <view class="tab-pane" wx:if="{{!loading && currentTab === 1}}">
+      <view class="empty-state" wx:if="{{reports.length === 0 && aiSuggestions.length === 0}}">
+        <text class="empty-icon">✅</text>
+        <text class="empty-title">当前校区暂无待办事项</text>
+        <text class="empty-desc">举报与AI风控内容均已审核完毕</text>
+      </view>
+
+      <!-- AI 安全雷达待办卡片 -->
+      <view class="item-card ai-risk-card" wx:for="{{aiSuggestions}}" wx:key="_id">
+        <view class="card-header">
+          <view class="ai-badge-row">
+            <text class="report-badge ai-radar-badge">🤖 AI安全雷达</text>
+            <text class="risk-score-badge" wx:if="{{item.riskScore}}">风险分: {{item.riskScore}}</text>
+          </view>
+          <text class="report-time">{{item.createdAt || '近期'}}</text>
+        </view>
+
+        <view class="report-content-box">
+          <view class="report-reason-row">
+            <text class="lbl">研判原因：</text>
+            <text class="val highlight-reason">{{item.reason || '疑似违规内容'}}</text>
+          </view>
+          <view class="post-preview-text" wx:if="{{item.postSummary && item.postSummary.nr}}">
+            <text class="lbl">帖子概要：</text>
+            <text class="val">{{item.postSummary.nr}}</text>
+          </view>
+        </view>
+
+        <view class="card-actions">
+          <button class="btn-sub" size="mini" data-id="{{item.postId}}" bindtap="viewPostDetail">查看原帖</button>
+          <button class="btn-danger" size="mini" data-id="{{item._id}}" data-postid="{{item.postId}}" bindtap="handleAdoptAiSuggestion">采纳下架</button>
+          <button class="btn-ignore" size="mini" data-id="{{item._id}}" bindtap="handleIgnoreAiSuggestion">忽略放行</button>
+        </view>
+      </view>
+
+      <!-- 普通用户举报卡片 -->
+      <view class="item-card report-card" wx:for="{{reports}}" wx:key="_id">
+        <view class="card-header">
+          <view class="report-badge">🚩 用户举报 #{{index + 1}}</view>
+          <text class="report-time">{{item.time || item.createdAt || '近期'}}</text>
+        </view>
+
+        <view class="report-content-box">
+          <view class="report-reason-row">
+            <text class="lbl">举报理由：</text>
+            <text class="val highlight-reason">{{item.reason || item.type || '内容不适或违规'}}</text>
+          </view>
+          <view class="post-preview-text" wx:if="{{item.postText || item.targetContent}}">
+            <text class="lbl">帖子概要：</text>
+            <text class="val">{{item.postText || item.targetContent}}</text>
+          </view>
+        </view>
+
+        <view class="card-actions">
+          <button class="btn-sub" size="mini" data-id="{{item.postId || item.targetId}}" bindtap="viewPostDetail">查看内容</button>
+          <button class="btn-danger" size="mini" data-id="{{item.postId || item.targetId}}" data-reportid="{{item._id}}" bindtap="handleResolveReportRemove">核实下架</button>
+          <button class="btn-ignore" size="mini" data-id="{{item.postId || item.targetId}}" data-reportid="{{item._id}}" bindtap="handleResolveReportDismiss">驳回举报</button>
+        </view>
+      </view>
+    </view>
+
+    <!-- Tab 2: 申诉复议 (大主持 / 超管专属) -->
+    <view class="tab-pane" wx:if="{{!loading && currentTab === 2}}">
+      <view class="empty-state" wx:if="{{appeals.length === 0}}">
+        <text class="empty-icon">📝</text>
+        <text class="empty-title">暂无待办申诉</text>
+        <text class="empty-desc">被处罚同学暂未提交申诉或已审结</text>
+      </view>
+
+      <view class="item-card appeal-card" wx:for="{{appeals}}" wx:key="_id">
+        <view class="card-header">
+          <view class="appeal-badge">申诉 #{{index + 1}}</view>
+          <text class="appeal-time">{{item.createdAt || '近期'}}</text>
+        </view>
+
+        <view class="appeal-reason-box">
+          <view class="lbl">同学申诉陈述：</view>
+          <view class="appeal-speech">{{item.reason || '无文字陈述'}}</view>
+        </view>
+
+        <view class="card-actions">
+          <button class="btn-sub" size="mini" wx:if="{{item.postId}}" data-id="{{item.postId}}" bindtap="viewPostDetail">查看关联帖子</button>
+          <button class="btn-primary" size="mini" data-id="{{item._id}}" data-decision="approved" bindtap="handleDecideAppeal">批准申诉(恢复)</button>
+          <button class="btn-danger" size="mini" data-id="{{item._id}}" data-decision="rejected" bindtap="handleDecideAppeal">驳回申诉</button>
+        </view>
+      </view>
+    </view>
+
+    <!-- Tab 3: 团队与权限管理 -->
+    <view class="tab-pane" wx:if="{{!loading && currentTab === 3}}">
+      <!-- 团队列表卡片 -->
+      <view class="section-container">
+        <view class="section-title-bar">
+          <text class="section-heading">本校主持人团队</text>
+          <button class="btn-add-host" size="mini" wx:if="{{isHq}}" bindtap="toggleAppointHostModal">+ 任命主持人</button>
+        </view>
+
+        <!-- 任命主持人表单折叠层 -->
+        <view class="appoint-form-card" wx:if="{{showAppointForm}}">
+          <view class="form-title">任命新主持人到【{{currentSchoolName || currentSchoolId}}】</view>
+          <view class="form-row">
+            <text class="form-label">用户永久 ID：</text>
+            <input class="form-input" placeholder="请输入被任命学生的 userId" value="{{hostUserId}}" bindinput="inputHostUserId"/>
+          </view>
+          <view class="form-row">
+            <text class="form-label">主持人角色：</text>
+            <picker range="{{isHq ? ['small_host (小主持)', 'big_host (大主持)'] : ['small_host (小主持)']}}" value="{{hostRoleIndex}}" bindchange="onHostRoleChange">
+              <view class="form-picker-value">{{hostRole === 'big_host' ? '校园大主持' : '校园小主持'}} ▼</view>
+            </picker>
+          </view>
+          <view class="form-buttons">
+            <button class="btn-cancel" size="mini" bindtap="toggleAppointHostModal">取消</button>
+            <button class="btn-confirm" size="mini" bindtap="submitAppointHost">确认任命</button>
+          </view>
+        </view>
+
+        <!-- 主持人团队成员列表 -->
+        <view class="empty-state-sm" wx:if="{{hostGrants.length === 0}}">
+          <text>本校暂无其他已授权主持人</text>
+        </view>
+
+        <view class="host-grant-item" wx:for="{{hostGrants}}" wx:key="grantId">
+          <view class="host-info-cell">
+            <view class="host-id-line">
+              <text class="host-uid">用户：{{item.userId}}</text>
+              <text class="host-tag {{item.role === 'big_host' ? 'tag-big' : 'tag-small'}}">
+                {{item.role === 'big_host' ? '大主持' : '小主持'}}
+              </text>
+            </view>
+            <text class="host-school-sub">管辖：{{item.schoolId}}</text>
+          </view>
+
+          <!-- 仅大主持能撤销小主持；超管可撤销任意主持；严禁撤销自己 -->
+          <button class="btn-revoke" size="mini" wx:if="{{isHq && item.userId !== currentUserId}}" data-userid="{{item.userId}}" data-schoolid="{{item.schoolId}}" bindtap="handleRevokeHost">撤职</button>
+        </view>
+      </view>
+
+      <!-- 主持人 KPI 考核与评价 (Tab 3) -->
+      <view class="section-container" wx:if="{{isHq || isBigHost}}">
+        <view class="section-title-bar">
+          <text class="section-heading">小主持人月度考核</text>
+          <picker mode="date" fields="month" value="{{smallHostMonthlyMonth}}" bindchange="onSmallHostMonthlyMonthChange">
+            <view class="period-picker-btn">{{smallHostMonthlyMonth}} ▼</view>
+          </picker>
+        </view>
+        <view class="empty-state-sm" wx:if="{{smallHostMonthlyResults.length === 0}}">该月暂无可展示的考核记录</view>
+        <view class="host-kpi-card" wx:for="{{smallHostMonthlyResults}}" wx:key="userId">
+          <view>小主持人：{{item.userId}} · 学校：{{item.schoolId}}</view>
+          <view>发帖：{{item.posts}}/5　评论：{{item.comments}}/5</view>
+          <view>结果：{{item.status === 'exempt' ? '免考核' : item.status === 'passed' ? '达标' : item.status === 'warning' ? '首次未达标' : item.status === 'revoked' ? '已自动撤职' : item.status === 'pending_adjustment' ? '历史待调整' : item.status === 'appointment_unknown' ? '任命时间待核实' : item.status === 'verification_required' ? '数据待核实' : '本月进行中'}}</view>
+          <view wx:if="{{item.consecutiveFailures != null}}">连续未达标：{{item.consecutiveFailures}}个月</view>
+        </view>
+        <button wx:if="{{smallHostMonthlyHasMore}}" bindtap="loadMoreSmallHostMonthlyResults">查看更多</button>
+      </view>
+      <view class="empty-state-sm" wx:if="{{smallHostMonthlyError}}">考核数据暂不可用：{{smallHostMonthlyError}}</view>
+
+      <view class="section-container" wx:if="{{isHq}}">
+        <view class="section-title-bar"><text class="section-heading">大主持人月度考核</text></view>
+        <view class="empty-state-sm" wx:if="{{bigHostMonthlyResults.length === 0}}">该月暂无大主持人考核记录</view>
+        <view class="host-kpi-card" wx:for="{{bigHostMonthlyResults}}" wx:key="userId">
+          <view>大主持人：{{item.userId}} · 学校：{{item.schoolId}}</view>
+          <view>发帖：{{item.posts}}/5　评论：{{item.comments}}/5</view>
+          <view>结果：{{item.status === 'exempt' ? '免考核' : item.status === 'passed' ? '达标' : item.status === 'warning' ? '首次未达标' : item.status === 'challenge_open' ? '开放挑战' : '本月进行中'}}</view>
+        </view>
+        <button wx:if="{{bigHostMonthlyHasMore}}" bindtap="loadMoreBigHostMonthlyResults">查看更多</button>
+      </view>
+
+      <view class="section-container">
+        <view class="section-title-bar">
+          <text class="section-heading">主持考核与评价 ({{hostKpis.length || (myHostKpi ? 1 : 0)}})</text>
+          <view class="kpi-period-picker-wrap">
+            <picker range="{{hostKpiPeriods}}" value="{{hostKpiPeriodIndex}}" bindchange="onKpiPeriodChange">
+              <view class="period-picker-btn">
+                <text>{{hostKpiPeriods[hostKpiPeriodIndex]}}</text>
+                <text class="arrow-down">▼</text>
+              </view>
+            </picker>
+          </view>
+        </view>
+
+        <!-- 当前用户是小主持/大主持时展示自己的考核与近期数据 -->
+        <view class="my-kpi-card" wx:if="{{myHostKpi}}">
+          <view class="my-kpi-header">
+            <view class="my-kpi-title-col">
+              <text class="my-kpi-title">运营表现（参考）</text>
+              <text class="my-kpi-sub">统计区间：{{myHostKpi.periodLabel || '近30天'}}</text>
+            </view>
+            <button class="btn-sub btn-view-history" size="mini" bindtap="openAssessHistoryModal" data-userid="{{myHostKpi.userId}}" data-username="我">评价历史</button>
+          </view>
+          <view class="kpi-metrics-grid">
+            <view class="kpi-metric-item">
+              <text class="metric-val">{{myHostKpi.metrics.ordinaryPosts != null ? myHostKpi.metrics.ordinaryPosts : (myHostKpi.metrics.posts || 0)}}</text>
+              <text class="metric-lbl">普通发帖</text>
+            </view>
+            <view class="kpi-metric-item">
+              <text class="metric-val">{{myHostKpi.metrics.orders || 0}}</text>
+              <text class="metric-lbl">发起派单</text>
+            </view>
+            <view class="kpi-metric-item">
+              <text class="metric-val highlight-val">{{myHostKpi.metrics.receivedLikes || 0}}</text>
+              <text class="metric-lbl">获得点赞</text>
+            </view>
+            <view class="kpi-metric-item">
+              <text class="metric-val">{{myHostKpi.metrics.receivedComments || 0}}</text>
+              <text class="metric-lbl">获得评论</text>
+            </view>
+            <view class="kpi-metric-item">
+              <text class="metric-val">{{myHostKpi.metrics.referrals || 0}}</text>
+              <text class="metric-lbl">真实拉新</text>
+            </view>
+          </view>
+        </view>
+
+        <!-- 管理者视角：主持团队考核列表 (大主持看本校小主持，总部看全部) -->
+        <view class="team-kpi-list" wx:if="{{isHq}}">
+          <view class="empty-state-sm" wx:if="{{hostKpis.length === 0}}">
+            <text>暂无本校小主持考核数据</text>
+          </view>
+
+          <view class="host-kpi-card" wx:for="{{hostKpis}}" wx:key="userId">
+            <view class="kpi-card-top">
+              <image class="kpi-avatar" src="{{item.userphoto || '/images/message/touxiang1.png'}}" mode="aspectFill"></image>
+              <view class="kpi-user-meta">
+                <view class="kpi-name-row">
+                  <text class="kpi-username">{{item.username}}</text>
+                  <text class="kpi-role-tag {{item.role === 'big_host' ? 'tag-big' : 'tag-small'}}">{{item.roleName}}</text>
+                </view>
+                <text class="kpi-uid">ID: {{item.userId}}</text>
+              </view>
+              <view class="kpi-card-actions">
+                <button class="btn-primary" size="mini" data-userid="{{item.userId}}" data-username="{{item.username}}" bindtap="openAssessModal" wx:if="{{isHq}}">考核评价</button>
+                <button class="btn-sub" size="mini" data-userid="{{item.userId}}" data-username="{{item.username}}" bindtap="openAssessHistoryModal">历史</button>
+              </view>
+            </view>
+
+            <!-- 核心数据网格 (普通发帖与发起派单严格分离，绝不重复计算) -->
+            <view class="kpi-metrics-grid">
+              <view class="kpi-metric-item">
+                <text class="metric-val">{{item.metrics.ordinaryPosts != null ? item.metrics.ordinaryPosts : (item.metrics.posts || 0)}}</text>
+                <text class="metric-lbl">普通发帖</text>
+              </view>
+              <view class="kpi-metric-item">
+                <text class="metric-val">{{item.metrics.orders || 0}}</text>
+                <text class="metric-lbl">发起派单</text>
+              </view>
+              <view class="kpi-metric-item">
+                <text class="metric-val highlight-val">{{item.metrics.receivedLikes || 0}}</text>
+                <text class="metric-lbl">获赞</text>
+              </view>
+              <view class="kpi-metric-item">
+                <text class="metric-val">{{item.metrics.receivedComments || 0}}</text>
+                <text class="metric-lbl">获评</text>
+              </view>
+              <view class="kpi-metric-item">
+                <text class="metric-val">{{item.metrics.referrals || 0}}</text>
+                <text class="metric-lbl">真实拉新</text>
+              </view>
+            </view>
+
+            <!-- 最近一次人工评价展示 -->
+            <view class="latest-assessment-box" wx:if="{{item.latestAssessment}}">
+              <view class="assess-badge-line">
+                <text class="assess-rating-pill rating-{{item.latestAssessment.rating}}">{{item.latestAssessment.ratingText || item.latestAssessment.rating}}</text>
+                <text class="assess-period-tag">{{item.latestAssessment.period || '考核记录'}}</text>
+              </view>
+              <text class="assess-comments-text">“{{item.latestAssessment.comments}}”</text>
+            </view>
+          </view>
+        </view>
+      </view>
+
+      <!-- 主持人在线申请待办 (大主持 / 超管) -->
+      <view class="section-container" wx:if="{{isHq}}">
+        <view class="section-title-bar">
+          <text class="section-heading">主持人申请待办 ({{hostApplications.length || 0}})</text>
+          <button class="btn-add-host" size="mini" bindtap="refreshHostApplications">刷新待办</button>
+        </view>
+
+        <view class="empty-state-sm" wx:if="{{hostApplications.length === 0}}">
+          <text>当前校区暂无待审核申请</text>
+        </view>
+
+        <view class="item-card app-admin-card" wx:for="{{hostApplications}}" wx:key="_id">
+          <view class="card-header">
+            <view class="app-applicant-info">
+              <text class="app-applicant-name">{{item.applicantName || '同学'}}</text>
+              <text class="host-tag tag-small">申请小主持</text>
+            </view>
+            <text class="appeal-time">{{item.timeStr || '近期'}}</text>
+          </view>
+
+          <view class="app-detail-box">
+            <view class="app-detail-row">
+              <text class="lbl">用户永久 ID：</text>
+              <text class="val">{{item.userId}}</text>
+            </view>
+            <view class="app-detail-row">
+              <text class="lbl">联系方式：</text>
+              <text class="val highlight-val">{{item.contact}}</text>
+            </view>
+            <view class="app-detail-row">
+              <text class="lbl">申请理由：</text>
+              <text class="val">{{item.reason}}</text>
+            </view>
+            <view class="app-detail-row">
+              <text class="lbl">投入时间：</text>
+              <text class="val">{{item.commitment}}</text>
+            </view>
+          </view>
+
+          <view class="card-actions">
+            <button class="btn-primary" size="mini" data-id="{{item._id}}" bindtap="handleApproveApplication">通过审批</button>
+            <button class="btn-danger" size="mini" data-id="{{item._id}}" bindtap="handleRejectApplication">驳回申请</button>
+          </view>
+        </view>
+      </view>
+
+      <!-- 垃圾内容样本库管理 (大主持 / 超管) -->
+      <view class="section-container" wx:if="{{isBigHost || isHq}}">
+        <view class="section-title-bar">
+          <text class="section-heading">垃圾样本库 ({{spamSamples.length || 0}})</text>
+          <button class="btn-add-host" size="mini" bindtap="handleManualCreateSample">+ 录入样本</button>
+        </view>
+
+        <view class="empty-state-sm" wx:if="{{spamSamples.length === 0}}">
+          <text>当前校区暂无沉淀的垃圾样本</text>
+        </view>
+
+        <view class="sample-item" wx:for="{{spamSamples}}" wx:key="_id">
+          <view class="sample-main">
+            <view class="sample-header">
+              <text class="sample-scope-tag">{{item.scope === '*' ? '全局样本' : '本校样本'}}</text>
+              <text class="sample-cat-tag">{{item.category || 'spam'}}</text>
+              <text class="sample-status-tag {{item.status === 'active' ? 'tag-active' : 'tag-disabled'}}">{{item.status === 'active' ? '生效中' : '已停用'}}</text>
+            </view>
+            <text class="sample-content-text">{{item.content}}</text>
+            <text class="sample-reason-sub">模板特征：{{item.reason}}</text>
+          </view>
+          <button class="btn-sub btn-toggle-sample" size="mini" data-id="{{item._id}}" data-status="{{item.status}}" bindtap="handleToggleSampleStatus">
+            {{item.status === 'active' ? '停用' : '启用'}}
+          </button>
+        </view>
+      </view>
+
+      <!-- 校园公告发布与管理 (大主持 / 超管专属) -->
+      <view class="section-container" wx:if="{{isBigHost || isHq}}">
+        <view class="section-title-bar">
+          <text class="section-heading">校园公告管理 ({{adminAnnouncementsTotal || adminAnnouncements.length || 0}})</text>
+          <button class="btn-add-host" size="mini" bindtap="openCreateAnnouncementModal">+ 发布新公告</button>
+        </view>
+
+        <view class="empty-state-sm" wx:if="{{adminAnnouncements.length === 0}}">
+          <text>当前校区暂无公告</text>
+        </view>
+
+        <view class="ann-admin-card" wx:for="{{adminAnnouncements}}" wx:key="_id">
+          <view class="ann-admin-top">
+            <view class="ann-admin-info">
+              <view class="ann-admin-title-row">
+                <text class="ann-admin-title">{{item.title}}</text>
+                <text class="ann-status-tag {{item.status === 'active' ? 'tag-active' : 'tag-disabled'}}">
+                  {{item.status === 'active' ? '生效中' : '已下线'}}
+                </text>
+              </view>
+              <view class="ann-admin-meta-row">
+                <text class="ann-meta-text">发布：{{item.publisherRole === 'hq_admin' ? '总部' : '本校大主持'}}</text>
+                <text class="ann-meta-text" wx:if="{{item.createdAtStr}}">时间: {{item.createdAtStr}}</text>
+                <text class="ann-meta-text ann-reason-text" wx:if="{{item.status === 'offline' && item.offlineReason}}">下线理由: {{item.offlineReason}}</text>
+              </view>
+            </view>
+          </view>
+          <view class="ann-admin-body-preview">{{item.content}}</view>
+          <view class="ann-actions-row">
+            <button class="btn-sub btn-edit-ann" size="mini" data-id="{{item._id || item.id}}" bindtap="openEditAnnouncementModal">编辑</button>
+            <button class="btn-danger btn-toggle-ann" size="mini" wx:if="{{item.status === 'active'}}" data-id="{{item._id || item.id}}" data-status="offline" bindtap="handleToggleAnnouncementStatus">下线</button>
+            <button class="btn-primary btn-toggle-ann" size="mini" wx:if="{{item.status === 'offline'}}" data-id="{{item._id || item.id}}" data-status="active" bindtap="handleToggleAnnouncementStatus">重新上线</button>
+          </view>
+        </view>
+      </view>
+
+      <!-- 总部超管专属：全平台院校管理 -->
+      <view class="section-container hq-section" wx:if="{{isHq}}">
+        <view class="section-title-bar">
+          <text class="section-heading">全平台院校管理 ({{adminSchools.length || 0}})</text>
+          <button class="btn-add-host" size="mini" bindtap="toggleCreateSchoolModal">+ 新建学校</button>
+        </view>
+
+        <view class="empty-state-sm" wx:if="{{adminSchools.length === 0}}">
+          <text>暂无学校数据</text>
+        </view>
+
+        <view class="admin-school-card" wx:for="{{adminSchools}}" wx:key="id">
+          <view class="school-card-top">
+            <view class="school-card-info">
+              <view class="school-card-title-row">
+                <text class="school-card-name">{{item.name}}</text>
+                <text class="school-card-id">({{item.id}})</text>
+                <text class="school-status-pill status-{{item.status}}">
+                  {{item.status === 'active' ? '已开放' : (item.status === 'paused' ? '已暂停' : '筹备中')}}
+                </text>
+              </view>
+              <view class="school-card-meta-row">
+                <text class="school-meta-text" wx:if="{{item.city}}">城市: {{item.city}}</text>
+                <text class="school-meta-text" wx:if="{{item.shortName}}">简称: {{item.shortName}}</text>
+                <text class="school-meta-text" wx:if="{{item.contact}}">联系: {{item.contact}}</text>
+              </view>
+            </view>
+            <button class="btn-sub btn-edit-school" size="mini" data-id="{{item.id}}" bindtap="openEditSchoolModal">编辑配置</button>
+          </view>
+
+          <!-- 开放准备检查 (Checklist) -->
+          <view class="school-checklist-box">
+            <view class="checklist-title">开放准备检查：</view>
+            <view class="checklist-items">
+              <text class="check-item {{item.checklist.hasBigHost ? 'check-pass' : 'check-miss'}}">
+                {{item.checklist.hasBigHost ? '✓' : '✗'}} 校园大主持
+              </text>
+              <text class="check-item {{item.checklist.hasQrCode ? 'check-pass' : 'check-miss'}}">
+                {{item.checklist.hasQrCode ? '✓' : '✗'}} 社群二维码
+              </text>
+              <text class="check-item {{item.checklist.hasDescription ? 'check-pass' : 'check-miss'}}">
+                {{item.checklist.hasDescription ? '✓' : '✗'}} 学校简介
+              </text>
+              <text class="check-item check-default">
+                ✓ 基础板块 (系统默认配置)
+              </text>
+            </view>
+          </view>
+
+          <!-- 状态流转操作 -->
+          <view class="school-actions-row">
+            <button class="btn-school-act act-active" size="mini" wx:if="{{item.status !== 'active'}}" data-id="{{item.id}}" data-status="active" bindtap="handleToggleSchoolStatus">
+              开放校区
+            </button>
+            <button class="btn-school-act act-pause" size="mini" wx:if="{{item.status === 'active'}}" data-id="{{item.id}}" data-status="paused" bindtap="handleToggleSchoolStatus">
+              暂停运营
+            </button>
+            <button class="btn-school-act act-prep" size="mini" wx:if="{{item.status === 'paused'}}" data-id="{{item.id}}" data-status="preparing" bindtap="handleToggleSchoolStatus">
+              设为筹备
+            </button>
+          </view>
+        </view>
+      </view>
+
+      <!-- 总部超管专属：封禁申请裁决与平台审计日志 -->
+      <view class="section-container hq-section" wx:if="{{isHq}}">
+        <view class="section-title-bar">
+          <text class="section-heading">超管全局封禁审核</text>
+        </view>
+
+        <view class="empty-state-sm" wx:if="{{banRequests.length === 0}}">
+          <text>暂无全局封禁申请</text>
+        </view>
+
+        <view class="ban-req-card" wx:for="{{banRequests}}" wx:key="_id">
+          <text class="ban-target">申请封禁对象：{{item.targetUserId}}</text>
+          <text class="ban-reason">违规理由：{{item.reason}}</text>
+          <view class="card-actions">
+            <button class="btn-danger" size="mini" data-id="{{item._id}}" bindtap="handleApproveBan">批准封禁</button>
+            <button class="btn-sub" size="mini" data-id="{{item._id}}" bindtap="handleRejectBan">驳回</button>
+          </view>
+        </view>
+      </view>
+
+      <!-- 总部超管专属：治理审计日志列表 -->
+      <view class="section-container hq-section" wx:if="{{isHq}}">
+        <view class="section-title-bar">
+          <text class="section-heading">治理操作审计日志</text>
+        </view>
+        <view class="log-item" wx:for="{{logs}}" wx:key="_id">
+          <view class="log-top">
+            <text class="log-act">{{item.action}}</text>
+            <text class="log-time">{{item.createdAt}}</text>
+          </view>
+          <text class="log-detail">操作角色：{{item.actorRole}} · 校区：{{item.schoolId || '全平台'}}</text>
+        </view>
+      </view>
+    </view>
+
+    <!-- Tab 4: 运营数据与增长归因看板 -->
+    <view class="tab-pane" wx:if="{{!loading && currentTab === 4}}">
+      <view class="empty-state" wx:if="{{!operationsDashboard}}">
+        <text class="empty-icon">📊</text>
+        <text class="empty-title">暂无运营数据</text>
+        <text class="empty-desc">请下拉刷新拉取最新数据大盘</text>
+      </view>
+
+      <!-- 小主持个人成长视角 -->
+      <view class="ops-view-container" wx:if="{{operationsDashboard && operationsDashboard.view === 'small_host'}}">
+        <view class="section-container">
+          <view class="section-title-bar">
+            <text class="section-heading">我的增长与有效转化</text>
+            <text class="section-sub-tip">月份：{{operationsDashboard.month}}</text>
+          </view>
+          <view class="metrics-grid">
+            <view class="metric-card">
+              <text class="metric-num">{{operationsDashboard.myGrowth.totalReferrals || 0}}</text>
+              <text class="metric-label">总拉新人数</text>
+            </view>
+            <view class="metric-card">
+              <text class="metric-num highlight-num">{{operationsDashboard.myGrowth.activeReferrals || 0}}</text>
+              <text class="metric-label">有效转化人数</text>
+            </view>
+            <view class="metric-card">
+              <text class="metric-num">{{operationsDashboard.myGrowth.conversionRate || 0}}%</text>
+              <text class="metric-label">转化激活率</text>
+            </view>
+          </view>
+        </view>
+
+        <view class="section-container">
+          <view class="section-title-bar">
+            <text class="section-heading">本校内容与治理贡献</text>
+          </view>
+          <view class="metrics-grid">
+            <view class="metric-card">
+              <text class="metric-num">{{operationsDashboard.myContributions.posts || 0}}</text>
+              <text class="metric-label">本月发帖数</text>
+            </view>
+            <view class="metric-card">
+              <text class="metric-num">{{operationsDashboard.myContributions.suggestions || 0}}</text>
+              <text class="metric-label">提交治理建议</text>
+            </view>
+            <view class="metric-card">
+              <text class="metric-num highlight-num">{{operationsDashboard.myContributions.adoptedSuggestions || 0}}</text>
+              <text class="metric-label">采纳下架数</text>
+            </view>
+          </view>
+        </view>
+
+        <view class="section-container">
+          <view class="kpi-status-box">
+            <text class="kpi-title">运营数据参考</text>
+            <text class="kpi-desc">拉新、发帖和治理建议仅供参考；正式考核以每月有效五帖五评为准。</text>
+          </view>
+        </view>
+      </view>
+
+      <!-- 大主持本校视角 -->
+      <view class="ops-view-container" wx:if="{{operationsDashboard && operationsDashboard.view === 'big_host'}}">
+        <view class="section-container">
+          <view class="section-title-bar">
+            <text class="section-heading">校园用户与活跃大盘</text>
+            <text class="section-sub-tip">月份：{{operationsDashboard.month}}</text>
+          </view>
+          <view class="metrics-grid">
+            <view class="metric-card">
+              <text class="metric-num">{{operationsDashboard.userStats.totalUsers || 0}}</text>
+              <text class="metric-label">本校总学生数</text>
+            </view>
+            <view class="metric-card">
+              <text class="metric-num highlight-num">{{operationsDashboard.userStats.todayActiveUsers || 0}}</text>
+              <text class="metric-label">今日活跃用户</text>
+            </view>
+            <view class="metric-card">
+              <text class="metric-num">{{operationsDashboard.userStats.recent7DaysNewUsers || 0}}</text>
+              <text class="metric-label">近7日新增</text>
+            </view>
+          </view>
+        </view>
+
+        <view class="section-container">
+          <view class="section-title-bar">
+            <text class="section-heading">内容与互助运营</text>
+          </view>
+          <view class="metrics-grid">
+            <view class="metric-card">
+              <text class="metric-num">{{operationsDashboard.contentStats.totalPosts || 0}}</text>
+              <text class="metric-label">流通普通帖</text>
+            </view>
+            <view class="metric-card">
+              <text class="metric-num highlight-num">{{operationsDashboard.contentStats.totalOrders || 0}}</text>
+              <text class="metric-label">派单互助帖</text>
+            </view>
+            <view class="metric-card">
+              <text class="metric-num">{{operationsDashboard.contentStats.todayNewPosts || 0}}</text>
+              <text class="metric-label">今日新发布</text>
+            </view>
+          </view>
+        </view>
+
+        <view class="section-container">
+          <view class="section-title-bar">
+            <text class="section-heading">增长来源渠道分布</text>
+            <text class="section-sub-tip">转化率 {{operationsDashboard.growthStats.conversionRate}}%</text>
+          </view>
+          <view class="channel-list">
+            <view class="channel-row" wx:for="{{operationsDashboard.growthSources}}" wx:key="source">
+              <view class="channel-info">
+                <text class="channel-name">{{item.label}}</text>
+                <text class="channel-count">{{item.count}} 次 ({{item.percentage}}%)</text>
+              </view>
+              <view class="progress-track">
+                <view class="progress-fill" style="width: {{item.percentage}}%;"></view>
+              </view>
+            </view>
+          </view>
+        </view>
+
+        <view class="section-container" wx:if="{{operationsDashboard.hostRankings.length > 0}}">
+          <view class="section-title-bar">
+            <text class="section-heading">小主持团队贡献榜</text>
+          </view>
+          <view class="ranking-item" wx:for="{{operationsDashboard.hostRankings}}" wx:key="userId">
+            <view class="rank-index">#{{index + 1}}</view>
+            <image class="rank-avatar" src="{{item.userphoto || '/images/message/touxiang1.png'}}" mode="aspectFill"></image>
+            <view class="rank-meta">
+              <text class="rank-name">{{item.username}}</text>
+              <text class="rank-sub">有效拉新: {{item.activeReferrals}}人 | 发帖: {{item.posts}} | 建议: {{item.suggestions}}</text>
+            </view>
+          </view>
+        </view>
+      </view>
+
+      <!-- 总部超管视角 (多校横向对比) -->
+      <view class="ops-view-container" wx:if="{{operationsDashboard && operationsDashboard.view === 'hq_admin'}}">
+        <view class="section-container">
+          <view class="section-title-bar">
+            <text class="section-heading">全平台多校概览</text>
+            <text class="section-sub-tip">月份：{{operationsDashboard.month}}</text>
+          </view>
+          <view class="metrics-grid">
+            <view class="metric-card">
+              <text class="metric-num">{{operationsDashboard.overview.totalUsers || 0}}</text>
+              <text class="metric-label">全网总用户</text>
+            </view>
+            <view class="metric-card">
+              <text class="metric-num highlight-num">{{operationsDashboard.overview.todayActiveUsers || 0}}</text>
+              <text class="metric-label">今日总活跃</text>
+            </view>
+            <view class="metric-card">
+              <text class="metric-num">{{operationsDashboard.overview.totalPosts || 0}}</text>
+              <text class="metric-label">全网内容量</text>
+            </view>
+            <view class="metric-card">
+              <text class="metric-num">{{operationsDashboard.overview.totalSchools || 0}}</text>
+              <text class="metric-label">开通学校数</text>
+            </view>
+          </view>
+        </view>
+
+        <view class="section-container">
+          <view class="section-title-bar">
+            <text class="section-heading">各校横向健康度对比</text>
+          </view>
+          <view class="school-compare-card" wx:for="{{operationsDashboard.schoolComparison}}" wx:key="schoolId">
+            <view class="school-compare-head">
+              <text class="school-title">🏫 校区：{{item.schoolId}}</text>
+              <text class="school-status-tag">{{item.status === 'active' ? '正常运营' : '筹备中'}}</text>
+            </view>
+            <view class="school-compare-grid">
+              <text class="cell-item">学生规模: {{item.userCount}}</text>
+              <text class="cell-item">今日活跃: {{item.todayActiveCount}}</text>
+              <text class="cell-item">流通内容: {{item.postCount}}</text>
+              <text class="cell-item">主持队伍: {{item.hostCount}}人</text>
+              <text class="cell-item">累计拉新: {{item.referralTotal}}</text>
+            </view>
+          </view>
+        </view>
+      </view>
+    </view>
+  </view>
+
+  <!-- 新建学校弹窗 (超管专属) -->
+  <view class="ui-mask" wx:if="{{showCreateSchoolModal}}" catchtouchmove="true">
+    <view class="ui-dialog school-modal-dialog">
+      <view class="ui-dialog-header">
+        <text class="ui-dialog-title">新建校区 (初始为筹备中)</text>
+      </view>
+      <scroll-view scroll-y="true" class="modal-scroll-area">
+        <view class="ui-dialog-body modal-form-body">
+          <view class="form-field-group">
+            <text class="field-label">学校 ID (唯一英文标识，创建后不可修改) *</text>
+            <input class="ui-input" placeholder="如 meiyuan, pku, thu" value="{{createSchoolForm.id}}" data-field="id" bindinput="inputCreateSchoolField"/>
+          </view>
+          <view class="form-field-group">
+            <text class="field-label">学校全称 *</text>
+            <input class="ui-input" placeholder="如 梅园大学" value="{{createSchoolForm.name}}" data-field="name" bindinput="inputCreateSchoolField"/>
+          </view>
+          <view class="form-field-group">
+            <text class="field-label">学校简称</text>
+            <input class="ui-input" placeholder="如 梅大" value="{{createSchoolForm.shortName}}" data-field="shortName" bindinput="inputCreateSchoolField"/>
+          </view>
+          <view class="form-field-group">
+            <text class="field-label">所在城市</text>
+            <input class="ui-input" placeholder="如 广州 / 武汉" value="{{createSchoolForm.city}}" data-field="city" bindinput="inputCreateSchoolField"/>
+          </view>
+          <view class="form-field-group">
+            <text class="field-label">学校简介</text>
+            <textarea class="ui-textarea form-textarea" placeholder="填写学校介绍与标语..." value="{{createSchoolForm.description}}" data-field="description" bindinput="inputCreateSchoolField"></textarea>
+          </view>
+          <view class="form-field-group">
+            <text class="field-label">官方社群二维码 (URL/fileID)</text>
+            <input class="ui-input" placeholder="https:// 或 cloud://" value="{{createSchoolForm.communityQrCode}}" data-field="communityQrCode" bindinput="inputCreateSchoolField"/>
+          </view>
+          <view class="form-field-group">
+            <text class="field-label">负责人联系方式</text>
+            <input class="ui-input" placeholder="微信/手机号/邮箱" value="{{createSchoolForm.contact}}" data-field="contact" bindinput="inputCreateSchoolField"/>
+          </view>
+        </view>
+      </scroll-view>
+      <view class="ui-dialog-footer">
+        <button class="modal-btn-cancel" bindtap="toggleCreateSchoolModal">取消</button>
+        <button class="modal-btn-confirm" bindtap="submitCreateSchool">确认创建</button>
+      </view>
+    </view>
+  </view>
+
+  <!-- 编辑学校配置弹窗 (超管专属) -->
+  <view class="ui-mask" wx:if="{{showEditSchoolModal}}" catchtouchmove="true">
+    <view class="ui-dialog school-modal-dialog">
+      <view class="ui-dialog-header">
+        <text class="ui-dialog-title">编辑学校配置</text>
+      </view>
+      <scroll-view scroll-y="true" class="modal-scroll-area">
+        <view class="ui-dialog-body modal-form-body">
+          <view class="form-field-group">
+            <text class="field-label">学校 ID (永久固定，不可修改)</text>
+            <input class="ui-input input-disabled" value="{{editSchoolForm.schoolId}}" disabled="true"/>
+          </view>
+          <view class="form-field-group">
+            <text class="field-label">学校全称 *</text>
+            <input class="ui-input" placeholder="学校全称" value="{{editSchoolForm.name}}" data-field="name" bindinput="inputEditSchoolField"/>
+          </view>
+          <view class="form-field-group">
+            <text class="field-label">学校简称</text>
+            <input class="ui-input" placeholder="学校简称" value="{{editSchoolForm.shortName}}" data-field="shortName" bindinput="inputEditSchoolField"/>
+          </view>
+          <view class="form-field-group">
+            <text class="field-label">所在城市</text>
+            <input class="ui-input" placeholder="所在城市" value="{{editSchoolForm.city}}" data-field="city" bindinput="inputEditSchoolField"/>
+          </view>
+          <view class="form-field-group">
+            <text class="field-label">学校简介</text>
+            <textarea class="ui-textarea form-textarea" placeholder="填写学校介绍与标语..." value="{{editSchoolForm.description}}" data-field="description" bindinput="inputEditSchoolField"></textarea>
+          </view>
+          <view class="form-field-group">
+            <text class="field-label">官方社群二维码 (URL/fileID)</text>
+            <input class="ui-input" placeholder="https:// 或 cloud://" value="{{editSchoolForm.communityQrCode}}" data-field="communityQrCode" bindinput="inputEditSchoolField"/>
+          </view>
+          <view class="form-field-group">
+            <text class="field-label">负责人联系方式</text>
+            <input class="ui-input" placeholder="微信/手机号/邮箱" value="{{editSchoolForm.contact}}" data-field="contact" bindinput="inputEditSchoolField"/>
+          </view>
+        </view>
+      </scroll-view>
+      <view class="ui-dialog-footer">
+        <button class="modal-btn-cancel" bindtap="closeEditSchoolModal">取消</button>
+        <button class="modal-btn-confirm" bindtap="submitEditSchoolConfig">保存修改</button>
+      </view>
+    </view>
+  </view>
+
+  <!-- 发布校园公告弹窗 (UI Design System V1) -->
+  <view class="ui-modal-mask" wx:if="{{showCreateAnnouncementModal}}" bindtap="closeCreateAnnouncementModal">
+    <view class="ui-modal-box ui-dialog-card form-dialog-card" catchtap="true">
+      <view class="ui-dialog-header">
+        <text class="ui-dialog-title">发布校园公告</text>
+      </view>
+      <view class="ui-dialog-body modal-form-body">
+        <view class="form-field-group">
+          <text class="field-label">归属学校</text>
+          <input class="ui-input input-disabled" value="{{currentSchoolName || currentSchoolId}}" disabled="true"/>
+        </view>
+        <view class="form-field-group">
+          <text class="field-label">公告标题 * (1-100字)</text>
+          <input class="ui-input" placeholder="请输入公告标题" maxlength="100" value="{{createAnnouncementForm.title}}" bindinput="inputCreateAnnouncementTitle"/>
+        </view>
+        <view class="form-field-group">
+          <text class="field-label">公告正文 * (1-2000字)</text>
+          <textarea class="ui-textarea form-textarea" placeholder="请输入完整的公告正文内容..." maxlength="2000" value="{{createAnnouncementForm.content}}" bindinput="inputCreateAnnouncementContent"></textarea>
+        </view>
+      </view>
+      <view class="ui-dialog-footer">
+        <button class="modal-btn-cancel" bindtap="closeCreateAnnouncementModal">取消</button>
+        <button class="modal-btn-confirm" bindtap="submitCreateAnnouncement">确认发布</button>
+      </view>
+    </view>
+  </view>
+
+  <!-- 编辑校园公告弹窗 (UI Design System V1) -->
+  <view class="ui-modal-mask" wx:if="{{showEditAnnouncementModal}}" bindtap="closeEditAnnouncementModal">
+    <view class="ui-modal-box ui-dialog-card form-dialog-card" catchtap="true">
+      <view class="ui-dialog-header">
+        <text class="ui-dialog-title">编辑校园公告</text>
+      </view>
+      <view class="ui-dialog-body modal-form-body">
+        <view class="form-field-group">
+          <text class="field-label">公告标题 * (1-100字)</text>
+          <input class="ui-input" placeholder="请输入公告标题" maxlength="100" value="{{editAnnouncementForm.title}}" bindinput="inputEditAnnouncementTitle"/>
+        </view>
+        <view class="form-field-group">
+          <text class="field-label">公告正文 * (1-2000字)</text>
+          <textarea class="ui-textarea form-textarea" placeholder="请输入完整的公告正文内容..." maxlength="2000" value="{{editAnnouncementForm.content}}" bindinput="inputEditAnnouncementContent"></textarea>
+        </view>
+      </view>
+      <view class="ui-dialog-footer">
+        <button class="modal-btn-cancel" bindtap="closeEditAnnouncementModal">取消</button>
+        <button class="modal-btn-confirm" bindtap="submitEditAnnouncement">保存修改</button>
+      </view>
+    </view>
+  </view>
+
+  <!-- 主持人人工考核评价弹窗 (UI Design System V1) -->
+  <view class="ui-modal-mask" wx:if="{{showAssessModal}}" bindtap="closeAssessModal">
+    <view class="ui-modal-box ui-dialog-card form-dialog-card" catchtap="true">
+      <view class="ui-dialog-header">
+        <text class="ui-dialog-title">主持人工作考核</text>
+      </view>
+      <view class="ui-dialog-body modal-form-body">
+        <view class="form-field-group">
+          <text class="field-label">被考核人</text>
+          <input class="ui-input input-disabled" value="{{assessForm.targetUsername}} ({{assessForm.targetUserId}})" disabled="true"/>
+        </view>
+        <view class="form-field-group">
+          <text class="field-label">考核周期</text>
+          <input class="ui-input input-disabled" value="{{assessForm.period}}" disabled="true"/>
+        </view>
+        <view class="form-field-group">
+          <text class="field-label">考核结果 *</text>
+          <picker range="{{assessRatings}}" value="{{assessForm.ratingIndex}}" bindchange="onAssessRatingChange">
+            <view class="ui-input form-picker-input">
+              <text>{{assessRatings[assessForm.ratingIndex]}}</text>
+              <text class="arrow-down">▼</text>
+            </view>
+          </picker>
+        </view>
+        <view class="form-field-group">
+          <text class="field-label">评价意见与工作反馈 * (1-500字)</text>
+          <textarea class="ui-textarea form-textarea" placeholder="请输入对该主持人的评价意见、优点及改进要求..." maxlength="500" value="{{assessForm.comments}}" bindinput="inputAssessComments"></textarea>
+        </view>
+      </view>
+      <view class="ui-dialog-footer">
+        <button class="modal-btn-cancel" bindtap="closeAssessModal">取消</button>
+        <button class="modal-btn-confirm" bindtap="submitAssessForm">提交评价</button>
+      </view>
+    </view>
+  </view>
+
+  <!-- 历史评价查看弹窗 (UI Design System V1) -->
+  <view class="ui-modal-mask" wx:if="{{showAssessHistoryModal}}" bindtap="closeAssessHistoryModal">
+    <view class="ui-modal-box ui-dialog-card form-dialog-card" catchtap="true">
+      <view class="ui-dialog-header">
+        <text class="ui-dialog-title">【{{assessHistoryTargetUser}}】考核评价历史</text>
+      </view>
+      <scroll-view class="ui-dialog-body history-dialog-body" scroll-y="true">
+        <view class="empty-state-sm" wx:if="{{assessHistoryList.length === 0}}">
+          <text>暂无历史评价记录</text>
+        </view>
+        <view class="history-item-card" wx:for="{{assessHistoryList}}" wx:key="_id">
+          <view class="history-item-top">
+            <text class="assess-rating-pill rating-{{item.rating}}">{{item.ratingText || item.rating}}</text>
+            <text class="history-period-lbl">{{item.period || item.periodLabel || '考核周期'}}</text>
+            <text class="history-evaluator">考核人: {{item.evaluatorRole === 'hq_admin' ? '总部管理员' : '校园大主持'}}</text>
+          </view>
+          <text class="history-comments">“{{item.comments}}”</text>
+        </view>
+      </scroll-view>
+      <view class="ui-dialog-footer">
+        <button class="modal-btn-cancel" style="width: 100%;" bindtap="closeAssessHistoryModal">关闭</button>
+      </view>
+    </view>
+  </view>
+</view>

@@ -1,14 +1,119 @@
-<view class="page" wx:if="{{enabled}}">
-  <view class="intro">选择要浏览的院校，切换后将重新加载当前内容。</view>
-  <view class="loading" wx:if="{{loading}}">正在加载院校列表…</view>
-  <view class="school-list" wx:else>
-    <view class="school-item {{item.id === currentSchoolId ? 'active' : ''}}" wx:for="{{schools}}" wx:key="id" data-school-id="{{item.id}}" bindtap="selectSchool">
-      <view>
-        <view class="school-name">{{item.name}}</view>
-        <view class="school-meta" wx:if="{{item.status === 'preparing'}}">筹备中</view>
-        <view class="school-meta" wx:if="{{item.city}}">{{item.city}}</view>
+<view class="container" wx:if="{{enabled}}">
+  <!-- 1. 顶部搜索栏 (朵朵 1:1 风格) -->
+  <view class="search-container">
+    <view class="search-box">
+      <image class="search-icon" src="/images/icon/look.png" mode="aspectFit"></image>
+      <input
+        class="search-input"
+        placeholder="搜索院校名称或所在城市"
+        placeholder-class="search-placeholder"
+        value="{{searchKeyword}}"
+        bindinput="onSearchInput"
+      />
+      <view class="clear-icon-wrap" wx:if="{{searchKeyword}}" catchtap="onClearSearch">
+        <image class="clear-icon" src="/images/icon/cha.png" mode="aspectFit"></image>
       </view>
-      <text class="school-state">{{item.id === currentSchoolId ? '当前院校' : '切换'}}</text>
+    </view>
+  </view>
+
+  <!-- 2. 当前选择 (朵朵 1:1 当前院校分组) -->
+  <view class="section-wrap" wx:if="{{!searchKeyword}}">
+    <view class="section-title">
+      <text class="title-text">当前选择</text>
+    </view>
+    <view class="cell-group">
+      <view class="cell-item current-item">
+        <view class="school-logo-slot">
+          <image wx:if="{{currentSchoolLogo}}" class="school-logo-img" src="{{currentSchoolLogo}}" mode="aspectFill"></image>
+          <view wx:else class="school-logo-fallback active">
+            <text class="fallback-char">{{currentSchoolName[0] || '院'}}</text>
+          </view>
+        </view>
+        <view class="cell-left">
+          <view class="school-name-row">
+            <text class="school-name current-highlight">{{currentSchoolName || '未选择院校'}}</text>
+            <text class="badge-tag badge-browse">当前浏览</text>
+            <text class="badge-tag badge-home" wx:if="{{homeSchoolId && homeSchoolId === currentSchoolId}}">我的主校</text>
+          </view>
+          <view class="school-desc-row">
+            <text class="school-sub-text" wx:if="{{homeSchoolId && homeSchoolId !== currentSchoolId}}">常驻主校: {{homeSchoolName}}</text>
+            <text class="school-sub-text warning" wx:elif="{{!homeSchoolId}}">尚未绑定常驻母校（可在下方选择绑定）</text>
+            <text class="school-sub-text" wx:else>发帖、派单与马甲归属此校</text>
+          </view>
+        </view>
+        <view class="cell-right">
+          <!-- 朵朵经典选中图标 -->
+          <view class="check-circle active">
+            <text class="check-mark">✓</text>
+          </view>
+        </view>
+      </view>
+    </view>
+  </view>
+
+  <!-- 3. 已开通院校 (朵朵 1:1 列表分组) -->
+  <view class="section-wrap">
+    <view class="section-title">
+      <text class="title-text">已开通院校</text>
+      <text class="title-count" wx:if="{{!loading}}">（{{filteredSchools.length}}所）</text>
+    </view>
+
+    <!-- 加载中 -->
+    <view class="loading-state" wx:if="{{loading}}">
+      <text class="loading-text">正在加载高校列表…</text>
+    </view>
+
+    <!-- 搜索无结果 -->
+    <view class="empty-state" wx:elif="{{filteredSchools.length === 0}}">
+      <text class="empty-text">未搜索到相关院校</text>
+    </view>
+
+    <!-- 院校列表项 -->
+    <view class="cell-group" wx:else>
+      <view
+        class="cell-item {{item.id === currentSchoolId ? 'active-cell' : ''}}"
+        wx:for="{{filteredSchools}}"
+        wx:key="id"
+        data-school-id="{{item.id}}"
+        bindtap="onSchoolTap"
+      >
+        <view class="school-logo-slot">
+          <image wx:if="{{item.logo || item.badge || item.icon}}" class="school-logo-img" src="{{item.logo || item.badge || item.icon}}" mode="aspectFill"></image>
+          <view wx:else class="school-logo-fallback {{item.id === currentSchoolId ? 'active' : ''}}">
+            <text class="fallback-char">{{item.name[0] || '院'}}</text>
+          </view>
+        </view>
+        <view class="cell-left">
+          <view class="school-name-row">
+            <text class="school-name {{item.id === currentSchoolId ? 'current-highlight' : ''}}">{{item.name}}</text>
+            <text class="badge-tag badge-home" wx:if="{{item.id === homeSchoolId}}">主校</text>
+          </view>
+          <view class="school-meta-row">
+            <text class="school-city" wx:if="{{item.city}}">{{item.city}}</text>
+            <text class="status-pill status-open" wx:if="{{item.status !== 'preparing' && item.status !== 'paused'}}">已开通</text>
+            <text class="status-pill status-prep" wx:elif="{{item.status === 'preparing'}}">众筹中</text>
+            <text class="status-pill status-paused" wx:elif="{{item.status === 'paused'}}">维护中</text>
+          </view>
+        </view>
+
+        <view class="cell-right">
+          <!-- 当前正在浏览项显示朵朵选中勾 -->
+          <view class="check-circle active" wx:if="{{item.id === currentSchoolId}}">
+            <text class="check-mark">✓</text>
+          </view>
+          <!-- 未绑定常驻主校时，提供快速绑为主校气泡 -->
+          <view
+            class="set-main-bubble"
+            wx:elif="{{!homeSchoolId && item.status !== 'paused'}}"
+            catchtap="setMainSchool"
+            data-school-id="{{item.id}}"
+          >
+            <text>设为主校</text>
+          </view>
+          <!-- 默认状态显示右箭头 -->
+          <image class="cell-arrow" wx:else src="/images/icon/you.png" mode="aspectFit"></image>
+        </view>
+      </view>
     </view>
   </view>
 </view>

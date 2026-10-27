@@ -8,11 +8,15 @@ module.exports = {
   loadHostMenuAccess() {
     const postId = this.data.id
     const schoolId = this.data.schoolId
-    this.setData({ hostMenuAction: '', hostModerationRole: '' })
+    const menuVersion = (this._hostPinMenuVersion || 0) + 1
+    this._hostPinMenuVersion = menuVersion
+    this.setData({ hostMenuAction: '', hostModerationRole: '', hostCanPin: false,
+      hostPinMenuMode: 'loading' })
     return adminService.getContextCached().then(ctx => {
+      if (this._hostPinMenuVersion !== menuVersion) return
       const v2 = ctx.v2 || {}
       const grant = (v2.schools || []).find(item => item.schoolId === schoolId)
-      const isHqAdmin = ctx.role === 'super_admin' || v2.isHqAdmin === true
+      const isHqAdmin = v2.isHqAdmin === true
       const isBigHost = !isHqAdmin && grant && grant.role === 'big_host'
       const isSmallHost = !isHqAdmin && !isBigHost && grant && grant.role === 'small_host'
 
@@ -48,13 +52,84 @@ module.exports = {
         role = 'small_host'
       }
 
-      this.setData({ hostMenuAction: action, hostModerationRole: role })
+      const hostCanPin = !isHidden && !(post.ss_xx && post.ss_xx.sstype === true) &&
+        (isHqAdmin || isBigHost || isSmallHost)
+      this.setData({ hostMenuAction: action, hostModerationRole: role, hostCanPin })
+      if (!hostCanPin) return
+      return adminService.getHostPinStatus(postId, schoolId).then(status => {
+        if (this._hostPinMenuVersion !== menuVersion ||
+            this.data.id !== postId || this.data.schoolId !== schoolId) return
+        const mode = status.occupiedUntil
+          ? (status.currentPostId === postId && status.canCancel ? 'cancel' : 'occupied')
+          : 'pin'
+        this.setData({ hostPinMenuMode: mode })
+      }).catch(() => {
+        if (this._hostPinMenuVersion === menuVersion &&
+            this.data.id === postId && this.data.schoolId === schoolId) {
+          this.setData({ hostPinMenuMode: 'unknown' })
+        }
+      })
     }).catch(() => {
       // 角色加载失败，静默降级（普通用户保持举报菜单）
-      if (this.data.id === postId && this.data.schoolId === schoolId) {
-        this.setData({ hostMenuAction: '', hostModerationRole: '' })
+      if (this._hostPinMenuVersion === menuVersion &&
+          this.data.id === postId && this.data.schoolId === schoolId) {
+        this.setData({ hostMenuAction: '', hostModerationRole: '', hostCanPin: false,
+          hostPinMenuMode: 'unknown' })
       }
     })
+  },
+
+  handleHostPinAction() {
+    const postId = this.data.id
+    const schoolId = this.data.schoolId
+    if (!this.data.hostCanPin || !postId || !schoolId) return
+    this.setData({ show: false })
+    adminService.getHostPinStatus(postId, schoolId).then(status => {
+      if (this.data.id !== postId || this.data.schoolId !== schoolId) return
+      if (status.occupiedUntil) {
+        if (status.currentPostId === postId) {
+          if (!status.canCancel) {
+            wx.showToast({ title: '仅置顶人或总部可取消', icon: 'none' })
+            return
+          }
+          wx.showModal({ title: '取消置顶', content: '取消后该帖不再置顶；已使用的本周次数不退还。',
+            success: confirm => {
+              if (!confirm.confirm) return
+              adminService.cancelHostPin(postId, schoolId).then(() => {
+                if (this.data.id !== postId || this.data.schoolId !== schoolId) return
+                app.shuaxin = true
+                this._hostPinMenuVersion = (this._hostPinMenuVersion || 0) + 1
+                this.setData({ hostPinMenuMode: 'pin' })
+                wx.showToast({ title: '已取消置顶', icon: 'success' })
+              }).catch(error => wx.showToast({ title: errorMessage(error, '取消置顶失败'), icon: 'none' }))
+            } })
+          return
+        }
+        const until = new Date(status.occupiedUntil)
+        wx.showToast({ title: `本校已置顶至${until.getHours()}时`, icon: 'none' })
+        return
+      }
+      if (status.weeklyRemaining === 0) {
+        wx.showToast({ title: '本周置顶次数已用完', icon: 'none' })
+        return
+      }
+      const hours = [1, 3, 6, 12, 24]
+      wx.showActionSheet({ itemList: hours.map(hour => `${hour}小时`), success: choice => {
+        const selected = hours[choice.tapIndex]
+        if (!selected) return
+        wx.showModal({ title: '确认置顶', content: `置顶本校首页 ${selected} 小时。成功后本周次数不退还。`,
+          success: confirm => {
+            if (!confirm.confirm) return
+            adminService.pinHostPost(postId, schoolId, selected).then(result => {
+              if (this.data.id !== postId || this.data.schoolId !== schoolId) return
+              app.shuaxin = true
+              this._hostPinMenuVersion = (this._hostPinMenuVersion || 0) + 1
+              this.setData({ hostPinMenuMode: 'cancel' })
+              wx.showToast({ title: result.duplicate ? '该帖已置顶' : '置顶成功', icon: 'success' })
+            }).catch(error => wx.showToast({ title: errorMessage(error, '置顶失败'), icon: 'none' }))
+          } })
+      } })
+    }).catch(error => wx.showToast({ title: errorMessage(error, '无法获取置顶状态'), icon: 'none' }))
   },
 
   loadHostHiddenPreview(force) {
@@ -137,108 +212,351 @@ module.exports = {
   },
 
   checkuser(e) {
-  var id = e.currentTarget.dataset.id;
+    const dataset = (e && e.currentTarget && e.currentTarget.dataset) || {};
+    const niming = Boolean(dataset.niming);
+    if (niming) {
+      wx.showToast({ title: '匿名同学未公开主页', icon: 'none' });
+      return;
+    }
+    const isMask = Boolean(dataset.ismask);
+    const id = dataset.id;
+    const maskId = dataset.maskid || (isMask ? id : '');
 
-  // 优化：直接使用 onLoad 中已获取的管理员状态
-  var mine = this.data.isAdmin;
-
-  // 自己是管理员
-  if (mine == true) {
-    wx.navigateTo({
-      url: "../checkuser/checkuser?id=" + id
-    });
-  }
-},
-
-  jubao(e) {
-  // 判断是否举报过
-  // console.log(e)
-  var jubao = e.currentTarget.dataset.jubao; // 取到jubao数组
-  var id = app.userInfo._id;
-  this.setData({
-    show: false
-  });
-
-  // 未登录
-  var ss_xxid = this.data.ss_xx._id;
-
-  if (!this.checkFullLogin()) return;
-
-  var ban = app.userInfo.ban;
-  if (ban == true) {
-    wx.showToast({
-      title: '账号被封！',
-      icon: 'none',
-      duration: 7000
-    });
-    return;
-  }
-  var glid = app.glid;
-  if (id != glid) {
-    var yn = this.data.ss_xx && this.data.ss_xx.reported === true;
-    if (yn) {
-      wx.showToast({
-        title: "举报过了",
-        icon: "none"
+    if (isMask) {
+      const targetMaskId = maskId || 'mask';
+      const targetName = dataset.name || '神秘同学';
+      const targetPhoto = dataset.photo || '';
+      wx.navigateTo({
+        url: `/pages/user-home/user-home?maskId=${encodeURIComponent(targetMaskId)}&maskName=${encodeURIComponent(targetName)}&maskAvatar=${encodeURIComponent(targetPhoto)}`
       });
       return;
     }
-  }
 
-  // console.log("云函数举报")
-  var that = this;
-  wx.showModal({
-    title: '提示',
-    content: '确认举报？(恶意举报将会封号)',
-    showCancel: true,
-    confirmText: '确认举报',
-    confirmColor: '#FF4D49',
-    cancelText: '取消',
-    cancelColor: '#000000',
-    async success(res) {
-      if (res.confirm) {
-        console.log('用户点击确定');
-        var ssid = e.currentTarget.dataset.id; // 取到ssid
-        var cc = that.data.ss_xx.ss_xx.nr;
-        if (cc.length == 0) {
-          cc = '分享的' + that.data.ss_xx.ss_xx.tp.length + '张图片';
-          // pinglunnr.ywnr='分享的'+this.data.ss_xx.ss_xx.tp.length+'张图片'
+    if (!id) {
+      wx.showToast({ title: '未获取到发帖人主页', icon: 'none' });
+      return;
+    }
+
+    const mine = this.data.isAdmin;
+    if (mine === true) {
+      wx.showActionSheet({
+        itemList: ['查看公开主页', '管理处罚 / 禁言'],
+        success: (res) => {
+          if (res.tapIndex === 0) {
+            wx.navigateTo({ url: `/pages/user-home/user-home?userId=${encodeURIComponent(id)}` });
+          } else if (res.tapIndex === 1) {
+            wx.navigateTo({ url: `/package-admin/pages/checkuser/checkuser?id=${encodeURIComponent(id)}` });
+          }
         }
-        console.log("cc:", cc);
-        try {
-          await postService.reportPost({
-            schoolId: that.data.schoolId,
-            id: ssid,
-            time: new Date().getTime(), // 发布时间
-            ywnr: cc, // 这里没有判断空文本的情况！！！
-            jbrid: app.userInfo.userId // 举报人
+      });
+      return;
+    }
+
+    wx.navigateTo({
+      url: `/pages/user-home/user-home?userId=${encodeURIComponent(id)}`
+    });
+  },
+
+  preventBubble() {
+    // 阻止面板内部点击事件冒泡到外层遮罩
+  },
+
+  // 关闭所有操作弹窗
+  closeAllPopups() {
+    this.setData({
+      show: false,
+      showReportDialog: false,
+      reportTargetType: 'post',
+      reportingCommentId: '',
+      checkedReportIndex: -1,
+      selectedReportIndices: [],
+      checkedReportMap: {},
+      isSubmittingReport: false
+    });
+  },
+
+  // 一级弹窗：转发给好友
+  handleMenuShareFriend() {
+    this.closeAllPopups();
+  },
+
+  // 一级弹窗：转发到朋友圈
+  handleMenuShareTimeline() {
+    this.closeAllPopups();
+    if (typeof wx !== 'undefined' && typeof wx.showShareMenu === 'function') {
+      try {
+        wx.showShareMenu({
+          withShareTicket: true,
+          menus: ['shareAppMessage', 'shareTimeline']
+        });
+      } catch (e) {}
+    }
+    if (typeof wx !== 'undefined' && typeof wx.showToast === 'function') {
+      wx.showToast({
+        title: '请点击右上角“···”分享到朋友圈',
+        icon: 'none',
+        duration: 2500
+      });
+    }
+  },
+
+  // 打开第二级举报弹窗（参考朵朵基础简易举报）
+  openReportPopup() {
+    if (!this.checkFullLogin()) return;
+
+    if (typeof wx !== 'undefined' && typeof wx.hideKeyboard === 'function') {
+      try { wx.hideKeyboard(); } catch (e) {}
+    }
+
+    const user = (typeof app !== 'undefined' && app.userInfo) || {};
+    if (user.ban === true) {
+      wx.showToast({
+        title: '账号被封！',
+        icon: 'none',
+        duration: 2000
+      });
+      return;
+    }
+
+    const yn = this.data.ss_xx && this.data.ss_xx.reported === true;
+    if (yn) {
+      wx.showToast({
+        title: '举报过了',
+        icon: 'none'
+      });
+      return;
+    }
+
+    // 关闭第一级面板，平滑打开第二级弹窗，清理上一次残留的选择状态
+    this.setData({
+      show: false,
+      showReportDialog: true,
+      reportTargetType: 'post',
+      reportingCommentId: '',
+      checkedReportIndex: -1,
+      selectedReportIndices: [],
+      checkedReportMap: {},
+      isSubmittingReport: false
+    });
+  },
+
+  // 关闭举报弹窗
+  closeReportDialog() {
+    this.setData({
+      showReportDialog: false,
+      reportTargetType: 'post',
+      reportingCommentId: '',
+      checkedReportIndex: -1,
+      selectedReportIndices: [],
+      checkedReportMap: {},
+      isSubmittingReport: false
+    });
+  },
+
+  // 多选切换举报原因
+  toggleReportReason(e) {
+    const index = Number(e.currentTarget.dataset.index);
+    if (isNaN(index)) return;
+    const map = Object.assign({}, this.data.checkedReportMap || {});
+    if (map[index]) {
+      delete map[index];
+    } else {
+      map[index] = true;
+    }
+    const indices = Object.keys(map).map(Number).sort((a, b) => a - b);
+    this.setData({
+      checkedReportMap: map,
+      selectedReportIndices: indices,
+      checkedReportIndex: indices.length > 0 ? indices[0] : -1
+    });
+  },
+
+  // 兼容单选调用
+  selectReportReason(e) {
+    this.toggleReportReason(e);
+  },
+
+  // 提交举报
+  async submitReport() {
+    const indices = (this.data.selectedReportIndices && this.data.selectedReportIndices.length > 0)
+      ? this.data.selectedReportIndices
+      : (this.data.checkedReportIndex !== -1 ? [this.data.checkedReportIndex] : []);
+
+    if (indices.length === 0) {
+      wx.showToast({ title: '请选择举报原因', icon: 'none' });
+      return;
+    }
+    if (this.data.isSubmittingReport) return;
+
+    if (!this.checkFullLogin()) return;
+
+    const user = (typeof app !== 'undefined' && app.userInfo) || {};
+    if (user.ban === true) {
+      wx.showToast({ title: '账号被封！', icon: 'none' });
+      return;
+    }
+
+    const ssid = (this.data.ss_xx && this.data.ss_xx._id) || this.data.id;
+    if (!ssid) return;
+
+    const reasons = indices.map(i => (this.data.reportReasons && this.data.reportReasons[i])).filter(Boolean);
+    const reason = reasons.join('；') || '违规内容';
+
+    // 分支一：评论举报
+    if (this.data.reportTargetType === 'comment' && this.data.reportingCommentId) {
+      const commentService = require('../services/comment-service');
+      this.setData({ isSubmittingReport: true });
+      try {
+        const reportRes = await commentService.reportCommentV2({
+          postId: ssid,
+          commentId: this.data.reportingCommentId,
+          schoolId: this.data.schoolId,
+          reason
+        });
+
+        if (reportRes && reportRes.success === false) {
+          wx.showToast({
+            title: reportRes.message || reportRes.errMsg || '举报失败',
+            icon: 'none'
           });
-        } catch (err) {
-          console.error('举报失败', err);
-          wx.showToast({ title: errorMessage(err, '举报失败'), icon: 'none' });
+          this.setData({ isSubmittingReport: false });
           return;
         }
 
-        // 更新本地举报
-        var ss_xx = that.data.ss_xx;
-        ss_xx.reported = true;
-        ss_xx.ss_xx.jubao[1]++;
-        console.log(ss_xx.ss_xx.jubao);
-        that.setData({
-          ss_xx: ss_xx
+        this.setData({
+          showReportDialog: false,
+          reportTargetType: 'post',
+          reportingCommentId: '',
+          isSubmittingReport: false,
+          checkedReportIndex: -1,
+          selectedReportIndices: [],
+          checkedReportMap: {}
         });
 
         wx.showToast({
           title: '举报成功',
-          icon: "none"
+          icon: 'none'
         });
-
-      } else if (res.cancel) {
-        console.log('用户点击取消');
+      } catch (err) {
+        console.error('评论举报提交异常', err);
+        const code = err && (err.code || err.errCode);
+        if (code === 'ALREADY_REPORTED') {
+          this.setData({
+            showReportDialog: false,
+            reportTargetType: 'post',
+            reportingCommentId: '',
+            isSubmittingReport: false,
+            checkedReportIndex: -1,
+            selectedReportIndices: [],
+            checkedReportMap: {}
+          });
+        } else {
+          this.setData({ isSubmittingReport: false });
+        }
+        wx.showToast({
+          title: errorMessage(err, '举报失败'),
+          icon: 'none'
+        });
       }
+      return;
     }
-  });
-},
+
+    // 分支二：帖子举报
+    let cc = (this.data.ss_xx && this.data.ss_xx.ss_xx && this.data.ss_xx.ss_xx.nr) || '';
+    if (!cc || cc.length === 0) {
+      const tpLen = (this.data.ss_xx && this.data.ss_xx.ss_xx && this.data.ss_xx.tp && this.data.ss_xx.tp.length) || 0;
+      cc = '分享的' + tpLen + '张图片';
+    }
+
+    this.setData({ isSubmittingReport: true });
+
+    try {
+      const result = await postService.reportPost({
+        schoolId: this.data.schoolId,
+        id: ssid,
+        reason: reason,
+        time: Date.now(),
+        ywnr: cc,
+        jbrid: (user && (user.userId || user._id)) || ''
+      });
+
+      if (result && result.success === false) {
+        wx.showToast({
+          title: result.message || result.errMsg || '举报失败',
+          icon: 'none'
+        });
+        this.setData({ isSubmittingReport: false });
+        return;
+      }
+
+      // 更新本地举报状态
+      const ss_xx = this.data.ss_xx;
+      if (ss_xx) {
+        ss_xx.reported = true;
+        if (ss_xx.ss_xx && Array.isArray(ss_xx.ss_xx.jubao)) {
+          ss_xx.ss_xx.jubao[1] = Number(ss_xx.ss_xx.jubao[1] || 0) + 1;
+        }
+      }
+
+      this.setData({
+        ss_xx: ss_xx,
+        showReportDialog: false,
+        reportTargetType: 'post',
+        reportingCommentId: '',
+        isSubmittingReport: false,
+        checkedReportIndex: -1,
+        selectedReportIndices: [],
+        checkedReportMap: {}
+      });
+
+      wx.showToast({
+        title: '举报成功',
+        icon: 'none'
+      });
+    } catch (err) {
+      console.error('举报提交异常', err);
+      this.setData({ isSubmittingReport: false });
+      wx.showToast({
+        title: errorMessage(err, '举报失败'),
+        icon: 'none'
+      });
+    }
+  },
+
+  // 兼容原有入口的举报方法
+  jubao(e) {
+    this.openReportPopup();
+  },
+
+  // 一级弹窗：切换收藏状态
+  handleMenuToggleFavorite() {
+    this.setData({ show: false });
+    if (typeof this.shoucang === 'function') {
+      this.shoucang();
+    }
+  },
+
+  // 一级弹窗：修改内容
+  handleMenuEdit() {
+    this.setData({ show: false });
+    if (typeof this.openchangeinformation === 'function') {
+      this.openchangeinformation();
+    }
+  },
+
+  // 一级弹窗：修改状态
+  handleMenuStatus() {
+    this.setData({ show: false });
+    if (typeof this.deleteistrue === 'function') {
+      this.deleteistrue({ currentTarget: { dataset: { id: this.data.ss_xx && this.data.ss_xx._id } } });
+    }
+  },
+
+  // 一级弹窗：执行治理动作
+  handleMenuHostAction() {
+    this.setData({ show: false });
+    this.handleHostMenuAction();
+  },
 
   async gameover() {
   try {

@@ -35,18 +35,15 @@ function createPlate3Page(app, adminService, wxOverrides = {}) {
   return { page, modals, navigations, toasts }
 }
 
-test('author publication opens a private explanation for a hidden post, not public detail', () => {
+test('author publication opens post detail for hidden post directly without modal block', () => {
   const app = { userInfo: { wenzhang: [] }, getCurrentSchoolId: () => 'A' }
   const { page, modals, navigations } = createPlate3Page(app, {})
   page.data.wenzhang = [{ id: 'post-a', schoolId: 'A', moderationStatus: 'hidden',
     moderationReason: '公开原因' }]
   page.chakan({ currentTarget: { dataset: { ssid: 'post-a', schoolId: 'A', index: 0, type: 'post' } } })
-  assert.equal(modals.length, 1)
-  assert.equal(modals[0].content, '公开原因')
-  assert.equal(navigations.length, 0)
-  page.data.wenzhang[0].moderationStatus = 'active'
-  page.chakan({ currentTarget: { dataset: { ssid: 'post-a', schoolId: 'A', index: 0, type: 'post' } } })
+  assert.equal(modals.length, 0)
   assert.equal(navigations.length, 1)
+  assert.equal(navigations[0].url, '/post/post-a')
 })
 
 test('normalizeWenzhang: restored post with legacy weigui=true is not blocked; appeal status is mapped', () => {

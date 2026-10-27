@@ -2,12 +2,53 @@
 
 <wxs module="tools" src="/utils/filter.wxs"/>
 
+<!-- 收藏模式专属列表 -->
+<block wx:if="{{isFavoritesMode}}">
+  <view class="img empty-container" wx:if="{{favorites.length==0}}">
+    <image class="kong empty-image" src="/images/kong.png" mode="widthFix"></image>
+    <view style="text-align:center;color:#999;font-size:26rpx;margin-top:20rpx;">暂无收藏内容，去首页逛逛吧~</view>
+  </view>
 
+  <view class="wd-fb-hf" wx:if="{{favorites.length > 0}}">
+    <view class="daoxu list-container">
+      <view class="xunhuan" wx:for="{{favorites}}" wx:key="_id" wx:for-item="favItem" wx:for-index="favIndex">
+        <view class="content content-item" bindtap="chakanFavorite" data-post-id="{{favItem.postId}}" data-post-type="{{favItem.postType}}" data-school-id="{{favItem.schoolId}}" data-is-unavailable="{{favItem.isUnavailable}}" data-unavailable-reason="{{favItem.unavailableReason}}">
+          <view class="yc item-layout">
+            <view class="A image-container">
+              <image wx:if="{{favItem.cover}}" class="pl" src="{{favItem.cover}}" mode="aspectFill" />
+              <image wx:else class="pl" src="/images/user/fabude.png" mode="aspectFill" />
+            </view>
+            <view class="B info-container">
+              <view class="weigui header-row">
+                <view class="header-left">
+                  <view class="wodetiezi post-type">{{favItem.postType === 'zhoubian' ? '周边' : '帖子'}}</view>
+                  <view class="weiguibiaozhi violation-tag" wx:if="{{favItem.isUnavailable}}">{{favItem.unavailableReason || '已下架'}}</view>
+                </view>
+                <view class="time time-label">{{tools.timeChn.when(favItem.createdAt)}}</view>
+              </view>
+              <view class="wbnr normal-content">{{favItem.title}}</view>
+              <view style="display:flex;justify-content:space-between;align-items:center;margin-top:14rpx;">
+                <text style="font-size:22rpx;color:#999;">作者：{{favItem.authorName}}</text>
+                <view catchtap="onRemoveFavorite" data-post-id="{{favItem.postId}}" data-index="{{favIndex}}" style="font-size:24rpx;color:#ef4444;padding:6rpx 14rpx;background:#fef2f2;border-radius:12rpx;">
+                  取消收藏
+                </view>
+              </view>
+            </view>
+          </view>
+        </view>
+      </view>
+    </view>
+  </view>
+</block>
+
+<!-- 原有发布列表 (发帖 / 派单) -->
+<block wx:else>
 <view class="img empty-container" wx:if="{{wenzhang.length==0}}">
   <image class="kong empty-image" src="/images/kong.png" mode="widthFix"></image>
+  <view style="text-align:center;color:#999;font-size:26rpx;margin-top:20rpx;">{{emptyTipText || '暂无内容~'}}</view>
 </view>
 
-<view class="wd-fb-hf">
+<view class="wd-fb-hf" wx:if="{{wenzhang.length > 0}}">
   <view class="daoxu list-container">
     <view class="xunhuan" wx:for="{{wenzhang}}" wx:key="idex" wx:for-item="item0" wx:for-index="index0" >
 
@@ -44,17 +85,11 @@
           <view wx:if="{{item0.type=='order'}}" class="wbnr order-content" >{{item0.nr}}</view>
           <view wx:else class="wbnr normal-content" >{{item0.type=='zhoubiantype'?item0.zbtitle:item0.nr}}</view>
 
-          <!-- 封禁说明与申诉条 -->
+          <!-- 封禁说明条（不出现申诉按钮） -->
           <view wx:if="{{item0.isModeratedHidden}}" class="moderation-bar">
             <view class="moderation-desc">
               <text class="moderation-reason-text">原因：{{item0.moderationReason}}</text>
               <text wx:if="{{item0.formattedModeratedAt}}" class="moderation-time-text"> · {{item0.formattedModeratedAt}}</text>
-            </view>
-            <view class="appeal-action-box">
-              <button wx:if="{{!item0.appealStatus}}" class="appeal-btn" size="mini" catchtap="startAppeal" data-index="{{index0}}">申诉</button>
-              <view wx:elif="{{item0.appealStatus==='pending'}}" class="appeal-status-tag appeal-pending">申诉处理中</view>
-              <view wx:elif="{{item0.appealStatus==='approved'}}" class="appeal-status-tag appeal-approved">申诉已通过</view>
-              <view wx:elif="{{item0.appealStatus==='rejected'}}" class="appeal-status-tag appeal-rejected">申诉被驳回</view>
             </view>
           </view>
         </view>
@@ -66,6 +101,7 @@
 </view>
 
 
-<view class="footer-tip">
-  左滑可删除帖子
+<view class="footer-tip" wx:if="{{wenzhang.length > 0}}">
+  {{footerTipText || '左滑可删除'}}
 </view>
+</block>

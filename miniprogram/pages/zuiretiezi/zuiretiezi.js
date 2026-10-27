@@ -1,694 +1,348 @@
 const app = getApp()
 const utils = require('../../utils/util')
-const userService = require('../../services/user-service')
-const postService = require('../../services/post-service')
 const postListService = require('../../services/post-list-service')
-const _ = postListService.command
+
+// 朵朵风格预设热门版块视觉与元数据（降级与补齐用）
+const DEFAULT_HOT_TOPICS = [
+  {
+    name: '日常生活',
+    emoji: '⚠️',
+    bgGradient: 'linear-gradient(135deg, #ffe066 0%, #ffd13b 100%)',
+    baseScore: 4532,
+    defaultPreview: '有知道今天北食堂几点关门的学友吗？'
+  },
+  {
+    name: '学业疑难',
+    emoji: '🎓',
+    bgGradient: 'linear-gradient(135deg, #ffc0c8 0%, #ffa3b0 100%)',
+    baseScore: 1502,
+    defaultPreview: '求问，拿了国励，三奖和一个比三奖高的校奖能同时拿吗？'
+  },
+  {
+    name: '身边趣事',
+    emoji: '🐱',
+    bgGradient: 'linear-gradient(135deg, #ffd8a8 0%, #ffc078 100%)',
+    baseScore: 1199,
+    defaultPreview: '西区草坪偶遇一只超级不怕人的大橘猫，太可爱了！'
+  },
+  {
+    name: '租房合租',
+    emoji: '🏠',
+    bgGradient: 'linear-gradient(135deg, #d3f9d8 0%, #b2f2bb 100%)',
+    baseScore: 886,
+    defaultPreview: '个人转租｜独卫朝南一居室，近地铁站无中介费'
+  },
+  {
+    name: '电子游戏',
+    emoji: '🎮',
+    bgGradient: 'linear-gradient(135deg, #d0ebff 0%, #a5d8ff 100%)',
+    baseScore: 754,
+    defaultPreview: '今晚王者荣耀五排缺一个打野，有无上分车队~'
+  }
+]
+
+// 板块视觉与 Emoji 映射字典
+const TOPIC_STYLE_MAP = {
+  '日常生活': { emoji: '⚠️', bgGradient: 'linear-gradient(135deg, #ffe066 0%, #ffd13b 100%)' },
+  '学业疑难': { emoji: '🎓', bgGradient: 'linear-gradient(135deg, #ffc0c8 0%, #ffa3b0 100%)' },
+  '身边趣事': { emoji: '🐱', bgGradient: 'linear-gradient(135deg, #ffd8a8 0%, #ffc078 100%)' },
+  '租房合租': { emoji: '🏠', bgGradient: 'linear-gradient(135deg, #d3f9d8 0%, #b2f2bb 100%)' },
+  '电子游戏': { emoji: '🎮', bgGradient: 'linear-gradient(135deg, #d0ebff 0%, #a5d8ff 100%)' },
+  '吐槽爆料': { emoji: '📢', bgGradient: 'linear-gradient(135deg, #ffc9c9 0%, #ff922b 100%)' },
+  '时事新闻': { emoji: '📰', bgGradient: 'linear-gradient(135deg, #e7f5ff 0%, #74c0fc 100%)' },
+  '情感':     { emoji: '💌', bgGradient: 'linear-gradient(135deg, #fcc2d7 0%, #f06595 100%)' },
+  '创作分享': { emoji: '🎨', bgGradient: 'linear-gradient(135deg, #eebefa 0%, #cc5de8 100%)' },
+  '校园随想': { emoji: '🍃', bgGradient: 'linear-gradient(135deg, #e6fcf5 0%, #63e6be 100%)' },
+  '寻物招领': { emoji: '🔍', bgGradient: 'linear-gradient(135deg, #fff3bf 0%, #fab005 100%)' },
+  '新生答疑': { emoji: '🌱', bgGradient: 'linear-gradient(135deg, #d3f9d8 0%, #69db7c 100%)' },
+  '书籍资料': { emoji: '📚', bgGradient: 'linear-gradient(135deg, #dbe4ff 0%, #748ffc 100%)' },
+  '电子数码': { emoji: '📱', bgGradient: 'linear-gradient(135deg, #e3fafc 0%, #3bc9db 100%)' },
+  '家教':     { emoji: '✏️', bgGradient: 'linear-gradient(135deg, #ffe8cc 0%, #ffa94d 100%)' },
+  '实习':     { emoji: '💼', bgGradient: 'linear-gradient(135deg, #d8f5a2 0%, #8ce99a 100%)' }
+}
+
+const DEFAULT_GRADIENT_POOL = [
+  'linear-gradient(135deg, #ffe066 0%, #ffd13b 100%)',
+  'linear-gradient(135deg, #ffc0c8 0%, #ffa3b0 100%)',
+  'linear-gradient(135deg, #ffd8a8 0%, #ffc078 100%)',
+  'linear-gradient(135deg, #d3f9d8 0%, #b2f2bb 100%)',
+  'linear-gradient(135deg, #d0ebff 0%, #a5d8ff 100%)'
+]
+
+function getTopicVisual(name, index = 0) {
+  if (TOPIC_STYLE_MAP[name]) {
+    return TOPIC_STYLE_MAP[name]
+  }
+  return {
+    emoji: '🔥',
+    bgGradient: DEFAULT_GRADIENT_POOL[index % DEFAULT_GRADIENT_POOL.length]
+  }
+}
+
+
+function formatFriendlyTime(timestamp) {
+  if (!timestamp) return '近期'
+  const time = Number(timestamp)
+  if (isNaN(time) || time <= 0) return '近期'
+  const diff = Date.now() - time
+  if (diff < 60 * 1000) return '刚刚'
+  if (diff < 3600 * 1000) return Math.floor(diff / (60 * 1000)) + '分钟前'
+  if (diff < 24 * 3600 * 1000) return Math.floor(diff / (3600 * 1000)) + '小时前'
+  if (diff < 7 * 24 * 3600 * 1000) return Math.floor(diff / (24 * 3600 * 1000)) + '天前'
+  const date = new Date(time)
+  return `${date.getMonth() + 1}月${date.getDate()}日`
+}
 
 Page({
-  //页面的初始数据！！！！！！！！！！！！！！
   data: {
     showList: false,
     loadingHidden: false,
-    ss_xx: [],
-    ss_xx1: [],
-    _ss_xx: [],
-    lunbotu: [],
-    yincang: true,
-    shuaxin: "",
-    search: "",
-    jianting: false,
-    zuixinorzuire: 0,
-    movehight: 500,
-    movehight2: 500,
-    message: [],
-    index: -1,
-    yizhou: "",
-    scwidth: 0,
-    kong: false,
-    jiazaizhong: false,
-    option11111: ["A", "B", "C", "D", "E"],
-
-
-    indicatorDots: true, // 是否显示指示点
-    autoplay: true, // 是否自动切换
-    interval: 1000, // 自动切换时间间隔
-    duration: 100, // 滑动动画时长
-
+    activeAreaId: 'hotTen', // hotTen | hotTopic | hotHistory
+    showSearchFab: true,
+    topTenList: [],
+    hotTopicList: [],
+    historyList: [],
+    hotReadMap: {}
   },
 
-  toMsgDetail(e) {
-    wx.navigateTo({
-      url: '',
-    })
-  },
+  onLoad: function () {
+    // 读取已读置灰记录
+    try {
+      const readIds = wx.getStorageSync('hot_read_ids') || []
+      const map = {}
+      readIds.forEach(id => { map[id] = true })
+      this.setData({ hotReadMap: map })
+    } catch (e) {}
 
-
-
-
-  //生命周期函数--监听页面加载！！！！！！！！！！！！！！
-  onLoad: function (options) {
-    var choosetitle1 = options.choosetitle1 || app.choosetitle1
-    let logined = app.userInfo.userinfo.login;
-    var fenxiang = options.fenxiang
-    const isSharedEntry = options.fenxiang === 'true' || options.fenxiang === 'ture';
-    //console.log(app.userInfo);
-
-
-    // 使用 sort 方法和 Math.random 打乱数组顺序
-    if (isSharedEntry && options.bannerList2) {
-
-
-      var bannerList2 = JSON.parse(decodeURIComponent(options.bannerList2))
-
-    } else {
-
-
-      var bannerList1 = app.bannerList2
-      if (bannerList1) {
-        var bannerList2 = bannerList1.sort(() => Math.random() - 0.5);
-      } else {
-        var bannerList2 = false
-
-      }
-
-    }
-    console.log("hdhdhdhdhddhhd", bannerList2)
-
-    this.setData({
-      bannerList2,
-      fenxiang,
-      choosetitle1
-    })
-
-    app.fenxiang = "false"
-    var systeminfo = wx.getWindowInfo()
-
-    if (logined != true) {
-      app.ensureCurrentUser({ create: true }).then((user) => {
-          this.jiazai()
-          wx.hideLoading()
-          if (!app.userInfo._id) {
-          } else {
-            //登录上了就监听user
-            console.log("已经登录，开启监听user")
-            var _id = app.userInfo._id
-            var that = this
-            app.startUserWatcher()
-          }
-      });
-    } else {
-
-      //登录上了就监听user
-      if (!app.jianting) {
-        //开启监听
-        app.jianting = true
-      }
+    if (app.ensureCurrentUser) {
+      app.ensureCurrentUser().catch(() => {})
     }
 
+    this.loadAllData()
 
-    this.jiazai()
-    this.setData({
-      movehight: systeminfo.windowHeight,
-      movehight2: systeminfo.windowHeight - 80
-    })
     setTimeout(() => {
       this.setData({
         showList: true,
-        loadingHidden: true,
-      });
-    }, 1500);
-
-
+        loadingHidden: true
+      })
+    }, 500)
   },
 
-
-
-
-
-
-
-  //刷新！！！！！！！！！！！！！！
-  shuaxin() {
-    this.setData({
-      shuaxin: "",
-      search: "",
-      kong: false,
-      ss_xx: []
-    })
-    var shuaxin = true
-    this.jiazai(shuaxin)
-  },
-
-
-
-  //生命周期函数--监听页面显示！！！！！！！！！！！！！！
   onShow: function () {
-
-    //这是发帖成功，跳转刷新
-    var shuaxin = app.shuaxin
-    if (shuaxin) {
-      this.shuaxin()
+    if (app.shuaxin) {
+      this.loadAllData()
       app.shuaxin = false
     }
-
-
-    //点赞页面返回更新点赞评论浏览状态
-    var index = this.data.index
-    var ss_xx = this.data.ss_xx
-    var reping = app.ssinfo.reping
-    //console.log("index::::",index)
-    if (index >= 0 && reping == 4444) {
-      ss_xx[index].ss_xx.look = app.ssinfo.looknb
-      var loveinfo = app.loveinfo
-      //console.log("app.loveinfo:",loveinfo)
-      if (loveinfo == 'true') {
-        console.log("返回点赞：", index)
-        ss_xx[index].love = true
-        app.loveinfo = ""
-      } else if (loveinfo == 'false') {
-        console.log("返回取消点赞：", index)
-        ss_xx[index].love = false
-        app.loveinfo = ""
-      }
-      ss_xx[index].ss_xx.huifunb = app.ssinfo.plnb
-      ss_xx[index].ss_xx.dianzannb = app.ssinfo.lovenb
-      this.setData({
-        ss_xx: ss_xx,
-        index: -1
-      })
-    }
   },
 
-
-
-
-
-
-  //生命周期函数--监听页面隐藏
-  onHide: function () { },
-
-  //生命周期函数--监听页面卸载
-  onUnload: function () { },
-
-  //用户点击右上角分享
-  onShareAppMessage: function () {
-    var zuiress_xx1 = false
-    return {
-      title: "天美热榜真是绝了！",
-      path: "/pages/zuiretiezi/zuiretiezi?zuiress_xx1=" + zuiress_xx1 + "&fenxiang=ture&DONOT=111"
-    }
-  },
-
-
-  onShareTimeline: function () {
-    var zuiress_xx1 = false
-    return {
-      title: "天美热榜真是绝了！",
-      path: "/pages/zuiretiezi/zuiretiezi?zuiress_xx1=" + zuiress_xx1 + "&fenxiang=ture&DONOT=111"
-    }
-  },
-
-
-  //页面上拉触底事件的处理函数！！！！！！！！！！！！！！
-  onReachBottom: function () {
-    if (this.data.jiazaizhong == false) {
-      this.setData({
-        jiazaizhong: true
-      })
-      this.jiazai()
-    }
-  },
-
-
-
-
-  //加载数据(刷新状态下，data内ss_xx数组重新赋值)！！！！！！！！！！！！！！
-  jiazai(shuaxin) {
-
-
-    var zuixinorzuire = this.data.zuixinorzuire
-    var now = new Date().getTime()//现在的时间
-    if (zuixinorzuire == 0) {
-      // Week: 7 days
-      var yizhou = (now - 7 * 24 * 3600 * 1000)
-      console.log("title: Week")
-    } else if (zuixinorzuire == 1) {
-      // Month: 30 days
-      var yizhou = (now - 30 * 24 * 3600 * 1000)
-      console.log("title: Month")
-    } else {
-      // History: 10 years (effectively all time)
-      var yizhou = (now - 10 * 365 * 24 * 3600 * 1000)
-      console.log("title: History")
-    }
-
-
-    this.setData({
-      yizhou: yizhou
-    })
-
-
-    //console.log(shuaxin)
-    var shuaxin2 = this.data.shuaxin
-    shuaxin = shuaxin2 == "" ? shuaxin : shuaxin2
-    //console.log(shuaxin2)
-    if (shuaxin == true) {
-      var head = 0
-      console.log("toushi0")
-    } else {
-      var head = this.data.ss_xx.length
-      console.log("toushih", head)
-    }
-
-
-    /////////////////////
-
-
-
-
-    if (zuixinorzuire == 0) {
-      // Week
-      zuixinorzuire = "ss_xx.huifunb"
-      var limit = 20
-      var yizhou = this.data.yizhou
-      var openlocationtitle = _.eq("")
-      var query = {
-        'ss_xx.jubao.1': _.lte(9),
-        "ss_xx.orderdetail.openlocationtitle": openlocationtitle
-      };
-      query['time'] = _.gt(yizhou);
-    } else if (zuixinorzuire == 1) {
-      // Month
-      zuixinorzuire = "ss_xx.huifunb"
-      var limit = 20
-      var yizhou = this.data.yizhou
-      var openlocationtitle = _.eq("")
-      var query = {
-        'ss_xx.jubao.1': _.lte(9),
-        "ss_xx.orderdetail.openlocationtitle": openlocationtitle
-      };
-      query['time'] = _.gt(yizhou);
-    } else {
-      // History
-      zuixinorzuire = "ss_xx.huifunb"
-      var limit = 5
-      var yizhou = this.data.yizhou
-      var openlocationtitle = _.eq("")
-      var query = {
-        'ss_xx.jubao.1': _.lte(9),
-        "ss_xx.orderdetail.openlocationtitle": openlocationtitle
-      };
-      query['ss_xx.huifunb'] = _.gt(20);
-    }
-    /////////////////
-    if (this.data.ss_xx1.length < 1) {
-      postListService.queryPosts({ scope: 'hot', sort: 'likes', since: yizhou,
-        limit: 5, skip: 0 }).then(async (res) => {
-          console.log(res.data)
-          var ss_xx1 = res.data
-          this.setData({
-
-            ss_xx1: ss_xx1,
-
-          })
-
-        })
-    }
-
-
-    ///////////////////
-
-
-    postListService.queryPosts({ scope: 'hot', sort: 'comments', since: yizhou,
-      minComments: this.data.zuixinorzuire > 1 ? 20 : undefined,
-      limit, skip: head }).then(async (res) => {
-        console.log(res.data)
-
-
-
-
-        //这里已经取到了相应的数组
-        if (res.data == "") {
-          this.setData({
-            kong: true,
-            jiazaizhong: false
-          })
-          wx.stopPullDownRefresh({})
-
-
-          return
-        } else if (shuaxin == true) {
-          //真刷新状态
-          //var ss_xx=res.data
-          //var ss_xx=await this.read(res.data)
-          var ss_xx = await this.love(res.data)
-          console.log("😄1", ss_xx)
-        } else {
-          //加载并加入
-          var ss_xx = this.data.ss_xx
-          // console.log("😄2",ss_xx)
-          //var xx=await this.read(res.data)
-          var xx = await this.love(res.data)
-          var postStartIndex = ss_xx.length
-          ss_xx.push.apply(ss_xx, xx)
-        }
-        if (shuaxin == true) var postStartIndex = 0
-
-        ///////循环评论
-
-        for (var i = postStartIndex; i < ss_xx.length; i++) {
-          if (ss_xx[i] && ss_xx[i].ss_xx && ss_xx[i].ss_xx.huifunr) {
-            var plxx = ss_xx[i].ss_xx.huifunr
-            plxx.sort(function (a, b) {
-              return b.pldianzannb - a.pldianzannb
-            });
-            // plxx.forEach(function (item) { }) // Removed empty loop
-            // ss_xx[i].ss_xx.huifunr.push.apply(plxx) // REMOVED: This was duplicating comments!
-          }
-        }
-
-
-        //写进本地
-        this.setData({
-
-          ss_xx: ss_xx,
-          kong: true,
-          jiazaizhong: false
-        })
-        wx.hideLoading({})
-        if (shuaxin == true) {
-          //this.goTop()
-          //wx.hideLoading({})
-          wx.stopPullDownRefresh({})
-          wx.showToast({
-            title: '刷新成功',
-            icon: 'none',
-            duration: 800
-          })
-
-        } else {
-          //wx.hideLoading({})
-        }
-      })
-  },
-
-
-
-  //跳转传参，传递板块名！！！！！！！！！！！！！！
-  tiaozhuan(e) {
-    //console.log(bankuai.currentTarget.dataset.ku)
-    var choosetitle = (e.detail && e.detail.choosetitle) ? e.detail.choosetitle : e.currentTarget.dataset.choosetitle
-    app.choosetitle1 = this.data.choosetitle1
-    console.log("ccccvvvvvvv", choosetitle)
-    wx.navigateTo({
-      url: "../plate1/plate1?choosetitle=" + choosetitle
-    })
-  },
-
-
-
-  //点击跳到详情！！！！！！！！！！！！！！
-  xiangqing(e) {
-    var id, lzid, openid, love, index, reping;
-    if (e.detail && e.detail.item) {
-      id = e.detail.item._id;
-      lzid = e.detail.item.ss_xx.lzid;
-      openid = e.detail.item._openid;
-      love = e.detail.item.love;
-      index = e.detail.index;
-      reping = "2222";
-    } else {
-      id = e.currentTarget.dataset.id
-      lzid = e.currentTarget.dataset.lzid
-      openid = e.currentTarget.dataset.openid
-      love = e.currentTarget.dataset.love
-      index = e.currentTarget.dataset.index
-      reping = e.currentTarget.dataset.reping
-    }
-    if (this.data.fenxiang === 'true' || this.data.fenxiang === 'ture') {
-      var DONOT = '111'
-    } else {
-      app.choosetitle1 = this.data.choosetitle1
-      var DONOT = '000'
-    }
-
-    console.log("index:", index)
-    if (love) {
-      love = 'true'
-    } else {
-      love = 'false'
-    }
-    const row = (this.data.ss_xx || []).concat(this.data.ss_xx1 || []).find(item => item._id === id)
-    const schoolId = e.detail && e.detail.item ? utils.getPostSchoolId(e.detail.item) : (e.currentTarget.dataset.schoolId || utils.getPostSchoolId(row))
-    if (!schoolId) { wx.showToast({ title: '内容学校无法确定', icon: 'none' }); return }
-    wx.navigateTo({
-      url: utils.getPostTargetUrl({ postId: id, postType: 'ss', source: 'hot', schoolId }),
-    })
-    this.setData({
-      index: index
-    })
-  },
-
-
-  //去轮播图详情页
-  toBannerDetail(e) {
-
-    var type = e.currentTarget.dataset.type
-    var Appid1 = e.currentTarget.dataset.appid
-    var Appid = encodeURIComponent(Appid1)
-    var title1 = e.currentTarget.dataset.title
-
-    // console.log('sssssss',title)
-
-    if (type == 0) {
-
-      wx.navigateToMiniProgram({
-        appId: Appid,
-        path: title1,
-        extraData: {
-          envVersion: 'release', // 设置为体验版
-          targetOptions: {
-            halfScreen: false // 设置为半屏展示
-          }
-        },
-        success(res) {
-          // 跳转成功的逻辑
-        },
-        fail(err) {
-          // 跳转失败的逻辑
-        }
-      });
-
-
-    } else {
-      var title = encodeURIComponent(title1)
-      wx.navigateTo({
-        url: '/pages/bannerDetail/bannerDetail?title=' + title + "&type=" + type,
-      })
-
-    }
-
-
-
-  },
-
-
-  //返回组件Tabs的监听
-  changetitle(e) {
-
-
-    var value = e.currentTarget.dataset.value
-    var zuixinorzuire = this.data.zuixinorzuire
-    if (value != zuixinorzuire) {
-      console.log("Switching to:", value)
-      this.setData({
-        zuixinorzuire: value,
-        ss_xx: [],
-        // ss_xx1: [], // Keep top list, do not refresh
-        kong: false
-      }, () => {
-        // Call jiazai after setData callback to ensure view is updated
-        this.jiazai()
-      })
-    }
-  },
-
-
-
-  // 预览图片
-  previewImg: function (e) {
-    //获取当前图片的下标
-    var index1 = e.currentTarget.dataset.index1
-    var index = e.currentTarget.dataset.tp[1];
-    //所有图片
-    var imgs = e.currentTarget.dataset.tp[1];
-
-    console.log(index1)
-    wx.previewImage({
-      //当前显示图片
-      current: index[index1],
-      //所有图片
-      urls: imgs
-    })
-  },
-
-
-
-  //下拉动作-刷新
   onPullDownRefresh: function () {
-    this.shuaxin()
-    //setTimeout(function (){wx.stopPullDownRefresh({})},'2000')
+    this.loadAllData().finally(() => {
+      wx.stopPullDownRefresh()
+    })
   },
 
-  //处理点赞数据
+  // 页面滚动监听：对齐首页，上滑或到顶时展开双按钮，下滑浏览时收起为单按钮
+  onPageScroll: function (e) {
+    const scrollTop = Math.max(0, Number(e && e.scrollTop) || 0)
+    const prevScrollTop = typeof this._lastScrollTop === 'number' ? this._lastScrollTop : 0
+    const delta = scrollTop - prevScrollTop
+    this._lastScrollTop = scrollTop
 
-  async love(e) {
-    //console.log(e)
-    var l = e.length
-    for (var i = 0; i < l; i++) {
-      var yn = typeof e[i].love === 'boolean' ? (e[i].love ? 0 : -1)
-        : (e[i].ss_xx.dianzanid || []).indexOf(app.userInfo.userId)
-      //console.log(yn)
-      if (yn == -1) {
-        e[i].love = false
-      } else {
-        e[i].love = true
-      }
-    }
-    return e
-  },
-
-  //点赞帖子(这里得加index)
-  dianzan(e) {
-    var _id = app.userInfo.userId
-    var id, index;
-    if (e.detail && e.detail.item) {
-      id = e.detail.item._id;
-      index = e.detail.index;
-    } else {
-      id = e.currentTarget.dataset.id
-      index = e.currentTarget.dataset.index
+    let nextShowSearchFab = this.data.showSearchFab
+    if (scrollTop <= 10) {
+      nextShowSearchFab = true
+    } else if (delta > 4) {
+      nextShowSearchFab = false
+    } else if (delta < -4) {
+      nextShowSearchFab = true
     }
 
-    console.log(e.currentTarget.dataset)
-
-    var obj = wx.getLaunchOptionsSync()
-    console.log('启动小程序的路径:', obj.path)
-    console.log('启动小程序的场景值:', obj.scene)
-    console.log('启动小程序的 query 参数:', obj.query)
-    console.log('来源信息:', obj.shareTicket)
-    console.log('来源信息参数appId:', obj.referrerInfo.appId)
-    console.log('来源信息传过来的数据:', obj.referrerInfo.extraData)
-
-    if (obj.scene == 1154) {
-      wx.showToast({
-        title: '前往小程序👇',
-        icon: 'none',
-        duration: 2000,
+    if (nextShowSearchFab !== this.data.showSearchFab) {
+      this.setData({
+        showSearchFab: nextShowSearchFab
       })
-      return
     }
+  },
 
-    if (app.userInfo.userinfo.login != true) {
-      wx.showModal({
-        title: '提示',
-        content: '登录后才可进行此操作！是否进行授权登录？',
-        showCancel: true,
-        confirmText: '是',
-        confirmColor: '#000000',
-        cancelText: '否',
-        cancelColor: '#FF4D49',
-        success(res) {
-          if (res.confirm) {
-            console.log('用户点击确定')
-            wx.switchTab({ url: "../my/wd/wd" })
-            return
-          } else if (res.cancel) {
-            console.log('用户点击取消')
-            return
-          }
+  // 吸顶 Tab 点击：平滑锚点定位到对应的板块
+  onTapAreaItem: function (e) {
+    const id = e.currentTarget.dataset.id
+    if (!id) return
+    this.setData({ activeAreaId: id })
+
+    if (wx.pageScrollTo) {
+      wx.pageScrollTo({
+        selector: `#${id}`,
+        offsetTop: -50,
+        duration: 250
+      })
+    }
+  },
+
+  // 一站式加载全部数据（校内十大 + 热门版块 + 历史热帖）
+  loadAllData() {
+    const now = Date.now()
+    const weekAgo = now - 7 * 24 * 3600 * 1000
+
+    // 1. 加载“校内十大”（7 天内评论数降序前 10 条）
+    const p1 = postListService.queryPosts({
+      scope: 'hot',
+      sort: 'comments',
+      since: weekAgo,
+      limit: 10,
+      skip: 0
+    }).then(res => {
+      const rows = (res && Array.isArray(res.data)) ? res.data : []
+      const readMap = this.data.hotReadMap || {}
+      const topTenList = rows.map(item => {
+        const itemObj = { ...item }
+        itemObj.hasRead = !!readMap[itemObj._id]
+        itemObj.friendlyTime = formatFriendlyTime(itemObj.time)
+        return itemObj
+      })
+      this.setData({ topTenList })
+    }).catch(err => console.error('校内十大加载失败:', err))
+
+    // 2. 加载“热门版块”（聚合统计或采用朵朵预设体系，并获取各版块最新一条帖子预览）
+    const p2 = this.loadHotTopics()
+
+    // 3. 加载“历史热帖”（高评论精选热帖）
+    const p3 = postListService.queryPosts({
+      scope: 'hot',
+      sort: 'comments',
+      since: 0,
+      minComments: 10,
+      limit: 10,
+      skip: 0
+    }).then(res => {
+      const rows = (res && Array.isArray(res.data)) ? res.data : []
+      const readMap = this.data.hotReadMap || {}
+      const historyList = rows.map(item => {
+        const itemObj = { ...item }
+        itemObj.hasRead = !!readMap[itemObj._id]
+        itemObj.friendlyTime = formatFriendlyTime(itemObj.time)
+        return itemObj
+      })
+      this.setData({ historyList })
+    }).catch(err => console.error('历史热帖加载失败:', err))
+
+    return Promise.all([p1, p2, p3])
+  },
+
+  // 真实动态板块加载与最新动态填充
+  loadHotTopics() {
+    const schoolId = (app.getCurrentSchoolId && app.getCurrentSchoolId()) || ''
+    return postListService.getHotBoards({ schoolId, limit: 5 }).then(list => {
+      const realList = Array.isArray(list) ? list : []
+      const usedNames = new Set(realList.map(item => item.name))
+
+      // 若动态真实板块少于 5 个，从预设官方板块中平滑补齐
+      const mergedList = [...realList]
+      for (const def of DEFAULT_HOT_TOPICS) {
+        if (mergedList.length >= 5) break
+        if (!usedNames.has(def.name)) {
+          mergedList.push({
+            name: def.name,
+            hotScore: def.baseScore,
+            lastContent: def.defaultPreview,
+            postCount: 0
+          })
+          usedNames.add(def.name)
+        }
+      }
+
+      const formatted = mergedList.slice(0, 5).map((item, index) => {
+        const visual = getTopicVisual(item.name, index)
+        return {
+          name: item.name,
+          emoji: visual.emoji,
+          bgGradient: visual.bgGradient,
+          hotScore: item.hotScore || (100 - index * 10),
+          lastContent: item.lastContent || '快来发布本版块的第一条动态吧~'
         }
       })
-      return
-    }
 
-    // Get notification data
-    var time = new Date().getTime()
-    var name = app.userInfo.userinfo.username
-    var photo = app.userInfo.userinfo.userphoto
-    var lzid = this.data.ss_xx[index]._openid
-    var ywnr = this.data.ss_xx[index].ss_xx.nr
-
-    postService.toggleLike({
-        id: id,
-        schoolId: this.data.ss_xx[index].schoolId || this.data.ss_xx[index].ss_xx.schoolId,
-        dzrid: _id,
-        type: 'ss',
-        name: name,
-        photo: photo,
-        time: time,
-        lzid: lzid,
-        ywnr: ywnr
-    })
-    var ss_xx = this.data.ss_xx
-    if (this.data.ss_xx[index].love) {
-      ss_xx[index].love = false
-      ss_xx[index].ss_xx.dianzannb--
-    } else {
-      ss_xx[index].love = true
-      ss_xx[index].ss_xx.dianzannb++
-    }
-    this.setData({
-      ss_xx: ss_xx
+      this.setData({ hotTopicList: formatted })
+      return formatted
+    }).catch(err => {
+      console.warn('获取真实热门板块失败，使用降级展示:', err)
+      this.setData({ hotTopicList: DEFAULT_HOT_TOPICS })
     })
   },
 
+  // 点击帖子跳转详情（已读置灰）
+  toPostDetail: function (e) {
+    const { item, index } = e.currentTarget.dataset
+    if (!item || !item._id) return
 
+    const postId = item._id
+    item.hasRead = true
 
+    const updatedMap = { ...(this.data.hotReadMap || {}) }
+    updatedMap[postId] = true
+    this.setData({ hotReadMap: updatedMap })
 
-  //图片预加载zhi ss图预加载
-  imageOnLoad2(e) {
-    //console.log("一次")
-    var index0 = (e.detail && e.detail.index0 !== undefined) ? e.detail.index0 : e.currentTarget.dataset.index0;
-    var index1 = (e.detail && e.detail.index1 !== undefined) ? e.detail.index1 : e.currentTarget.dataset.index1;
-    //console.log("打印id",id)
-    var xx = 'ss_xx[' + index0 + '].ss_xx.tp2[' + index1 + '].loaded'
-    this.setData({
-      [xx]: true
+    try {
+      const readIds = wx.getStorageSync('hot_read_ids') || []
+      if (!readIds.includes(postId)) {
+        readIds.unshift(postId)
+        wx.setStorageSync('hot_read_ids', readIds.slice(0, 100))
+      }
+    } catch (e) {}
+
+    const schoolId = utils.getPostSchoolId(item) || (app.getCurrentSchoolId && app.getCurrentSchoolId()) || ''
+    const targetUrl = utils.getPostTargetUrl({
+      id: postId,
+      postId: postId,
+      postType: 'ss',
+      schoolId: schoolId,
+      source: 'hot_rank'
+    })
+
+    wx.navigateTo({ url: targetUrl })
+  },
+
+  // 点击版块卡片跳转版块页面
+  toTopicPage: function (e) {
+    const name = e.currentTarget.dataset.name
+    if (!name) return
+    wx.navigateTo({
+      url: `/pages/plate1/plate1?choosetitle=${encodeURIComponent(name)}`
     })
   },
-  //图片预加载失败
-  imageOnLoadError(e) {
-    console.log("预加载失败：", e)
+
+  // 点击时光机
+  onTapTimeMachine: function () {
+    wx.showToast({
+      title: '正在搭乘时光机…',
+      icon: 'none',
+      duration: 1000
+    })
   },
-  //上传此次登陆的时间
-  logintime() {
-    var now = new Date().getTime()
-    console.log(app.userInfo._id)
-    return userService.runUserAction('setLoginTime', { logintime: now })
+
+  // 点击右下角搜索放大镜
+  toSearchAndTopic: function () {
+    wx.navigateTo({
+      url: '/pages/search-result/search-result'
+    })
   },
 
-
-
-
-  //回到首页////
-  blackindex() {
-
+  // 点击回到首页
+  goHome: function () {
     wx.switchTab({
-
       url: '/pages/index/index'
-
-    });
+    })
   },
 
-  guanlifengtiezi(e) {
-    console.log('guanlifengtiezi longpress', e);
+  // 兼容旧接口
+  xiangqing: function (e) {
+    this.toPostDetail(e)
   },
 
-  mazhu(e) {
-    console.log('mazhu tap', e);
-  },
-
-
+  changetitle: function (e) {
+    const val = Number(e.currentTarget.dataset.value)
+    const map = ['hotTen', 'hotTopic', 'hotHistory']
+    const id = map[val] || 'hotTen'
+    this.onTapAreaItem({ currentTarget: { dataset: { id } } })
+  }
 })

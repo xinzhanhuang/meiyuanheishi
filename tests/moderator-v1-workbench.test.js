@@ -11,7 +11,10 @@ function page(file, app, service, wxOverrides = {}) {
   let definition
   const navigations = []
   const wx = { showToast() {}, navigateBack() {}, navigateTo({ url }) { navigations.push(url) }, ...wxOverrides }
-  const source = fs.readFileSync(path.join(root, file), 'utf8')
+  const fullPath = fs.existsSync(path.join(root, file))
+    ? path.join(root, file)
+    : path.join(__dirname, '..', 'miniprogram', 'package-admin', 'pages', file)
+  const source = fs.readFileSync(fullPath, 'utf8')
   vm.runInNewContext(source, {
     Page(value) { definition = value }, getApp() { return app }, wx, console, setTimeout() {}, Promise,
     require(name) {
@@ -26,13 +29,13 @@ function page(file, app, service, wxOverrides = {}) {
 }
 
 const catalog = { A: { id: 'A', name: '甲校', status: 'active' }, B: { id: 'B', name: '乙校', status: 'preparing' } }
-test('我的页面仅为服务端认可的管理身份显示入口，旧校管仍可进入，撤权后隐藏', async () => {
+test('我的页面仅为有效新版管理身份显示入口，撤权后隐藏', async () => {
   const app = { userInfo: { userId: 'u1' } }
   let context = null
   const { instance } = page('my/wd/wd.js', app, { getContextCached: () => context ? Promise.resolve(context) : Promise.reject(Error('denied')) })
   await instance.getgl(); assert.equal(instance.data.isgl, false)
   context = { role: 'school_admin', v2: { schools: [] } }
-  await instance.getgl(); assert.equal(instance.data.isgl, true)
+  await instance.getgl(); assert.equal(instance.data.isgl, false)
   context = { role: 'big_host', v2: { schools: [{ schoolId: 'A', role: 'big_host' }] } }
   await instance.getgl(); assert.equal(instance.data.isgl, true)
   context = null
@@ -62,12 +65,13 @@ test('多校工作台按选中学校展示主持人权限，切换不改变普�
   assert.deepEqual(calls, [undefined, 'B'])
 })
 
-test('新版总部只显示新版管理卡片，不继承旧高风险入口', async () => {
+test('新版总部可见统一治理入口及主持人管理', async () => {
   const app = { getSchools: () => catalog, getCurrentSchoolId: () => 'A' }
-  const service = { getAdminContext: async () => ({ role: 'hq_admin', schoolIds: [], permissions: [], v2: { isHqAdmin: true, schools: [] } }), hasPermission: () => false }
+  const service = { getAdminContext: async () => ({ role: 'hq_admin', schoolIds: [], permissions: [], v2: { isHqAdmin: true, schools: [] } }),
+    hasPermission: () => false, getDashboard: async () => ({ stats: {} }) }
   const { instance } = page('Bgd_control/Bgd_control.js', app, service)
   await instance.loadContext()
-  assert.deepEqual(Array.from(instance.data.cards, card => card.key), ['hosts', 'host-content'])
+  assert.deepEqual(Array.from(instance.data.cards, card => card.key), ['governance', 'hosts', 'host-content'])
 })
 
 test('总部任命和撤职后刷新名单，撤权后重新进入拒绝', async () => {

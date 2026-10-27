@@ -1,52 +1,57 @@
 <wxs module="tools" src="/utils/filter.wxs" />
 
 <view class="B" bindtap="onItemTap">
+  <!-- 非派单帖子活动结束背景水印 -->
+  <view wx:if="{{item.ss_xx.isover && !item.ss_xx.orderdetail.openlocationtitle}}" class="activity-over-watermark">活动结束</view>
 
   <!-- B1为头像 -->
-  <view class="B1" catchlongpress="onAvatarLongPress">
-    <image wx:if="{{!item.ss_xx.niming1}}" class="photo" src="{{item.ss_xx.userphoto}}"></image>
-    <image wx:else class="photo" src="cloud://cloudbase-5gz26l7717d976f6.7461-cloudbase-5gz26l7717d976f6-1316611774/标签/匿名(1).png" mode="widthFix"></image>
+  <view class="B1" catchtap="onAvatarTap" catchlongpress="onAvatarLongPress">
+    <image wx:if="{{!item.ss_xx.niming1}}" class="photo" src="{{item.ss_xx.userphoto}}" mode="aspectFill"></image>
+    <image wx:else class="photo" src="cloud://cloudbase-5gz26l7717d976f6.7461-cloudbase-5gz26l7717d976f6-1316611774/标签/匿名(1).png" mode="aspectFill"></image>
   </view>
 
   <!-- B2为其他内容 -->
   <view class="B2">
     <!-- 第一部分 -->
     <view class="B21">
-      <view>
-        <view class="name" wx:if="{{item.ss_xx.niming1}}">
-          匿名
+      <view class="author-info-col">
+        <view class="name user-name-container" wx:if="{{item.ss_xx.niming1}}">
+          <text class="author-name-text">匿名</text>
+          <text wx:if="{{authorSchoolVisible}}" class="author-school-tag">来自{{authorSchoolLabel}}</text>
         </view>
 
-        <view class="name user-name-container">
-          <text>{{item.ss_xx.username}}</text>
-          <text wx:if="{{authorSchoolVisible && !item.ss_xx.niming1}}" class="author-school-tag">来自{{authorSchoolLabel}}</text>
+        <view class="name user-name-container" wx:else>
+          <text class="author-name-text">{{item.ss_xx.username}}</text>
           <text class="gender-icon-text gender-icon-female" wx:if="{{item.ss_xx.gender=='女生⚢'}}">⚢</text>
           <text class="gender-icon-text gender-icon-male" wx:if="{{item.ss_xx.gender=='男生⚣'}}">⚣</text>
           <image wx:if="{{item.ss_xx.gender=='女生♀'}}" lazy-load="true" src="/images/icon/women.png" class="gender-icon-img" />
           <image wx:if="{{item.ss_xx.gender=='男生♂'}}" lazy-load="true" src="/images/icon/man.png" class="gender-icon-img" />
+          <text wx:if="{{authorSchoolVisible}}" class="author-school-tag">来自{{authorSchoolLabel}}</text>
+        </view>
+
+        <view class="author-time-sub time-text">
+          <text>{{tools.timeChn.when(item.ss_xx.firsttime || item.time)}}</text>
         </view>
       </view>
 
+      <view class="post-header-right">
+        <text wx:if="{{isPinned}}" class="post-pin-badge">置顶</text>
 
-      <!-- 是否接单 -->
-      <view wx:if="{{item.ss_xx.orderdetail.openlocationtitle}}">
-        <view wx:if="{{!item.ss_xx.orderdetail.takeorder}}" class="order-status-untaken">
-          <view class="order-status-text">未接单</view>
+        <!-- 是否接单 -->
+        <view wx:if="{{item.ss_xx.orderdetail.openlocationtitle}}">
+          <view wx:if="{{!item.ss_xx.orderdetail.takeorder}}" class="order-status-untaken">
+            <view class="order-status-text">未接单</view>
+          </view>
+          <view wx:else="{{item.ss_xx.orderdetail.takeorder}}" class="order-status-taken">
+            <view class="order-status-text">已接单</view>
+          </view>
         </view>
-        <view wx:else="{{item.ss_xx.orderdetail.takeorder}}" class="order-status-taken">
-          <view class="order-status-text">已接单</view>
+
+        <!-- 右上角更多操作按钮（参考朵朵···，派单帖子不展示） -->
+        <view wx:if="{{!item.ss_xx.orderdetail.openlocationtitle}}" class="post-top-more-btn" catchtap="onMoreTap" hover-class="post-top-more-hover">
+          <text class="post-top-more-dots">···</text>
         </view>
       </view>
-    </view>
-
-
-    <!-- 活动结束 -->
-    <image wx:if="{{item.ss_xx.isover}}" src="/images/帖子活动结束(公章)_oto(2)(1).png" class="activity-over-img" />
-
-    <!-- 第二部分 -->
-    <!-- 专业 -->
-    <view wx:if="{{item.ss_xx.zhuanye}}" class="major-text">
-      {{item.ss_xx.zhuanye[0]}}
     </view>
 
     <!-- 接单详情 -->
@@ -86,12 +91,19 @@
       {{item.ss_xx.nr}}
     </view>
 
+    <!-- 帖子细分标签 (Tags) 胶囊展示 -->
+    <!-- <view class="post-tags-row" wx:if="{{item.ss_xx.tags && item.ss_xx.tags.length > 0}}">
+      <view class="post-sub-tag" wx:for="{{item.ss_xx.tags}}" wx:for-item="tItem" wx:key="index">
+        <text class="post-sub-tag-hash">#</text>{{tItem}}
+      </view>
+    </view> -->
 
 
 
 
 
-    <view class="B23" wx:if="{{!item.ss_xx.tuswiper}}">
+
+    <view class="B23" wx:if="{{!item.ss_xx.tuswiper && item.ss_xx.tp && item.ss_xx.tp.length > 0}}">
       <!-- 第一种 -->
       <view wx:if="{{item.ss_xx.tp.length==1}}" class="img1 single-img-container">
         <image catchtap="previewImg" data-tp="{{[0,item.ss_xx.tp]}}" hidden="{{!item.ss_xx.tp2[0].loaded}}" src="{{item.ss_xx.tp[0]}}" class="single-img" mode="heightFix" bindload="imageOnLoad2" binderror="imageOnLoadError" data-index0="{{index}}" data-index1="{{0}}"></image>
@@ -116,31 +128,49 @@
     </view>
 
     <!-- ////投票 -->
-    <view class="vote-container">
-      <view class="option {{subIndex===colorIndex? 'vote-option-selected':'vote-option-default'}}" wx:if="{{item.voteOption}}" wx:for="{{item.voteOption}}" wx:key="subIndex" wx:for-index="subIndex" wx:for-item="subItem" data-index='{{subIndex}}' type="default">
-        <view class="vote-text-container">
-          <view>
-            <text class="vote-index">{{tools.getVoteOptionLetter(subIndex)}}、</text>
-            <text class="vote-content">{{subItem.option}}</text>
-          </view>
-        </view>
-      </view>
+    <view class="vote-area" wx:if="{{item.vote && item.vote.options && item.vote.options.length > 0}}">
+      <vote-box
+        sns-id="{{item._id}}"
+        school-id="{{item.schoolId || (item.ss_xx && item.ss_xx.schoolId) || ''}}"
+        vote-detail="{{item.vote}}"
+        vote-result="{{item.voteResult || []}}"
+        vote-expired="{{item.voteExpired || false}}"
+        create-time="{{item.time || (item.ss_xx && item.ss_xx.firsttime) || 0}}"
+        detail-mode="{{false}}"
+        bind:todetail="onVoteToDetail"
+        bind:voted="onVoteSuccess"
+      />
     </view>
 
 
     <!-- 评论区 -->
-    <view class="zhankai" wx:if="{{item.ss_xx.huifunr.length>0}}">
+    <view class="zhankai" wx:if="{{!hideComments && item.ss_xx.huifunr.length>0}}">
       <view class="comment-container">
         <view wx:for="{{item.ss_xx.huifunr}}" wx:for-index="index1" wx:key="index1" wx:for-item="item1" class="comment-item" wx:if="{{index1<=2}}">
-          <view class="comment-content-container">
-            <!-- name及 -->
-            <view class="B22233 comment-text-box">
-              <!-- 🔥热评 -->
-              <image wx:if="{{index1==0&&item1.pldianzannb>9}}" lazy-load="true" src="/images/plhotmax.gif" class="hot-comment-icon" />
-              <text wx:if="{{index1==0&&item1.pldianzannb>9}}" class="hot-comment-text">热评 </text>
-              <text class="comment-user">{{item1.name}} : </text>
-              <text wx:if="{{item1.tp[0]}}" catchtap="previewImg" data-tp="{{[0,item1.tp]}}" class="comment-img-tag">图片</text>
-              <text class="comment-content"> {{item1.wbnr}} </text>
+          <!-- 评论者头像 -->
+          <image class="comment-avatar" src="{{item1.photo || '/images/message/touxiang1.png'}}" mode="aspectFill" lazy-load="true" />
+
+          <!-- 评论主体 -->
+          <view class="comment-main">
+            <!-- 第一行：昵称 + 性别 + 楼主标识 + 时间 + 热评标记 -->
+            <view class="comment-header-row">
+              <text class="comment-user">{{tools.getCommentDisplayName(item1.name, item)}}</text>
+              <text class="comment-gender-text gender-icon-female" wx:if="{{tools.getCommentGender(item1, item)=='女生⚢'}}">⚢</text>
+              <text class="comment-gender-text gender-icon-male" wx:if="{{tools.getCommentGender(item1, item)=='男生⚣'}}">⚣</text>
+              <image wx:if="{{tools.getCommentGender(item1, item)=='女生♀'}}" lazy-load="true" src="/images/icon/women.png" class="comment-gender-img" />
+              <image wx:if="{{tools.getCommentGender(item1, item)=='男生♂'}}" lazy-load="true" src="/images/icon/man.png" class="comment-gender-img" />
+              <text class="comment-author-tag" wx:if="{{tools.isLouzhu(item1, item)}}">楼主</text>
+              <text class="comment-time" wx:if="{{item1.time || item1.firsttime || item1.riqi || item1.createdAt}}">· {{tools.timeChn.when(item1.time || item1.firsttime || item1.riqi || item1.createdAt)}}</text>
+              <view class="hot-comment-badge" wx:if="{{index1==0&&item1.pldianzannb>9}}">
+                <image lazy-load="true" src="/images/plhotmax.gif" class="hot-comment-icon" />
+                <text class="hot-comment-text">热评</text>
+              </view>
+            </view>
+
+            <!-- 第二行：评论内容 -->
+            <view class="comment-body-row">
+              <text wx:if="{{item1.tp && item1.tp[0]}}" catchtap="previewImg" data-tp="{{[0,item1.tp]}}" class="comment-img-tag">图片</text>
+              <text class="comment-content">{{item1.wbnr}}</text>
             </view>
           </view>
         </view>
@@ -152,25 +182,45 @@
 
     <!-- 第四部分 -->
     <view class="B24">
-      <!-- 下面显示时间 -->
+      <!-- 原来时间的位置放马住、收藏或转发 -->
       <view class="dzpl action-bar">
-        <view class="time time-text">{{tools.timeChn.when(item.ss_xx.firsttime)}}</view>
+        <block wx:if="{{leftAction === 'mazhu'}}">
+          <view class="action-item" catchtap="onMazhuTap" data-index="{{index}}" data-id="{{item._id}}">
+            <image lazy-load="true" wx:if="{{item.bookmarked || item.isMazhu}}" src="/images/icon/mazhu1.png" class="action-icon" />
+            <image lazy-load="true" wx:else src="/images/icon/mazhu.png" class="action-icon" />
+          </view>
+        </block>
+        <block wx:elif="{{leftAction === 'share'}}">
+          <button open-type="share" class="share-action-btn action-item" catchtap="onShareTap" data-index="{{index}}" data-id="{{item._id}}" data-post="{{item}}" hover-class="none">
+            <image lazy-load="true" src="/images/icon/icon_share.png" class="action-icon" />
+            <view class="action-count">转发</view>
+          </button>
+        </block>
+        <block wx:else>
+          <view class="action-item" catchtap="onFavoriteTap" data-index="{{index}}" data-id="{{item._id}}">
+            <image lazy-load="true" wx:if="{{!item.isFavorite}}" src="/images/icon/icon_collect_no.png" class="action-icon" />
+            <image lazy-load="true" wx:if="{{item.isFavorite}}" src="/images/icon/icon_collect_on.png" class="action-icon" />
+          </view>
+        </block>
       </view>
 
       <view class="dzpl action-bar">
         <!-- 下面显示点赞， -->
-        <!-- 下面显示点赞， -->
         <view class="love action-item" catchtap="onLikeTap" data-index="{{index}}" data-id="{{item._id}}">
-          <image lazy-load="true" wx:if="{{!item.love}}" src="/images/icon/zan1.png" class="action-icon" />
-          <image lazy-load="true" wx:if="{{item.love}}" src="/images/icon/zan2.png" class="action-icon" />
-          <view class="dianzannb action-count">{{item.ss_xx.dianzannb}}</view>
+          <image lazy-load="true" wx:if="{{!item.love}}" src="/images/icon/icon_like_no.png" class="action-icon" />
+          <image lazy-load="true" wx:if="{{item.love}}" src="/images/icon/icon_like_on.png" class="action-icon {{likeAnim ? 'like-bounce-anim' : ''}}" />
+          <view class="dianzannb action-count {{item.love ? 'action-count-liked' : ''}}">{{item.ss_xx.dianzannb}}</view>
         </view>
         <!-- 下面显示回复， -->
-        <image lazy-load="true" src="/images/icon/pinglun.png" class="action-icon-margin" />
-        <view class="huifunb action-count">{{item.ss_xx.huifunb}}</view>
+        <view class="action-item" catchtap="onItemTap">
+          <image lazy-load="true" src="/images/icon/pinglun.png" class="action-icon" />
+          <view class="huifunb action-count">{{item.ss_xx.huifunb}}</view>
+        </view>
         <!-- 下面显示浏览， -->
-        <image lazy-load="true" src="/images/icon/look.png" class="action-icon-margin" />
-        <view class="dianzannb action-count">{{item.ss_xx.look}}</view>
+        <view class="action-item action-item-static">
+          <image lazy-load="true" src="/images/icon/look.png" class="action-icon" />
+          <view class="dianzannb action-count">{{item.ss_xx.look}}</view>
+        </view>
       </view>
     </view>
 

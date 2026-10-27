@@ -1,24 +1,31 @@
 const app = getApp()
 const schoolHomeService = require('../../services/school-home-service')
 const adminService = require('../../services/admin-service')
+const contributionService = require('../../services/school-contribution-service')
 
 Page({
   data: {
     loading: true, error: '', school: null, announcements: [], communityQrCode: '',
-    hosts: [], showApplyModal: false, applyContact: 'blackmarket_admin',
-    election: null, voting: false
+    hosts: [], hostsKnown: false, hasBigHost: false, showApplyModal: false, applyContact: 'blackmarket_admin',
+    showAnnouncementModal: false, activeAnnouncement: null,
+    myApplication: null, showApplyForm: false,
+    applyForm: { contact: '', reason: '', commitment: '' },
+    submittingApply: false,
+    contributionLoading: false, contributionError: '', contribution: null,
+    showContributionList: false
   },
 
   onLoad() { this._skipNextShow = true; this.loadSchool() },
   onShow() {
     if (this._skipNextShow) { this._skipNextShow = false; return }
     if (this.data.school && this.data.school.id !== app.getCurrentSchoolId()) this.loadSchool()
+    else if (this.data.school && this._contributionDay !== contributionService.beijingDay()) this.loadContribution(this.data.school.id)
   },
 
   loadSchool() {
     const loadId = (this._loadId || 0) + 1
     this._loadId = loadId
-    this.setData({ loading: true, error: '', school: null, announcements: [], communityQrCode: '', hosts: [], election: null })
+    this.setData({ loading: true, error: '', school: null, announcements: [], communityQrCode: '', hosts: [], hostsKnown: false, hasBigHost: false })
     return schoolHomeService.load(app).then(result => {
       if (loadId !== this._loadId) return
       if (result.school && result.school.id !== app.getCurrentSchoolId()) return this.loadSchool()
@@ -32,8 +39,10 @@ Page({
         announcements: result.announcements,
         communityQrCode: result.communityQrCode,
         hosts: result.hosts || [],
-        election: result.election || null
+        hostsKnown: result.hostsKnown !== false,
+        hasBigHost: (result.hosts || []).some(item => item.role === 'big_host')
       })
+      this.loadContribution(result.school.id)
     }).catch(error => {
       if (loadId !== this._loadId) return
       console.warn('加载学校主页失败', error)
@@ -42,78 +51,153 @@ Page({
     })
   },
 
-  showApplyModal() {
-    this.setData({ showApplyModal: true })
-  },
-  closeApplyModal() {
-    this.setData({ showApplyModal: false })
-  },
-  copyApplyContact() {
-    const contact = this.data.applyContact || 'blackmarket_admin'
-    wx.setClipboardData({
-      data: contact,
-      success: () => wx.showToast({ title: '微信已复制，请添加并备注申请学校', icon: 'none' })
+  loadContribution(schoolId) {
+    const day = contributionService.beijingDay()
+    this._contributionDay = day
+    this.setData({ contributionLoading: true, contributionError: '', contribution: null, showContributionList: false })
+    return contributionService.getRanking(schoolId).then(result => {
+      if (!this.data.school || this.data.school.id !== schoolId) return
+      this.setData({ contributionLoading: false, contribution: result })
+    }).catch(() => {
+      if (!this.data.school || this.data.school.id !== schoolId) return
+      this.setData({ contributionLoading: false, contributionError: '贡献榜暂时无法加载' })
     })
   },
-  goToElection() {
-    if (this.data.election && this.data.election.status === 'open') {
-      wx.showToast({ title: '竞选正在进行中，请在下方投票', icon: 'none' })
-    } else {
-      wx.showToast({ title: '当前非竞选期，敬请期待', icon: 'none' })
-    }
-  },
+  showContributionList() { this.setData({ showContributionList: true }) },
+  closeContributionList() { this.setData({ showContributionList: false }) },
 
-  voteCandidate(e) {
-    const candidateUserId = e && e.currentTarget && e.currentTarget.dataset && e.currentTarget.dataset.userId
-    const election = this.data.election
-    if (!candidateUserId || !election || !election._id) return
-    if (this.data.voting) return
-    if (election.hasVoted) {
-      wx.showToast({ title: '您已参与过本轮投票', icon: 'none' })
+  showApplyModal() {
+    const currentSchoolId = (this.data.school && this.data.school.id) || (typeof app.getCurrentSchoolId === 'function' ? app.getCurrentSchoolId() : app.currentSchoolId) || ''
+    const homeSchoolId = (typeof app.getHomeSchoolId === 'function' ? app.getHomeSchoolId() : (app.homeSchoolId || (app.userInfo && app.userInfo.homeSchoolId))) || ''
+    if (!homeSchoolId) {
+      if (typeof wx.showModal === 'function') {
+        wx.showModal({
+          title: '绑定主学校提示',
+          content: '主持人仅限本校学生申请，需先绑定常驻主学校。是否前往主页设置？',
+          confirmText: '去绑定',
+          cancelText: '取消',
+          success: res => {
+            if (res && res.confirm && typeof wx.switchTab === 'function') {
+              wx.switchTab({ url: '/pages/my/wd/wd' })
+            }
+          }
+        })
+      } else if (typeof wx.showToast === 'function') {
+        wx.showToast({ title: '请先绑定常驻主学校', icon: 'none' })
+      }
+      return
+    }
+    if (currentSchoolId && homeSchoolId !== currentSchoolId) {
+      if (typeof wx.showModal === 'function') {
+        wx.showModal({
+          title: '跨校申请提示',
+          content: '仅限申请您绑定的常驻主学校。是否切换回主学校查看并申请？',
+          confirmText: '切换主校',
+          cancelText: '留在本页',
+          success: res => {
+            if (res && res.confirm) {
+              if (typeof app.setCurrentSchoolId === 'function') {
+                app.setCurrentSchoolId(homeSchoolId)
+              }
+              this.loadSchool()
+            }
+          }
+        })
+      } else if (typeof wx.showToast === 'function') {
+        wx.showToast({ title: '仅允许申请常驻主学校', icon: 'none' })
+      }
       return
     }
 
-    const doVote = () => {
-      this.setData({ voting: true })
-      return adminService.castHostElectionVote({
-        electionId: election._id,
-        candidateUserId
-      }).then(() => {
-        wx.showToast({ title: '投票成功', icon: 'success' })
-        const updatedCandidates = (election.candidates || []).map(c => {
-          if (c.userId === candidateUserId) {
-            return Object.assign({}, c, { voteCount: (c.voteCount || 0) + 1 })
-          }
-          return c
-        })
+    // 尝试自动预填联系方式
+    const user = app.userInfo || {}
+    const defaultContact = this.data.applyForm.contact || user.phone || (user.userinfo && user.userinfo.phone) || ''
+    if (defaultContact && !this.data.applyForm.contact) {
+      this.setData({ 'applyForm.contact': defaultContact })
+    }
+
+    this.setData({ showApplyModal: true, showApplyForm: true })
+    if (typeof wx.showLoading === 'function') wx.showLoading({ title: '查询申请中…' })
+    if (adminService && typeof adminService.getMyHostApplication === 'function') {
+      adminService.getMyHostApplication(currentSchoolId).then(res => {
+        if (typeof wx.hideLoading === 'function') wx.hideLoading()
+        const appRecord = res && (res.application || (res.data && res.data.application))
         this.setData({
-          voting: false,
-          election: Object.assign({}, election, {
-            hasVoted: true,
-            votedCandidateUserId: candidateUserId,
-            candidates: updatedCandidates
-          })
+          myApplication: appRecord || null,
+          showApplyForm: !appRecord
         })
       }).catch(err => {
-        this.setData({ voting: false })
-        const errMsg = err && (err.message || err.errMsg) || '投票失败，请重试'
-        wx.showToast({ title: errMsg, icon: 'none' })
+        if (typeof wx.hideLoading === 'function') wx.hideLoading()
+        this.setData({
+          myApplication: null,
+          showApplyForm: true
+        })
       })
-    }
-
-    if (typeof wx.showModal === 'function') {
-      wx.showModal({
-        title: '确认投票',
-        content: '每位认证同学每轮仅有一票，确认投给该候选人吗？',
-        success: res => {
-          if (res.confirm) doVote()
-        }
-      })
-    } else {
-      doVote()
     }
   },
+  copyApplyContact() {
+    const contact = this.data.applyContact || 'blackmarket_admin'
+    if (typeof wx.setClipboardData === 'function') {
+      wx.setClipboardData({
+        data: contact,
+        success: () => (typeof wx.showToast === 'function') && wx.showToast({ title: '微信已复制，请添加并备注申请学校', icon: 'none' })
+      })
+    }
+  },
+  closeApplyModal() {
+    this.setData({
+      showApplyModal: false,
+      showApplyForm: false
+    })
+  },
+  switchApplyToForm() {
+    this.setData({ showApplyForm: true })
+  },
+  inputApplyContact(e) {
+    this.setData({ 'applyForm.contact': (e.detail.value || '').trim() })
+  },
+  inputApplyReason(e) {
+    this.setData({ 'applyForm.reason': (e.detail.value || '').trim() })
+  },
+  inputApplyCommitment(e) {
+    this.setData({ 'applyForm.commitment': (e.detail.value || '').trim() })
+  },
+  submitHostApplication() {
+    const schoolId = this.data.school && this.data.school.id
+    const { contact, reason, commitment } = this.data.applyForm
+    if (!contact) {
+      return wx.showToast({ title: '请填写联系方式', icon: 'none' })
+    }
+    if (!reason) {
+      return wx.showToast({ title: '请填写申请理由', icon: 'none' })
+    }
+    if (!commitment) {
+      return wx.showToast({ title: '请填写投入时间说明', icon: 'none' })
+    }
 
+    this.setData({ submittingApply: true })
+    return adminService.submitHostApplication(schoolId, { contact, reason, commitment, appliedRole: 'small_host' }).then(res => {
+      this.setData({ submittingApply: false })
+      wx.showToast({ title: '申请已提交', icon: 'success' })
+      const newApp = {
+        schoolId,
+        appliedRole: 'small_host',
+        contact,
+        reason,
+        commitment,
+        status: 'pending',
+        createdAt: Date.now()
+      }
+      this.setData({
+        myApplication: newApp,
+        showApplyForm: false
+      })
+    }).catch(err => {
+      this.setData({ submittingApply: false })
+      const msg = (err && (err.message || err.errMsg)) || '提交失败，请重试'
+      wx.showModal({ title: '申请提示', content: msg, showCancel: false })
+    })
+  },
   browsePosts() { wx.switchTab({ url: '/pages/index/index' }) },
   chooseSchool() {
     wx.navigateTo({ url: '/pages/school-selector/school-selector?returnUrl=pages/school-home/school-home' })
@@ -129,7 +213,30 @@ Page({
       success: () => wx.showToast({ title: '联系方式已复制', icon: 'none' }),
       fail: () => wx.showToast({ title: '复制失败，请重试', icon: 'none' }) })
   },
+  viewAnnouncementDetail(e) {
+    const index = Number(e.currentTarget.dataset.index)
+    const item = this.data.announcements && this.data.announcements[index]
+    if (!item) return
+    const isObj = item && typeof item === 'object'
+    const detail = {
+      title: isObj ? (item.title || '学校公告') : item,
+      content: isObj ? (item.content || item.title || '') : item,
+      dateStr: isObj ? (item.dateStr || '') : '',
+      publisher: isObj ? (item.publisherRoleTitle || '') : ''
+    }
+    this.setData({
+      activeAnnouncement: detail,
+      showAnnouncementModal: true
+    })
+  },
+  closeAnnouncementModal() {
+    this.setData({
+      showAnnouncementModal: false,
+      activeAnnouncement: null
+    })
+  },
   goBack() {
     wx.navigateBack({ delta: 1, fail: () => this.browsePosts() })
-  }
+  },
+  preventTouchMove() {}
 })

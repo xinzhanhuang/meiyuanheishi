@@ -1,95 +1,90 @@
-<view class="user"  >
-   
-  <view class="quan">
-    <view class="user-info-container">
-     
-        <image class="userinfo-avatar" bindtap="chakantouxiang" src="{{userphoto}}"></image>
+<view class="wd-page">
+  <!-- 顶部个人身份卡片 (朵朵同款纯净大卡片) -->
+  <view class="profile-header-card">
+    <view class="profile-top-row">
+      <image class="user-avatar" bindtap="chakantouxiang" src="{{userphoto || '/images/message/touxiang1.png'}}" mode="aspectFill"></image>
+      <view class="user-info">
+        <view class="user-name-line">
+          <text bindtap="getather" wx:if="{{username === '未登陆' || !login}}" class="user-name unlogged">点击登录</text>
+          <text wx:else class="user-name">{{username}}</text>
+          
+          <image wx:if="{{gender === '男生♂' || gender === '男'}}" class="gender-tag-img" src="/images/icon/man.png" mode="aspectFit"></image>
+          <image wx:if="{{gender === '女生♀' || gender === '女'}}" class="gender-tag-img" src="/images/icon/women.png" mode="aspectFit"></image>
+          <text class="host-pill" wx:if="{{isgl}}">{{roleTitle || '校园主持人'}}</text>
+        </view>
 
-      <view class="you1 user-details">
-
-      <view>
-        <text bindtap="getather" wx:if="{{username=='未登陆'}}" class="name">点击登录</text>
-        <text wx:else class="name">{{username}}</text>
-      
-        <image wx:if="{{gender=='男生♂'}}" lazy-load="true" src="/images/icon/man.png" class="gender-icon gender-icon-man" />
-        <image wx:if="{{gender=='女生♀'}}" lazy-load="true" src="/images/icon/women.png" class="gender-icon" />
-        <text class="gender-text-man" wx:if="{{gender=='男生⚣'}}">⚣</text>
-        <text class="gender-text-woman" wx:if="{{gender=='女生⚢'}}">⚢</text>
-
+        <view class="user-sub-line">
+          <text class="school-pill" bindtap="toSchoolSelector">{{schoolLabel || '梅院'}}</text>
+          <text class="major-pill" wx:if="{{zhuanye && zhuanye.length > 0}}">{{zhuanye[0]}}{{zhuanye[1] ? '-' + zhuanye[1] : ''}}</text>
+          <text class="major-pill unverified" wx:if="{{!zhuanye || zhuanye.length === 0}}">未认证学籍</text>
+        </view>
       </view>
-        
-        <text class="name1" wx:if="{{zhuanye}}">{{zhuanye[0]}}-{{zhuanye[1]}}</text>
-        <text class="name1" wx:if="{{!zhuanye}}">未认证</text>
 
+      <!-- 查看公开主页按钮 -->
+      <view class="view-home-btn" wx:if="{{login === true}}" bindtap="toMyPublicHome">
+        <text>我的主页</text>
+        <image class="mini-arrow" src="/images/icon/you.png" mode="widthFix"></image>
       </view>
     </view>
-    
 
-    <view wx:if="{{login==true}}" class="nav-container">
-      <navigator class="fj" url="../../plate3/plate3?canshu=fabude&ISorder=1">
-        <view class="tt">📢 已发布</view>
+    <!-- 朵朵同款：数据资产统计横栏 (发帖 / 派单 / 收藏) -->
+    <view class="assets-stat-bar" wx:if="{{login === true}}">
+      <navigator class="stat-item" url="../../plate3/plate3?canshu=fabude&ISorder=1">
+        <text class="stat-num">{{postCount || 0}}</text>
+        <text class="stat-label">我的帖子</text>
       </navigator>
-      
-      <navigator class="fj" url="../../message/dianzan/dianzan">
-        <view class="tt">👍 赞</view>
-        <view class="wdlist-nr1" wx:if="{{dzmessagenumber!=0}}">
-        <text class="wdlist-nr2">{{dzmessagenumber}}</text></view>
+      <view class="stat-divider"></view>
+      <navigator class="stat-item" url="../../plate3/plate3?canshu=fabude&ISorder=2">
+        <text class="stat-num">{{orderCount || 0}}</text>
+        <text class="stat-label">我的派单</text>
       </navigator>
-
-      <navigator class="fj" url="../../message/xiaoxi/xiaoxi?tab=interactive">
-        <view class="tt">💬 消息</view>
-        <view class="wdlist-nr1" wx:if="{{messagenumber!=0}}">
-        <text class="wdlist-nr2">{{messagenumber}}</text></view>
-      </navigator>
-
-      <navigator class="fj" url="../../message/xiaoxi/xiaoxi?tab=system">
-        <view class="tt">🔔 系统</view>
-        <view class="wdlist-nr1" wx:if="{{systemmessagenumber!=0}}">
-        <text class="wdlist-nr2">{{systemmessagenumber}}</text></view>
+      <view class="stat-divider"></view>
+      <navigator class="stat-item" url="../../plate3/plate3?canshu=shoucang">
+        <text class="stat-num">{{favCount || 0}}</text>
+        <text class="stat-label">我的收藏</text>
       </navigator>
     </view>
   </view>
 
-  <view wx:if="{{login==true}}" class="wd-list">
-    <navigator url="../set/set">
-      <view class="wdlist">
-        <view class="zuo">
-          <view class="list-icon">🙋‍♂️</view>
-          <view class="wdlist-nr">我的信息</view>
-        </view>
-        <image class="you arrow-icon" src="/images/icon/you.png" mode="widthFix"></image>
+
+  <!-- 功能设置列表矩阵 -->
+  <view class="section-card action-section" wx:if="{{login === true}}">
+    <!-- 个人资料设置 -->
+    <navigator url="../set/set" class="menu-item">
+      <view class="menu-left">
+        <image class="menu-icon-img" src="/images/menu/menu_setting.png" mode="aspectFit"></image>
+        <text class="menu-label">个人资料与设置</text>
       </view>
-    </navigator>
-   
-    <navigator url="../about/about">
-      <view class="wdlist">
-        <view class="zuo">
-           <view class="list-icon">⚠️</view>
-          <view class="wdlist-nr">关于天美黑市</view>
-        </view>
-        <image class="you arrow-icon" src="/images/icon/you.png" mode="widthFix"></image>
-      </view>
-    </navigator>
-    <navigator url="../appeal/appeal">
-      <view class="wdlist"><view class="zuo"><view class="list-icon">🛡️</view><view class="wdlist-nr">处罚与申诉</view></view><image class="you arrow-icon" src="/images/icon/you.png" mode="widthFix"></image></view>
+      <image class="menu-arrow" src="/images/icon/you.png" mode="widthFix"></image>
     </navigator>
 
-    <navigator wx:if="{{isgl}}" url="/pages/Bgd_control/Bgd_control">
-      <view class="wdlist">
-        <view class="zuo">
-           <view class="list-icon">⚙️</view>
-          <view class="wdlist-nr">管理中心</view>
-        </view>
-        <image class="you arrow-icon" src="/images/icon/you.png" mode="widthFix"></image>
+    <!-- 校园管理中心 (权限动态展现) -->
+    <navigator wx:if="{{isgl}}" url="/package-admin/pages/admin-governance/admin-governance" class="menu-item admin-highlight">
+      <view class="menu-left">
+        <image class="menu-icon-img" src="/images/menu/menu_admin.png" mode="aspectFit"></image>
+        <text class="menu-label admin-label">校园管理中心</text>
+        <text class="admin-badge">{{roleTitle || '主持人'}}</text>
       </view>
+      <image class="menu-arrow" src="/images/icon/you.png" mode="widthFix"></image>
     </navigator>
 
-  </view>
-  <view wx:if="{{heishiweixin}}" class="wd-list">
-  <image class="official-account-img" show-menu-by-longpress="true" src="{{heishiweixin}}"></image>
+    <!-- 关于平台 -->
+    <navigator url="../about/about" class="menu-item">
+      <view class="menu-left">
+        <image class="menu-icon-img" src="/images/menu/menu_about.png" mode="aspectFit"></image>
+        <text class="menu-label">关于梅院黑市</text>
+      </view>
+      <image class="menu-arrow" src="/images/icon/you.png" mode="widthFix"></image>
+    </navigator>
   </view>
 
-  <button class="denglu login-button" wx:if="{{login==false}}" bindtap="getather">
-点击登陆        </button>
+  <!-- 官方公众号入口 -->
+  <view wx:if="{{heishiweixin}}" class="official-card">
+    <image class="official-account-img" show-menu-by-longpress="true" src="{{heishiweixin}}"></image>
+  </view>
 
+  <!-- 登录按钮 (未登录态) -->
+  <view class="login-box" wx:if="{{login === false}}">
+    <button class="primary-login-btn" bindtap="getather">授权登录校园账号</button>
+  </view>
 </view>

@@ -1,0 +1,393 @@
+/* pages/message/index/index.wxss - 参考朵朵经典消息页面样式与视觉 */
+page {
+  background-color: #f6f7f9;
+  min-height: 100vh;
+}
+
+.message-container {
+  min-height: 100vh;
+  box-sizing: border-box;
+}
+
+/* 顶部四大分类图标区域 (100% 朵朵原版规格) */
+.message-icon-container {
+  box-sizing: border-box;
+  height: 220rpx;
+  display: flex;
+  justify-content: space-around;
+  align-items: center;
+  padding: 24rpx 20rpx;
+  width: 100%;
+  background-color: #ffffff;
+  border-bottom: 1rpx solid #eeeeee;
+}
+
+.message-icon-wrap {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  justify-content: center;
+  position: relative;
+  overflow: visible;
+  padding: 10rpx 12rpx;
+  transition: transform 0.15s ease, opacity 0.15s ease;
+}
+
+.hover-item-opacity {
+  opacity: 0.7;
+}
+
+.message-icon {
+  height: 96rpx;
+  width: 96rpx;
+  margin-bottom: 12rpx;
+}
+
+.message-icon.system-icon {
+  border-radius: 20rpx;
+}
+
+.icon-label {
+  font-size: 26rpx;
+  font-weight: 600;
+  color: #333333;
+  line-height: 28rpx;
+}
+
+/* 朵朵专属异形未读角标 */
+.dot-number {
+  border: 2rpx solid #ffffff;
+  border-radius: 16rpx 16rpx 16rpx 4rpx;
+  color: #ffffff;
+  font-family: -apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, Helvetica, Arial, sans-serif;
+  font-size: 20rpx;
+  font-weight: bold;
+  height: 32rpx;
+  left: 64rpx;
+  line-height: 32rpx;
+  padding: 0 10rpx;
+  top: -4rpx;
+  background-color: #fa5051;
+  position: absolute;
+  box-sizing: border-box;
+  text-align: center;
+  box-shadow: 0 2rpx 6rpx rgba(250, 80, 81, 0.3);
+}
+
+.dot-number.danger-dot {
+  background-color: #e02020;
+}
+
+/* 专栏入口：系统通知卡片 (置顶在列表区域的一栏) */
+.system-entry-card {
+  display: flex;
+  align-items: center;
+  background-color: #ffffff;
+  padding: 24rpx 30rpx;
+  margin-top: 16rpx;
+  border-bottom: 1rpx solid #f0f0f0;
+  transition: background-color 0.15s ease;
+}
+
+.entry-card-hover {
+  background-color: #f7f8fa !important;
+}
+
+.system-entry-left {
+  position: relative;
+  margin-right: 22rpx;
+  flex-shrink: 0;
+}
+
+.system-entry-icon {
+  width: 84rpx;
+  height: 84rpx;
+  border-radius: 18rpx;
+  background-color: #f3f5f9;
+}
+
+.system-unread-dot {
+  position: absolute;
+  top: -2rpx;
+  right: -2rpx;
+  width: 16rpx;
+  height: 16rpx;
+  border-radius: 50%;
+  background-color: #fa5051;
+  border: 2rpx solid #ffffff;
+}
+
+.system-entry-middle {
+  flex: 1;
+  min-width: 0;
+  display: flex;
+  flex-direction: column;
+}
+
+.system-entry-title-row {
+  display: flex;
+  justify-content: space-between;
+  align-items: center;
+  margin-bottom: 6rpx;
+}
+
+.system-entry-title {
+  font-size: 28rpx;
+  font-weight: 700;
+  color: #1a1a1a;
+}
+
+.system-entry-time {
+  font-size: 22rpx;
+  color: #999999;
+}
+
+.system-entry-desc {
+  font-size: 24rpx;
+  color: #888888;
+  line-height: 34rpx;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+.system-entry-right {
+  display: flex;
+  align-items: center;
+  margin-left: 16rpx;
+  flex-shrink: 0;
+}
+
+.system-entry-badge {
+  background-color: #fa5051;
+  color: #ffffff;
+  font-size: 20rpx;
+  font-weight: bold;
+  height: 32rpx;
+  min-width: 32rpx;
+  line-height: 32rpx;
+  padding: 0 8rpx;
+  border-radius: 16rpx;
+  text-align: center;
+  margin-right: 12rpx;
+  box-sizing: border-box;
+}
+
+.system-entry-arrow {
+  width: 14rpx;
+  height: 24rpx;
+  opacity: 0.35;
+}
+
+/* 朵朵同款分割条与全部已读按钮 */
+.comment-list-top {
+  align-items: center;
+  display: flex;
+  justify-content: space-between;
+  padding: 20rpx 30rpx;
+  background-color: #ffffff;
+  margin-top: 16rpx;
+  border-bottom: 1rpx solid #f0f0f0;
+}
+
+.comment-list-top .title {
+  font-size: 30rpx;
+  font-weight: bolder;
+  color: #222222;
+}
+
+.all-read-btn {
+  align-items: center;
+  display: flex;
+  font-size: 24rpx;
+  color: #999999;
+  padding: 8rpx 0;
+  transition: color 0.2s ease;
+}
+
+.all-read-btn.active {
+  color: #384f8f;
+  font-weight: 500;
+}
+
+.all-read-btn:active {
+  opacity: 0.6;
+}
+
+.all-read-icon {
+  height: 32rpx;
+  width: 32rpx;
+  margin-left: 8rpx;
+}
+
+/* 下方最新消息动态流 */
+.message-list-section {
+  width: 100%;
+}
+
+.message-stream {
+  background-color: #ffffff;
+}
+
+.message-item {
+  display: flex;
+  align-items: flex-start;
+  padding: 24rpx 30rpx;
+  border-bottom: 1rpx solid #f2f3f5;
+  background-color: #ffffff;
+  position: relative;
+  transition: background-color 0.15s ease;
+}
+
+.message-item-hover {
+  background-color: #f7f8fa !important;
+}
+
+/* 朵朵同款未读高亮背景色 */
+.message-item.not-read {
+  background-color: #fffdf5;
+}
+
+/* 头像与未读指示红点 */
+.message-avatar-wrap {
+  position: relative;
+  margin-right: 22rpx;
+  flex-shrink: 0;
+}
+
+.message-avatar {
+  width: 84rpx;
+  height: 84rpx;
+  border-radius: 50%;
+  background-color: #f0f0f0;
+}
+
+.message-avatar.square {
+  border-radius: 16rpx;
+}
+
+.message-unread-dot {
+  position: absolute;
+  top: -2rpx;
+  right: -2rpx;
+  width: 16rpx;
+  height: 16rpx;
+  border-radius: 50%;
+  background-color: #fa5051;
+  border: 2rpx solid #ffffff;
+}
+
+/* 消息主体 */
+.message-main {
+  flex: 1;
+  min-width: 0;
+  display: flex;
+  flex-direction: column;
+}
+
+.message-user-row {
+  display: flex;
+  justify-content: space-between;
+  align-items: center;
+  margin-bottom: 6rpx;
+}
+
+.message-nickname {
+  font-size: 28rpx;
+  font-weight: 600;
+  color: #333333;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+  max-width: 380rpx;
+}
+
+.message-nickname.system-name {
+  color: #1a1a1a;
+  font-weight: 700;
+}
+
+.message-time {
+  font-size: 22rpx;
+  color: #999999;
+  flex-shrink: 0;
+}
+
+.message-action-text {
+  font-size: 26rpx;
+  color: #555555;
+  line-height: 36rpx;
+  margin-bottom: 8rpx;
+}
+
+.message-action-text.danger-text {
+  color: #d63031;
+  font-weight: 600;
+}
+
+/* 摘录/原评论/回复内容卡片 */
+.message-desc-box {
+  background-color: #f8f9fa;
+  border-radius: 10rpx;
+  padding: 12rpx 16rpx;
+  font-size: 24rpx;
+  color: #666666;
+  line-height: 34rpx;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  display: -webkit-box;
+  -webkit-line-clamp: 2;
+  -webkit-box-orient: vertical;
+}
+
+.desc-text {
+  word-break: break-all;
+}
+
+/* 右侧预览图与箭头 */
+.message-right-preview {
+  margin-left: 18rpx;
+  flex-shrink: 0;
+  align-self: center;
+}
+
+.preview-img {
+  width: 88rpx;
+  height: 88rpx;
+  border-radius: 10rpx;
+  background-color: #f0f0f0;
+}
+
+.message-arrow-wrap {
+  margin-left: 14rpx;
+  flex-shrink: 0;
+  align-self: center;
+}
+
+.message-arrow-icon {
+  width: 14rpx;
+  height: 24rpx;
+  opacity: 0.35;
+}
+
+/* 空状态 */
+.message-empty {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  justify-content: center;
+  padding: 120rpx 0;
+  background-color: #ffffff;
+}
+
+.empty-icon-img {
+  width: 180rpx;
+  height: 180rpx;
+  margin-bottom: 24rpx;
+  opacity: 0.8;
+}
+
+.empty-text {
+  font-size: 28rpx;
+  color: #999999;
+}

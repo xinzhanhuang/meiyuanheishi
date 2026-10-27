@@ -13,6 +13,10 @@ function makePage(context, detail, options = {}) {
   const modals = []
   const service = {
     getContextCached: async schoolId => { calls.push(['getContext', schoolId]); if (context instanceof Error) throw context; return context },
+    getHostPinStatus: async (postId, schoolId) => {
+      calls.push(['getHostPinStatus', { postId, schoolId }])
+      return options.pinStatus || { occupiedUntil: null, currentPostId: null, canCancel: false }
+    },
     adminAction: async (action, data) => {
       calls.push([action, data])
       if (options.failAction === action) throw Error('服务端拒绝')
@@ -65,6 +69,21 @@ test('small host on same school sees suggestion entry, not hide button', async (
   assert.equal(page.data.hostModerationRole, 'small_host')
   // 建议处理不触发 getHostPost
   assert.equal(calls.some(([action]) => action === 'getHostPost'), false)
+})
+
+test('置顶中的本人帖子显示取消置顶，他人的置顶显示占用，空位显示置顶帖子', async () => {
+  const options = { pinStatus: { occupiedUntil: Date.now() + 60000,
+    currentPostId: 'post-a', canCancel: true } }
+  const { page } = makePage(bigHost, normalDetail, options)
+  await page.loadHostMenuAccess()
+  assert.equal(page.data.hostPinMenuMode, 'cancel')
+  options.pinStatus = { occupiedUntil: Date.now() + 60000,
+    currentPostId: 'post-a', canCancel: false }
+  await page.loadHostMenuAccess()
+  assert.equal(page.data.hostPinMenuMode, 'occupied')
+  options.pinStatus = { occupiedUntil: null, currentPostId: null, canCancel: false }
+  await page.loadHostMenuAccess()
+  assert.equal(page.data.hostPinMenuMode, 'pin')
 })
 
 test('small host on another school sees no management menu', async () => {

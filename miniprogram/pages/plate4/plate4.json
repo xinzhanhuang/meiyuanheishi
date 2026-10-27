@@ -1,9 +1,11 @@
 {
+  "navigationStyle": "custom",
   "usingComponents": {
     "post-item": "/components/post-item/post-item"
   },
   "enablePullDownRefresh": false,
   "onReachBottomDistance": 900,
   "navigationBarTitleText": "校内搜索",
+  "navigationBarTextStyle": "white",
   "initialRenderingCache": "static"
 }

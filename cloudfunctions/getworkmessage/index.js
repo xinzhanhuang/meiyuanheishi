@@ -33,10 +33,22 @@ async function isAdmin(openid) {
     if (!openid) return false;
     const userResult = await db.collection('users').where({ _openid: openid }).limit(1).get();
     const user = userResult.data[0];
-    if (!user) return false;
-    const systemResult = await db.collection('system').doc('system01').get();
-    const ids = systemResult.data && systemResult.data.system && systemResult.data.system.glids;
-    return Array.isArray(ids) && ids.includes(user._id);
+    if (!user || !user.userId) return false;
+    const now = Date.now();
+    let hqCount = 0;
+    for (let skip = 0; ; skip += 100) {
+        const result = await db.collection('admin_roles').where({ userId: user.userId, active: true })
+            .orderBy('_id', 'asc').skip(skip).limit(100).get();
+        const records = Array.isArray(result.data) ? result.data : [];
+        hqCount += records.filter(item => item && item.schemaVersion === 2 &&
+            item.subjectIdType === 'userId' && item.userId === user.userId &&
+            item.role === 'hq_admin' && item.schoolId === '*' && item.schoolIds == null &&
+            item.revokedAt == null &&
+            (item.startsAt == null || (Number.isFinite(item.startsAt) && item.startsAt <= now)) &&
+            (item.expiresAt == null || (Number.isFinite(item.expiresAt) && item.expiresAt > now))).length;
+        if (records.length < 100) break;
+    }
+    return hqCount === 1;
 }
 
 exports.main = async (event = {}, context) => {

@@ -33,6 +33,10 @@ function getPinnedPosts(since) {
   return contentListService.list('pinned', { since, sort: 'likes', limit: 5, skip: 0 })
 }
 
+function getHomePinPost() {
+  return contentListService.list('homePin', { sort: 'time', limit: 1, skip: 0 }).then(rows => rows[0] || null)
+}
+
 function getBannerConfig(schoolType) {
   return db.collection('lunbotu3').where(schoolWhere({ schooltype: schoolType })).limit(1).get()
     .then(result => result.data && result.data[0] || null)
@@ -50,4 +54,15 @@ function getPosts(options) {
   })
 }
 
-module.exports = { getHotSearches, getOnlineCount, getSystemConfig, getPinnedPosts, getBannerConfig, getPosts }
+function checkNewPosts(sinceTime) {
+  if (!sinceTime || isNaN(Number(sinceTime))) return Promise.resolve(0)
+  return contentListService.list('home', {
+    sort: 'time',
+    contentType: 'all',
+    since: Number(sinceTime),
+    skip: 0,
+    limit: 20
+  }).then(rows => Array.isArray(rows) ? rows.length : 0).catch(() => 0)
+}
+
+module.exports = { getHotSearches, getOnlineCount, getSystemConfig, getPinnedPosts, getHomePinPost, getBannerConfig, getPosts, checkNewPosts }

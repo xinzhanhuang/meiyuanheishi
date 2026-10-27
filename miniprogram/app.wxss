@@ -1,5 +1,7 @@
 /**app.wxss**/
-@import'/pages/style/weui.wxss';
+@import '/pages/style/weui.wxss';
+@import '/styles/tokens.wxss';
+@import '/styles/common.wxss';
 
 page {
   /* 兼容微信基础库 2.33：仅使用静态 CSS 变量，不依赖主题能力。 */

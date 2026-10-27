@@ -1,0 +1,76 @@
+<view class="container">
+  <!-- 1. 顶部高校名片与愿景 -->
+  <view class="header-card">
+    <view class="status-badge">
+      <text class="badge-dot"></text>
+      <text>开校筹备中</text>
+    </view>
+    <view class="school-headline">{{schoolName}}</view>
+    <view class="school-city-tag" wx:if="{{city}}">{{city}}</view>
+    <view class="sub-headline">黑市校友圈，就差你来啦！</view>
+  </view>
+
+  <!-- 2. 众筹进度卡片 (朵朵 1:1 条纹进度条) -->
+  <view class="progress-card">
+    <view class="progress-title-row">
+      <text class="progress-title">校友集结进度</text>
+      <text class="progress-ratio">{{currentCount}} / {{targetCount}} 人</text>
+    </view>
+
+    <!-- 朵朵经典倾斜条纹渐变进度条 -->
+    <view class="progress-track">
+      <view class="progress-bar" style="width: {{percent}}%;"></view>
+    </view>
+
+    <view class="progress-meta">
+      <text class="percent-text">已达成 {{percent}}%</text>
+      <text class="remain-text">还差 {{targetCount - currentCount}} 位校友即可开通</text>
+    </view>
+  </view>
+
+  <!-- 3. 开校权益说明 -->
+  <view class="info-card">
+    <view class="info-item">
+      <view class="info-icon">🎓</view>
+      <view class="info-content">
+        <view class="info-title">校友专属二手与跑腿互助</view>
+        <view class="info-desc">本校同学实名/认证交易，同校面交更安心，跑腿派单更快捷</view>
+      </view>
+    </view>
+    <view class="info-item">
+      <view class="info-icon">🎭</view>
+      <view class="info-content">
+        <view class="info-title">校内树洞与马甲交流</view>
+        <view class="info-desc">支持匿名/马甲自由畅聊，吐槽爆料、学业答疑、生活互助</view>
+      </view>
+    </view>
+    <view class="info-item">
+      <view class="info-icon">⚡️</view>
+      <view class="info-content">
+        <view class="info-title">满 100 人立即正式开通</view>
+        <view class="info-desc">集结达成后将第一时间通知您，并开启全量校园功能</view>
+      </view>
+    </view>
+  </view>
+
+  <!-- 4. 底部操作区 (朵朵 1:1 裂变按钮) -->
+  <view class="action-footer">
+    <!-- 助力按钮 -->
+    <button
+      class="action-btn btn-primary {{hasSupported ? 'disabled' : ''}}"
+      bindtap="supportPetition"
+      disabled="{{hasSupported}}"
+    >
+      {{hasSupported ? '已为本校助力' : '我是本校校友，助力开校'}}
+    </button>
+
+    <!-- 邀请好友转发按钮 -->
+    <button class="action-btn btn-share" open-type="share">
+      邀请校友一起加速开通
+    </button>
+
+    <view class="switch-other" bindtap="goBack">
+      <text>浏览其他已开通院校</text>
+    </view>
+  </view>
+</view>
