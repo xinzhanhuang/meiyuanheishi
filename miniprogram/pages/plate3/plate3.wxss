@@ -37,9 +37,11 @@
 }
 
 .empty-image {
-  opacity: 0.5;
-  width: 500rpx;
-  height: auto;
+  opacity: 0.6;
+  width: 180rpx;
+  height: 213rpx;
+  display: block;
+  margin: 0 auto;
 }
 
 .list-container {
