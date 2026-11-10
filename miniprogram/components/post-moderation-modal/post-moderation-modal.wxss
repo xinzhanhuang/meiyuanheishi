@@ -250,8 +250,8 @@
 
 .mod-btn-cancel {
   flex: 1;
-  height: 80rpx;
-  border-radius: 40rpx;
+  height: var(--ui-btn-height-md, 80rpx);
+  border-radius: var(--ui-btn-radius-md, 16rpx);
   background: rgba(0, 0, 0, 0.05);
   color: var(--color-text, #475569);
   font-size: 28rpx;
@@ -264,8 +264,8 @@
 
 .mod-btn-confirm {
   flex: 2;
-  height: 80rpx;
-  border-radius: 40rpx;
+  height: var(--ui-btn-height-md, 80rpx);
+  border-radius: var(--ui-btn-radius-md, 16rpx);
   background: #ef4444;
   color: #ffffff;
   font-size: 28rpx;
@@ -274,7 +274,7 @@
   align-items: center;
   justify-content: center;
   border: none;
-  box-shadow: 0 6rpx 20rpx rgba(239, 68, 68, 0.35);
+  box-shadow: 0 4rpx 14rpx rgba(239, 68, 68, 0.28);
 }
 
 .mod-btn-confirm.btn-loading {

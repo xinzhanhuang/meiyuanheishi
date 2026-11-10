@@ -57,8 +57,8 @@ page { background: var(--color-page-soft, #f6f7fb); }
 }
 .school-bottom-btn {
   flex: 1;
-  height: 88rpx;
-  border-radius: 44rpx;
+  height: var(--ui-btn-height-lg, 88rpx);
+  border-radius: var(--ui-btn-radius-lg, 16rpx);
   font-size: 30rpx;
   font-weight: 600;
   display: flex !important;
@@ -159,7 +159,7 @@ page { background: var(--color-page-soft, #f6f7fb); }
 .empty-host-box { padding: 24rpx 10rpx; text-align: center; }
 .empty-host-title { font-size: 28rpx; font-weight: 600; color: #333; margin-bottom: 8rpx; }
 .empty-host-desc { font-size: 24rpx; color: #888; margin-bottom: 20rpx; }
-.empty-apply-btn { display: inline-block; background: var(--color-primary, #384f8f) !important; color: #fff !important; font-size: 26rpx !important; font-weight: 500 !important; padding: 10rpx 36rpx !important; border-radius: 30rpx !important; line-height: 1.6 !important; }
+.empty-apply-btn { display: inline-block; background: var(--color-primary, #384f8f) !important; color: #fff !important; font-size: 26rpx !important; font-weight: 500 !important; padding: 10rpx 36rpx !important; border-radius: var(--ui-btn-radius-sm, 12rpx) !important; line-height: 1.6 !important; }
 .empty-gap { margin-top: 14rpx; }
 .apply-contact-helper { font-size: 24rpx; color: #888; text-align: center; margin-top: 16rpx; }
 .copy-admin-link { color: var(--color-primary, #384f8f); text-decoration: underline; font-weight: 600; }

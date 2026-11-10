@@ -296,11 +296,11 @@
 
 .custom-drawer-btn {
   flex: 1;
-  height: 84rpx;
-  line-height: 84rpx;
-  border-radius: 42rpx;
+  height: var(--ui-btn-height-md, 80rpx);
+  line-height: var(--ui-btn-height-md, 80rpx);
+  border-radius: var(--ui-btn-radius-md, 16rpx);
   text-align: center;
-  font-size: 30rpx;
+  font-size: 28rpx;
   font-weight: 500;
 }
 

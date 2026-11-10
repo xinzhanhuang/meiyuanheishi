@@ -404,9 +404,9 @@ page {
 .primary-login-btn {
   background-color: var(--color-primary, #384f8f);
   color: #ffffff;
-  border-radius: 44rpx;
+  border-radius: var(--ui-btn-radius-lg, 16rpx);
   font-size: 30rpx;
   font-weight: 600;
-  height: 88rpx;
-  line-height: 88rpx;
+  height: var(--ui-btn-height-lg, 88rpx);
+  line-height: var(--ui-btn-height-lg, 88rpx);
 }

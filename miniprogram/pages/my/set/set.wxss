@@ -194,14 +194,14 @@ switch.duo-switch[checked] .wx-switch-input,
   box-sizing: border-box;
   background: var(--color-primary, #5a85ea);
   color: #ffffff;
-  border-radius: 80rpx;
+  border-radius: var(--ui-btn-radius-lg, 16rpx);
   font-size: 30rpx;
   font-weight: 600;
-  height: 88rpx;
+  height: var(--ui-btn-height-lg, 88rpx);
   display: flex;
   align-items: center;
   justify-content: center;
-  box-shadow: 0 6rpx 20rpx rgba(90, 133, 234, 0.28);
+  box-shadow: 0 4rpx 16rpx rgba(90, 133, 234, 0.25);
   border: none;
 }
 
@@ -303,8 +303,8 @@ switch.duo-switch[checked] .wx-switch-input,
   margin-top: 36rpx;
   background: var(--color-primary, #5a85ea);
   color: #ffffff;
-  border-radius: 40rpx;
-  height: 80rpx;
+  border-radius: var(--ui-btn-radius-md, 16rpx);
+  height: var(--ui-btn-height-md, 80rpx);
   font-size: 28rpx;
   font-weight: 600;
   display: flex;

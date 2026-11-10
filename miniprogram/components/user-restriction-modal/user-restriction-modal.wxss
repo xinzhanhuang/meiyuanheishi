@@ -270,27 +270,27 @@
 
 .cancel-btn {
   flex: 1;
-  height: 84rpx;
-  line-height: 84rpx;
+  height: var(--ui-btn-height-md, 80rpx);
+  line-height: var(--ui-btn-height-md, 80rpx);
   background: var(--color-bg-secondary, #f2f3f5);
   color: var(--color-text, #4e5969);
-  font-size: 30rpx;
+  font-size: 28rpx;
   font-weight: 600;
-  border-radius: 42rpx;
+  border-radius: var(--ui-btn-radius-md, 16rpx);
   border: none;
 }
 
 .confirm-btn {
   flex: 2;
-  height: 84rpx;
-  line-height: 84rpx;
+  height: var(--ui-btn-height-md, 80rpx);
+  line-height: var(--ui-btn-height-md, 80rpx);
   background: #ee0a24;
   color: #ffffff;
-  font-size: 30rpx;
+  font-size: 28rpx;
   font-weight: 600;
-  border-radius: 42rpx;
+  border-radius: var(--ui-btn-radius-md, 16rpx);
   border: none;
-  box-shadow: 0 6rpx 16rpx rgba(238, 10, 36, 0.3);
+  box-shadow: 0 4rpx 14rpx rgba(238, 10, 36, 0.25);
 }
 
 .confirm-btn.btn-disabled {

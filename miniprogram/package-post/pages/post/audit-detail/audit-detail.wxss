@@ -374,7 +374,7 @@ page {
 
 .submit-appeal-btn {
   width: 100% !important;
-  height: 84rpx;
+  height: var(--ui-btn-height-lg, 88rpx);
   display: flex !important;
   align-items: center !important;
   justify-content: center !important;
@@ -383,8 +383,8 @@ page {
   line-height: 1 !important;
   background-color: #d1d5db;
   color: #ffffff;
-  border-radius: 16rpx;
-  font-size: 28rpx;
+  border-radius: var(--ui-btn-radius-lg, 16rpx);
+  font-size: 30rpx;
   font-weight: 600;
   border: none;
   box-sizing: border-box;

@@ -410,11 +410,11 @@ page {
 
 .popup-component-btn {
   align-items: center;
-  border-radius: 45rpx;
+  border-radius: var(--ui-btn-radius-lg, 16rpx);
   display: flex;
   flex: 1;
   font-size: 30rpx;
-  height: 84rpx;
+  height: var(--ui-btn-height-lg, 88rpx);
   justify-content: center;
   line-height: 42rpx;
   overflow: hidden;

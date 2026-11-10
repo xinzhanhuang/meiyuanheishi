@@ -86,6 +86,15 @@ page {
   --ui-radius-pill: 999rpx;        /* 胶囊圆角 (药丸按钮) */
   --ui-radius-circle: 50%;         /* 圆形头像 */
 
+  /* 按钮设计规范标准 (风格 B: 微圆角方正风) */
+  --ui-btn-radius-lg: 16rpx;       /* 大号全宽主按钮微圆角 */
+  --ui-btn-radius-md: 16rpx;       /* 中号弹窗按钮微圆角 */
+  --ui-btn-radius-sm: 12rpx;       /* 小号行内操作按钮微圆角 */
+  --ui-btn-radius-xs: 8rpx;        /* 微型操作按钮微圆角 */
+  --ui-btn-height-lg: 88rpx;       /* 大号主按钮高度 */
+  --ui-btn-height-md: 80rpx;       /* 中号弹窗按钮高度 */
+  --ui-btn-height-sm: 56rpx;       /* 小号行内按钮高度 */
+
   /* ========================================================
    * 7. 常用组件高度 (Component Heights)
    * ======================================================== */

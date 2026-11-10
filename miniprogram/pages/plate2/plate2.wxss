@@ -635,13 +635,13 @@ progress {
 
 .take-order-btn {
   width: 180rpx;
-  border-radius: 30rpx;
+  border-radius: var(--ui-btn-radius-sm, 12rpx);
   background-color: rgb(36, 179, 55);
 }
 
 .taken-order-btn {
   width: 180rpx;
-  border-radius: 30rpx;
+  border-radius: var(--ui-btn-radius-sm, 12rpx);
   background-color: rgb(197, 197, 197);
 }
 

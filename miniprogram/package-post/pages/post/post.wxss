@@ -386,11 +386,11 @@ scroll-view ::-webkit-scrollbar {
 .submit-btn-wrapper-new .submitsend {
   background: var(--ui-primary, #384f8f) !important;
   color: #ffffff !important;
-  border-radius: 38rpx !important;
+  border-radius: var(--ui-btn-radius-lg, 16rpx) !important;
   font-size: 28rpx !important;
   font-weight: 600 !important;
-  height: 72rpx !important;
-  line-height: 72rpx !important;
+  height: var(--ui-btn-height-lg, 88rpx) !important;
+  line-height: var(--ui-btn-height-lg, 88rpx) !important;
   padding: 0 44rpx !important;
   box-shadow: 0 4rpx 14rpx rgba(0, 0, 0, 0.12) !important;
   margin: 0 !important;
@@ -593,14 +593,14 @@ scroll-view ::-webkit-scrollbar {
 /* 发布按钮优化：告别蓝底绿字，升级为随主题色联动的品牌主色 */
 .submitsend.submitsend-post {
   background: var(--ui-primary, #384f8f) !important;
-  border-radius: 40rpx !important;
+  border-radius: var(--ui-btn-radius-lg, 16rpx) !important;
   color: #ffffff !important;
   font-size: 28rpx !important;
   font-weight: 600 !important;
-  height: 76rpx !important;
-  line-height: 76rpx !important;
+  height: var(--ui-btn-height-lg, 88rpx) !important;
+  line-height: var(--ui-btn-height-lg, 88rpx) !important;
   padding: 0 44rpx !important;
-  box-shadow: 0 6rpx 18rpx rgba(0, 0, 0, 0.18) !important;
+  box-shadow: 0 4rpx 14rpx rgba(0, 0, 0, 0.16) !important;
   border: none !important;
   letter-spacing: 1rpx !important;
   transition: all 0.2s ease !important;

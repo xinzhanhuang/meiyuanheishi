@@ -3516,7 +3516,7 @@ page {
   color: #64748b !important;
   font-size: 26rpx !important;
   font-weight: 600 !important;
-  border-radius: 40rpx !important;
+  border-radius: var(--ui-btn-radius-md, 16rpx) !important;
   border: none !important;
   margin: 0 !important;
 }
@@ -3533,9 +3533,9 @@ page {
   color: #ffffff !important;
   font-size: 26rpx !important;
   font-weight: 600 !important;
-  border-radius: 40rpx !important;
+  border-radius: var(--ui-btn-radius-md, 16rpx) !important;
   border: none !important;
-  box-shadow: 0 6rpx 16rpx rgba(37, 99, 235, 0.28) !important;
+  box-shadow: 0 4rpx 14rpx rgba(37, 99, 235, 0.28) !important;
   margin: 0 !important;
 }
 
