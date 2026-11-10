@@ -1407,6 +1407,10 @@ Page({
         return;
       }
 
+      if (typeof wx !== 'undefined' && typeof wx.showLoading === 'function') {
+        wx.showLoading({ title: '发送中...', mask: true });
+      }
+
       const that = this;
       const postObj = this.data.ss_xx || {};
       const postDetail = (postObj && postObj.ss_xx) || {};
@@ -1449,7 +1453,7 @@ Page({
 
       const authorSchoolId = (typeof app.getHomeSchoolId === 'function' ? app.getHomeSchoolId() : (app.homeSchoolId || (app.userInfo && app.userInfo.homeSchoolId))) || '';
 
-      const pendingCommentId = 'pending_' + Date.now() + '_' + Math.random().toString(36).slice(2, 6);
+      const pendingCommentId = 'c_' + Date.now() + '_' + Math.random().toString(36).slice(2, 6);
       const pinglunnr = {
         isorder: Boolean(this.data.ss_xx && this.data.ss_xx.ss_xx && this.data.ss_xx.ss_xx.orderdetail && this.data.ss_xx.ss_xx.orderdetail.ordertitle),
         dianzhanID: [],
@@ -1510,7 +1514,6 @@ Page({
         }
       }
 
-      // 4. 前端乐观更新（Optimistic UI）：先构造待展示模型上屏，清空输入框并收起软键盘
       const isReply = Boolean(huifub || (pd && pd[1] !== "") || (xx && xx != ""));
       const targetRootId = (huifub && huifub.rootCommentId) || (pd && pd[1]) || (xx && xx.lv0);
       const postContext = { schoolId: this.data.schoolId };
@@ -1531,13 +1534,70 @@ Page({
         huifub: huifub ? Object.assign({}, huifub) : null
       } : null;
 
+      let targetPinned = false;
+      let targetParentIdx = replyingParentIndex;
+
+      // 阶段一：同步合规审查（文本敏感词与图片检测）
+      const textCheckPromise = text.length > 0 ? that.checkStr(text) : Promise.resolve(true);
+      let imgCheckPromise = Promise.resolve(true);
+      if (imgs.length > 0) {
+        const index = imgs[0].lastIndexOf(".");
+        const ext = imgs[0].substring(index + 1).toLowerCase();
+        const isGif = (ext === 'gif');
+        imgCheckPromise = isGif ? that.GIFimgcheck() : that.imgcheck();
+      }
+
+      const [checkOk, imgOk] = await Promise.all([textCheckPromise, imgCheckPromise]);
+      if (!checkOk || !imgOk) {
+        try { if (typeof wx !== 'undefined' && typeof wx.hideLoading === 'function') wx.hideLoading(); } catch (_) {}
+        const failReason = !checkOk ? '含有违法违规或敏感内容' : '图片检测未通过';
+        that._handleOptimisticCommentFailure(pendingCommentId, isReply, targetPinned, targetParentIdx, text, imgs, failReason, replyContextSnapshot);
+        return;
+      }
+
+      // 阶段二：上传图片（如有）
+      let fileID = [];
+      if (rawUploadImgs.length > 0) {
+        const uploadTime = Date.now();
+        const uploadPromises = rawUploadImgs.map((filePath, i) => {
+          return new Promise((resolve, reject) => {
+            let ext = filePath.substring(filePath.lastIndexOf(".") + 1).toLowerCase();
+            if (!ext || ext.length > 4) ext = "jpg";
+            const cloudPath = "ss_img1/" + (app.userInfo && app.userInfo._id || 'user') + "-" + uploadTime + "-" + i.toString() + "." + ext;
+            wx.cloud.uploadFile({
+              cloudPath: cloudPath,
+              filePath: filePath,
+              success: res => resolve(res.fileID),
+              fail: err => reject(err)
+            });
+          });
+        });
+        try {
+          fileID = await Promise.all(uploadPromises);
+          pinglunnr.tp = fileID;
+        } catch (upErr) {
+          try { if (typeof wx !== 'undefined' && typeof wx.hideLoading === 'function') wx.hideLoading(); } catch (_) {}
+          wx.showToast({ title: '图片上传失败，请重试', icon: 'none' });
+          return;
+        }
+      }
+
+      // 阶段三：云函数安全入库
+      const publishResult = await that.fbpl(pinglunnr, pd);
+      try { if (typeof wx !== 'undefined' && typeof wx.hideLoading === 'function') wx.hideLoading(); } catch (_) {}
+      if (!publishResult) {
+        return;
+      }
+
+      // 阶段四：入库成功，将已确认真实数据更新上屏并清空输入框
+      const finalCommentId = (publishResult && (publishResult.commentId || (publishResult.comment && publishResult.comment.commentId) || publishResult._id)) || pendingCommentId;
       const optimisticRaw = {
-        commentId: pendingCommentId,
-        _id: pendingCommentId,
+        commentId: finalCommentId,
+        _id: finalCommentId,
         postId: this.data.id,
         level: isReply ? 2 : 1,
         content: text,
-        images: imgs,
+        images: pinglunnr.tp || imgs,
         authorSnapshot: {
           nickname: commentName,
           avatar: commentPhoto,
@@ -1548,7 +1608,7 @@ Page({
         isMask: Boolean(isMask),
         publicAuthorId: isMask ? currentActiveIdentity.identityId : ((app.userInfo && app.userInfo.userId) || ''),
         likeCount: 0,
-        status: 'sending',
+        status: 'normal',
         createdAt: Date.now()
       };
       if (isReply) {
@@ -1567,9 +1627,6 @@ Page({
       const postData = Object.assign({}, this.data.ss_xx);
       if (!postData.ss_xx) postData.ss_xx = {};
       postData.ss_xx.huifunb = (app && app.ssinfo && app.ssinfo.plnb) || (postData.ss_xx.huifunb || 0) + 1;
-
-      let targetPinned = false;
-      let targetParentIdx = replyingParentIndex;
 
       if (isReply) {
         const isTargetPinned = Boolean(this.data.pinnedComment && (
@@ -1614,12 +1671,14 @@ Page({
         huifunr.splice(insertIdx, 0, adaptedComment);
       }
 
-      // 清空输入框并收起键盘
+      this._isClearingWbnr = true;
+      this._lastSentText = text;
+      this._lastSentTime = Date.now();
       this.setData({
         "ss_xx.ss_xx.huifunr": huifunr,
         ss_xx: postData,
         wbnr: "",
-        currentCursor: -1,
+        currentCursor: 0,
         xx: "",
         huifub: null,
         imgs: [],
@@ -1631,8 +1690,11 @@ Page({
         showKeyboardMask: false,
         focus: false
       });
+      setTimeout(() => {
+        this._isClearingWbnr = false;
+      }, 1000);
 
-      // 5. 立即弹出“已发布，审核中”提示弹窗，确定后唤起订阅消息弹窗（allowup）
+      that._handleOptimisticCommentSuccess(pendingCommentId, publishResult, isReply, targetPinned, targetParentIdx);
       wx.showModal({
         title: '提示',
         content: '已发布，审核中',
@@ -1645,63 +1707,6 @@ Page({
           }
         }
       });
-
-      // 6. 后台异步静默执行内容审查与网络入库（不阻塞当前 UI，保持防重锁贯穿整个流程）
-      await (async () => {
-        try {
-          const textCheckPromise = text.length > 0 ? that.checkStr(text) : Promise.resolve(true);
-          let imgCheckPromise = Promise.resolve(true);
-          if (imgs.length > 0) {
-            const index = imgs[0].lastIndexOf(".");
-            const ext = imgs[0].substring(index + 1).toLowerCase();
-            const isGif = (ext === 'gif');
-            imgCheckPromise = isGif ? that.GIFimgcheck() : that.imgcheck();
-          }
-
-          const [checkOk, imgOk] = await Promise.all([textCheckPromise, imgCheckPromise]);
-          if (!checkOk || !imgOk) {
-            const failReason = !checkOk ? '含有违法违规或敏感内容' : '图片检测未通过';
-            that._handleOptimisticCommentFailure(pendingCommentId, isReply, targetPinned, targetParentIdx, text, imgs, failReason, replyContextSnapshot);
-            return;
-          }
-
-          let fileID = [];
-          if (rawUploadImgs.length > 0) {
-            const uploadTime = Date.now();
-            const uploadPromises = rawUploadImgs.map((filePath, i) => {
-              return new Promise((resolve, reject) => {
-                let ext = filePath.substring(filePath.lastIndexOf(".") + 1).toLowerCase();
-                if (!ext || ext.length > 4) ext = "jpg";
-                const cloudPath = "ss_img1/" + (app.userInfo && app.userInfo._id || 'user') + "-" + uploadTime + "-" + i.toString() + "." + ext;
-                wx.cloud.uploadFile({
-                  cloudPath: cloudPath,
-                  filePath: filePath,
-                  success: res => resolve(res.fileID),
-                  fail: err => reject(err)
-                });
-              });
-            });
-            try {
-              fileID = await Promise.all(uploadPromises);
-              pinglunnr.tp = fileID;
-            } catch (upErr) {
-              that._handleOptimisticCommentFailure(pendingCommentId, isReply, targetPinned, targetParentIdx, text, imgs, '图片上传失败', replyContextSnapshot);
-              return;
-            }
-          }
-
-          const publishResult = await that.fbpl(pinglunnr, pd);
-          if (!publishResult) {
-            that._handleOptimisticCommentFailure(pendingCommentId, isReply, targetPinned, targetParentIdx, text, imgs, '网络抖动，发布失败', replyContextSnapshot);
-            return;
-          }
-
-          that._handleOptimisticCommentSuccess(pendingCommentId, publishResult, isReply, targetPinned, targetParentIdx);
-        } catch (bgErr) {
-          console.error('[AsyncCommentPublish] background publish error:', bgErr);
-          that._handleOptimisticCommentFailure(pendingCommentId, isReply, targetPinned, targetParentIdx, text, imgs, '发表异常，已存为草稿', replyContextSnapshot);
-        }
-      })();
 
     } finally {
       this._fasongSubmitting = false;
