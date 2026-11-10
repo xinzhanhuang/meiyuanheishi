@@ -3,7 +3,8 @@
     "mp-slideview": "weui-miniprogram/slideview/slideview"
   },
   "navigationBarTitleText": "消息中心",
-  "enablePullDownRefresh":true,
-  
-  "backgroundTextStyle":"dark"
+  "navigationBarBackgroundColor": "#ffffff",
+  "navigationBarTextStyle": "black",
+  "enablePullDownRefresh": true,
+  "backgroundTextStyle": "dark"
 }

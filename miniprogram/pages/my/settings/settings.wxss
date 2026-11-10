@@ -1,0 +1,266 @@
+/* pages/my/settings/settings.wxss */
+
+page {
+  background-color: var(--color-background, #F6F7FB);
+  font-family: -apple-system, BlinkMacSystemFont, "PingFang SC", "Hiragino Sans GB", "Microsoft YaHei", sans-serif;
+  color: var(--color-text, #333333);
+  -webkit-font-smoothing: antialiased;
+}
+
+.settings-page {
+  padding: 24rpx 28rpx 60rpx;
+  box-sizing: border-box;
+}
+
+/* 分组模块 */
+.settings-group {
+  margin-bottom: 32rpx;
+}
+
+.group-title {
+  font-size: 26rpx;
+  font-weight: 600;
+  color: var(--color-text-secondary, #777777);
+  margin-left: 12rpx;
+  margin-bottom: 14rpx;
+}
+
+/* 分组卡片容器（统一圆角，避免首尾元素类型差异导致直角） */
+.group-card {
+  background-color: var(--color-card, #FFFFFF);
+  border-radius: 20rpx;
+  overflow: hidden;
+  box-shadow: 0 2rpx 12rpx rgba(0, 0, 0, 0.03);
+  border: 1rpx solid var(--color-border, #F0F2F5);
+  box-sizing: border-box;
+}
+
+.cell-picker {
+  display: block;
+  width: 100%;
+}
+
+/* 卡片单元格 */
+.cell-item {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  background-color: var(--color-card, #FFFFFF);
+  padding: 30rpx 28rpx;
+  border-bottom: 1rpx solid var(--color-border, #F0F2F5);
+  box-sizing: border-box;
+}
+
+.cell-item.last-cell,
+.group-card > .cell-item:last-child {
+  border-bottom: none !important;
+}
+
+.cell-item:active {
+  background-color: rgba(0, 0, 0, 0.02);
+}
+
+.cell-left {
+  display: flex;
+  align-items: center;
+}
+
+.cell-left-block {
+  display: flex;
+  flex-direction: column;
+  flex: 1;
+  padding-right: 20rpx;
+}
+
+.cell-label {
+  font-size: 30rpx;
+  font-weight: 500;
+  color: var(--color-text-title, #222222);
+  line-height: 1.4;
+}
+
+.cell-subtip {
+  font-size: 22rpx;
+  color: var(--color-text-muted, #999999);
+  margin-top: 6rpx;
+  line-height: 1.4;
+}
+
+.cell-right {
+  display: flex;
+  align-items: center;
+  flex-shrink: 0;
+}
+
+.cell-value {
+  font-size: 28rpx;
+  color: var(--color-text-secondary, #6B7280);
+  margin-right: 8rpx;
+}
+
+.cell-arrow {
+  width: 16rpx;
+  height: 16rpx;
+  opacity: 0.6;
+}
+
+/* 主题颜色圆点 */
+.theme-color-dot {
+  width: 32rpx;
+  height: 32rpx;
+  border-radius: 50%;
+  margin-right: 14rpx;
+  box-shadow: 0 2rpx 8rpx rgba(0, 0, 0, 0.12);
+}
+
+/* 开关行 */
+.switch-row {
+  padding: 24rpx 28rpx;
+}
+
+.cell-switch {
+  transform: scale(0.85);
+  transform-origin: right center;
+}
+
+/* 危险操作行 (注销) */
+.danger-row {
+  background-color: var(--color-card, #FFFFFF);
+}
+
+.danger-text {
+  color: #DC2626 !important;
+  font-weight: 600;
+}
+
+/* 半屏抽屉 (调色盘) */
+.drawer-mask {
+  position: fixed;
+  top: 0;
+  left: 0;
+  right: 0;
+  bottom: 0;
+  background-color: rgba(0, 0, 0, 0.55);
+  z-index: 1000;
+  display: flex;
+  align-items: flex-end;
+}
+
+.drawer-panel {
+  width: 100%;
+  max-height: 75vh;
+  background-color: var(--color-card, #FFFFFF);
+  border-top-left-radius: 28rpx;
+  border-top-right-radius: 28rpx;
+  display: flex;
+  flex-direction: column;
+  padding: 32rpx 28rpx calc(32rpx + env(safe-area-inset-bottom));
+  box-sizing: border-box;
+  animation: slideUp 0.25s ease-out;
+}
+
+@keyframes slideUp {
+  from {
+    transform: translateY(100%);
+  }
+  to {
+    transform: translateY(0);
+  }
+}
+
+.drawer-header {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  padding-bottom: 24rpx;
+  border-bottom: 1rpx solid var(--color-border, #EEEEEE);
+}
+
+.drawer-title {
+  font-size: 32rpx;
+  font-weight: 700;
+  color: var(--color-text-title, #1F2937);
+}
+
+.drawer-close {
+  font-size: 36rpx;
+  color: var(--color-text-muted, #9CA3AF);
+  padding: 8rpx 16rpx;
+}
+
+.drawer-scroll {
+  max-height: 58vh;
+  margin-top: 20rpx;
+}
+
+.theme-palette-grid {
+  display: flex;
+  flex-direction: column;
+  gap: 16rpx;
+  padding-bottom: 20rpx;
+}
+
+.theme-card {
+  display: flex;
+  align-items: center;
+  padding: 20rpx 24rpx;
+  border-radius: 16rpx;
+  background-color: var(--color-page-soft, #F9FAFB);
+  border: 2rpx solid transparent;
+  transition: all 0.2s ease;
+}
+
+.theme-card.active {
+  border-color: var(--ui-primary, #384F8F);
+  background-color: var(--color-card, #FFFFFF);
+  box-shadow: 0 4rpx 16rpx rgba(0, 0, 0, 0.05);
+}
+
+.theme-card-color-bar {
+  width: 52rpx;
+  height: 52rpx;
+  border-radius: 14rpx;
+  margin-right: 20rpx;
+  flex-shrink: 0;
+  box-shadow: 0 2rpx 8rpx rgba(0, 0, 0, 0.1);
+}
+
+.theme-card-body {
+  flex: 1;
+}
+
+.theme-card-title-row {
+  display: flex;
+  align-items: center;
+}
+
+.theme-card-name {
+  font-size: 28rpx;
+  font-weight: 700;
+  color: var(--color-text-title, #1F2937);
+}
+
+.theme-badge-active {
+  font-size: 20rpx;
+  font-weight: 600;
+  padding: 2rpx 12rpx;
+  border-radius: 999rpx;
+  margin-left: 12rpx;
+}
+
+.theme-card-desc {
+  font-size: 22rpx;
+  color: var(--color-text-secondary, #6B7280);
+  margin-top: 4rpx;
+  display: block;
+}
+
+.theme-check-icon {
+  font-size: 36rpx;
+  font-weight: 800;
+  margin-left: 16rpx;
+}
+
+.footer-safe-padding {
+  height: 40rpx;
+}

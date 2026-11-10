@@ -1,6 +1,7 @@
 const app = getApp()
 const utils = require('../../utils/util')
 const postListService = require('../../services/post-list-service')
+const themeService = require('../../utils/theme')
 
 // 朵朵风格预设热门版块视觉与元数据（降级与补齐用）
 const DEFAULT_HOT_TOPICS = [
@@ -95,6 +96,7 @@ function formatFriendlyTime(timestamp) {
 
 Page({
   data: {
+    navTotalHeight: 64,
     showList: false,
     loadingHidden: false,
     activeAreaId: 'hotTen', // hotTen | hotTopic | hotHistory
@@ -106,6 +108,15 @@ Page({
   },
 
   onLoad: function () {
+    try {
+      themeService.applyThemeToPage(this)
+    } catch (_) {}
+    try {
+      const sys = wx.getWindowInfo ? wx.getWindowInfo() : (wx.getSystemInfoSync ? wx.getSystemInfoSync() : { statusBarHeight: 20 })
+      const statusBarHeight = sys.statusBarHeight || 20
+      this.setData({ navTotalHeight: statusBarHeight + 44 })
+    } catch (e) {}
+
     // 读取已读置灰记录
     try {
       const readIds = wx.getStorageSync('hot_read_ids') || []
@@ -129,6 +140,18 @@ Page({
   },
 
   onShow: function () {
+    try {
+      themeService.applyThemeToPage(this)
+    } catch (_) {}
+
+    const activeSchoolId = (app.getCurrentSchoolId && app.getCurrentSchoolId()) || (app.currentSchool && (app.currentSchool.id || app.currentSchool.schoolId)) || ''
+    if (this._lastHotSchoolId && activeSchoolId && this._lastHotSchoolId !== activeSchoolId) {
+      this._lastHotSchoolId = activeSchoolId
+      this.loadAllData()
+    } else {
+      this._lastHotSchoolId = activeSchoolId
+    }
+
     if (app.shuaxin) {
       this.loadAllData()
       app.shuaxin = false

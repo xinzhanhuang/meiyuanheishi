@@ -1,5 +1,7 @@
+<page-meta page-style="{{themeStyle}}" data-weui-theme="{{weuiTheme || (isDark ? 'dark' : 'light')}}" />
 <wxs module="tools" src="/utils/filter.wxs" />
 
+<view class="xiaoxi-page {{isDark ? 'theme-dark' : ''}}" style="{{themeStyle}}">
 <view class="top-bar">
   <view class="tab-summary">{{activeTab==='system'?'系统通知与治理记录':activeTab==='order'?'派单与履约通知':activeTab==='like_fav'?'点赞与收藏记录':'评论与回复互动'}}</view>
   <view class="del" catchtap="alldelete">全部已读</view>
@@ -8,39 +10,98 @@
 <view wx:if="{{message.length>0}}">
   <view wx:for="{{message}}" wx:key="idex" wx:for-item="item0" wx:for-index="index0">
     <mp-slideview buttons="{{slideButtons}}" bindbuttontap="slideButtonTap" data-ssid="{{item0.ssid}}" data-id="{{item0.id}}" data-index="{{index0}}">
-      <view class="content {{item0.read ? 'msg-read' : 'msg-unread'}} {{item0.type==='post_moderation'||item0.type==='jubao'||item0.type==='jubaoplus'||item0.type==='reject' ? 'content-violation-card' : ''}}" bindtap="chakan" data-ssid="{{item0.ssid}}" data-id="{{item0.id}}" data-type="{{item0.type}}" data-liuyan="{{item0.liuyan}}" data-post-id="{{item0.postId}}" data-post-type="{{item0.postType}}" data-isorder="{{item0.isorder}}" data-comment-id="{{item0.commentId}}" data-reply-id="{{item0.replyId}}" data-school-id="{{item0.schoolId}}">
+      <view class="content {{item0.read ? 'msg-read' : 'msg-unread'}} {{item0.type==='user_restriction'||item0.type==='post_moderation'||item0.type==='jubao'||item0.type==='jubaoplus'||item0.type==='reject'||item0.type==='post_audit_fail'||item0.type==='comment_audit_fail'||item0.type==='post_network_retry' ? 'content-violation-card' : ''}}" bindtap="chakan" data-ssid="{{item0.ssid}}" data-id="{{item0.id}}" data-type="{{item0.type}}" data-liuyan="{{item0.liuyan}}" data-post-id="{{item0.postId}}" data-post-type="{{item0.postType}}" data-isorder="{{item0.isorder}}" data-comment-id="{{item0.commentId}}" data-reply-id="{{item0.replyId}}" data-school-id="{{item0.schoolId}}">
         
-        <!-- A. 帖子违规/封禁处置通知：小红书同款极简横条卡片（无头像、无封字图标） -->
-        <view class="post-violation-card {{item0.moderationAction==='restored'?'card-restored':''}}" wx:if="{{item0.type==='post_moderation'||item0.type==='jubao'||item0.type==='jubaoplus'||item0.type==='reject'}}">
+        <!-- A. 违规、处罚、申诉与审核通知：极简通栏卡片（无头像、无铃铛硬占位，简洁大方） -->
+        <view class="post-violation-card {{(item0.moderationAction==='restored'||item0.moderationAction==='appeal_approved'||item0.subType==='appeal_approved'||item0.subType==='unban') ? 'card-restored' : ''}}" wx:if="{{item0.type==='user_restriction'||item0.type==='post_moderation'||item0.type==='jubao'||item0.type==='jubaoplus'||item0.type==='reject'||item0.type==='post_audit_fail'||item0.type==='comment_audit_fail'||item0.type==='post_network_retry'}}">
           <view class="violation-header">
             <view class="violation-title-wrap">
-              <text class="violation-title">{{item0.moderationAction==='restored' ? '帖子恢复展示提示' : '帖子违规提示'}}</text>
+              <text class="violation-title">{{
+                item0.type === 'user_restriction'
+                  ? (item0.subType === 'appeal_approved' || item0.appealDecision === 'approved' ? '账号申诉已通过' :
+                     item0.subType === 'appeal_rejected' || item0.appealDecision === 'rejected' ? '账号申诉未通过' :
+                     item0.subType === 'unban' || item0.action === 'restoreRestriction' ? '账号限制已解除' : '账号处罚通知')
+                  : (item0.moderationAction === 'appeal_approved' ? '帖子申诉已通过' :
+                     item0.moderationAction === 'appeal_rejected' ? '帖子申诉未通过' :
+                     item0.moderationAction === 'restored' ? '帖子已恢复' :
+                     item0.type === 'comment_audit_fail' ? '评论审核未通过' :
+                     item0.type === 'post_audit_fail' ? (item0.isorder ? '派单发布未通过' : '发帖审核未通过') :
+                     item0.type === 'post_network_retry' ? (item0.isorder ? '派单未完成提示' : '发帖未完成提示') :
+                     (item0.name && item0.name !== '系统通知' && item0.name !== '系统安全中心' && item0.name !== '申诉已通过' && item0.name !== '申诉未通过') ? item0.name : (item0.moderationAction === 'hidden' ? '帖子隐藏' : '帖子违规提示'))
+              }}</text>
+              <text class="violation-duration-tag" wx:if="{{item0.type==='user_restriction' && item0.displayDuration && item0.subType!=='appeal_approved' && item0.appealDecision!=='approved' && item0.subType!=='unban'}}">{{item0.displayDuration}}</text>
               <text wx:if="{{!item0.read}}" class="unread-dot"></text>
             </view>
             <view class="violation-time">{{tools.timeChn.getDateTime(item0.time)}}</view>
           </view>
           
           <view class="violation-body">
-            <view class="violation-content-row">
-              <text class="violation-label">笔记内容：</text>
-              <text class="violation-text">{{item0.ywnr || item0.zbtitle || item0.nr || (item0.tp && item0.tp.length > 0 ? '[图片动态]' : '动态文字获取中…')}}</text>
-            </view>
+            <!-- 审核/处理原因/复核答复（醒目提示） -->
             <view class="violation-reason-row">
-              <text class="violation-label">{{item0.moderationAction==='restored' ? '恢复说明：' : '处理原因：'}}</text>
-              <text class="violation-reason">{{item0.moderationReason || item0.plnr || (item0.moderationAction==='restored'?'经复核已恢复展示':'违反社区规范')}}</text>
+              <text class="violation-label">{{
+                (item0.moderationAction==='restored'||item0.moderationAction==='appeal_approved'||item0.subType==='appeal_approved'||item0.subType==='unban') ? '恢复说明：' :
+                (item0.moderationAction==='appeal_rejected'||item0.subType==='appeal_rejected') ? '驳回原因：' : '处理原因：'
+              }}</text>
+              <text class="violation-reason">{{item0.displayReason || item0.moderationReason || item0.reason || ((item0.moderationAction==='restored'||item0.subType==='appeal_approved'||item0.subType==='unban') ? '经复核已恢复正常权限' : '违反校园社区规范')}}</text>
+            </view>
+
+            <!-- 内容主体与草稿区域 -->
+            <view class="violation-content-container">
+              <view class="violation-main-content">
+                <!-- 账号类通知内容：专职展示管控范围，避免与处理原因重复 -->
+                <view class="violation-content-row" wx:if="{{item0.type==='user_restriction'}}">
+                  <text class="violation-label">管控范围：</text>
+                  <text class="violation-text">{{item0.displayScope || item0.scopeDesc || (item0.subType==='appeal_approved'||item0.subType==='unban' ? '全部发帖与互动功能已恢复正常' : '校园社区互动与发帖功能受限中')}}</text>
+                </view>
+                <!-- 账号处罚说明行（如封禁3天、永久封禁等），解限后不展示处罚说明 -->
+                <view class="violation-content-row" wx:if="{{item0.type==='user_restriction' && item0.displayDuration && item0.subType!=='appeal_approved' && item0.appealDecision!=='approved' && item0.subType!=='unban'}}">
+                  <text class="violation-label">处罚说明：</text>
+                  <text class="violation-text violation-penalty-text">{{item0.displayDuration}}</text>
+                </view>
+                <!-- 评论/发帖草稿类审核未通过通知：展示保存的草稿正文 -->
+                <view class="violation-content-row" wx:elif="{{item0.type==='post_audit_fail'||item0.type==='comment_audit_fail'||item0.type==='post_network_retry'}}">
+                  <text class="violation-label">草稿内容：</text>
+                  <text class="violation-text">{{item0.draftText || item0.plnr || item0.content || '未记录草稿'}}</text>
+                </view>
+                <!-- 帖子恢复/下架类笔记内容：专职展示笔记原文，避免与恢复说明重复 -->
+                <view class="violation-content-row" wx:else>
+                  <text class="violation-label">笔记内容：</text>
+                  <text class="violation-text">{{item0.displayContent || item0.ywnr || item0.nr || item0.zbtitle || ((item0.imgs && item0.imgs.length > 0) || (item0.tp && item0.tp.length > 0) ? '[配图分享]' : '原笔记内容')}}</text>
+                </view>
+
+                <!-- 评论/回复审核未通过专属：展示回复对象（若是回复二级评论） -->
+                <view class="violation-sub-row" wx:if="{{item0.type==='comment_audit_fail' && (item0.isReply || item0.replyTargetName)}}">
+                  <text class="violation-sub-label">回复：</text>
+                  <text class="violation-sub-text">@{{item0.replyTargetName || '校园用户'}}</text>
+                </view>
+
+                <!-- 评论审核未通过专属：展示对应原帖标题 -->
+                <view class="violation-sub-row" wx:if="{{item0.type==='comment_audit_fail'}}">
+                  <text class="violation-sub-label">原帖：</text>
+                  <text class="violation-sub-text">{{item0.postTitle || item0.ywnr || '原帖内容'}}</text>
+                </view>
+              </view>
+
+              <!-- 右侧缩略图：若无图则不占任何位置；若有图优雅展示，遇图片违规打上遮罩 -->
+              <view class="violation-thumb-box" wx:if="{{(item0.imgs && item0.imgs.length > 0) || (item0.tp && item0.tp.length > 0)}}">
+                <image class="violation-thumb-img" src="{{(item0.imgs && item0.imgs[0]) || (item0.tp && item0.tp[0])}}" mode="aspectFill" />
+                <view class="violation-thumb-badge" wx:if="{{(item0.moderationReason && item0.moderationReason.indexOf('图') !== -1) || (item0.reason && item0.reason.indexOf('图') !== -1)}}">
+                  <text class="badge-text">未通过</text>
+                </view>
+              </view>
             </view>
           </view>
         </view>
 
-        <!-- B. 其他常规消息（保留头像与常规信息流展示） -->
+        <!-- B. 其他常规消息（保留真实用户头像与信息流展示） -->
         <view class="left" wx:else>
-          <!-- 第一部分图片 -->
+          <!-- 头像容器 -->
           <view class="avatar-container">
-            <image class="avatar" wx:if="{{item0.type!='user_restriction'&&item0.type!='appeal_result'&&item0.type!='announcement'&&item0.type!='host_grant'&&item0.type!='host_assessment'}}" src="{{item0.photo || '/images/message/touxiang1.png'}}" />
+            <image class="avatar" wx:if="{{item0.type!='appeal_result'&&item0.type!='announcement'&&item0.type!='host_grant'&&item0.type!='host_assessment'}}" src="{{item0.photo || '/images/message/touxiang1.png'}}" />
             <!-- 系统通知图标使用标准系统图标 -->
             <image class="avatar square" wx:else src="/images/menu/msg_system.png" />
           </view>
-          <!-- 第二部分,回复及对应ss -->
+          <!-- 回复及对应说说详情 -->
           <view class="info-container">
             <view class="header-row">
               <view class="user-row">
@@ -60,12 +121,11 @@
               <view class="wbnr" wx:if="{{item0.type==='huifu'}}">{{item0.isorder?'订单':'帖子'}} 回复了你的评论</view>
               <view class="wbnr" wx:if="{{item0.type==='zhoubiantype'}}">{{tools.getZileiName(item0.zilei)}} {{item0.bhfpl?'回复了你的评论':'有条新评论'}}</view>
               <view class="wbnr" wx:if="{{item0.type==='appeal_result'}}">帖子申诉结果通知</view>
-              <view class="wbnr danger-text" wx:if="{{item0.type==='user_restriction'}}">账号处罚通知</view>
               <view class="wbnr" wx:if="{{item0.type==='announcement'}}">校园公告通知</view>
               <view class="wbnr" wx:if="{{item0.type==='host_grant'}}">主持人权限变动通知</view>
               <view class="wbnr" wx:if="{{item0.type==='host_assessment'}}">小主持人月度考核通知</view>
               <view class="wbnr" wx:if="{{item0.type==='Mazhupinglun'}}">马住{{item0.isorder?'订单':'帖子'}}新评论</view>
-              <view class="wbnr" wx:if="{{item0.type==='takeorder'}}">{{item0.isTaker ? '你已成功接单，点击查看详情' : '有人接了你的派单'}}</view>
+              <view class="wbnr" wx:if="{{item0.type==='takeorder'}}">{{item0.isTaker ? '你已成功接单' : '有人接了你的派单'}}</view>
               <view class="wbnr" wx:if="{{item0.type==='order_reopened'}}">订单已重新开放接单</view>
               <view class="wbnr success-text" wx:if="{{item0.type==='order_completed'}}">订单已确认完成</view>
               <view class="wbnr" wx:if="{{item0.type==='order_canceled'}}">订单已取消</view>
@@ -80,6 +140,14 @@
             <view class="sub-title" wx:if="{{item0.type==='zhoubiantype'}}">{{item0.bhfpl?'内容：'+item0.bhfpl:tools.getZileiName(item0.zilei)+'：'+item0.zbtitle}}</view>
             <view class="sub-title" wx:if="{{item0.type==='Mazhupinglun'}}">帖子:{{item0.ywnr}}</view>
             <view class="sub-title" wx:if="{{item0.type==='takeorder'||item0.type==='order_reopened'||item0.type==='order_completed'}}">订单:{{item0.ywnr}}</view>
+
+            <!-- 朵朵同款：马住/追踪帖子的【取消追踪/继续追踪】操作条 -->
+            <view class="track-action-bar" wx:if="{{item0.type === 'Mazhupinglun'}}">
+              <view class="cancel-track-btn {{untrackedPostMap[item0.postId || item0.ssid] ? 'is-untracked' : ''}}" catchtap="onCancelTrack" data-post-id="{{item0.postId || item0.ssid}}" data-school-id="{{item0.schoolId}}" data-id="{{item0.id}}">
+                <image class="cancel-track-icon" src="{{untrackedPostMap[item0.postId || item0.ssid] ? '/images/icon/track.svg' : '/images/icon/untrack.svg'}}" mode="aspectFit" />
+                <text class="cancel-track-text">{{untrackedPostMap[item0.postId || item0.ssid] ? '继续追踪' : '取消追踪'}}</text>
+              </view>
+            </view>
           </view>
           </view>
         </view>
@@ -93,3 +161,7 @@
   <text class="empty-state-title">{{activeTab==='system'?'暂无系统消息':activeTab==='order'?'暂无派单消息':activeTab==='like_fav'?'暂无赞和收藏':'暂无评论回复'}}</text>
   <text class="empty-state-desc">{{activeTab==='system'?'近期无违规处罚或系统公告':activeTab==='order'?'发单或接单动态将显示在这里':activeTab==='like_fav'?'收到的点赞与收藏将汇聚于此':'有人评论或回复你时会第一时间通知'}}</text>
 </view>
+</view>
+
+<!-- 全局统一自定义弹窗与操作菜单 -->
+<custom-modal id="custom-modal" />

@@ -1,12 +1,13 @@
 /* pages/message/index/index.wxss - 参考朵朵经典消息页面样式与视觉 */
 page {
-  background-color: #f6f7f9;
+  background-color: var(--color-background, #EDEDED);
   min-height: 100vh;
 }
 
 .message-container {
   min-height: 100vh;
   box-sizing: border-box;
+  background-color: var(--color-background, #EDEDED);
 }
 
 /* 顶部四大分类图标区域 (100% 朵朵原版规格) */
@@ -43,10 +44,6 @@ page {
   margin-bottom: 12rpx;
 }
 
-.message-icon.system-icon {
-  border-radius: 20rpx;
-}
-
 .icon-label {
   font-size: 26rpx;
   font-weight: 600;
@@ -72,10 +69,6 @@ page {
   box-sizing: border-box;
   text-align: center;
   box-shadow: 0 2rpx 6rpx rgba(250, 80, 81, 0.3);
-}
-
-.dot-number.danger-dot {
-  background-color: #e02020;
 }
 
 /* 专栏入口：系统通知卡片 (置顶在列表区域的一栏) */
@@ -184,10 +177,9 @@ page {
   align-items: center;
   display: flex;
   justify-content: space-between;
-  padding: 20rpx 30rpx;
-  background-color: #ffffff;
-  margin-top: 16rpx;
-  border-bottom: 1rpx solid #f0f0f0;
+  padding: 24rpx 30rpx 16rpx 30rpx;
+  background-color: var(--color-background, #EDEDED);
+  margin-top: 8rpx;
 }
 
 .comment-list-top .title {
@@ -223,10 +215,11 @@ page {
 /* 下方最新消息动态流 */
 .message-list-section {
   width: 100%;
+  background-color: var(--color-background, #EDEDED);
 }
 
 .message-stream {
-  background-color: #ffffff;
+  background-color: var(--color-background, #EDEDED);
 }
 
 .message-item {
@@ -377,7 +370,7 @@ page {
   align-items: center;
   justify-content: center;
   padding: 120rpx 0;
-  background-color: #ffffff;
+  background-color: var(--color-background, #EDEDED);
 }
 
 .empty-icon-img {
@@ -391,3 +384,109 @@ page {
   font-size: 28rpx;
   color: #999999;
 }
+
+.empty-subtext {
+  font-size: 24rpx;
+  color: #bbbbbb;
+  margin-top: 10rpx;
+}
+
+/* 朵朵同款：取消追踪操作条 */
+.track-action-bar {
+  margin-top: 14rpx;
+  display: flex;
+  align-items: center;
+}
+
+.cancel-track-btn {
+  display: inline-flex;
+  align-items: center;
+  padding: 6rpx 14rpx 6rpx 10rpx;
+  background-color: #f5f6f8;
+  border-radius: 8rpx;
+  transition: opacity 0.2s;
+}
+
+.cancel-track-btn:active {
+  opacity: 0.6;
+}
+
+.cancel-track-icon {
+  width: 26rpx;
+  height: 26rpx;
+  margin-right: 8rpx;
+  opacity: 0.7;
+}
+
+.cancel-track-text {
+  font-size: 22rpx;
+  color: #666666;
+  font-weight: 500;
+}
+
+.cancel-track-btn.is-untracked {
+  background-color: #edf3ff;
+}
+
+.cancel-track-btn.is-untracked .cancel-track-text {
+  color: #3875f6;
+  font-weight: 600;
+}
+
+/* 朵朵同款：底部开启微信通知权限悬浮提示条 */
+.subscribe-tip-bar {
+  position: fixed;
+  left: 30rpx;
+  bottom: calc(24rpx + env(safe-area-inset-bottom));
+  width: calc(100% - 60rpx);
+  height: 88rpx;
+  background-color: #ffffff;
+  border-radius: 20rpx;
+  box-shadow: 0 6rpx 24rpx rgba(0, 0, 0, 0.08);
+  display: flex;
+  align-items: center;
+  padding: 0 24rpx 0 20rpx;
+  box-sizing: border-box;
+  z-index: 999;
+  animation: slideUpTip 0.3s ease-out;
+}
+
+@keyframes slideUpTip {
+  from {
+    transform: translateY(120%);
+    opacity: 0;
+  }
+  to {
+    transform: translateY(0);
+    opacity: 1;
+  }
+}
+
+.subscribe-tip-bell {
+  font-size: 32rpx;
+  margin-right: 14rpx;
+}
+
+.subscribe-tip-text {
+  flex: 1;
+  font-size: 24rpx;
+  color: #333333;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+.subscribe-tip-open-btn {
+  font-size: 26rpx;
+  color: #3875f6;
+  font-weight: 600;
+  padding: 10rpx 16rpx;
+}
+
+.subscribe-tip-close-btn {
+  font-size: 36rpx;
+  color: #aaaaaa;
+  padding: 6rpx 12rpx;
+  line-height: 1;
+}
+

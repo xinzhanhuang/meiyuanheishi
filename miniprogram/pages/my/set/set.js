@@ -7,180 +7,118 @@ const schoolSelector = require('../../../services/school-selector-service')
 const userService = require('../../../services/user-service')
 const referralService = require('../../../services/referral-service')
 const configService = require('../../../services/config-service')
+const themeService = require('../../../utils/theme')
+
 const DEPARTMENT_OPTIONS = ['请选择学院', '造型艺术学院', '设计艺术学院', '中国画学院', '实验艺术学院', '人工智能学院', '影视与传媒学院', '环境建筑艺术学院', '国际艺术教育学院', '艺术与人文学院', '造型基础教育学院', '美术教育学院', '其他']
 const GRADE_OPTIONS = ['请选择年级', '2026级', '2025级', '2024级', '2023级', '2022级', '2021级', '2020级', '2019级', '2018级', '2017级', '2016级', '2015级', '古董']
 const DEPARTMENT_GRADE_MAP = DEPARTMENT_OPTIONS.map(() => GRADE_OPTIONS)
-const QUIZ_QUESTION_BANK = [
-  {
-    id: 'q1',
-    title: '天美有几个校区？',
-    options: [
-      { value: 'A', label: '1' },
-      { value: 'B', label: '2' },
-      { value: 'C', label: '3' },
-      { value: 'D', label: '4' }
-    ],
-    answer: 'B'
-  },
-  {
-    id: 'q2',
-    title: '现任院长是谁？',
-    options: [
-      { value: 'A', label: '范迪安' },
-      { value: 'B', label: '贾广健' },
-      { value: 'C', label: '邓国源' },
-      { value: 'D', label: '邱志杰' }
-    ],
-    answer: 'D'
-  },
-  {
-    id: 'q3',
-    title: '宿舍到学校上课的距离？',
-    options: [
-      { value: 'A', label: '较远 需公交车' },
-      { value: 'B', label: '一般 共享单车' },
-      { value: 'C', label: '很近 步行即可' },
-      { value: 'D', label: '很远 乘坐地铁' }
-    ],
-    answer: 'C'
-  },
-  {
-    id: 'q4',
-    title: '对天美描述正确的是？',
-    options: [
-      { value: 'A', label: '职业类学校' },
-      { value: 'B', label: '八大美院之一' },
-      { value: 'C', label: '艺术类大专' },
-      { value: 'D', label: '十大艺校之一' }
-    ],
-    answer: 'B'
-  },
-  {
-    id: 'q5',
-    title: '南院附近没有哪一个？',
-    options: [
-      { value: 'A', label: '天津之眼' },
-      { value: 'B', label: '艺术街区' },
-      { value: 'C', label: '798艺术区' },
-      { value: 'D', label: '麦当劳' }
-    ],
-    answer: 'C'
-  },
-  {
-    id: 'q6',
-    title: '北院附近没有哪一个？',
-    options: [
-      { value: 'A', label: '购物商场' },
-      { value: 'B', label: '肯德基' },
-      { value: 'C', label: '天津美术馆' },
-      { value: 'D', label: '地铁站' }
-    ],
-    answer: 'C'
-  },
-  {
-    id: 'q7',
-    title: '哪个不是天美的学院？',
-    options: [
-      { value: 'A', label: '人工智能' },
-      { value: 'B', label: '实验艺术' },
-      { value: 'C', label: '环境艺术' },
-      { value: 'D', label: '数据传播' }
-    ],
-    answer: 'D'
-  },
-  {
-    id: 'q8',
-    title: '天美有哪个体育设施？',
-    options: [
-      { value: 'A', label: '健身房' },
-      { value: 'B', label: '壁球场' },
-      { value: 'C', label: '游泳馆' },
-      { value: 'D', label: '网球场' }
-    ],
-    answer: 'D'
-  },
-  {
-    id: 'q9',
-    title: '天美的全称是？',
-    options: [
-      { value: 'A', label: '天津美术学院' },
-      { value: 'B', label: '天津美术职校' },
-      { value: 'C', label: '天津艺术大学' },
-      { value: 'D', label: '天津美术学校' }
-    ],
-    answer: 'A'
-  },
-  {
-    id: 'q10',
-    title: '天美校区的描述正确的是？',
-    options: [
-      { value: 'A', label: '很大、很广阔' },
-      { value: 'B', label: '很新、很科技、很艺术' },
-      { value: 'C', label: '很小、很旧' },
-      { value: 'D', label: '很先锋、很实验' }
-    ],
-    answer: 'C'
-  },
-  {
-    id: 'q11',
-    title: '天美的学费',
-    options: [
-      { value: 'A', label: '3000-5000' },
-      { value: 'B', label: '8500' },
-      { value: 'C', label: '10000以上' },
-      { value: 'D', label: '免费' }
-    ],
-    answer: 'C'
-  },
-  {
-    id: 'q12',
-    title: '天纬路是哪个校区？',
-    options: [
-      { value: 'A', label: '南院' },
-      { value: 'B', label: '北院' },
-      { value: 'C', label: '西院' },
-      { value: 'D', label: '东院' }
-    ],
-    answer: 'A'
-  },
-  {
-    id: 'q13',
-    title: '志成道是哪个校区？',
-    options: [
-      { value: 'A', label: '南院' },
-      { value: 'B', label: '北院' },
-      { value: 'C', label: '西院' },
-      { value: 'D', label: '东院' }
-    ],
-    answer: 'B'
-  }
-]
 
-var data = {}
+const getSafeTheme = () => {
+  try {
+    if (themeService && typeof themeService.getCurrentTheme === 'function') {
+      return themeService.getCurrentTheme()
+    }
+  } catch (_) {}
+  return { id: 'meiyuan_blue', name: '梅院蓝', primary: '#384f8f', primaryLight: '#eef2fa' }
+}
+
+
+// 朵朵同款 MBTI 16型人格配置与色系（纯英文无中文）
+const MBTI_OPTIONS = [
+  'INTJ', 'INTP', 'ENTJ', 'ENTP',
+  'INFJ', 'INFP', 'ENFJ', 'ENFP',
+  'ISTJ', 'ISFJ', 'ESTJ', 'ESFJ',
+  'ISTP', 'ISFP', 'ESTP', 'ESFP'
+]
+const MBTI_CODES = MBTI_OPTIONS
+const getMbtiBadgeStyle = (mbti) => {
+  const code = (mbti || '').toUpperCase()
+  if (['INTJ', 'INTP', 'ENTJ', 'ENTP'].includes(code)) {
+    return 'color: #88619a; background-color: rgba(136, 97, 154, 0.16);'
+  }
+  if (['INFJ', 'INFP', 'ENFJ', 'ENFP'].includes(code)) {
+    return 'color: #33a474; background-color: rgba(51, 164, 116, 0.16);'
+  }
+  if (['ISTJ', 'ISFJ', 'ESTJ', 'ESFJ'].includes(code)) {
+    return 'color: #4298b4; background-color: rgba(66, 152, 180, 0.16);'
+  }
+  if (['ISTP', 'ISFP', 'ESTP', 'ESFP'].includes(code)) {
+    return 'color: #e4ae3a; background-color: rgba(228, 174, 58, 0.16);'
+  }
+  return ''
+}
+const formatHometown = (regionArray) => {
+  if (!regionArray || !regionArray.length) return ''
+  const [province, city, district] = regionArray
+  if (!province) return ''
+  if (province === city || !city) {
+    return province + (district ? ' ' + district : '')
+  }
+  return province + ' ' + city
+}
+const getProfileCardSummary = (gender, mbti, hometown) => {
+  const parts = []
+  if (gender && gender !== '性别' && gender !== '保密' && gender !== '请选择性别') {
+    parts.push(gender)
+  }
+  if (mbti) {
+    parts.push(mbti)
+  }
+  if (hometown) {
+    parts.push(hometown)
+  }
+  return parts.join(' · ')
+}
+
+const STORAGE_KEY_SHOW_PERSONAL_INFO = 'USER_PRIVACY_SHOW_PERSONAL_INFO'
+const STORAGE_KEY_SHOW_ID = 'USER_PRIVACY_SHOW_ID'
+
+function getStoredPrivacySetting(key, defaultValue = true) {
+  try {
+    if (typeof wx !== 'undefined' && wx.getStorageSync) {
+      const val = wx.getStorageSync(key)
+      if (typeof val === 'boolean') return val
+      if (val === 'true') return true
+      if (val === 'false') return false
+    }
+  } catch (_) {}
+  return defaultValue
+}
+
+function resolveUserPrivacySetting(user, key, storageKey, defaultValue = true) {
+  if (user) {
+    const info = user.userinfo || {}
+    if (typeof user[key] === 'boolean') return user[key]
+    if (typeof info[key] === 'boolean') return info[key]
+    if (user[key] === 'false' || info[key] === 'false') return false
+    if (user[key] === 'true' || info[key] === 'true') return true
+  }
+  return getStoredPrivacySetting(storageKey, defaultValue)
+}
 Page({
 
   data: {
-    avatarUrl: defaultAvatarUrl,
-    tx: "",
-    nm: "",
-    gender: "性别",
-    phone: "",
-    nickname: "",
-    ss_xxid: "",
-    about: {},
-    istrue: false,
-    showDialog: false,
-    groups: [],
+    currentTheme: getSafeTheme(),
+    themeStyle: (themeService && typeof themeService.getThemeCssVariables === 'function') ? themeService.getThemeCssVariables() : '--color-primary: #384f8f;',
+    tx: '',
+    gender: '性别',
+    mbti: '',
+    mbtiBadgeStyle: '',
+    mbtiOptions: MBTI_OPTIONS,
+    selectedMbtiIndex: -1,
+    hometown: '',
+    regionValue: [],
+    profileCardSummary: '',
+    phone: '',
+    nickname: '',
     isFirstRegistration: false,
     schools: [],
     schoolId: '',
     schoolIndex: -1,
     selectedSchoolName: '请选择院校',
-    quizQuestions: [],
-    quizAnswers: {},
-    multiArray: [DEPARTMENT_OPTIONS.slice(), GRADE_OPTIONS.slice()],
+    isSchoolLocked: false,
+    multiArray: [['请选择学院'], ['请选择年级']],
     multiIndex: [0, 0],
-    gradeOptionsByDepartment: DEPARTMENT_GRADE_MAP,
     selectionPanel: '',
     selectionTitle: '',
     selectionOptions: [],
@@ -239,7 +177,80 @@ Page({
     }
   },
 
-  // 自定义昵称修改弹窗管理
+  // 行内直接修改昵称输入响应
+  onNicknameDirectInput(e) {
+    const val = (e.detail.value || '').slice(0, 12)
+    this.setData({
+      nickname: val,
+      tempNickname: val
+    })
+    if (app.userInfo && app.userInfo.userinfo) {
+      app.userInfo.userinfo.username = val
+    }
+    if (this._nicknameTimer) clearTimeout(this._nicknameTimer)
+    this._nicknameTimer = setTimeout(() => {
+      const trimmed = (this.data.nickname || '').trim()
+      if (trimmed && trimmed !== '微信用户' && trimmed !== '请设置昵称') {
+        this.autoSaveProfile({ username: trimmed })
+      }
+    }, 600)
+  },
+
+  onNicknameBlur(e) {
+    const val = ((e && e.detail && e.detail.value) || this.data.nickname || '').slice(0, 12).trim()
+    if (this._nicknameTimer) clearTimeout(this._nicknameTimer)
+    if (val && val !== '微信用户' && val !== '请设置昵称') {
+      this.setData({ nickname: val, tempNickname: val })
+      this.autoSaveProfile({ username: val })
+      wx.showToast({ title: '已保存', icon: 'none', duration: 800 })
+    }
+  },
+
+  // 每一项改完直接就保存 (自动同步云端，无需保存修改按钮)
+  autoSaveProfile(patch) {
+    if (!patch || typeof patch !== 'object') return Promise.resolve()
+    const that = this
+
+    // 同步更新本地存储防回弹凭据
+    if (patch.schoolId) {
+      try {
+        if (typeof wx !== 'undefined' && wx.setStorageSync) {
+          wx.setStorageSync('userHomeSchoolId', patch.schoolId)
+          wx.setStorageSync('currentSchoolId', patch.schoolId)
+        }
+      } catch (_) {}
+    }
+
+    // 同步更新 app.userInfo
+    if (!app.userInfo) app.userInfo = { userinfo: {} }
+    if (!app.userInfo.userinfo) app.userInfo.userinfo = {}
+    Object.keys(patch).forEach(k => {
+      app.userInfo[k] = patch[k]
+      app.userInfo.userinfo[k] = patch[k]
+    })
+
+    return userService.updateProfile(patch).then(result => {
+      if (!result || !result.success) {
+        throw new Error((result && (result.errMsg || result.errCode)) || '自动保存失败')
+      }
+      return result
+    }).catch(err => {
+      console.warn('自动保存资料提示:', err && err.message)
+    })
+  },
+
+  onConfirmEditDetail() {
+    const patch = {
+      gender: this.data.gender || '保密',
+      mbti: this.data.mbti || '',
+      hometown: this.data.hometown || ''
+    }
+    this.autoSaveProfile(patch)
+    this.closeEditDetailModal()
+    wx.showToast({ title: '已保存', icon: 'success', duration: 1000 })
+  },
+
+  // 自定义昵称修改弹窗管理 (兼容保留)
   openNicknameModal() {
     this.setData({
       showNicknameModal: true,
@@ -270,38 +281,14 @@ Page({
     if (app.userInfo && app.userInfo.userinfo) {
       app.userInfo.userinfo.username = trimmed
     }
-    wx.cloud.callFunction({
-      name: 'login',
-      data: {
-        action: 'updateProfile',
-        profile: { username: trimmed }
-      }
-    }).then(() => {
+    userService.updateProfile({ username: trimmed }).then(() => {
       wx.showToast({ title: '昵称已修改', icon: 'success' })
     }).catch(err => {
       console.error('修改昵称失败', err)
     })
   },
 
-  // 兼容原有 chooseAvatar
-  onChooseAvatar(e) {
-    const { avatarUrl } = e.detail
-    this.setData({
-      avatarUrl
-    })
 
-    var that = this;
-    wx.cloud.uploadFile({
-      cloudPath: "userphoto/" + (new Date()).valueOf() + '.png',
-      filePath: this.data.avatarUrl,
-      success: res => {
-        that.setData({
-          tx: res.fileID
-        })
-        that.upload(res.fileID);
-      }
-    })
-  },
 
   onAvatarLoadError() {
     this.setData({ tx: '' })
@@ -310,10 +297,8 @@ Page({
   ////////////////头像上传云端
   upload(filepath) {
     // console.log(filepath)
-    wx.cloud.callFunction({ name: 'login', data: {
-      action: 'updateProfile', profile: { userphoto: filepath }
-    }}).then(res => {
-      if (!res.result || !res.result.success) throw new Error('头像保存失败')
+    userService.updateProfile({ userphoto: filepath }).then(res => {
+      if (!res || !res.success) throw new Error('头像保存失败')
       wx.showToast({
         title: '添加成功',
         icon: 'success',
@@ -344,15 +329,10 @@ Page({
         mask: true
       })
       console.log(e.detail.cloudID)
-      wx.cloud.callFunction({
-        name: 'getphone',
-        data: {
-          id: e.detail.cloudID
-        }
-      }).then((res) => {
+      userService.fetchPhoneNumber({ id: e.detail.cloudID }).then((res) => {
         //console.log("取回：",res)
-        if (res.result && res.result.success) {
-          var phone = res.result.phone
+        if (res && res.success) {
+          var phone = res.phone
           // console.log(">>>",phone,"<<<")
 
           userService.setCachedSelfContact(phone)
@@ -382,6 +362,25 @@ Page({
   },
 
   onLoad(options) {
+    // 立即自动填充已选学校（优先读取本地/内存上下文，页面秒开即填充）
+    const storedSchoolId = typeof wx !== 'undefined' && wx.getStorageSync && (wx.getStorageSync('userHomeSchoolId') || wx.getStorageSync('currentSchoolId'))
+    const initialSchoolId = storedSchoolId || (app.userInfo && (app.userInfo.homeSchoolId || app.userInfo.schoolId)) || app.homeSchoolId || (app.getCurrentSchoolId && app.getCurrentSchoolId()) || app.currentSchoolId || 'tjarts'
+    const initialSchoolName = (initialSchoolId === 'tjarts' ? '天津美术学院' : '') || (app.userInfo && app.userInfo.userinfo && app.userInfo.userinfo.schoolName) || (app.currentSchool && app.currentSchool.name) || ''
+    this.syncSelectedSchool(initialSchoolId, initialSchoolName)
+
+    // 立即依据现有用户信息与本地偏好秒开填充隐私开关，杜绝闪烁或固定默认开启
+    const initialShowPersonalInfo = resolveUserPrivacySetting(app.userInfo, 'showPersonalInfo', STORAGE_KEY_SHOW_PERSONAL_INFO, true)
+    const initialShowIdOnProfile = resolveUserPrivacySetting(app.userInfo, 'showIdOnProfile', STORAGE_KEY_SHOW_ID, true)
+    this.setData({
+      showPersonalInfo: initialShowPersonalInfo,
+      showIdOnProfile: initialShowIdOnProfile
+    })
+    try {
+      if (themeService && typeof themeService.applyThemeToPage === 'function') {
+        themeService.applyThemeToPage(this)
+      }
+    } catch (_) {}
+
     var nm = app.userInfo.userinfo.username
     var gender = options.gender
     var phone = options.phone
@@ -428,6 +427,57 @@ Page({
   },
 
   onShow() {
+    const curTheme = getSafeTheme()
+    const isDark = (themeService && typeof themeService.isDarkMode === 'function') ? themeService.isDarkMode() : false
+    const themeStyle = (themeService && typeof themeService.getThemeCssVariables === 'function')
+      ? themeService.getThemeCssVariables(curTheme)
+      : '--color-primary: #384f8f;'
+    const curShowPersonalInfo = resolveUserPrivacySetting(app.userInfo, 'showPersonalInfo', STORAGE_KEY_SHOW_PERSONAL_INFO, this.data.showPersonalInfo)
+    const curShowIdOnProfile = resolveUserPrivacySetting(app.userInfo, 'showIdOnProfile', STORAGE_KEY_SHOW_ID, this.data.showIdOnProfile)
+    this.setData({
+      currentTheme: curTheme,
+      theme: curTheme,
+      isDark: isDark,
+      themeStyle: themeStyle,
+      showPersonalInfo: curShowPersonalInfo,
+      showIdOnProfile: curShowIdOnProfile
+    })
+    try {
+      if (themeService && typeof themeService.applyThemeToPage === 'function') {
+        themeService.applyThemeToPage(this)
+      } else if (themeService && typeof themeService.applyNavigationBarColor === 'function') {
+        themeService.applyNavigationBarColor(curTheme)
+      }
+    } catch (e) {}
+
+    // 优先检查是否有来自 school-selector 的最新选校结果
+    let selectedUpdate = null
+    try {
+      const update = wx.getStorageSync('SELECTED_SCHOOL_UPDATE')
+      if (update && update.schoolId && (Date.now() - (update.time || 0) < 120000)) {
+        selectedUpdate = update
+        wx.removeStorageSync('SELECTED_SCHOOL_UPDATE')
+        this.setData({
+          schoolId: update.schoolId,
+          selectedSchoolName: update.schoolName
+        })
+        try {
+          wx.setStorageSync('userHomeSchoolId', update.schoolId)
+          wx.setStorageSync('currentSchoolId', update.schoolId)
+        } catch (_) {}
+        this.autoSaveProfile({
+          schoolId: update.schoolId,
+          schoolName: update.schoolName,
+          homeSchoolId: update.schoolId
+        })
+      }
+    } catch (_) {}
+
+    // 同步刷新最新选定的院校（传入确定的 schoolId 和 schoolName）
+    const targetSchoolId = (selectedUpdate && selectedUpdate.schoolId) || this.data.schoolId || app.homeSchoolId || app.currentSchoolId
+    const targetSchoolName = (selectedUpdate && selectedUpdate.schoolName) || this.data.selectedSchoolName
+    this.syncSelectedSchool(targetSchoolId, targetSchoolName)
+
     if (app.userInfo && app.userInfo._id) {
       this.checkRegistrationStatus()
     }
@@ -438,26 +488,55 @@ Page({
       ? app.refreshSchoolConfig()
       : Promise.resolve()
     refresh.then(() => {
-      this.setData({ schools: schoolSelector.getActiveSchools(app) })
-      this.syncSelectedSchool(this.data.schoolId)
+      const schools = schoolSelector.getActiveSchools(app) || []
+      const patch = { schools }
+      if (!this.data.schoolSearchKeyword) {
+        patch.filteredSchools = schools
+      }
+      this.setData(patch)
+      this.syncSelectedSchool(this.data.schoolId, this.data.selectedSchoolName)
     }).catch(error => {
       console.error('加载注册院校列表失败', error)
-      this.setData({ schools: schoolSelector.getActiveSchools(app) })
+      const schools = schoolSelector.getActiveSchools(app) || []
+      const patch = { schools }
+      if (!this.data.schoolSearchKeyword) {
+        patch.filteredSchools = schools
+      }
+      this.setData(patch)
     })
   },
 
-  syncSelectedSchool(schoolId) {
-    const targetId = schoolId || this.data.schoolId || (app.userInfo && (app.userInfo.schoolId || app.userInfo.homeSchoolId)) || app.homeSchoolId || app.currentSchoolId || 'tjarts'
-    const schools = this.data.schools || []
+  syncSelectedSchool(schoolId, fallbackName) {
+    const targetId = schoolId || this.data.schoolId || app.homeSchoolId || app.currentSchoolId || (app.userInfo && (app.userInfo.schoolId || app.userInfo.homeSchoolId)) || 'tjarts'
+    let schools = this.data.schools || []
+    if (!schools.length && schoolSelector && typeof schoolSelector.getActiveSchools === 'function') {
+      schools = schoolSelector.getActiveSchools(app) || []
+    }
     const selected = schools.find(item => item.id === targetId)
+
     let schoolName = ''
-    if (selected && selected.name) {
-      schoolName = selected.name
-    } else if (targetId === 'tjarts') {
+    if (targetId === 'tjarts') {
+      // 权威全称规范，杜绝“天美术”畸形字样
       schoolName = '天津美术学院'
-    } else if (this.data.selectedSchoolName && this.data.selectedSchoolName !== '请选择院校') {
+    } else if (selected && selected.name) {
+      schoolName = selected.name
+    } else if (fallbackName && fallbackName !== '请选择院校') {
+      schoolName = fallbackName
+    } else if (app.currentSchool && (app.currentSchool.id === targetId || app.currentSchool.schoolId === targetId) && app.currentSchool.name) {
+      schoolName = app.currentSchool.name
+    } else if (app.userInfo && app.userInfo.userinfo && app.userInfo.userinfo.schoolName && (app.userInfo.userinfo.schoolId === targetId || app.userInfo.schoolId === targetId)) {
+      schoolName = app.userInfo.userinfo.schoolName
+    } else if (this.data.selectedSchoolName && this.data.selectedSchoolName !== '请选择院校' && this.data.schoolId === targetId) {
       schoolName = this.data.selectedSchoolName
     } else {
+      const catalog = (typeof app.getSchools === 'function' && app.getSchools()) || {}
+      if (catalog[targetId] && catalog[targetId].name) {
+        schoolName = catalog[targetId].name
+      } else {
+        schoolName = targetId === 'tjarts' ? '天津美术学院' : targetId
+      }
+    }
+    if (targetId === 'tjarts' || schoolName === '天美' || schoolName === '天美术' || (schoolName && schoolName.includes('天美'))) {
       schoolName = '天津美术学院'
     }
 
@@ -475,35 +554,24 @@ Page({
       schoolId: school.id,
       schoolIndex: Number(event.detail.value),
       selectedSchoolName: school.name
-    }, () => this.syncFirstRegistrationQuiz())
+    })
   },
 
+  // 点击学校选择：已提交保存后不允许再次修改，提示已绑定
   openSchoolOptions() {
-    if (!this.data.isFirstRegistration && this.data.schoolId) {
-      wx.showModal({
-        title: '常驻院校已绑定',
-        content: `您当前常驻院校为【${this.data.selectedSchoolName || '天津美术学院'}】。\n\n根据校园社区安全规范，常驻院校一旦绑定不可自行更改。如需变更请联系平台管理员或客服。`,
-        showCancel: false,
-        confirmText: '我知道了'
+    if (this.data.isSchoolLocked) {
+      wx.showToast({
+        title: '已绑定',
+        icon: 'none'
       })
       return
     }
-    const schools = this.data.schools || []
-    if (!schools.length) {
-      wx.showToast({ title: '学校列表加载中，请稍后重试', icon: 'none' })
-      this.loadSchools()
-      return
-    }
-    this.setData({ selectionPanel: 'school', selectionTitle: '请选择院校', selectionOptions: schools.map(item => item.name) })
+    wx.navigateTo({
+      url: '/pages/school-selector/school-selector?from=set'
+    })
   },
 
-  openDepartmentOptions() {
-    this.setData({ selectionPanel: 'department', selectionTitle: '请选择学院', selectionOptions: this.data.multiArray[0] })
-  },
 
-  openGradeOptions() {
-    this.setData({ selectionPanel: 'grade', selectionTitle: '请选择年级', selectionOptions: this.data.multiArray[1] })
-  },
 
   closeSelectionPanel() {
     this.setData({ selectionPanel: '', selectionTitle: '', selectionOptions: [] })
@@ -525,13 +593,42 @@ Page({
   checkRegistrationStatus() {
     userService.ensureUser().then(user => {
       if (!user || !user._id) throw new Error('USER_NOT_FOUND')
+
+      // 防回弹安全屏障：优先认准用户主动选定的学校
+      const storedSchoolId = typeof wx !== 'undefined' && wx.getStorageSync && (wx.getStorageSync('userHomeSchoolId') || wx.getStorageSync('currentSchoolId'))
+      const preferredSchoolId = this.data.schoolId || storedSchoolId || app.homeSchoolId
+      if (preferredSchoolId && user.isCampusVerified !== true && user.schoolId !== preferredSchoolId) {
+        user.schoolId = preferredSchoolId
+        user.homeSchoolId = preferredSchoolId
+        if (user.userinfo) {
+          user.userinfo.schoolId = preferredSchoolId
+          user.userinfo.homeSchoolId = preferredSchoolId
+          if (preferredSchoolId === 'tjarts') {
+            user.userinfo.schoolName = '天津美术学院'
+          }
+        }
+        // 自动将本地确定的最新选择同步写入云端数据库，彻底纠正云端残留的旧学校 (如 hqu)
+        this.autoSaveProfile({
+          schoolId: preferredSchoolId,
+          schoolName: preferredSchoolId === 'tjarts' ? '天津美术学院' : '',
+          homeSchoolId: preferredSchoolId
+        }).catch(() => {})
+      }
+
       app.applyCurrentUser(user)
       return Promise.all([Promise.resolve(user), userService.getSelfContact()])
     })
       .then(([userData, phone]) => {
         const hasCompletedRegistration = !!(userData.registrationCompleted === true || userData.schoolId || userData.homeSchoolId)
         const isFirstRegistration = !hasCompletedRegistration
-        const resolvedSchoolId = userData.schoolId || userData.homeSchoolId || app.homeSchoolId || app.currentSchoolId || 'tjarts'
+        const storedSchoolId = typeof wx !== 'undefined' && wx.getStorageSync && (wx.getStorageSync('userHomeSchoolId') || wx.getStorageSync('currentSchoolId'))
+        const preferredSchoolId = this.data.schoolId || storedSchoolId || app.homeSchoolId
+        const resolvedSchoolId = (userData.isCampusVerified !== true && preferredSchoolId)
+          ? preferredSchoolId
+          : (userData.schoolId || userData.homeSchoolId || app.homeSchoolId || app.currentSchoolId || 'tjarts')
+        const resolvedSchoolName = resolvedSchoolId === 'tjarts'
+          ? '天津美术学院'
+          : (this.data.selectedSchoolName && this.data.selectedSchoolName !== '请选择院校' ? this.data.selectedSchoolName : '')
 
         const userInfo = userData.userinfo || {}
         const rawMajor = (userInfo && userInfo.zhuanye) || userData.zhuanye || []
@@ -553,111 +650,80 @@ Page({
           grdIndex > 0 ? grdIndex : 0
         ]
 
+        const isCampusVerified = userData.isCampusVerified === true
+        const isSchoolLocked = Boolean(userData.registrationCompleted === true || (!isFirstRegistration && (userData.homeSchoolId || userData.schoolId)))
+        const campusAuthStatus = userData.campusAuthStatus || (isCampusVerified ? 'verified' : 'unverified')
+        const campusAuthStatusText = {
+          verified: '已认证',
+          approved: '已认证',
+          pending: '审核中',
+          rejected: '未通过',
+          unverified: '未认证'
+        }[campusAuthStatus] || (isFirstRegistration ? '未认证' : '已认证')
+
+        const userGender = userInfo.gender || userData.gender || '保密'
+        const userMbti = (userInfo && userInfo.mbti) || userData.mbti || ''
+        const userHometown = (userInfo && userInfo.hometown) || userData.hometown || ''
+        let mbtiIdx = -1
+        if (userMbti) {
+          const upper = userMbti.toUpperCase()
+          mbtiIdx = MBTI_CODES.indexOf(upper)
+        }
+        const summary = getProfileCardSummary(userGender, userMbti, userHometown)
+
+        const showPersonalInfo = resolveUserPrivacySetting(userData, 'showPersonalInfo', STORAGE_KEY_SHOW_PERSONAL_INFO, true)
+        const showIdOnProfile = resolveUserPrivacySetting(userData, 'showIdOnProfile', STORAGE_KEY_SHOW_ID, true)
+        try {
+          if (typeof wx !== 'undefined' && wx.setStorageSync) {
+            wx.setStorageSync(STORAGE_KEY_SHOW_PERSONAL_INFO, showPersonalInfo)
+            wx.setStorageSync(STORAGE_KEY_SHOW_ID, showIdOnProfile)
+          }
+        } catch (_) {}
+
         this.setData({
           phone: phone || '',
           userId: userData.userId || '',
-          showPersonalInfo: userData.showPersonalInfo !== false,
-          showIdOnProfile: userData.showIdOnProfile !== false,
+          showPersonalInfo: showPersonalInfo,
+          showIdOnProfile: showIdOnProfile,
           tx: userInfo.userphoto || userData.userphoto || '',
           nickname: userInfo.username || userData.username || '',
-          gender: userInfo.gender || userData.gender || '保密',
+          gender: userGender,
+          mbti: userMbti,
+          mbtiBadgeStyle: getMbtiBadgeStyle(userMbti),
+          selectedMbtiIndex: mbtiIdx,
+          hometown: userHometown,
+          regionValue: userHometown ? userHometown.split(' ') : [],
+          profileCardSummary: summary,
           schoolId: resolvedSchoolId,
           multiIndex: multiIndex,
-          isFirstRegistration: isFirstRegistration
+          isFirstRegistration: isFirstRegistration,
+          isSchoolLocked: isSchoolLocked,
+          isCampusVerified: isCampusVerified,
+          campusAuthStatus: campusAuthStatus,
+          campusAuthStatusText: campusAuthStatusText
         })
 
-        this.syncSelectedSchool(resolvedSchoolId)
-        this.syncFirstRegistrationQuiz(isFirstRegistration, resolvedSchoolId)
+        this.syncSelectedSchool(resolvedSchoolId, resolvedSchoolName)
       }).catch(err => {
         console.error('获取用户信息失败', err)
         const defaultSchoolId = app.homeSchoolId || app.currentSchoolId || 'tjarts'
+        const existingGender = this.data.gender || (app.userInfo && (app.userInfo.gender || (app.userInfo.userinfo && app.userInfo.userinfo.gender))) || '保密'
         this.setData({
           isFirstRegistration: false,
           schoolId: defaultSchoolId,
-          gender: '保密'
+          gender: existingGender
         })
         this.syncSelectedSchool(defaultSchoolId)
-        this.syncFirstRegistrationQuiz(false, defaultSchoolId)
       })
-  },
-
-  syncFirstRegistrationQuiz(isFirstRegistration = this.data.isFirstRegistration, schoolId = this.data.schoolId) {
-    if (!isFirstRegistration || schoolId !== 'tjarts') {
-      this.setData({ quizQuestions: [], quizAnswers: {} })
-      return
-    }
-    this.setupFirstRegistrationQuiz()
-  },
-
-  setupFirstRegistrationQuiz() {
-    const quizQuestions = this.getRandomQuizQuestions(3)
-    this.setData({
-      quizQuestions,
-      quizAnswers: {}
-    })
-  },
-
-  getRandomQuizQuestions(count) {
-    const size = count || 3
-    const pool = QUIZ_QUESTION_BANK.slice()
-    for (let i = pool.length - 1; i > 0; i--) {
-      const j = Math.floor(Math.random() * (i + 1))
-      const temp = pool[i]
-      pool[i] = pool[j]
-      pool[j] = temp
-    }
-    return pool.slice(0, size)
-  },
-
-  onSelectQuizOption(e) {
-    const { questionId } = e.currentTarget.dataset
-    const value = e.detail.value
-    if (!questionId) {
-      return
-    }
-    this.setData({
-      [`quizAnswers.${questionId}`]: value
-    })
   },
 
   validateFirstRegistrationQuiz() {
-    if (!this.data.isFirstRegistration || this.data.schoolId !== 'tjarts') {
-      return true
-    }
-    const quizQuestions = this.data.quizQuestions || []
-    const quizAnswers = this.data.quizAnswers || {}
-    if (quizQuestions.length !== 3) {
-      wx.showToast({ icon: 'none', title: '验证题目加载中，请稍后', duration: 1500 })
-      return false
-    }
-    const allAnswered = quizQuestions.every(item => quizAnswers[item.id])
-    if (!allAnswered) {
-      wx.showToast({
-        icon: 'none',
-        title: '请先完成全部题目',
-        duration: 2000
-      })
-      return false
-    }
-    const hasWrong = quizQuestions.some(item => quizAnswers[item.id] !== item.answer)
-    if (hasWrong) {
-      wx.showToast({
-        icon: 'none',
-        title: '回答错误，已返回上一页',
-        duration: 1500
-      })
-      setTimeout(() => {
-        wx.navigateBack({
-          delta: 1
-        })
-      }, 800)
-      return false
-    }
     return true
   },
 
   getSelectedMajor() {
     const { multiArray, multiIndex } = this.data
+    if (!Array.isArray(multiArray) || !Array.isArray(multiIndex)) return []
     const primary = (multiArray[0] || [])[multiIndex[0]] || ''
     const secondary = (multiArray[1] || [])[multiIndex[1]] || ''
     const result = []
@@ -666,59 +732,124 @@ Page({
     return result
   },
 
-
-  getNickname(e) {
-    var nickname = e.detail.value
-    this.setData({
-      nickname
-    })
-    console.log("ssssss", nickname)
-  },
-
   onTogglePersonalInfo(e) {
-    const val = e.detail.value
+    const val = Boolean(e && e.detail && e.detail.value)
     this.setData({ showPersonalInfo: val })
+    try {
+      if (typeof wx !== 'undefined' && wx.setStorageSync) {
+        wx.setStorageSync(STORAGE_KEY_SHOW_PERSONAL_INFO, val)
+      }
+    } catch (_) {}
     if (app.userInfo) {
       app.userInfo.showPersonalInfo = val
-      if (app.userInfo.userinfo) app.userInfo.userinfo.showPersonalInfo = val
+      if (!app.userInfo.userinfo) app.userInfo.userinfo = {}
+      app.userInfo.userinfo.showPersonalInfo = val
     }
-    wx.cloud.callFunction({
-      name: 'login',
-      data: { action: 'updateProfile', profile: { showPersonalInfo: val } }
-    }).catch(() => {})
+    if (typeof this.autoSaveProfile === 'function') {
+      this.autoSaveProfile({ showPersonalInfo: val }).catch(() => {})
+    } else {
+      userService.updateProfile({ showPersonalInfo: val }).catch(() => {})
+    }
   },
 
   onToggleShowId(e) {
-    const val = e.detail.value
+    const val = Boolean(e && e.detail && e.detail.value)
     this.setData({ showIdOnProfile: val })
+    try {
+      if (typeof wx !== 'undefined' && wx.setStorageSync) {
+        wx.setStorageSync(STORAGE_KEY_SHOW_ID, val)
+      }
+    } catch (_) {}
     if (app.userInfo) {
       app.userInfo.showIdOnProfile = val
-      if (app.userInfo.userinfo) app.userInfo.userinfo.showIdOnProfile = val
+      if (!app.userInfo.userinfo) app.userInfo.userinfo = {}
+      app.userInfo.userinfo.showIdOnProfile = val
     }
-    wx.cloud.callFunction({
-      name: 'login',
-      data: { action: 'updateProfile', profile: { showIdOnProfile: val } }
-    }).catch(() => {})
+    if (typeof this.autoSaveProfile === 'function') {
+      this.autoSaveProfile({ showIdOnProfile: val }).catch(() => {})
+    } else {
+      userService.updateProfile({ showIdOnProfile: val }).catch(() => {})
+    }
   },
 
   openEditDetailModal() {
-    this.setData({ showEditDetailModal: true })
+    const curGender = this.data.gender || (app.userInfo && (app.userInfo.gender || (app.userInfo.userinfo && app.userInfo.userinfo.gender))) || '保密'
+    const curMbti = this.data.mbti || (app.userInfo && (app.userInfo.mbti || (app.userInfo.userinfo && app.userInfo.userinfo.mbti))) || ''
+    const curHometown = this.data.hometown || (app.userInfo && (app.userInfo.hometown || (app.userInfo.userinfo && app.userInfo.userinfo.hometown))) || ''
+
+    let mbtiIdx = -1
+    if (curMbti) {
+      const upper = curMbti.trim().toUpperCase()
+      mbtiIdx = MBTI_CODES.indexOf(upper)
+    }
+
+    let regVal = []
+    if (curHometown) {
+      regVal = curHometown.split(' ').filter(Boolean)
+      if (regVal.length === 2) {
+        if (['北京市', '上海市', '天津市', '重庆市'].includes(regVal[0])) {
+          regVal = [regVal[0], regVal[0], regVal[1]]
+        }
+      }
+    }
+
+    this.setData({
+      gender: curGender,
+      mbti: curMbti,
+      mbtiBadgeStyle: getMbtiBadgeStyle(curMbti),
+      selectedMbtiIndex: mbtiIdx,
+      hometown: curHometown,
+      regionValue: regVal,
+      profileCardSummary: getProfileCardSummary(curGender, curMbti, curHometown),
+      showEditDetailModal: true
+    })
   },
 
   closeEditDetailModal() {
     this.setData({ showEditDetailModal: false })
   },
 
-  onCampusAuthTap() {
-    if (this.data.isFirstRegistration) {
-      if (this.data.schoolId === 'tjarts' && this.data.quizQuestions.length > 0) {
-        wx.showToast({ title: '请在页面下方完成3道验证题', icon: 'none' })
-      } else {
-        this.openDepartmentOptions()
+  openThemeModal() {
+    this.setData({
+      showThemeModal: true,
+      currentTheme: getSafeTheme()
+    })
+  },
+
+  closeThemeModal() {
+    this.setData({ showThemeModal: false })
+  },
+
+  selectTheme(e) {
+    const id = e.currentTarget && e.currentTarget.dataset ? e.currentTarget.dataset.id : null
+    if (!id) return
+    const newTheme = (themeService && typeof themeService.setTheme === 'function')
+      ? themeService.setTheme(id)
+      : { id, name: id, primary: '#384f8f' }
+    const newStyle = (themeService && typeof themeService.getThemeCssVariables === 'function')
+      ? themeService.getThemeCssVariables(newTheme)
+      : '--color-primary: #384f8f;'
+    this.setData({
+      currentTheme: newTheme,
+      themeStyle: newStyle,
+      showThemeModal: false
+    })
+    try {
+      if (themeService && typeof themeService.applyNavigationBarColor === 'function') {
+        themeService.applyNavigationBarColor(newTheme)
       }
-    } else {
-      wx.showToast({ title: '您已完成校园认证', icon: 'success' })
-    }
+    } catch (err) {}
+    wx.showToast({
+      title: `已切换为${newTheme.name || '新主题'}`,
+      icon: 'success',
+      duration: 1500
+    })
+  },
+
+  onCampusAuthTap() {
+    wx.navigateTo({
+      url: '/pages/my/campus-auth/campus-auth'
+    })
   },
 
   // 提交保存修改 (多多逻辑：各栏目资料顺畅更新，非阻塞式保存)
@@ -744,6 +875,12 @@ Page({
 
     // 确定学校：优先使用当前选中的学校或用户所属学校
     let schoolId = that.data.schoolId || (app.userInfo && (app.userInfo.schoolId || app.userInfo.homeSchoolId)) || app.homeSchoolId || app.currentSchoolId || 'tjarts'
+    let schoolName = (that.data.selectedSchoolName && that.data.selectedSchoolName !== '请选择院校')
+      ? that.data.selectedSchoolName
+      : (schoolId === 'tjarts' ? '天津美术学院' : '')
+    if (schoolId === 'tjarts' || schoolName === '天美' || schoolName === '天美术') {
+      schoolName = '天津美术学院'
+    }
 
     // 专业/学院/年级处理 (作为选填信息：选了则保存，未选不阻止保存)
     const zhuanye = this.getSelectedMajor()
@@ -756,6 +893,11 @@ Page({
     const profile = {
       username: nickname,
       gender: gender,
+      mbti: that.data.mbti || '',
+      hometown: that.data.hometown || '',
+      schoolId: schoolId,
+      schoolName: schoolName,
+      homeSchoolId: schoolId,
       showPersonalInfo: that.data.showPersonalInfo !== false,
       showIdOnProfile: that.data.showIdOnProfile !== false
     }
@@ -772,11 +914,15 @@ Page({
       schoolId: schoolId,
       registrationCompleted: true
     }
+    const pendingRef = typeof referralService !== 'undefined' && referralService.pending && referralService.pending()
+    if (pendingRef && pendingRef.inviterUserId && pendingRef.sourcePostId) {
+      requestData.inviterUserId = pendingRef.inviterUserId
+      requestData.sourcePostId = pendingRef.sourcePostId
+    }
 
-    const updateProfile = () => wx.cloud.callFunction({ name: 'login', data: requestData }).then(res => {
-      const result = res.result || {}
-      if (!result.success) {
-        const error = new Error(result.errMsg || result.errCode || '资料保存失败')
+    const updateProfile = () => userService.runUserAction('updateProfile', requestData).then(result => {
+      if (!result || !result.success) {
+        const error = new Error((result && (result.errMsg || result.errCode)) || '资料保存失败')
         error.result = result
         throw error
       }
@@ -798,24 +944,67 @@ Page({
       if (!app.userInfo.userinfo) app.userInfo.userinfo = {}
       app.userInfo.userinfo.username = nickname
       app.userInfo.userinfo.gender = gender
+      app.userInfo.userinfo.mbti = that.data.mbti || ''
+      app.userInfo.userinfo.hometown = that.data.hometown || ''
+      app.userInfo.mbti = that.data.mbti || ''
+      app.userInfo.hometown = that.data.hometown || ''
       if (that.data.tx) app.userInfo.userinfo.userphoto = that.data.tx
       if (schoolId) {
         app.homeSchoolId = schoolId
         app.mainSchoolId = schoolId
+        app.currentSchoolId = schoolId
         app.userInfo.schoolId = schoolId
         app.userInfo.homeSchoolId = schoolId
+        app.userInfo.userinfo.schoolId = schoolId
+        app.userInfo.userinfo.homeSchoolId = schoolId
+        if (schoolName) {
+          app.userInfo.userinfo.schoolName = schoolName
+        }
+        if (app.updateCurrentSchool && typeof app.updateCurrentSchool === 'function') {
+          app.updateCurrentSchool(schoolId)
+        }
+        try {
+          if (typeof wx !== 'undefined' && wx.setStorageSync) {
+            wx.setStorageSync('userHomeSchoolId', schoolId)
+            wx.setStorageSync('currentSchoolId', schoolId)
+          }
+        } catch (_) {}
       }
       if (zhuanye.length > 0) {
         app.zhuanye = zhuanye
         app.userInfo.userinfo.zhuanye = zhuanye
       }
       app.userInfo.showPersonalInfo = that.data.showPersonalInfo !== false
+      if (!app.userInfo.userinfo) app.userInfo.userinfo = {}
+      app.userInfo.userinfo.showPersonalInfo = that.data.showPersonalInfo !== false
       app.userInfo.showIdOnProfile = that.data.showIdOnProfile !== false
+      app.userInfo.userinfo.showIdOnProfile = that.data.showIdOnProfile !== false
+      try {
+        if (typeof wx !== 'undefined' && wx.setStorageSync) {
+          wx.setStorageSync(STORAGE_KEY_SHOW_PERSONAL_INFO, that.data.showPersonalInfo !== false)
+          wx.setStorageSync(STORAGE_KEY_SHOW_ID, that.data.showIdOnProfile !== false)
+        }
+      } catch (_) {}
       that.setData({
         isFirstRegistration: false,
+        isSchoolLocked: true,
         schoolId: schoolId
       })
       app.userInfo.registrationCompleted = true
+      if (!app.userInfo.userinfo) app.userInfo.userinfo = {}
+      app.userInfo.userinfo.login = true
+      if (app && typeof app.applyCurrentUser === 'function') {
+        app.applyCurrentUser(app.userInfo)
+      } else {
+        try {
+          if (typeof wx !== 'undefined' && typeof wx.setStorageSync === 'function') {
+            wx.setStorageSync('cached_user_profile', app.userInfo)
+          }
+        } catch (_) {}
+      }
+      if (typeof referralService !== 'undefined' && referralService.clear) {
+        try { referralService.clear() } catch (_) {}
+      }
 
       wx.showToast({
         title: '保存成功',
@@ -823,18 +1012,29 @@ Page({
         duration: 1500
       })
 
-      var target = app.consumePendingPostTarget()
-      if (target) {
-        if (!target.schoolId && target.postType !== 'zhoubian') { wx.showToast({ title: '内容学校无法确定', icon: 'none' }); return }
-        wx.navigateTo({ url: utils.getPostTargetUrl(target) })
-      } else if (app.fenxiang == "ture" || app.fenxiang == "true") {
-        app.fenxiang = "false"
-        if (!app.fxSchoolId) { wx.showToast({ title: '内容学校无法确定', icon: 'none' }); return }
-        wx.navigateTo({ url: utils.getPostTargetUrl({ postId: app.fxssid, postType: 'ss', source: 'login', schoolId: app.fxSchoolId }) })
-      } else if (app.zhoubianfenxiang == "true" || app.zhoubianfenxiang == "ture") {
-        app.zhoubianfenxiang = "false"
-        wx.navigateTo({ url: utils.getPostTargetUrl({ postId: app.fxssid, postType: 'zhoubian', source: 'login' }) })
-      }
+      setTimeout(() => {
+        const pages = (typeof getCurrentPages === 'function' && getCurrentPages()) || []
+        if (pages.length > 1) {
+          if (typeof wx !== 'undefined' && typeof wx.navigateBack === 'function') {
+            wx.navigateBack({ delta: 1 })
+          }
+          return
+        }
+        var target = app.consumePendingPostTarget && app.consumePendingPostTarget()
+        if (target) {
+          if (!target.schoolId && target.postType !== 'zhoubian') { wx.showToast({ title: '内容学校无法确定', icon: 'none' }); return }
+          wx.navigateTo({ url: utils.getPostTargetUrl(target) })
+        } else if (app.fenxiang == "ture" || app.fenxiang == "true") {
+          app.fenxiang = "false"
+          if (!app.fxSchoolId) { wx.showToast({ title: '内容学校无法确定', icon: 'none' }); return }
+          wx.navigateTo({ url: utils.getPostTargetUrl({ postId: app.fxssid, postType: 'ss', source: 'login', schoolId: app.fxSchoolId }) })
+        } else if (app.zhoubianfenxiang == "true" || app.zhoubianfenxiang == "ture") {
+          app.zhoubianfenxiang = "false"
+          wx.navigateTo({ url: utils.getPostTargetUrl({ postId: app.fxssid, postType: 'zhoubian', source: 'login' }) })
+        } else if (typeof wx !== 'undefined' && typeof wx.switchTab === 'function') {
+          wx.switchTab({ url: '/pages/index/index' })
+        }
+      }, 1000)
     }).catch(err => {
       wx.hideLoading()
       console.error('保存修改失败', err)
@@ -854,74 +1054,82 @@ Page({
 
 
 
-  //选择性别 (Open ActionSheet)
+  //选择性别 (统一接入全局深浅色 ActionSheet)
   genderchoose1() {
+    const genderGroups = [
+      { text: '女生♀', value: '女生♀' },
+      { text: '男生♂', value: '男生♂' },
+      { text: '女生⚢', value: '女生⚢' },
+      { text: '男生⚣', value: '男生⚣' }
+    ];
     this.setData({
-      showDialog: true,
-      groups: [
-        { text: '女生 ', value: '女生♀' },
-        { text: '男生 ', value: '男生♂' },
-        { text: '女生⚢', value: '女生⚢' },
-        { text: '男生⚣', value: '男生⚣' }
-      ]
+      groups: genderGroups
     });
+    if (typeof wx !== 'undefined' && typeof wx.showActionSheet === 'function') {
+      wx.showActionSheet({
+        itemList: genderGroups.map(g => g.text),
+        success: (res) => {
+          const selected = genderGroups[res.tapIndex];
+          if (selected) {
+            this.btnClick({ detail: selected });
+          }
+        },
+        fail: () => {
+          this.setData({ showDialog: false });
+        }
+      });
+    }
   },
 
   // ActionSheet Item Click
   btnClick(e) {
     const { value } = e.detail;
     if (value) {
+      const summary = getProfileCardSummary(value, this.data.mbti, this.data.hometown)
       this.setData({
         gender: value,
+        profileCardSummary: summary,
         showDialog: false
       });
+      this.autoSaveProfile({ gender: value })
+      wx.showToast({ title: '已保存', icon: 'none', duration: 800 })
     } else {
       this.closeDialog();
     }
   },
 
-  //关闭弹窗
-  closeDialog: function () {
-    this.setData({
-      showDialog: false,
-      istrue: false
-    })
-  },
-
-
-
-
-
-  PickerChange(e) {
-    this.setData({
-      multiIndex: e.detail.value
-    })
-  },
-
-  onDepartmentChange(e) {
-    this.setData({
-      'multiIndex[0]': Number(e.detail.value)
-    })
-  },
-
-  onGradeChange(e) {
-    this.setData({
-      'multiIndex[1]': Number(e.detail.value)
-    })
-  },
-
-  PickerColumnChange(e) {
-    const { column, value } = e.detail
-    if (column !== 0) {
-      return
+  // MBTI 选择变更 (参考朵朵 16 型人格，纯英文无中文)
+  onMbtiChange(e) {
+    const idx = Number(e.detail.value)
+    if (idx >= 0 && idx < MBTI_CODES.length) {
+      const code = MBTI_CODES[idx]
+      const summary = getProfileCardSummary(this.data.gender, code, this.data.hometown)
+      this.setData({
+        mbti: code,
+        selectedMbtiIndex: idx,
+        mbtiBadgeStyle: getMbtiBadgeStyle(code),
+        profileCardSummary: summary
+      })
+      this.autoSaveProfile({ mbti: code })
+      wx.showToast({ title: '已保存', icon: 'none', duration: 800 })
     }
-    const secondColumnOptions = this.data.gradeOptionsByDepartment[value] || GRADE_OPTIONS
-    this.setData({
-      'multiArray[1]': secondColumnOptions,
-      'multiIndex[0]': value,
-      'multiIndex[1]': 0
-    })
   },
+
+  // 家乡地区选择变更 (参考朵朵，支持微信原生省市联动)
+  onRegionChange(e) {
+    const val = e.detail.value || []
+    const hometown = formatHometown(val)
+    const summary = getProfileCardSummary(this.data.gender, this.data.mbti, hometown)
+    this.setData({
+      regionValue: val,
+      hometown: hometown,
+      profileCardSummary: summary
+    })
+    this.autoSaveProfile({ hometown: hometown })
+    wx.showToast({ title: '已保存', icon: 'none', duration: 800 })
+  },
+
+
 
 
 

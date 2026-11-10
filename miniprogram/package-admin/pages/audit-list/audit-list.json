@@ -1,4 +1,6 @@
 {
-    "navigationBarTitleText": "已封禁帖子",
-    "usingComponents": {}
+  "navigationBarTitleText": "已封禁帖子",
+  "navigationBarBackgroundColor": "#ffffff",
+  "navigationBarTextStyle": "black",
+  "usingComponents": {}
 }

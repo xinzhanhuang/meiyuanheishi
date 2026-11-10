@@ -1,12 +1,11 @@
 {
   "usingComponents": {
     "vote-box": "../../components/vote-box/vote-box",
-    "mp-actionSheet": "weui-miniprogram/actionsheet/actionsheet",
-    "mp-icon": "weui-miniprogram/icon/icon",
-    "mp-form": "weui-miniprogram/form/form",
-    "mp-cells": "weui-miniprogram/cells/cells",
-    "mp-cell": "weui-miniprogram/cell/cell",
-    "mp-half-screen-dialog": "weui-miniprogram/half-screen-dialog/half-screen-dialog"
+    "custom-modal": "/components/custom-modal/custom-modal",
+    "user-restriction-modal": "../../components/user-restriction-modal/user-restriction-modal",
+    "post-moderation-modal": "../../components/post-moderation-modal/post-moderation-modal"
   },
-  "navigationBarTitleText": "天美黑市"
+  "navigationBarTitleText": "帖子详情",
+  "navigationBarBackgroundColor": "#ffffff",
+  "navigationBarTextStyle": "black"
 }

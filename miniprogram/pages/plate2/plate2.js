@@ -12,7 +12,32 @@ const commentService = require('../../services/comment-service');
 const postService = require('../../services/post-service');
 const userService = require('../../services/user-service');
 const identityService = require('../../services/identity-service');
+const identityMaskSheet = require('../../utils/identity-mask-sheet');
+const createIdentityMaskMethods = (identityMaskSheet && typeof identityMaskSheet.createIdentityMaskMethods === 'function')
+  ? identityMaskSheet.createIdentityMaskMethods
+  : () => ({});
 const adminService = require('../../services/admin-service');
+const emojiData = require('../../utils/emoji-data.js') || {};
+const EMOJI_LIST = emojiData.EMOJI_LIST || [];
+const DEFAULT_USED_EMOJIS = emojiData.DEFAULT_USED_EMOJIS || ['😂', '🥺', '😭', '🤣', '😍', '👍', '🔥', '❤️', '🙏', '🥳'];
+const getUsedEmojis = typeof emojiData.getUsedEmojis === 'function' ? emojiData.getUsedEmojis : () => DEFAULT_USED_EMOJIS;
+const getUsedEmojiGroups = typeof emojiData.getUsedEmojiGroups === 'function'
+  ? emojiData.getUsedEmojiGroups
+  : (list) => {
+      const src = Array.isArray(list) && list.length >= 10 ? list.slice(0, 10) : DEFAULT_USED_EMOJIS.slice(0, 10);
+      return [src.slice(0, 5), src.slice(5, 10)];
+    };
+const recordUsedEmoji = typeof emojiData.recordUsedEmoji === 'function' ? emojiData.recordUsedEmoji : () => DEFAULT_USED_EMOJIS;
+const deleteLastCharOrEmoji = typeof emojiData.deleteLastCharOrEmoji === 'function' ? emojiData.deleteLastCharOrEmoji : (s) => (s ? s.slice(0, -1) : '');
+const insertEmojiAtCursor = typeof emojiData.insertEmojiAtCursor === 'function'
+  ? emojiData.insertEmojiAtCursor
+  : (text, emoji) => ({ text: (text || '') + (emoji || ''), cursor: ((text || '') + (emoji || '')).length });
+const deleteAtCursor = typeof emojiData.deleteAtCursor === 'function'
+  ? emojiData.deleteAtCursor
+  : (text) => {
+      const next = deleteLastCharOrEmoji(text || '');
+      return { text: next, cursor: next.length };
+    };
 
 Page({
   ...commentMethods,
@@ -46,7 +71,6 @@ Page({
     authorSchoolLabel: '',
     isover: false,
     wbnr: "",
-    _openid: "9999999",
     _id: "9999999",
     fenxiang: "false",
     dianzan: false,
@@ -57,13 +81,7 @@ Page({
     ku: 'ss',
     reping: "",
     orderlzid: false,
-    movehight: 500,
-    movehight2: 500,
-    takeorderid: false,
     keyboardwidth: false,
-
-    DONOT: true,
-
     DONOT: true,
     isAdmin: false, // 是否是管理员
     showDialog: false, // 评论菜单显示 (mp-actionSheet)
@@ -93,19 +111,21 @@ Page({
     cancelanniu: true, // 弹窗
     sortMethod: true,
 
-    // 键盘弹起
+    // 键盘与表情面板
     headHeight: 40,
     chatListHeight: 0,
     keyboardHeight: 0,
+    lastKeyboardHeight: 280,
+    currentCursor: -1,
     showKeyboardMask: false,
-    inutPanelHeight: 50,
+    showEmojiPanel: false,
+    isKeyboardLifting: false,
+    usedEmojiCurrent: 0,
+    usedEmojiList: getUsedEmojis(),
+    usedEmojiGroups: getUsedEmojiGroups(),
+    appleEmojiList: EMOJI_LIST,
     number: 1,
     option: {},
-    already: false,
-    colorIndex: "",
-    percent: 0,
-    already22: false,
-    option11111: ["A", "B", "C", "D", "E"],
     istrue: false,
 
     // 订阅通知
@@ -118,34 +138,75 @@ Page({
 
 
   /**
-   * 统一身份验证：仅需 OpenID 账号，个人资料均可选。
-   * @returns {boolean} true:通过 false:不通过(已弹窗)
+   * 统一身份验证：检查登录与注册信息是否完善
+   * @returns {boolean} true:通过 false:不通过(已弹窗暂停发送并保留草稿)
    */
-  checkFullLogin() {
-    var ss_xxid = this.data.ss_xx._id;
-    const contentSchoolId = this.data.schoolId;
+  async checkFullLogin() {
+    const ss_xxid = (this.data.ss_xx && this.data.ss_xx._id) || this.data.id || '';
+    const contentSchoolId = this.data.schoolId || '';
+    let user = (app && app.userInfo) || (typeof wx !== 'undefined' && typeof wx.getStorageSync === 'function' && wx.getStorageSync('cached_user_profile')) || {};
+    let info = (user && user.userinfo) || {};
 
-    // 1. 登录
-    if (app.userInfo.userinfo.login != true) {
-      wx.showModal({
-        title: '💡',
-        content: '登录可进行操作，是否授权登录？',
-        showCancel: true,
-        confirmText: '是',
-        confirmColor: '#20e606',
-        cancelText: '否',
-        cancelColor: '#8d8d8d',
-        success(res) {
-          if (res.confirm) {
-            console.log('用户点击确定');
-            app.setPendingPostTarget({ postId: ss_xxid, postType: 'ss', source: 'login', schoolId: contentSchoolId });
-            app.ss_xxid = ss_xxid;
-            wx.switchTab({
-              url: "/pages/my/wd/wd"
-            });
-          }
+    if ((!user.userId || !info.login || info.login === '未知' || info.username === '未登陆') && app && typeof app.ensureCurrentUser === 'function') {
+      try {
+        const fetched = await app.ensureCurrentUser({ create: true });
+        if (fetched) {
+          user = fetched;
+          info = (user && user.userinfo) || {};
         }
-      });
+      } catch (_) {}
+    }
+    const isLogged = info.login === true;
+    
+    // 检查必填项：头像、昵称、电话、学校
+    const profileStatus = (userService && typeof userService.checkRequiredProfile === 'function')
+      ? userService.checkRequiredProfile(user)
+      : { isComplete: Boolean(user.registrationCompleted === true || user.schoolId || user.homeSchoolId) };
+
+    // 未登录或未完成必填项
+    if (!isLogged || !profileStatus.isComplete) {
+      // 1. 暂存当前评论草稿（文本与图片），双重保障绝不丢失
+      const draftText = this.data.wbnr || '';
+      const draftImgs = this.data.imgs || [];
+      if (ss_xxid && (draftText || (draftImgs && draftImgs.length > 0))) {
+        try {
+          wx.setStorageSync('comment_draft_' + ss_xxid, {
+            text: draftText,
+            imgs: draftImgs,
+            time: Date.now()
+          });
+        } catch (_) {}
+      }
+
+      // 2. 暂停发送并弹窗提醒
+      let content = '请先完善个人注册信息（头像、昵称、电话、学校为必填项），填写后即可发表评论';
+      if (!isLogged) {
+        content = '请先登录并完善个人资料，完成后即可发表评论';
+      } else if (profileStatus.missingText) {
+        content = `请先完善必填信息【${profileStatus.missingText}】，完成后即可发表评论`;
+      }
+
+      if (typeof wx !== 'undefined' && typeof wx.showModal === 'function') {
+        wx.showModal({
+          title: '提示',
+          content: content,
+          showCancel: true,
+          confirmText: '去完善',
+          confirmColor: '#384f8f',
+          cancelText: '取消',
+          cancelColor: '#8d8d8d',
+          success(res) {
+            if (res.confirm && typeof wx.navigateTo === 'function') {
+              // 使用 navigateTo 跳转个人信息页，保留当前页面栈与输入框草稿！
+              wx.navigateTo({
+                url: '/pages/my/set/set'
+              });
+            }
+          }
+        });
+      } else if (typeof wx !== 'undefined' && typeof wx.showToast === 'function') {
+        wx.showToast({ title: content, icon: 'none' });
+      }
       return false;
     }
 
@@ -184,13 +245,6 @@ Page({
     if (this.isPostModeratedHidden()) {
       wx.showToast({
         title: '该内容已被处理隐藏，不支持更多操作',
-        icon: 'none'
-      });
-      return;
-    }
-    if (this.data.previewMode === true && !this.data.detailVerified) {
-      wx.showToast({
-        title: '内容加载中，请稍候',
         icon: 'none'
       });
       return;
@@ -251,6 +305,22 @@ Page({
         show: false
       });
 
+      if (typeof wx !== 'undefined' && typeof wx.showActionSheet === 'function') {
+        wx.showActionSheet({
+          itemList: groups.map(g => g.text),
+          showCancel: false,
+          success: (res) => {
+            const selected = groups[res.tapIndex];
+            if (selected) {
+              this.btnClick({ detail: selected });
+            }
+          },
+          fail: () => {
+            this.setData({ showDialog: false });
+          }
+        });
+      }
+
     } else {
       this.show();
       wx.showToast({
@@ -298,7 +368,7 @@ Page({
     var jg = biaodan.jg;
     var weixin = biaodan.weixin;
     var openlocationtitle = this.data.ss_xx.ss_xx.orderdetail.openlocationtitle;
-    if (!this.checkFullLogin()) return;
+    if (!await this.checkFullLogin()) return;
 
     // 检测账号是否被封
     var ban = app.userInfo.ban;
@@ -407,20 +477,36 @@ Page({
   /**
    * 打开修改信息弹窗
    */
-  openchangeinformation() {
-    console.log("openchangeinformation called");
+  async openchangeinformation() {
     var _id = (app.userInfo && (app.userInfo.userId || app.userInfo._id)) || '';
     // 检测是否是自己的或具备主持/管理权限
     var mine = this.data.isAdmin === true || Boolean(this.data.hostModerationRole) || Boolean(this.data.hostMenuAction);
-    console.log("mine:", mine, "lzid:", this.data.ss_xx && this.data.ss_xx.ss_xx && this.data.ss_xx.ss_xx.lzid, "myid:", _id);
 
     // 条件：2.自己的帖子。3.自己是管理员/主持人
     var postLzid = this.data.ss_xx && this.data.ss_xx.ss_xx ? this.data.ss_xx.ss_xx.lzid : '';
     var isOwner = Boolean(this.data.isOwner || (this.data.ss_xx && (this.data.ss_xx.isOwner || this.data.ss_xx.isMine)) || (_id && postLzid && _id == postLzid));
 
+    // 如果未判定为作者本人且页面数据尚未置入管理员状态，异步兜底检查是否为总部管理员
+    if (!mine && !isOwner) {
+      try {
+        const adminService = require('../../services/admin-service');
+        const syncCtx = typeof adminService.getContextSync === 'function' ? adminService.getContextSync() : null;
+        let v2 = syncCtx && syncCtx.v2;
+        if (!v2 && typeof adminService.getContextCached === 'function') {
+          const ctx = await adminService.getContextCached();
+          v2 = ctx && ctx.v2;
+        }
+        if (v2 && v2.isHqAdmin === true) {
+          mine = true;
+          this.setData({ isAdmin: true, hostModerationRole: 'hq_admin' });
+        }
+      } catch (err) {
+        console.warn('openchangeinformation 校验管理员权限异常', err);
+      }
+    }
+
     if (mine == true || isOwner) {
-      console.log("Permission granted, opening dialog");
-      var s = this.data.ss_xx.ss_xx.nr ? this.data.ss_xx.ss_xx.nr.length : 0;
+      var s = this.data.ss_xx && this.data.ss_xx.ss_xx && this.data.ss_xx.ss_xx.nr ? this.data.ss_xx.ss_xx.nr.length : 0;
       var y = s + "/" + 599;
 
       this.setData({
@@ -428,11 +514,8 @@ Page({
         istrue: true,
         istrue1: true,
         sy: y
-      }, () => {
-        console.log("istrue set to true");
       });
     } else {
-      console.log("Permission denied");
       wx.showToast({
         title: '不是你的帖子',
         icon: 'none',
@@ -460,7 +543,8 @@ Page({
   /**
    * 接单按钮
    */
-  kaishixuanze(e) {
+  async kaishixuanze(e) {
+    if (this._takingOrder) return;
     if (this.isPostModeratedHidden()) {
       wx.showToast({
         title: '该内容已被处理隐藏，无法接单',
@@ -485,10 +569,10 @@ Page({
       return;
     }
 
-    if (!this.checkFullLogin()) return;
+    if (!await this.checkFullLogin()) return;
 
     // 检测账号是否被封
-    var ban = app.userInfo.ban;
+    var ban = app.userInfo && app.userInfo.ban;
     if (ban == true) {
       wx.showToast({
         title: '账号被封！',
@@ -498,143 +582,109 @@ Page({
       return;
     }
 
-    var _id = app.userInfo.userId;
-    if (_id != this.data.ss_xx.ss_xx.lzid) {
-      postService.getPost('ss', this.data.id, this.data.schoolId).then((post) => {
-        var takeorder = post && post.ss_xx && post.ss_xx.orderdetail && post.ss_xx.orderdetail.takeorder;
-
-        if (takeorder) {
-          this.setData({
-            'ss_xx.ss_xx.orderdetail.takeorder': true,
-          });
-
-          wx.showToast({
-            title: '已接单',
-            icon: 'none',
-            duration: 1500
-          });
-          return;
-        } else {
-          userService.getSelfContact().then(phone => wx.showModal({
-            title: "接单人联系方式",
-            editable: true, // 显示输入框
-            placeholderText: '请输入你的电话', // 显示输入框提示信息
-            content: phone,
-
-            success: res => {
-              if (res.confirm) { // 点击了确认
-                var takeorderphone = (res.content || '').trim();
-                if (!takeorderphone) {
-                  wx.showToast({ title: '请填写联系电话以便发单人联系', icon: 'none' });
-                  return;
-                }
-                var _id = app.userInfo._id;
-                var takeordername = app.userInfo.userinfo.username;
-
-                // 时间
-                var timestamp = Date.parse(new Date());
-                timestamp = timestamp / 1000;
-                console.log("当前时间戳为：" + timestamp);
-
-                // 获取当前时间
-                var n = timestamp * 1000;
-                var date = new Date(n);
-                // 年
-                var Y = date.getFullYear();
-                // 月
-                var M = (date.getMonth() + 1 < 10 ? '0' + (date.getMonth() + 1) : date.getMonth() + 1);
-                // 日
-                var D = date.getDate() < 10 ? '0' + date.getDate() : date.getDate();
-                // 时
-                var h = date.getHours();
-                // 分
-                var m = date.getMinutes();
-                // 秒
-                // var s = date.getSeconds();
-
-                var time = Y + "年" + M + "月" + D + "日" + h + ":" + m;
-
-                var lzopenid = this.data.lzopenid;
-                var orderid = this.data.ss_xx._id;
-                var ordertitle = this.data.ss_xx.ss_xx.orderdetail.ordertitle;
-                var liuyan = this.data.liuyan;
-                var lzid = this.data.ss_xx.ss_xx.lzid;
-
-                console.log("sssssddddfffff", lzid, liuyan, takeorderphone, time);
-                postService.takeOrder({
-                    schoolId: this.data.schoolId,
-                    orderid,
-                    lzopenid,
-                    ordertitle,
-                    takeordername,
-                    takeorderphone,
-                    takeorderphoto: app.userInfo.userinfo.userphoto,
-                    liuyan,
-                    lzid
-                }).then((res) => {
-                  app.shuaxin = true;
-                  this.jiazai(this.data.id);
-                  wx.showToast({ title: '接单成功！' });
-                }).catch((err) => {
-                  wx.showToast({ title: errorMessage(err, '接单失败'), icon: 'none' });
-                });
-
-              } else {
-                console.log('用户点击了取消');
-              }
-            }
-          })).catch(err => console.error('获取本人联系方式失败', err));
-        }
-      });
-    } else {
+    var _id = app.userInfo && app.userInfo.userId;
+    var lzid = this.data.ss_xx && this.data.ss_xx.ss_xx && this.data.ss_xx.ss_xx.lzid;
+    if (_id == lzid) {
       wx.showToast({
         title: '自己不能接单',
         icon: 'none',
         duration: 800
       });
-    }
-  },
-
-  genghuan: function (e) {
-    if (this.data.previewMode === true && !this.data.detailVerified) {
-      wx.showToast({
-        title: '正在同步投票数据，请稍候',
-        icon: 'none'
-      });
       return;
     }
 
-    if (!this.data.already11) {
-      let voteNumberPerPerson111 = e.currentTarget.dataset.num
-      let isEnd111 = e.currentTarget.dataset.bool
-      let option111 = e.currentTarget.dataset.obj
+    this._takingOrder = true;
+    wx.showLoading({
+      title: '查询中...',
+      mask: true
+    });
 
-      this.setData({
-        colorIndex: e.currentTarget.dataset.index,
-        voteNumberPerPerson111,
-        isEnd111,
-        option111,
-        already: true
+    try {
+      const that = this;
+      const [post, phone] = await Promise.all([
+        postService.getPost('ss', this.data.id, this.data.schoolId).catch(() => null),
+        userService.getSelfContact().catch(() => '')
+      ]);
 
+      wx.hideLoading();
+
+      const takeorder = post && post.ss_xx && post.ss_xx.orderdetail && post.ss_xx.orderdetail.takeorder;
+      if (takeorder) {
+        this.setData({
+          'ss_xx.ss_xx.orderdetail.takeorder': true,
+        });
+        wx.showToast({
+          title: '手慢了，该单已被接走',
+          icon: 'none',
+          duration: 1800
+        });
+        return;
+      }
+
+      wx.showModal({
+        title: "接单人联系方式",
+        editable: true,
+        placeholderText: '请输入你的电话',
+        content: phone || '',
+        success: async (res) => {
+          if (res.confirm) {
+            const takeorderphone = (res.content || '').trim();
+            if (!takeorderphone) {
+              wx.showToast({ title: '请填写联系电话以便发单人联系', icon: 'none' });
+              return;
+            }
+
+            wx.showLoading({
+              title: '抢单中...',
+              mask: true
+            });
+
+            try {
+              const takeordername = (app.userInfo && app.userInfo.userinfo && app.userInfo.userinfo.username) || '接单同学';
+              const lzopenid = that.data.lzopenid;
+              const orderid = that.data.ss_xx && that.data.ss_xx._id;
+              const ordertitle = that.data.ss_xx && that.data.ss_xx.ss_xx && that.data.ss_xx.ss_xx.orderdetail && that.data.ss_xx.ss_xx.orderdetail.ordertitle;
+              const liuyan = that.data.liuyan;
+              const lzid = that.data.ss_xx && that.data.ss_xx.ss_xx && that.data.ss_xx.ss_xx.lzid;
+
+              await postService.takeOrder({
+                schoolId: that.data.schoolId,
+                orderid,
+                lzopenid,
+                ordertitle,
+                takeordername,
+                takeorderphone,
+                takeorderphoto: (app.userInfo && app.userInfo.userinfo && app.userInfo.userinfo.userphoto) || '/images/message/touxiang1.png',
+                liuyan,
+                lzid
+              });
+
+              wx.hideLoading();
+              app.shuaxin = true;
+              that.setData({
+                'ss_xx.ss_xx.orderdetail.takeorder': true,
+                'ss_xx.ss_xx.orderdetail.takeordername': takeordername,
+                'ss_xx.ss_xx.orderdetail.takeorderphone': takeorderphone
+              });
+              if (typeof that.jiazai === 'function') that.jiazai(that.data.id);
+              wx.showToast({ title: '接单成功！', icon: 'success' });
+            } catch (err) {
+              wx.hideLoading();
+              wx.showToast({ title: errorMessage(err, '接单失败'), icon: 'none' });
+            }
+          }
+        }
       });
-      console.log("xxxx", voteNumberPerPerson111,
-        isEnd111,
-        option111)
+    } catch (err) {
+      wx.hideLoading();
+      wx.showToast({
+        title: errorMessage(err, '查询失败，请重试'),
+        icon: 'none'
+      });
+    } finally {
+      this._takingOrder = false;
     }
   },
-
-  // 进度条
-  progress: function () {
-    let that = this;
-    let percent = 80; //获取percent
-    that.setData({
-      percent: percent
-    })
-  },
-
-
-
-
 
   /**
    * 跳转传参，传递板块名
@@ -643,7 +693,6 @@ Page({
     if (this.data.DONOT == "000") {
       var choosetitle = e.currentTarget.dataset.choosetitle;
       app.choosetitle1 = this.data.choosetitle1;
-      console.log("ccccvvvvvvv", choosetitle);
       wx.navigateTo({
         url: "/pages/plate1/plate1?choosetitle=" + choosetitle
       });
@@ -660,8 +709,6 @@ Page({
     var love = e.currentTarget.dataset.love;
     var index = e.currentTarget.dataset.index;
     var reping = e.currentTarget.dataset.reping;
-
-    console.log("index:", index);
 
     if (love) {
       love = 'true';
@@ -681,7 +728,6 @@ Page({
   },
 
   async changanshanchu(e) {
-    console.log("changanshanchu called with:", e.currentTarget.dataset);
     var _id = app.userInfo && app.userInfo.userId;
     // 检测评论作者
     var pdwb = e.currentTarget.dataset.id1 !== undefined ? e.currentTarget.dataset.id1 : e.currentTarget.dataset.id0;
@@ -1196,8 +1242,119 @@ Page({
   },
 
   /**
-   * 发送评论
+   * 发送评论与乐观更新
    */
+  _handleOptimisticCommentSuccess(pendingId, publishResult, isReply, targetPinned, parentIdx) {
+    try {
+      const postId = (this.data.ss_xx && this.data.ss_xx._id) || this.data.id || '';
+      if (postId) wx.removeStorageSync('comment_draft_' + postId);
+    } catch (_) {}
+    const serverCommentId = (publishResult && (publishResult.commentId || (publishResult.comment && publishResult.comment.commentId) || publishResult._id)) || ('c_' + Date.now());
+    const currentList = (this.data.ss_xx && this.data.ss_xx.ss_xx && Array.isArray(this.data.ss_xx.ss_xx.huifunr))
+      ? [...this.data.ss_xx.ss_xx.huifunr]
+      : [];
+
+    if (isReply) {
+      if (targetPinned && this.data.pinnedComment && Array.isArray(this.data.pinnedComment.huifu)) {
+        const pinnedVm = Object.assign({}, this.data.pinnedComment);
+        pinnedVm.huifu = pinnedVm.huifu.map(r => {
+          if (r.commentId === pendingId || r._id === pendingId) {
+            return Object.assign({}, r, { commentId: serverCommentId, _id: serverCommentId, status: 'normal' });
+          }
+          return r;
+        });
+        this.setData({ pinnedComment: pinnedVm });
+      } else if (parentIdx !== undefined && currentList[parentIdx] && Array.isArray(currentList[parentIdx].huifu)) {
+        const parentVm = Object.assign({}, currentList[parentIdx]);
+        parentVm.huifu = parentVm.huifu.map(r => {
+          if (r.commentId === pendingId || r._id === pendingId) {
+            return Object.assign({}, r, { commentId: serverCommentId, _id: serverCommentId, status: 'normal' });
+          }
+          return r;
+        });
+        currentList[parentIdx] = parentVm;
+        this.setData({ "ss_xx.ss_xx.huifunr": currentList });
+      }
+    } else {
+      const updated = currentList.map(c => {
+        if (c.commentId === pendingId || c._id === pendingId) {
+          return Object.assign({}, c, { commentId: serverCommentId, _id: serverCommentId, status: 'normal' });
+        }
+        return c;
+      });
+      this.setData({ "ss_xx.ss_xx.huifunr": updated });
+    }
+  },
+
+  _handleOptimisticCommentFailure(pendingId, isReply, targetPinned, parentIdx, text, imgs, reason, replyContext) {
+    const currentList = (this.data.ss_xx && this.data.ss_xx.ss_xx && Array.isArray(this.data.ss_xx.ss_xx.huifunr))
+      ? [...this.data.ss_xx.ss_xx.huifunr]
+      : [];
+
+    if (isReply) {
+      if (targetPinned && this.data.pinnedComment && Array.isArray(this.data.pinnedComment.huifu)) {
+        const pinnedVm = Object.assign({}, this.data.pinnedComment);
+        pinnedVm.huifu = pinnedVm.huifu.filter(r => r.commentId !== pendingId && r._id !== pendingId);
+        pinnedVm.replyCount = Math.max(0, (pinnedVm.replyCount || 1) - 1);
+        pinnedVm.huifunb = pinnedVm.replyCount;
+        this.setData({ pinnedComment: pinnedVm });
+      } else if (parentIdx !== undefined && currentList[parentIdx] && Array.isArray(currentList[parentIdx].huifu)) {
+        const parentVm = Object.assign({}, currentList[parentIdx]);
+        parentVm.huifu = parentVm.huifu.filter(r => r.commentId !== pendingId && r._id !== pendingId);
+        parentVm.replyCount = Math.max(0, (parentVm.replyCount || 1) - 1);
+        parentVm.huifunb = parentVm.replyCount;
+        currentList[parentIdx] = parentVm;
+        this.setData({ "ss_xx.ss_xx.huifunr": currentList });
+      }
+    } else {
+      const filtered = currentList.filter(c => c.commentId !== pendingId && c._id !== pendingId);
+      this.setData({ "ss_xx.ss_xx.huifunr": filtered });
+    }
+
+    if (app && app.ssinfo) {
+      app.ssinfo.plnb = Math.max(0, (app.ssinfo.plnb || 1) - 1);
+    }
+    const postData = Object.assign({}, this.data.ss_xx);
+    if (postData.ss_xx) {
+      postData.ss_xx.huifunb = Math.max(0, (postData.ss_xx.huifunb || 1) - 1);
+      this.setData({ ss_xx: postData });
+    }
+
+    wx.showToast({
+      title: `评论${reason}`,
+      icon: 'none',
+      duration: 3000
+    });
+
+    const postTitle = (this.data.ss_xx && (this.data.ss_xx.title || (this.data.ss_xx.ss_xx && this.data.ss_xx.ss_xx.nr))) || '原帖内容';
+    const targetName = (replyContext && replyContext.targetName) || '';
+    const notice = {
+      id: 'audit_fail_' + Date.now(),
+      type: 'comment_audit_fail',
+      name: isReply ? `回复审核未通过` : '评论审核未通过',
+      photo: '/images/menu/msg_system.png',
+      time: Date.now(),
+      read: false,
+      schoolId: this.data.schoolId,
+      postId: this.data.id,
+      postTitle: postTitle,
+      ywnr: postTitle,
+      content: text,
+      plnr: text,
+      draftText: text,
+      reason: reason,
+      imgs: imgs || [],
+      isReply: Boolean(isReply),
+      replyTargetName: targetName,
+      rootCommentId: (replyContext && replyContext.rootCommentId) || '',
+      replyToCommentId: (replyContext && replyContext.replyToCommentId) || '',
+      replyContext: replyContext || null
+    };
+    if (app && typeof app.addAuditFailNotice === 'function') {
+      app.addAuditFailNotice(notice);
+    }
+  },
+
   async fasong() {
     if (this._fasongSubmitting) return;
     if (this.isPostModeratedHidden()) {
@@ -1216,21 +1373,12 @@ Page({
     }
     this._fasongSubmitting = true;
 
-    const perfMetrics = {
-      t_start: Date.now(),
-      t_text_check_ms: 0,
-      t_img_check_ms: 0,
-      t_img_upload_ms: 0,
-      t_fbpl_client_ms: 0,
-      t_total_client_ms: 0
-    };
-
     try {
-      // 未登录
-      if (!this.checkFullLogin()) return;
+      if (!await this.checkFullLogin()) return;
 
-      var text = this.data.wbnr || '';
-      var imgs = this.data.imgs || [];
+      const text = this.data.wbnr || '';
+      const imgs = this.data.imgs || [];
+      const rawUploadImgs = [...(this.data.Imgs || this.data.imgs || [])];
       if (text.length == 0 && imgs.length == 0) {
         wx.showToast({
           title: '没说什么',
@@ -1240,8 +1388,26 @@ Page({
         return;
       }
 
-      // 检测账号是否被封
-      var ban = app.userInfo.ban;
+      // 立刻锁定清空状态并记录已发送内容，绝不让失焦时的残留 bindinput 逆向回填旧文字
+      this._isClearingWbnr = true;
+      this._lastSentText = text;
+      this._lastSentTime = Date.now();
+      // 优先即时清空输入框与失焦收起
+      this.setData({
+        wbnr: "",
+        currentCursor: 0,
+        focus: false
+      });
+      setTimeout(() => {
+        if (this.data.wbnr !== "") {
+          this.setData({ wbnr: "", currentCursor: 0 });
+        }
+      }, 100);
+      setTimeout(() => {
+        this._isClearingWbnr = false;
+      }, 1200);
+
+      const ban = app.userInfo && app.userInfo.ban;
       if (ban == true) {
         wx.showToast({
           title: '账号被封！',
@@ -1251,443 +1417,295 @@ Page({
         return;
       }
 
-      wx.showLoading({
-        title: '传送中...',
-        mask: true
-      });
+      const that = this;
+      const postDetail = this.data.ss_xx && this.data.ss_xx.ss_xx || {};
+      const postIsMask = Boolean(postDetail.isMask);
+      const postIdentityId = postDetail.identityId || '';
+      const isPostOwner = Boolean(app.userInfo && app.userInfo.userId && app.userInfo.userId === postDetail.lzid);
 
-      var that = this;
-      that.setData({ Imgs: [] });
+      const currentActiveIdentity = this.data.activeIdentity || (typeof identityService !== 'undefined' && identityService.getActiveIdentity && identityService.getActiveIdentity());
+      const isMask = Boolean(currentActiveIdentity && !currentActiveIdentity.isPrimary && currentActiveIdentity.identityId && currentActiveIdentity.identityId !== (app.userInfo && app.userInfo.userId));
 
-      // 并行执行文本检测与图片检测
-      const textCheckStart = Date.now();
-      const textCheckPromise = text.length > 0
-        ? this.checkStr(text).then(ok => {
-            perfMetrics.t_text_check_ms = Date.now() - textCheckStart;
-            return ok;
-          })
-        : Promise.resolve(true);
-
-      const imgCheckStart = Date.now();
-      let imgCheckPromise = Promise.resolve(true);
-      if (imgs.length > 0) {
-        var index = imgs[0].lastIndexOf(".");
-        var ext = imgs[0].substring(index + 1).toLowerCase();
-        var isGif = (ext === 'gif');
-        imgCheckPromise = (isGif ? that.GIFimgcheck() : that.imgcheck()).then(ok => {
-          perfMetrics.t_img_check_ms = Date.now() - imgCheckStart;
-          return ok;
-        });
-      }
-
-      const [checkOk, imgOk] = await Promise.all([textCheckPromise, imgCheckPromise]);
-
-      if (!checkOk) {
-        wx.hideLoading();
-        wx.showToast({
-          title: '含有违法违规内容',
-          icon: 'none',
-          duration: 4000,
-        });
-        return;
-      }
-
-      if (!imgOk) {
-        wx.hideLoading();
-        wx.showToast({
-          title: imgs[0] && imgs[0].toLowerCase().endsWith('.gif') ? '动图检测出现问题' : '图片检测出现问题',
-          icon: 'none',
-          duration: 2000,
-        });
-        return;
-      }
-
-      wx.showLoading({
-        title: '快送到了..',
-        mask: true
-      });
-
-      // 2. 读取发帖时的身份信息与当前选中的发评身份（主号 or 马甲）
-    const postDetail = this.data.ss_xx && this.data.ss_xx.ss_xx || {};
-    const postIsMask = Boolean(postDetail.isMask);
-    const postIdentityId = postDetail.identityId || '';
-    const isPostOwner = app.userInfo && app.userInfo.userId && app.userInfo.userId === postDetail.lzid;
-
-    const currentActiveIdentity = this.data.activeIdentity || identityService.getActiveIdentity();
-    const isMask = Boolean(currentActiveIdentity && !currentActiveIdentity.isPrimary && currentActiveIdentity.identityId && currentActiveIdentity.identityId !== (app.userInfo && app.userInfo.userId));
-
-    // 只有发帖身份与当前发评身份完全对齐时，才认作楼主，避免马甲发帖用主号评论（或主号发帖用马甲评论）时暴露关联
-    let louzhu = false;
-    let niming = false;
-    if (isPostOwner) {
-      if (postIsMask && isMask && currentActiveIdentity.identityId === postIdentityId) {
-        louzhu = true;
-      } else if (!postIsMask && !isMask) {
-        louzhu = true;
-        niming = Boolean(postDetail.niming1);
-      }
-    }
-
-    // 登录时已经取得该字段，无需在每次评论前再次直读 users 集合。
-    var pinglunguode = app.userInfo && app.userInfo.pinglunguode || [];
-    var first = Array.isArray(pinglunguode) && JSON.stringify(pinglunguode).includes(this.data.id);
-
-    let commentName = '校园用户';
-    let commentPhoto = '/images/message/touxiang1.png';
-
-    if (isMask) {
-      commentName = currentActiveIdentity.nickname || '马甲用户';
-      commentPhoto = currentActiveIdentity.avatar || '/images/message/touxiang1.png';
-    } else {
-      commentName = app.userInfo.userinfo && app.userInfo.userinfo.username || '校园用户';
-      commentPhoto = app.userInfo.userinfo && app.userInfo.userinfo.userphoto || '/images/message/touxiang1.png';
-    }
-
-    const authorSchoolId = (typeof app.getHomeSchoolId === 'function' ? app.getHomeSchoolId() : (app.homeSchoolId || (app.userInfo && app.userInfo.homeSchoolId))) || '';
-
-    var pinglunnr = {
-      isorder: Boolean(this.data.ss_xx && this.data.ss_xx.ss_xx && this.data.ss_xx.ss_xx.orderdetail && this.data.ss_xx.ss_xx.orderdetail.ordertitle),
-      dianzhanID: [], // 点赞人的id
-      pldianzannb: 0, // 该帖点赞数量
-      pinglunID: this.data.id + new Date().getTime(), // 评论的id
-      liuyan: this.data.liuyan,
-      title: this.data.ss_xx.title,
-      photo: commentPhoto,
-      gender: app.userInfo.userinfo && app.userInfo.userinfo.gender || '', // 性别
-      name: commentName,
-      authorSchoolId: authorSchoolId,
-      time: new Date().getTime(), // 发布时间
-      plrid: app.userInfo.userId, // 评论人我的id
-      isMask: isMask,
-      identityId: isMask ? currentActiveIdentity.identityId : app.userInfo.userId,
-      bhfpl: this.data.xx ? this.data.xx.wbnr : '',  // 安全访问，防止xx为null
-      wbnr: text,
-      tp: [], // 图片数组
-      ywnr: this.data.ss_xx.ss_xx.nr,
-      zhuanye: app.userInfo.userinfo && app.userInfo.userinfo.zhuanye || '',
-      louzhu: louzhu,
-      niming: niming,
-      ssid: this.data.id,
-      lzid: this.data.ss_xx.ss_xx.lzid,
-      lv: 0, // 表示对帖子的直接评论
-      huifu: [],
-      path: utils.getPostTargetUrl({ postId: this.data.id, postType: 'ss', source: 'comment', schoolId: this.data.schoolId, liuyan: this.data.liuyan }).replace(/^\//, '')
-    };
-
-    if (this.data.liuyan == true) {
-      pinglunnr.ywnr = "【推文】" + this.data.ss_xx.title;
-    }
-    if (pinglunnr.ywnr.length == 0) {
-      pinglunnr.ywnr = '分享的' + this.data.ss_xx.ss_xx.tp.length + '张图片';
-    }
-    var pd = [first, "", ""]; // 判断用，first,__openid(被评论的),__time(被评论的)
-    var riqi = utils.dateFormat(pinglunnr.time, "yyyy-MM-dd hh:mm"); // 发送订阅消息所用日期格式
-    pinglunnr.riqi = riqi;
-    // 楼主才有此步骤，判断匿名
-    var xx = this.data.xx; // 原回复
-    // 说明点击了回复按钮
-    if (xx && xx != "") {  // 同时检查xx不为null
-      // 说明点击了回复按钮，此时不知回复层级
-      pd[1] = xx.lv0;
-      pd[2] = xx.time;
-      var lv = xx.lv; // 其实被回复人lv
-      pinglunnr.bhfpl = xx.wbnr; // 被回复的评论
-      pinglunnr.bhfid = xx.id;
-      pinglunnr.targetPinglunId = xx.targetPinglunId || xx.pinglunID || '';
-      if (lv === 0 || lv === '0' || !lv) {
-        // 回复lv0（一级评论）
-        pinglunnr.lv = 1;
-        pinglunnr.yuanname = commentName;
-        pinglunnr.name = commentName;
-
-        var index = this.data.index;
-        var zhankai = "ss_xx.ss_xx.huifunr[" + index + "].zhankai";
-        console.log('😄', zhankai);
-        this.setData({
-          [zhankai]: true,
-        });
-      } else {
-        // 回复lv1,lv2（二级/三级评论）
-        pinglunnr.lv = 2;
-        pinglunnr.yuanname = commentName;
-        pinglunnr.name = commentName + " 回复 " + xx.name;
-      }
-    }
-
-    // 马住回复id合集
-
-    // 上传图片
-    var Imgs = that.data.Imgs;
-    console.log("imgs:", Imgs);
-    if (Imgs.length != 0) {
-      var fileID = [];
-      var time = new Date().getTime();
-
-      const imgUploadStart = Date.now();
-      // 并行上传所有图片
-      const uploadPromises = Imgs.map((filePath, i) => {
-          return new Promise((resolve, reject) => {
-            // 获取文件扩展名
-            let ext = filePath.substring(filePath.lastIndexOf(".") + 1).toLowerCase();
-            // 如果没有扩展名或者扩展名不合法，默认使用 jpg
-            if (!ext || ext.length > 4) {
-              ext = "jpg";
-            }
-
-            const cloudPath = "ss_img1/" + app.userInfo._id + "-" + time + "-" + i.toString() + "." + ext;
-
-            wx.cloud.uploadFile({
-              cloudPath: cloudPath,
-              filePath: filePath,
-              success: res => {
-                console.log('上传成功：', res);
-                resolve(res.fileID);
-              },
-              fail: err => {
-                console.error("上传失败：", err);
-                reject(err);
-              }
-            });
-          });
-        });
-
-        try {
-          fileID = await Promise.all(uploadPromises);
-          perfMetrics.t_img_upload_ms = Date.now() - imgUploadStart;
-          pinglunnr.tp = fileID; // ！！！说说信息中的图片写入完毕
-          console.log("说说图片", fileID);
-          // 带图发帖
-          const fbplStart = Date.now();
-          var publishResult = await this.fbpl(pinglunnr, pd); // 云函数上传发表
-          perfMetrics.t_fbpl_client_ms = Date.now() - fbplStart;
-        } catch (err) {
-          wx.hideLoading();
-          wx.showToast({
-            title: '图片上传失败',
-            icon: 'none',
-            duration: 2000
-          });
-          console.error("图片上传失败", err);
-          return;
+      let louzhu = false;
+      let niming = false;
+      if (isPostOwner) {
+        if (postIsMask && isMask && currentActiveIdentity.identityId === postIdentityId) {
+          louzhu = true;
+        } else if (!postIsMask && !isMask) {
+          louzhu = true;
+          niming = Boolean(postDetail.niming1);
         }
+      }
 
+      const pinglunguode = (app.userInfo && app.userInfo.pinglunguode) || [];
+      const first = Array.isArray(pinglunguode) && JSON.stringify(pinglunguode).includes(this.data.id);
+
+      let commentName = '校园用户';
+      let commentPhoto = '/images/message/touxiang1.png';
+      if (isMask) {
+        commentName = currentActiveIdentity.nickname || '马甲用户';
+        commentPhoto = currentActiveIdentity.avatar || '/images/message/touxiang1.png';
       } else {
-        // 纯文本发帖
-        const fbplStart = Date.now();
-        var publishResult = await this.fbpl(pinglunnr, pd); // 云函数上传发表
-        perfMetrics.t_fbpl_client_ms = Date.now() - fbplStart;
+        commentName = (app.userInfo && app.userInfo.userinfo && app.userInfo.userinfo.username) || '校园用户';
+        commentPhoto = (app.userInfo && app.userInfo.userinfo && app.userInfo.userinfo.userphoto) || '/images/message/touxiang1.png';
       }
 
-      perfMetrics.t_total_client_ms = Date.now() - perfMetrics.t_start;
-      console.log('[PERF_METRICS] comment_submit:', {
-        text_check_ms: perfMetrics.t_text_check_ms,
-        img_check_ms: perfMetrics.t_img_check_ms,
-        img_upload_ms: perfMetrics.t_img_upload_ms,
-        fbpl_client_ms: perfMetrics.t_fbpl_client_ms,
-        total_client_ms: perfMetrics.t_total_client_ms
-      });
+      const authorSchoolId = (typeof app.getHomeSchoolId === 'function' ? app.getHomeSchoolId() : (app.homeSchoolId || (app.userInfo && app.userInfo.homeSchoolId))) || '';
 
-      if (!publishResult) {
-        // this.fbpl 内部异常时已先行关闭 Loading 并弹出 Toast，此处直接退出避免二次 hideLoading 冲刷覆盖 Toast
-        return;
+      const pendingCommentId = 'pending_' + Date.now() + '_' + Math.random().toString(36).slice(2, 6);
+      const pinglunnr = {
+        isorder: Boolean(this.data.ss_xx && this.data.ss_xx.ss_xx && this.data.ss_xx.ss_xx.orderdetail && this.data.ss_xx.ss_xx.orderdetail.ordertitle),
+        dianzhanID: [],
+        pldianzannb: 0,
+        pinglunID: pendingCommentId,
+        liuyan: this.data.liuyan,
+        title: this.data.ss_xx.title,
+        photo: commentPhoto,
+        gender: (app.userInfo && app.userInfo.userinfo && app.userInfo.userinfo.gender) || '',
+        name: commentName,
+        authorSchoolId: authorSchoolId,
+        time: Date.now(),
+        plrid: app.userInfo && app.userInfo.userId,
+        isMask: isMask,
+        identityId: isMask ? currentActiveIdentity.identityId : (app.userInfo && app.userInfo.userId),
+        bhfpl: this.data.xx ? this.data.xx.wbnr : '',
+        wbnr: text,
+        tp: imgs,
+        ywnr: this.data.ss_xx && this.data.ss_xx.ss_xx && this.data.ss_xx.ss_xx.nr || '',
+        zhuanye: (app.userInfo && app.userInfo.userinfo && app.userInfo.userinfo.zhuanye) || '',
+        louzhu: louzhu,
+        niming: niming,
+        ssid: this.data.id,
+        lzid: this.data.ss_xx && this.data.ss_xx.ss_xx && this.data.ss_xx.ss_xx.lzid,
+        lv: 0,
+        huifu: [],
+        path: utils.getPostTargetUrl({ postId: this.data.id, postType: 'ss', source: 'comment', schoolId: this.data.schoolId, liuyan: this.data.liuyan }).replace(/^\//, '')
+      };
+
+      if (this.data.liuyan == true) {
+        pinglunnr.ywnr = "【推文】" + this.data.ss_xx.title;
+      }
+      if (!pinglunnr.ywnr) {
+        pinglunnr.ywnr = '分享的' + ((this.data.ss_xx && this.data.ss_xx.ss_xx && this.data.ss_xx.ss_xx.tp && this.data.ss_xx.ss_xx.tp.length) || 0) + '张图片';
       }
 
-      wx.hideLoading();
-      // 评论成功
+      const pd = [first, "", ""];
+      pinglunnr.riqi = utils.dateFormat(pinglunnr.time, "yyyy-MM-dd hh:mm");
 
-      if (this.commentStorageVersion === 2) {
-        let comment = (publishResult && publishResult.comment) ? publishResult.comment : null;
-        if (!comment) {
-          const commentId = (publishResult && (publishResult.commentId || publishResult._id)) || ('temp_' + Date.now());
-          const isL2 = Boolean(this.data.huifub || (pd && pd[1] !== ""));
-          comment = {
-            commentId,
-            _id: commentId,
-            postId: this.data.id,
-            level: isL2 ? 2 : 1,
-            content: text,
-            images: pinglunnr.tp || [],
-            authorSnapshot: {
-              nickname: commentName,
-              avatar: commentPhoto,
-              gender: (app.userInfo && app.userInfo.userinfo && app.userInfo.userinfo.gender) || ''
-            },
-            authorSchoolId: pinglunnr.authorSchoolId || '',
-            isLouzhu: Boolean(pinglunnr.louzhu),
-            isMask: Boolean(pinglunnr.isMask),
-            publicAuthorId: pinglunnr.isMask ? pinglunnr.identityId : (app.userInfo && app.userInfo.userId || ''),
-            likeCount: 0,
-            status: 'normal',
-            createdAt: (publishResult && publishResult.createdAt) || Date.now()
-          };
-          if (isL2) {
-            comment.rootCommentId = (this.data.huifub && this.data.huifub.rootCommentId) || (pd && pd[1]) || '';
-            comment.replyToCommentId = (this.data.huifub && this.data.huifub.replyToCommentId) || comment.rootCommentId;
-            if (this.data.huifub && this.data.huifub.replyToTarget) {
-              comment.replyToTarget = this.data.huifub.replyToTarget;
-            }
-          }
+      const xx = this.data.xx;
+      const huifub = this.data.huifub;
+      const replyingParentIndex = this.data.index;
+      if (xx && xx != "") {
+        pd[1] = xx.lv0;
+        pd[2] = xx.time;
+        const lv = xx.lv;
+        pinglunnr.bhfpl = xx.wbnr;
+        pinglunnr.bhfid = xx.id;
+        pinglunnr.targetPinglunId = xx.targetPinglunId || xx.pinglunID || '';
+        if (lv === 0 || lv === '0' || !lv) {
+          pinglunnr.lv = 1;
+          pinglunnr.yuanname = commentName;
+          pinglunnr.name = commentName;
+        } else {
+          pinglunnr.lv = 2;
+          pinglunnr.yuanname = commentName;
+          pinglunnr.name = commentName + " 回复 " + xx.name;
         }
-        const postContext = { schoolId: this.data.schoolId };
-        const huifunr = (this.data.ss_xx && this.data.ss_xx.ss_xx && Array.isArray(this.data.ss_xx.ss_xx.huifunr))
-          ? this.data.ss_xx.ss_xx.huifunr
-          : [];
+      }
 
-        // 帖子总回复计数递增
+      // 4. 前端乐观更新（Optimistic UI）：先构造待展示模型上屏，清空输入框并收起软键盘
+      const isReply = Boolean(huifub || (pd && pd[1] !== "") || (xx && xx != ""));
+      const targetRootId = (huifub && huifub.rootCommentId) || (pd && pd[1]) || (xx && xx.lv0);
+      const postContext = { schoolId: this.data.schoolId };
+
+      const replyTargetDisplayName = (huifub && huifub.replyToTarget && huifub.replyToTarget.nickname) ||
+        (xx && (xx.name || xx.yuanname)) ||
+        ((this.data.input || '').replace(/^回复\s*/, '')) || '校园用户';
+
+      const replyContextSnapshot = isReply ? {
+        isReply: true,
+        rootCommentId: targetRootId,
+        replyToCommentId: (huifub && huifub.replyToCommentId) || (xx && (xx.id || xx.commentId || xx._id)) || targetRootId,
+        targetName: replyTargetDisplayName,
+        replyToTarget: (huifub && huifub.replyToTarget) || null,
+        parentIdx: replyingParentIndex,
+        activeReplyId: this.data.activeReplyId || '',
+        xx: xx ? Object.assign({}, xx) : null,
+        huifub: huifub ? Object.assign({}, huifub) : null
+      } : null;
+
+      const optimisticRaw = {
+        commentId: pendingCommentId,
+        _id: pendingCommentId,
+        postId: this.data.id,
+        level: isReply ? 2 : 1,
+        content: text,
+        images: imgs,
+        authorSnapshot: {
+          nickname: commentName,
+          avatar: commentPhoto,
+          gender: (app.userInfo && app.userInfo.userinfo && app.userInfo.userinfo.gender) || ''
+        },
+        authorSchoolId: authorSchoolId,
+        isLouzhu: Boolean(louzhu),
+        isMask: Boolean(isMask),
+        publicAuthorId: isMask ? currentActiveIdentity.identityId : ((app.userInfo && app.userInfo.userId) || ''),
+        likeCount: 0,
+        status: 'sending',
+        createdAt: Date.now()
+      };
+      if (isReply) {
+        optimisticRaw.rootCommentId = targetRootId;
+        optimisticRaw.replyToCommentId = (huifub && huifub.replyToCommentId) || targetRootId;
+        if (huifub && huifub.replyToTarget) optimisticRaw.replyToTarget = huifub.replyToTarget;
+      }
+
+      const huifunr = (this.data.ss_xx && this.data.ss_xx.ss_xx && Array.isArray(this.data.ss_xx.ss_xx.huifunr))
+        ? [...this.data.ss_xx.ss_xx.huifunr]
+        : [];
+
+      if (app && app.ssinfo) {
         app.ssinfo.plnb = Math.max(0, (app.ssinfo.plnb || 0) + 1);
-        const xx = this.data.ss_xx;
-        xx.ss_xx.huifunb = app.ssinfo.plnb;
+      }
+      const postData = Object.assign({}, this.data.ss_xx);
+      if (!postData.ss_xx) postData.ss_xx = {};
+      postData.ss_xx.huifunb = (app && app.ssinfo && app.ssinfo.plnb) || (postData.ss_xx.huifunb || 0) + 1;
 
-        const isReply = (comment && comment.level === 2) || (pd && pd[1] !== "");
-        if (isReply) {
-          const targetRootId = (comment && comment.rootCommentId) || (this.data.huifub && this.data.huifub.rootCommentId);
-          let parentIdx = this.data.index;
-          const isTargetPinned = Boolean(this.data.pinnedComment && (
-            (targetRootId && (targetRootId === this.data.pinnedComment.commentId || targetRootId === this.data.pinnedComment._id)) ||
-            parentIdx === 'pinned'
-          ));
+      let targetPinned = false;
+      let targetParentIdx = replyingParentIndex;
 
-          if (isTargetPinned) {
-            const parentVm = this.data.pinnedComment;
-            const adaptedReply = commentService.adaptReplyToViewModel(comment, parentVm, postContext);
+      if (isReply) {
+        const isTargetPinned = Boolean(this.data.pinnedComment && (
+          (targetRootId && (targetRootId === this.data.pinnedComment.commentId || targetRootId === this.data.pinnedComment._id)) ||
+          replyingParentIndex === 'pinned'
+        ));
+        if (isTargetPinned) {
+          targetPinned = true;
+          const parentVm = Object.assign({}, this.data.pinnedComment);
+          const adaptedReply = commentService.adaptReplyToViewModel(optimisticRaw, parentVm, postContext);
+          if (!Array.isArray(parentVm.huifu)) parentVm.huifu = [];
+          parentVm.huifu.push(adaptedReply);
+          parentVm.replyCount = Math.max(0, (parentVm.replyCount || parentVm.huifunb || 0) + 1);
+          parentVm.huifunb = parentVm.replyCount;
+          parentVm.zhankai = true;
+          this.setData({ pinnedComment: parentVm });
+        } else {
+          if (targetRootId) {
+            const foundIdx = huifunr.findIndex(c => (c.commentId || c._id) === targetRootId);
+            if (foundIdx !== -1) targetParentIdx = foundIdx;
+          }
+          if (targetParentIdx !== undefined && huifunr[targetParentIdx]) {
+            const parentVm = Object.assign({}, huifunr[targetParentIdx]);
+            const adaptedReply = commentService.adaptReplyToViewModel(optimisticRaw, parentVm, postContext);
             if (!Array.isArray(parentVm.huifu)) parentVm.huifu = [];
             parentVm.huifu.push(adaptedReply);
             parentVm.replyCount = Math.max(0, (parentVm.replyCount || parentVm.huifunb || 0) + 1);
             parentVm.huifunb = parentVm.replyCount;
             parentVm.zhankai = true;
-            this.setData({ pinnedComment: parentVm });
-          } else {
-            if (targetRootId) {
-              const foundIdx = huifunr.findIndex(c => (c.commentId || c._id) === targetRootId);
-              if (foundIdx !== -1) parentIdx = foundIdx;
-            }
-            if (parentIdx !== undefined && huifunr[parentIdx]) {
-              const parentVm = huifunr[parentIdx];
-              const adaptedReply = commentService.adaptReplyToViewModel(comment, parentVm, postContext);
-              if (!Array.isArray(parentVm.huifu)) parentVm.huifu = [];
-              parentVm.huifu.push(adaptedReply);
-              parentVm.replyCount = Math.max(0, (parentVm.replyCount || parentVm.huifunb || 0) + 1);
-              parentVm.huifunb = parentVm.replyCount;
-              parentVm.zhankai = true;
-            }
-          }
-        } else {
-          const adaptedComment = commentService.adaptCommentToViewModel(comment, postContext);
-          let insertIdx = 0;
-          const firstNonHotIdx = huifunr.findIndex(c => !c.isHot);
-          if (firstNonHotIdx !== -1) {
-            insertIdx = firstNonHotIdx;
-          } else if (huifunr.some(c => c.isHot)) {
-            insertIdx = huifunr.length;
-          }
-          huifunr.splice(insertIdx, 0, adaptedComment);
-          if (app && app.ssinfo) {
-            app.ssinfo.latestComments = huifunr
-              .filter(c => c && !c.isPlaceholder && c.status !== 'deleted_by_user' && (c.commentId || (typeof c.pinglunID === 'string' && !/^\d+$/.test(c.pinglunID))))
-              .slice(0, 3)
-              .map(c => ({
-                pinglunID: c.commentId || c._id,
-                commentId: c.commentId || c._id,
-                name: c.name || '校园用户',
-                wbnr: c.content || c.wbnr || '',
-                content: c.content || c.wbnr || '',
-                tp: c.tp || [],
-                photo: c.photo || '/images/message/touxiang1.png',
-                gender: c.gender || '',
-                pldianzannb: c.likeCount || c.pldianzannb || 0,
-                likeCount: c.likeCount || c.pldianzannb || 0,
-                isLouzhu: !!c.isLouzhu,
-                louzhu: !!c.isLouzhu,
-                isMask: !!c.isMask,
-                createdAt: c.createdAt || c.time || 0,
-                time: c.createdAt || c.time || 0
-              }));
+            huifunr[targetParentIdx] = parentVm;
           }
         }
-
-        this.setData({
-          "ss_xx.ss_xx.huifunr": huifunr,
-          ss_xx: xx,
-          wbnr: "",
-          xx: "",
-          huifub: null,
-          imgs: [],
-          input: "留下你的评论吧",
-          activeReplyId: '',
-          focus: false
-        }, () => {
-          var _this = this;
-          wx.showModal({
-            title: '',
-            content: '评论成功👏',
-            showCancel: false,
-            confirmText: 'ok',
-            confirmColor: '#FF4D49',
-            cancelText: '否',
-            cancelColor: '#8b8b8b',
-            success(res) {
-              if (res.confirm) {
-                _this.allowup();
-                return true;
-              }
-            }
-          });
-        });
-        return;
-      }
-
-      var huifunr = this.data.ss_xx.ss_xx.huifunr;
-      // 这里本地进行判断
-      app.ssinfo.plnb++;
-      console.log(app.ssinfo.plnb);
-      var xx = this.data.ss_xx;
-      xx.ss_xx.huifunb = app.ssinfo.plnb;
-      this.setData({
-        ss_xx: xx
-      });
-      if (pd[1] != "") {
-        // 这是回复别人
-        var index = this.data.index;
-        huifunr[index].huifu.push(pinglunnr);
-        huifunr[index].huifunb++;
       } else {
-        huifunr.push(pinglunnr);
+        const adaptedComment = commentService.adaptCommentToViewModel(optimisticRaw, postContext);
+        let insertIdx = 0;
+        const firstNonHotIdx = huifunr.findIndex(c => !c.isHot);
+        if (firstNonHotIdx !== -1) {
+          insertIdx = firstNonHotIdx;
+        } else if (huifunr.some(c => c.isHot)) {
+          insertIdx = huifunr.length;
+        }
+        huifunr.splice(insertIdx, 0, adaptedComment);
       }
-      console.log("说说图片33333331", huifunr);
 
+      // 清空输入框并收起键盘
       this.setData({
         "ss_xx.ss_xx.huifunr": huifunr,
+        ss_xx: postData,
         wbnr: "",
+        currentCursor: -1,
         xx: "",
         huifub: null,
         imgs: [],
+        Imgs: [],
         input: "留下你的评论吧",
-        activeReplyId: '',  // 清空高亮
-        focus: false  // 收起键盘
-      }, () => {
-        // 推送订阅弹窗
-        // 订阅通知
-        var _this = this;
-        wx.showModal({
-          title: '',
-          content: '评论成功👏',
-          showCancel: false,
-          confirmText: 'ok',
-          confirmColor: '#FF4D49',
-          cancelText: '否',
-          cancelColor: '#8b8b8b',
-          success(res) {
-            if (res.confirm) {
-              // console.log('用户点击确定')
-              _this.allowup();
-              return true;
-            } else if (res.cancel) {
-              // console.log('用户点击取消')
-              return false;
+        activeReplyId: '',
+        showEmojiPanel: false,
+        usedEmojiCurrent: 0,
+        showKeyboardMask: false,
+        focus: false
+      });
+
+      // 5. 立即弹出“已发布，审核中”提示弹窗，确定后唤起订阅消息弹窗（allowup）
+      wx.showModal({
+        title: '提示',
+        content: '已发布，审核中',
+        showCancel: false,
+        confirmText: '确定',
+        confirmColor: '#FF4D49',
+        success: (res) => {
+          if (res.confirm) {
+            that.allowup();
+          }
+        }
+      });
+
+      // 6. 后台异步静默执行内容审查与网络入库（不阻塞当前 UI，保持防重锁贯穿整个流程）
+      await (async () => {
+        try {
+          const textCheckPromise = text.length > 0 ? that.checkStr(text) : Promise.resolve(true);
+          let imgCheckPromise = Promise.resolve(true);
+          if (imgs.length > 0) {
+            const index = imgs[0].lastIndexOf(".");
+            const ext = imgs[0].substring(index + 1).toLowerCase();
+            const isGif = (ext === 'gif');
+            imgCheckPromise = isGif ? that.GIFimgcheck() : that.imgcheck();
+          }
+
+          const [checkOk, imgOk] = await Promise.all([textCheckPromise, imgCheckPromise]);
+          if (!checkOk || !imgOk) {
+            const failReason = !checkOk ? '含有违法违规或敏感内容' : '图片检测未通过';
+            that._handleOptimisticCommentFailure(pendingCommentId, isReply, targetPinned, targetParentIdx, text, imgs, failReason, replyContextSnapshot);
+            return;
+          }
+
+          let fileID = [];
+          if (rawUploadImgs.length > 0) {
+            const uploadTime = Date.now();
+            const uploadPromises = rawUploadImgs.map((filePath, i) => {
+              return new Promise((resolve, reject) => {
+                let ext = filePath.substring(filePath.lastIndexOf(".") + 1).toLowerCase();
+                if (!ext || ext.length > 4) ext = "jpg";
+                const cloudPath = "ss_img1/" + (app.userInfo && app.userInfo._id || 'user') + "-" + uploadTime + "-" + i.toString() + "." + ext;
+                wx.cloud.uploadFile({
+                  cloudPath: cloudPath,
+                  filePath: filePath,
+                  success: res => resolve(res.fileID),
+                  fail: err => reject(err)
+                });
+              });
+            });
+            try {
+              fileID = await Promise.all(uploadPromises);
+              pinglunnr.tp = fileID;
+            } catch (upErr) {
+              that._handleOptimisticCommentFailure(pendingCommentId, isReply, targetPinned, targetParentIdx, text, imgs, '图片上传失败', replyContextSnapshot);
+              return;
             }
           }
-        });
-      });
+
+          const publishResult = await that.fbpl(pinglunnr, pd);
+          if (!publishResult) {
+            that._handleOptimisticCommentFailure(pendingCommentId, isReply, targetPinned, targetParentIdx, text, imgs, '网络抖动，发布失败', replyContextSnapshot);
+            return;
+          }
+
+          that._handleOptimisticCommentSuccess(pendingCommentId, publishResult, isReply, targetPinned, targetParentIdx);
+        } catch (bgErr) {
+          console.error('[AsyncCommentPublish] background publish error:', bgErr);
+          that._handleOptimisticCommentFailure(pendingCommentId, isReply, targetPinned, targetParentIdx, text, imgs, '发表异常，已存为草稿', replyContextSnapshot);
+        }
+      })();
+
     } finally {
       this._fasongSubmitting = false;
     }
@@ -1864,6 +1882,9 @@ Page({
       activeReplyId = (xx1.commentId ? 'r_' + xx1.commentId : '') || 'sub-comment-' + index0 + '-' + index1;
     }
 
+    // 保存待滚动定位的回复目标 ID
+    this._pendingScrollReplyId = activeReplyId;
+
     // 拉起键盘进行回复
     this.setData({
       input: "回复 " + targetName,
@@ -1874,15 +1895,70 @@ Page({
       activeReplyId: activeReplyId, // 设置高亮
       wbnr: '' // 清空之前的输入内容，避免误发送到新的回复对象
     });
+
+    // 若键盘已处于打开态，立刻平滑定位；否则等键盘高度在 onCommentInputFocus 明确时平滑定位
+    if (this.data.keyboardHeight > 0 || this.data.showKeyboardMask) {
+      this.scrollToReplyTarget(activeReplyId, this.data.keyboardHeight);
+      this._pendingScrollReplyId = null;
+    } else {
+      // 保护性微定时器：应对部分真机 focus 延迟或不触发 bindfocus 的边缘情况
+      setTimeout(() => {
+        if (this._pendingScrollReplyId) {
+          this.scrollToReplyTarget(this._pendingScrollReplyId);
+          this._pendingScrollReplyId = null;
+        }
+      }, 260);
+    }
   },
 
+
+  /**
+   * 智能平滑定位：确保被回复的评论节点平滑滚动展示在升起的输入框正上方
+   * 采用 createSelectorQuery 一次性边界计算 + 微信原生 pageScrollTo 动画
+   * 无多余 setData，杜绝卡顿
+   */
+  scrollToReplyTarget(targetId, keyboardHeight) {
+    if (!targetId || typeof wx === 'undefined') return;
+    try {
+      const sys = wx.getWindowInfo ? wx.getWindowInfo() : (wx.getSystemInfoSync ? wx.getSystemInfoSync() : null);
+      const windowHeight = (sys && sys.windowHeight) || 667;
+      const kbHeight = Number(keyboardHeight) || Number(this.data.keyboardHeight) || Number(this.data.lastKeyboardHeight) || 280;
+
+      const query = wx.createSelectorQuery();
+      query.select('#' + targetId).boundingClientRect();
+      query.selectViewport().scrollOffset();
+      query.exec((res) => {
+        if (!res || !res[0] || !res[1]) return;
+        const rect = res[0];
+        const scroll = res[1];
+        if (!rect || !scroll) return;
+
+        const targetScrollTop = lifecycleMethods.calculateReplyScrollTop({
+          windowHeight,
+          keyboardHeight: kbHeight,
+          inputPanelHeight: 96,
+          bottomMargin: 16,
+          topSafeOffset: 50,
+          rect,
+          scrollTop: Number(scroll.scrollTop) || 0
+        });
+
+        if (typeof targetScrollTop === 'number' && typeof wx.pageScrollTo === 'function') {
+          wx.pageScrollTo({
+            scrollTop: targetScrollTop,
+            duration: 250
+          });
+        }
+      });
+    } catch (e) {
+      // 容错降级
+    }
+  },
 
   //失去焦点，收起键盘
   //键盘收起
   setChatListHeight() {
-    this.setData({
-      chatListHeight: app.globalData.sysHeight - app.globalData.statsuBarHeight - this.data.headHeight - this.data.keyboardHeight - this.data.inutPanelHeight
-    })
+    // 性能优化：chatListHeight 未在当前 WXML 中绑定，空实现避免触控/键盘升起时的多余 setData
   },
   /**
    * 点击确认
@@ -1971,24 +2047,14 @@ Page({
     return e;
   },
 
-  // 回到首页
-  blackindex() {
-    var obj = wx.getLaunchOptionsSync();
-    if (obj.scene == 1154) {
-      wx.showToast({
-        title: '前往小程序👇',
-        icon: 'none',
-        duration: 2000,
-      });
-      return;
-    }
-    wx.switchTab({
-      url: '/pages/index/index'
-    });
-  },
-
-  // 点击键盘遮罩，收起键盘
+  // 点击键盘遮罩，收起键盘与表情面板
   hideKeyboard() {
+    this._pendingScrollReplyId = null;
+    if (typeof wx !== 'undefined' && typeof wx.hideKeyboard === 'function') {
+      try { wx.hideKeyboard(); } catch (_) {}
+    }
+    const list = getUsedEmojis();
+    const groups = getUsedEmojiGroups(list);
     // 判断输入框是否有内容（文本或草稿图片）
     const hasContent = (this.data.wbnr && this.data.wbnr.trim().length > 0) || (Array.isArray(this.data.imgs) && this.data.imgs.length > 0);
 
@@ -1996,6 +2062,12 @@ Page({
     if (!hasContent && this.data.input && this.data.input.includes('回复')) {
       this.setData({
         focus: false,  // 移除输入框焦点，收起键盘
+        keyboardHeight: 0,
+        showEmojiPanel: false, // 收起表情面板
+        usedEmojiCurrent: 0,
+        usedEmojiList: list,
+        usedEmojiGroups: groups,
+        showKeyboardMask: false,
         input: '留下你的评论吧',  // 恢复默认placeholder
         xx: null,  // 清空回复对象
         huifub: null,  // 清空V2回复上下文
@@ -2003,215 +2075,253 @@ Page({
         activeReplyId: ''  // 清空高亮
       });
     } else {
-      // 只收起键盘，不清空回复状态（保留草稿内容与当前回复目标）
+      // 只收起键盘和表情面板，不清空回复状态（保留草稿内容与当前回复目标）
       this.setData({
-        focus: false  // 移除输入框焦点，收起键盘
+        focus: false,  // 移除输入框焦点，收起键盘
+        keyboardHeight: 0,
+        showEmojiPanel: false,
+        usedEmojiCurrent: 0,
+        usedEmojiList: list,
+        usedEmojiGroups: groups,
+        showKeyboardMask: false
       });
     }
+  },
+
+  // 输入框聚焦（性能优化：合并防抖 + 内存缓存，避免首次升起密集 setData 卡顿）
+  onCommentInputFocus(e) {
+    this._switchingToKeyboardTs = Date.now();
+    const kbH = Number(e && e.detail && e.detail.height) || 0;
+    const isAlreadyExpanded = this.data.focus && this.data.showKeyboardMask && !this.data.showEmojiPanel;
+    if (isAlreadyExpanded && (kbH === 0 || this.data.keyboardHeight === kbH)) {
+      return;
+    }
+    const wasClosed = !this.data.showKeyboardMask && !this.data.showEmojiPanel && !(this.data.keyboardHeight > 0);
+    const nextState = {
+      focus: true,
+      showEmojiPanel: false,
+      usedEmojiCurrent: 0,
+      showKeyboardMask: true
+    };
+    if (kbH > 0) {
+      nextState.keyboardHeight = kbH;
+      nextState.lastKeyboardHeight = kbH;
+    }
+    if (wasClosed && (!this.data.usedEmojiList || this.data.usedEmojiList.length === 0)) {
+      const list = getUsedEmojis();
+      nextState.usedEmojiList = list;
+      nextState.usedEmojiGroups = getUsedEmojiGroups(list);
+    }
+    this.setData(nextState);
+
+    // 聚焦键盘抬起时，若存在待回复目标，平滑滚动至输入框上方
+    const targetScrollId = this._pendingScrollReplyId || this.data.activeReplyId;
+    if (targetScrollId) {
+      this._pendingScrollReplyId = null;
+      setTimeout(() => this.scrollToReplyTarget(targetScrollId, kbH || this.data.keyboardHeight), 40);
+    }
+  },
+
+  // 记录输入框失焦时的光标位置
+  onCommentInputBlur(e) {
+    const update = { focus: false };
+    if (e && e.detail && typeof e.detail.cursor === 'number') {
+      update.currentCursor = e.detail.cursor;
+      this.data.currentCursor = e.detail.cursor;
+      this.data.currentSelectionEnd = e.detail.cursor;
+    }
+    this.setData(update);
+  },
+
+  // 实时捕获用户点击文字中间移动光标或选区事件，彻底杜绝表情包插在末尾的问题
+  onCommentSelectionChange(e) {
+    if (e && e.detail && typeof e.detail.selectionStart === 'number') {
+      const start = e.detail.selectionStart;
+      const end = typeof e.detail.selectionEnd === 'number' ? e.detail.selectionEnd : start;
+      this.data.currentCursor = start;
+      this.data.currentSelectionEnd = end;
+    }
+  },
+
+  // 预览输入框内已选评论图片 (1:1 朵朵 previewImg)
+  previewSelectedCommentImg() {
+    const imgs = this.data.imgs || [];
+    if (!imgs.length) return;
+    wx.previewImage({
+      current: imgs[0],
+      urls: imgs
+    });
+  },
+
+  // 朵朵 1:1 风格：切换键盘与表情面板（单底槽等高架构，切换时输入框高度 0 变化、0 闪烁）
+  toggleEmojiPanel() {
+    if (this.data.showEmojiPanel) {
+      this._switchingToKeyboardTs = Date.now();
+      this.setData({
+        showEmojiPanel: false,
+        usedEmojiCurrent: 0,
+        focus: true,
+        showKeyboardMask: true
+      });
+    } else {
+      this._touchingEmojiBarTs = Date.now();
+      if (typeof wx !== 'undefined' && typeof wx.hideKeyboard === 'function') {
+        try { wx.hideKeyboard(); } catch (_) {}
+      }
+      const wasClosed = !this.data.showKeyboardMask && !this.data.focus && !(this.data.keyboardHeight > 0);
+      const nextState = {
+        focus: false,
+        keyboardHeight: 0,
+        showEmojiPanel: true,
+        usedEmojiCurrent: 1,
+        showKeyboardMask: true
+      };
+      if (wasClosed) {
+        const list = getUsedEmojis();
+        nextState.usedEmojiList = list;
+        nextState.usedEmojiGroups = getUsedEmojiGroups(list);
+      }
+      this.setData(nextState);
+    }
+  },
+
+  // 1:1 朵朵 UsedEmoji 触摸手势捕获：防止触碰瞬间软键盘失焦关掉输入框，并支持左右滑动丝滑切换键盘与表情面板
+  onEmojiBarTouchStart(e) {
+    this._touchingEmojiBarTs = Date.now();
+    const touch = (e && e.touches && e.touches[0]) || (e && e.changedTouches && e.changedTouches[0]);
+    this._emojiTouchStartX = touch && typeof touch.pageX === 'number' ? touch.pageX : 0;
+    this._emojiTouchDx = 0;
+  },
+
+  onEmojiBarTouchMove(e) {
+    this._touchingEmojiBarTs = Date.now();
+    const touch = (e && e.touches && e.touches[0]) || (e && e.changedTouches && e.changedTouches[0]);
+    if (touch && typeof touch.pageX === 'number' && typeof this._emojiTouchStartX === 'number') {
+      this._emojiTouchDx = touch.pageX - this._emojiTouchStartX;
+    }
+  },
+
+  onEmojiBarTouchEnd() {
+    this._touchingEmojiBarTs = Date.now();
+    const dx = Number(this._emojiTouchDx) || 0;
+    this._emojiTouchStartX = 0;
+    this._emojiTouchDx = 0;
+    const min = 5;
+    if (dx < -min) {
+      if (typeof wx !== 'undefined' && typeof wx.hideKeyboard === 'function') {
+        try { wx.hideKeyboard(); } catch (_) {}
+      }
+      this.setData({
+        focus: false,
+        keyboardHeight: 0,
+        showEmojiPanel: true,
+        showKeyboardMask: true,
+        usedEmojiCurrent: 1
+      });
+    } else if (dx > min) {
+      this._switchingToKeyboardTs = Date.now();
+      this.setData({
+        showEmojiPanel: false,
+        usedEmojiCurrent: 0,
+        focus: true,
+        showKeyboardMask: true
+      });
+    }
+  },
+
+  // 常用表情栏横滑翻页（1:1 朵朵 onUsedEmojiCurrentChange：左滑到第2页打开表情面板，右滑回第1页切回软键盘）
+  onUsedEmojiSwiperChange(e) {
+    if (!e || !e.detail) return;
+    if (e.detail.source && e.detail.source !== 'touch') return;
+    this._touchingEmojiBarTs = Date.now();
+    const current = typeof e.detail.current === 'number' ? e.detail.current : 0;
+    if (current === 1) {
+      if (typeof wx !== 'undefined' && typeof wx.hideKeyboard === 'function') {
+        try { wx.hideKeyboard(); } catch (_) {}
+      }
+      this.setData({
+        focus: false,
+        keyboardHeight: 0,
+        showEmojiPanel: true,
+        showKeyboardMask: true,
+        usedEmojiCurrent: 1
+      });
+    } else if (current === 0) {
+      this._switchingToKeyboardTs = Date.now();
+      this.setData({
+        showEmojiPanel: false,
+        usedEmojiCurrent: 0,
+        focus: true,
+        showKeyboardMask: true
+      });
+    }
+  },
+
+  // 选择 Emoji 并按光标位置插入到输入框 (支持在文字中间精准插入或选区替换，同时持久化最近常用表情)
+  onSelectEmoji(e) {
+    const emoji = e.currentTarget && e.currentTarget.dataset ? e.currentTarget.dataset.emoji : '';
+    if (!emoji) return;
+    const currentText = this.data.wbnr || '';
+    const cursor = (typeof this.data.currentCursor === 'number' && this.data.currentCursor >= 0)
+      ? this.data.currentCursor
+      : currentText.length;
+    const endCursor = (typeof this.data.currentSelectionEnd === 'number' && this.data.currentSelectionEnd >= cursor)
+      ? this.data.currentSelectionEnd
+      : cursor;
+    const { text: nextText, cursor: nextCursor } = insertEmojiAtCursor(currentText, emoji, cursor, endCursor);
+    recordUsedEmoji(emoji);
+    this.data.currentCursor = nextCursor;
+    this.data.currentSelectionEnd = nextCursor;
+    this.setData({
+      wbnr: nextText,
+      currentCursor: nextCursor
+    });
+  },
+
+  // 退格删除光标前的一个字符或 Emoji (支持在文字中间精准退格)
+  onDeleteEmoji() {
+    const currentText = this.data.wbnr || '';
+    if (!currentText) return;
+    const cursor = (typeof this.data.currentCursor === 'number' && this.data.currentCursor >= 0)
+      ? this.data.currentCursor
+      : currentText.length;
+    const { text: updatedText, cursor: nextCursor } = deleteAtCursor(currentText, cursor);
+    this.data.currentCursor = nextCursor;
+    this.data.currentSelectionEnd = nextCursor;
+    this.setData({
+      wbnr: updatedText,
+      currentCursor: nextCursor
+    });
   },
 
   // 阻止遮罩层滚动
   preventTouchMove() { },
 
-  loadIdentityState() {
-    const activeIdentity = identityService.getActiveIdentity();
-    const { primary, masks, all } = identityService.buildIdentities(app.userInfo);
-    this.setData({
-      activeIdentity: activeIdentity || primary,
-      identityList: all,
-      primaryIdentity: primary,
-      maskList: masks
-    });
-  },
-
-  syncIdentitiesQuietly() {
-    if (typeof identityService !== 'undefined' && typeof identityService.fetchMyIdentities === 'function') {
-      identityService.fetchMyIdentities(false).then(() => {
-        if (!this._isPageUnloaded && typeof this.loadIdentityState === 'function') {
-          this.loadIdentityState();
-        }
-      }).catch(() => {});
-    }
-  },
+  ...createIdentityMaskMethods({
+    getApp: () => app,
+    pageName: 'plate2',
+    getOpenSheetExtraData: () => ({
+      focus: false,
+      keyboardHeight: 0,
+      showEmojiPanel: false,
+      showKeyboardMask: false
+    })
+  }),
 
   openIdentitySheet() {
-    const t0 = Date.now();
-    if (!this.checkFullLogin()) return;
-
-    // 1. 同步从内存/本地缓存准备身份列表
-    const activeIdentity = identityService.getActiveIdentity();
-    const { primary, masks, all } = identityService.buildIdentities(app.userInfo);
-    const t1 = Date.now();
-
-    this._identitySheetOpenCount = (this._identitySheetOpenCount || 0) + 1;
-    const openCount = this._identitySheetOpenCount;
-    const isFirstOpen = openCount === 1;
-
-    // 2. 单次 setData 立即唤起弹窗并更新身份状态
-    const t2 = Date.now();
-    this.setData({
-      showIdentitySheet: true,
-      activeIdentity: activeIdentity || primary,
-      identityList: all,
-      primaryIdentity: primary,
-      maskList: masks
-    }, () => {
-      const t3 = Date.now();
-      console.log('[PERF][plate2][openIdentitySheet]', {
-        page: 'plate2',
-        openCount,
-        isFirstOpen,
-        clickStartTime: t0,
-        dataReadyTime: t1,
-        setDataStartTime: t2,
-        renderCompleteTime: t3,
-        prepDurationMs: t1 - t0,
-        setDataWaitMs: t2 - t1,
-        renderDurationMs: t3 - t2,
-        totalDurationMs: t3 - t0
-      });
-    });
-
-    // 3. 后台 SWR 静默拉取最新马甲列表（非阻塞校验与局部纠偏）
-    identityService.fetchMyIdentities().then(() => {
-      if (!this.data.showIdentitySheet) return;
-      const latestActive = identityService.getActiveIdentity();
-      const { primary: p, masks: m, all: a } = identityService.buildIdentities(app.userInfo);
-      const currentMasksJson = JSON.stringify(this.data.maskList || []);
-      const newMasksJson = JSON.stringify(m || []);
-      const currentActiveId = this.data.activeIdentity && this.data.activeIdentity.identityId;
-      const latestActiveId = latestActive && latestActive.identityId;
-
-      if (currentMasksJson !== newMasksJson || currentActiveId !== latestActiveId) {
-        this.setData({
-          activeIdentity: latestActive || p,
-          identityList: a,
-          primaryIdentity: p,
-          maskList: m
-        });
-      }
-    }).catch(e => {
-      console.warn('[plate2] 后台静默刷新马甲列表失败（使用本地缓存降级）:', e);
-    });
-  },
-
-
-  closeIdentitySheet() {
-    this.setData({ showIdentitySheet: false });
-  },
-
-  selectIdentity(e) {
-    const identityId = e.currentTarget.dataset.identityId;
-    if (!identityId) return;
-    identityService.setActiveIdentityId(identityId);
-    const { primary, masks, all } = identityService.buildIdentities(app.userInfo);
-    const target = all.find(item => item.identityId === identityId) || primary;
-    this.setData({
-      activeIdentity: target,
-      identityList: all,
-      primaryIdentity: primary,
-      maskList: masks,
-      showIdentitySheet: false
-    });
-    wx.showToast({
-      title: '已切换为 ' + (target ? target.nickname : ''),
-      icon: 'none',
-      duration: 1500
-    });
-  },
-
-  openCreateMaskModal() {
-    if (this.data.maskList && this.data.maskList.length >= 2) {
-      wx.showToast({ title: '最多只能创建2个马甲', icon: 'none' });
-      return;
+    if (typeof wx !== 'undefined' && typeof wx.hideKeyboard === 'function') {
+      try { wx.hideKeyboard(); } catch (_) {}
     }
-    const setup = identityService.getRandomEmojiSetup();
-    this.setData({
-      showCreateMaskModal: true,
-      selectedEmoji: setup.emoji,
-      selectedEmojiBg: setup.bg,
-      newMaskNickname: setup.nickname,
-      newMaskAvatar: setup.avatar,
-      emojiPickerList: identityService.EMOJI_LIST,
-      createMaskLoading: false
-    });
-  },
-
-  randomizeMaskEmoji() {
-    const setup = identityService.getRandomEmojiSetup();
-    this.setData({
-      selectedEmoji: setup.emoji,
-      selectedEmojiBg: setup.bg,
-      newMaskNickname: setup.nickname,
-      newMaskAvatar: setup.avatar
-    });
-  },
-
-  selectEmoji(e) {
-    const emoji = e.currentTarget.dataset.emoji;
-    if (!emoji) return;
-    const avatar = identityService.generateEmojiAvatar(emoji, this.data.selectedEmojiBg);
-    this.setData({
-      selectedEmoji: emoji,
-      newMaskAvatar: avatar
-    });
-  },
-
-  closeCreateMaskModal() {
-    this.setData({ showCreateMaskModal: false, createMaskLoading: false });
-  },
-
-  onMaskNicknameInput(e) {
-    this.setData({ newMaskNickname: e.detail.value });
-  },
-
-  async submitCreateMask() {
-    const nickname = (this.data.newMaskNickname || '').trim();
-    if (!nickname) {
-      wx.showToast({ title: '请填写马甲昵称', icon: 'none' });
-      return;
-    }
-    this.setData({ createMaskLoading: true });
-    try {
-      wx.showLoading({ title: '创建中...', mask: true });
-      await identityService.createMask(nickname, this.data.newMaskAvatar);
-      wx.hideLoading();
-      this.loadIdentityState();
-      this.setData({
-        showCreateMaskModal: false,
-        showIdentitySheet: false,
-        createMaskLoading: false
-      });
-      wx.showToast({ title: '创建成功并已切换', icon: 'success' });
-    } catch (err) {
-      wx.hideLoading();
-      this.setData({ createMaskLoading: false });
-      wx.showToast({ title: errorMessage(err, '创建失败，请重试'), icon: 'none' });
-    }
-  },
-
-  deleteMaskItem(e) {
-    const identityId = e.currentTarget.dataset.identityId;
-    if (!identityId) return;
-    const that = this;
-    wx.showModal({
-      title: '提示',
-      content: '确定要删除此马甲吗？',
-      success: async (res) => {
-        if (res.confirm) {
-          try {
-            wx.showLoading({ title: '删除中...', mask: true });
-            await identityService.deleteMask(identityId);
-            wx.hideLoading();
-            that.loadIdentityState();
-            wx.showToast({ title: '已删除', icon: 'success' });
-          } catch (err) {
-            wx.hideLoading();
-            wx.showToast({ title: errorMessage(err, '删除失败'), icon: 'none' });
-          }
-        }
-      }
-    });
+    return createIdentityMaskMethods({
+      getApp: () => app,
+      pageName: 'plate2',
+      getOpenSheetExtraData: () => ({
+        focus: false,
+        keyboardHeight: 0,
+        showEmojiPanel: false,
+        showKeyboardMask: false
+      })
+    }).openIdentitySheet.call(this);
   },
 
   onCommentAvatarError(e) {

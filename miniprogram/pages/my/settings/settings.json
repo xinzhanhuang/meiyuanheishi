@@ -1,0 +1,10 @@
+{
+  "navigationBarTitleText": "设置",
+  "navigationBarBackgroundColor": "#ffffff",
+  "navigationBarTextStyle": "black",
+  "backgroundColor": "#f6f7fb",
+  "enablePullDownRefresh": false,
+  "usingComponents": {
+    "custom-modal": "/components/custom-modal/custom-modal"
+  }
+}

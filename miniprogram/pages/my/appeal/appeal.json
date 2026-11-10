@@ -1,5 +1,7 @@
 {
-  "navigationBarTitleText": "违规处罚与申诉",
+  "navigationBarTitleText": "账号处罚与申诉",
+  "navigationBarBackgroundColor": "#ffffff",
+  "navigationBarTextStyle": "black",
   "enablePullDownRefresh": true,
-  "backgroundTextStyle": "dark"
+  "backgroundColor": "#f6f7f9"
 }

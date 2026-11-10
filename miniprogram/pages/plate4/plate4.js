@@ -3,9 +3,10 @@ const sectionService = require('../../services/section-service')
 const userService = require('../../services/user-service')
 const homeService = require('../../services/home-service')
 const postListService = require('../../services/post-list-service')
+const themeService = require('../../utils/theme')
 
 const DEFAULT_HOT_KEYWORDS = [
-  '二手闲置', '兼职', '考研资料', '租房转租', '拼车出行', '失物招领', '日常树洞', '校园打球'
+  '二手闲置', '兼职', '考研资料', '租房转租', '拼车出行', '失物招领', '日常树洞', '校园打球', '实习', '找搭子', '数码好物'
 ]
 
 // 朵朵子板块专属底色与 Emoji 视觉字典
@@ -84,12 +85,11 @@ Page({
     searchMarginTop: 44,
     searchHeight: 32,
     searchWidth: 220,
-    statusBarHeight: 20,
     suggestionList: [],
     historyList: [],
     displayHistoryList: [],
     isHistoryExpanded: false,
-    maxCollapsedHistory: 10,
+    maxCollapsedHistory: 8,
     hotKeywords: [],
     sectionGroups: []
   },
@@ -132,16 +132,14 @@ Page({
         navHeight,
         searchMarginTop,
         searchHeight,
-        searchWidth: searchWidth > 160 ? searchWidth : 200,
-        statusBarHeight
+        searchWidth: searchWidth > 160 ? searchWidth : 200
       })
     } catch (e) {
       this.setData({
         navHeight: 88,
         searchMarginTop: 44,
         searchHeight: 32,
-        searchWidth: 220,
-        statusBarHeight: 20
+        searchWidth: 220
       })
     }
   },
@@ -160,6 +158,9 @@ Page({
   },
 
   onShow: function () {
+    try {
+      themeService.applyThemeToPage(this)
+    } catch (_) {}
     // 从 search-result 或其他页面返回时，同步更新搜索历史
     this.refreshHistoryList()
   },
@@ -204,20 +205,24 @@ Page({
         })
       }
 
-      const cleaned = mergedGroups.map(g => ({
-        ...g,
-        list: (g.list || []).filter(item => item.id !== -99 && item.name).map(sub => {
-          const style = SUBTOPIC_STYLE_MAP[sub.name] || { emoji: '📌', bg: '#F5F6F8' }
-          const base = SUBTOPIC_BASE_SCORE[sub.name] || 6
-          return {
-            ...sub,
-            emoji: style.emoji,
-            bg: style.bg,
-            postCount: 0,
-            displayCount: base
-          }
-        })
-      }))
+      const cleaned = mergedGroups.map(g => {
+        const cleanName = (g.name || '').replace(/\r?\n+/g, ' · ').replace(/\s*·\s*/g, ' · ').trim()
+        return {
+          ...g,
+          name: cleanName,
+          list: (g.list || []).filter(item => item.id !== -99 && item.name).map(sub => {
+            const style = SUBTOPIC_STYLE_MAP[sub.name] || { emoji: '📌', bg: '#F5F6F8' }
+            const base = SUBTOPIC_BASE_SCORE[sub.name] || 6
+            return {
+              ...sub,
+              emoji: style.emoji,
+              bg: style.bg,
+              postCount: 0,
+              displayCount: base
+            }
+          })
+        }
+      })
 
       this.setData({
         sectionGroups: cleaned
@@ -290,19 +295,27 @@ Page({
   },
 
   /**
-   * 刷新并计算搜索历史展示
+   * 刷新并计算搜索历史展示（逆序且严格去重，默认限制两行）
    */
   refreshHistoryList: function () {
     const rawList = (app.userInfo && Array.isArray(app.userInfo.search)) ? app.userInfo.search : []
-    // 逆序展示最近的搜索词
-    const historyList = rawList.slice().reverse()
+    const uniqueList = []
+    const seen = new Set()
+    for (let i = rawList.length - 1; i >= 0; i--) {
+      const item = typeof rawList[i] === 'string' ? rawList[i].trim() : ''
+      if (item && !seen.has(item)) {
+        seen.add(item)
+        uniqueList.push(item)
+      }
+    }
+
     const isExpanded = this.data.isHistoryExpanded
     const maxCollapsed = this.data.maxCollapsedHistory
 
-    const displayList = isExpanded ? historyList : historyList.slice(0, maxCollapsed)
+    const displayList = isExpanded ? uniqueList : uniqueList.slice(0, maxCollapsed)
 
     this.setData({
-      historyList: historyList,
+      historyList: uniqueList,
       displayHistoryList: displayList
     })
   },
@@ -319,6 +332,18 @@ Page({
       isHistoryExpanded: nextState,
       displayHistoryList: nextState ? historyList : historyList.slice(0, maxCollapsed)
     })
+  },
+
+  /**
+   * 删除单条搜索历史
+   */
+  deleteSingleHistory: function (e) {
+    const kw = e.currentTarget.dataset.keyword
+    if (!kw) return
+    if (app.userInfo && Array.isArray(app.userInfo.search)) {
+      app.userInfo.search = app.userInfo.search.filter(item => item !== kw)
+    }
+    this.refreshHistoryList()
   },
 
   /**

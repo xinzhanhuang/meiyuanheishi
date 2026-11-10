@@ -19,14 +19,14 @@
 }
 .body {
   background-color: #bfdffd;
-  box-shadow: 0 10rpx 20rpx -10rpx #304f69;
+  /* box-shadow: 0 10rpx 20rpx -10rpx #304f69; */
   border-radius: 12rpx;
   display: flex;
   align-items: center;
   justify-content: center;
-  height: 84rpx;
+  height: 67rpx;
   padding: 0 20rpx;
-  margin-right: 40rpx;
+  margin-right: 15rpx;
 }
 .body > text {
   color: rgb(13, 53, 185);

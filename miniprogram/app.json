@@ -1,14 +1,12 @@
 {
+    "usingComponents": {
+        "custom-modal": "/components/custom-modal/custom-modal"
+    },
     "pages": [
         "pages/index/index",
         "pages/message/index/index",
-        "pages/tools/tools",
         "pages/my/wd/wd",
         "pages/message/xiaoxi/xiaoxi",
-        "pages/message/dianzan/dianzan",
-        "pages/post/post",
-        "pages/post/select-topic/select-topic",
-        "pages/post/audit-detail/audit-detail",
         "pages/plate1/plate1",
         "pages/plate2/plate2",
         "pages/plate3/plate3",
@@ -20,11 +18,12 @@
         "pages/school-selector/school-selector",
         "pages/school-home/school-home",
         "pages/bannerDetail/bannerDetail",
-        "pages/post-zhoubian/post-zhoubian",
-        "pages/plate-zhoubian/plate-zhoubian",
         "pages/zuiretiezi/zuiretiezi",
         "pages/my/appeal/appeal",
-        "pages/school-petition/school-petition"
+        "pages/my/campus-auth/campus-auth",
+        "pages/school-petition/school-petition",
+        "pages/my/community-guidelines/community-guidelines",
+        "pages/my/settings/settings"
     ],
     "subpackages": [
         {
@@ -32,13 +31,26 @@
             "name": "admin",
             "pages": [
                 "pages/admin-governance/admin-governance",
-                "pages/audit-list/audit-list",
-                "pages/work_manager/work_manager",
-                "pages/checkuser/checkuser",
-                "pages/Bgd_control/Bgd_control"
+                "pages/ai-operations/ai-operations",
+                "pages/audit-list/audit-list"
+            ]
+        },
+        {
+            "root": "package-post",
+            "name": "post",
+            "pages": [
+                "pages/post/post",
+                "pages/post/select-topic/select-topic",
+                "pages/post/audit-detail/audit-detail"
             ]
         }
     ],
+    "preloadRule": {
+        "pages/index/index": {
+            "network": "all",
+            "packages": ["post"]
+        }
+    },
     "requiredPrivateInfos": [
         "chooseLocation",
         "chooseAddress"
@@ -58,25 +70,24 @@
             {
                 "pagePath": "pages/index/index",
                 "text": "首页",
-                "iconPath": "images/tabBar/zhuye0.png",
-                "selectedIconPath": "images/tabBar/zhuye1.png"
+                "iconPath": "images/tabBar/tab_btn_alumni_no.png",
+                "selectedIconPath": "images/tabBar/tab_btn_alumni_blue.png"
             },
             {
                 "pagePath": "pages/message/index/index",
                 "text": "消息",
-                "iconPath": "images/tabBar/xiaoxi0.png",
-                "selectedIconPath": "images/tabBar/xiaoxi1.png"
+                "iconPath": "images/tabBar/tab_btn_message_no.png",
+                "selectedIconPath": "images/tabBar/tab_btn_message_blue.png"
             },
             {
                 "pagePath": "pages/my/wd/wd",
                 "text": "我的",
-                "iconPath": "images/tabBar/wode0.png",
-                "selectedIconPath": "images/tabBar/wode1.png"
+                "iconPath": "images/tabBar/tab_btn_my_no.png",
+                "selectedIconPath": "images/tabBar/tab_btn_my_blue.png"
             }
         ]
     },
     "sitemapLocation": "sitemap.json",
-    "darkmode": false,
     "__usePrivacyCheck__": true,
     "style": "v2",
     "lazyCodeLoading": "requiredComponents",

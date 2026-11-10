@@ -1,7 +1,8 @@
 {
   "usingComponents": {
-    "Tabs": "../../zujian/Tabs/Tabs",
-    "post-item": "/components/post-item/post-item"
+    "post-item": "/components/post-item/post-item",
+    "post-more-modal": "/components/post-more-modal/post-more-modal",
+    "post-moderation-modal": "/components/post-moderation-modal/post-moderation-modal"
   },
   "enablePullDownRefresh": true,
   "onReachBottomDistance": 900,

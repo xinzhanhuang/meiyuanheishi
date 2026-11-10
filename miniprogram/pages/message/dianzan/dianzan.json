@@ -1,7 +1,0 @@
-{
-    "usingComponents": {
-        "mp-slideview": "weui-miniprogram/slideview/slideview"
-    },
-    "navigationBarTitleText": "收到的赞",
-    "enablePullDownRefresh": true
-}

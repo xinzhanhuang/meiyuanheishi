@@ -123,3 +123,6 @@
   </view>
   </block>
 </view>
+
+<!-- 全局统一自定义弹窗与操作菜单 -->
+<custom-modal id="custom-modal" />

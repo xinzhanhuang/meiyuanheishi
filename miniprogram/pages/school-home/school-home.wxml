@@ -1,5 +1,5 @@
-<view class="page">
-  <!-- <view class="back" bindtap="goBack">‹ 返回</view> -->
+<page-meta page-style="{{themeStyle}}" />
+<view class="page {{isDark ? 'theme-dark' : ''}}" style="{{themeStyle}}">
   <view wx:if="{{loading}}" class="state">正在加载学校信息…</view>
   <view wx:elif="{{error}}" class="state">
     <view>{{error}}</view>
@@ -8,10 +8,16 @@
   </view>
   <block wx:else>
     <view class="card school-head">
-      <image wx:if="{{school.logo}}" class="school-logo" src="{{school.logo}}" mode="aspectFill" />
-      <view class="school-title">
-        <view class="school-name">{{school.name}}</view>
-        <view class="school-status {{school.status}}">{{school.status === 'preparing' ? '筹备中' : (school.status === 'paused' ? '已暂停' : '已开放')}}</view>
+      <view class="school-head-left">
+        <image wx:if="{{school.logo}}" class="school-logo" src="{{school.logo}}" mode="aspectFill" />
+        <view class="school-title">
+          <view class="school-name">{{school.name}}</view>
+          <view class="school-status {{school.status}}">{{school.status === 'preparing' ? '筹备中' : (school.status === 'paused' ? '已暂停' : '已开放')}}</view>
+        </view>
+      </view>
+      <view class="school-switch-pill" bindtap="chooseSchool" hover-class="pill-hover">
+        <text class="switch-pill-text">切换学校</text>
+        <text class="switch-pill-arrow">›</text>
       </view>
     </view>
     <view class="card">
@@ -99,8 +105,10 @@
       <view wx:if="{{!school.contact}}" class="empty">联系方式暂未开放</view>
       <view wx:else class="contact" bindtap="copySchoolContact">{{school.contact}}　点击复制</view>
     </view>
-    <button class="primary-action" bindtap="browsePosts">浏览本校帖子</button>
-    <button class="secondary-action" bindtap="chooseSchool">切换学校</button>
+    <view class="school-home-bottom-bar">
+      <button class="school-bottom-btn btn-secondary" bindtap="chooseSchool">切换学校</button>
+      <button class="school-bottom-btn btn-primary" bindtap="browsePosts">浏览本校帖子</button>
+    </view>
 
     <view wx:if="{{showContributionList}}" class="ui-modal-mask" bindtap="closeContributionList">
       <view class="ui-modal-box" catchtap="true">
@@ -148,10 +156,10 @@
               <text>{{myApplication.contact}}</text>
             </view>
             <view class="apply-detail-row">
-              <text class="apply-detail-label">申请理由：</text>
+              <text class="apply-detail-label">申请说明：</text>
               <text>{{myApplication.reason}}</text>
             </view>
-            <view class="apply-detail-row">
+            <view class="apply-detail-row" wx:if="{{myApplication.commitment && myApplication.commitment !== myApplication.reason}}">
               <text class="apply-detail-label">个人说明：</text>
               <text>{{myApplication.commitment}}</text>
             </view>
@@ -173,12 +181,8 @@
               <input class="apply-input" placeholder="微信号或手机号 (便于审核联系)" value="{{applyForm.contact}}" bindinput="inputApplyContact" />
             </view>
             <view class="apply-form-group">
-              <text class="apply-form-label">申请理由 *</text>
-              <textarea class="apply-textarea" placeholder="简述您申请成为小组负责人的理由与初衷…" value="{{applyForm.reason}}" bindinput="inputApplyReason" maxlength="500" />
-            </view>
-            <view class="apply-form-group">
-              <text class="apply-form-label">个人说明 *</text>
-              <textarea class="apply-textarea" placeholder="平时每周可投入时间、社群或活动经验等…" value="{{applyForm.commitment}}" bindinput="inputApplyCommitment" maxlength="500" />
+              <text class="apply-form-label">申请理由与说明 *</text>
+              <textarea class="apply-textarea" placeholder="请简述申请成为小组负责人的理由，以及平时每周可投入时间、社群或活动经验等…" value="{{applyForm.reason}}" bindinput="inputApplyReason" maxlength="500" />
             </view>
             <view class="apply-contact-helper">
               如有疑问，可 <text class="copy-admin-link" bindtap="copyApplyContact">复制管理员微信</text> 咨询
@@ -227,3 +231,6 @@
     </view>
   </block>
 </view>
+
+<!-- 全局统一自定义弹窗与操作菜单 -->
+<custom-modal id="custom-modal" />

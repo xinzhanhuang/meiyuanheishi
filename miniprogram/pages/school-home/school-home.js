@@ -17,6 +17,7 @@ Page({
 
   onLoad() { this._skipNextShow = true; this.loadSchool() },
   onShow() {
+    try { require('../../utils/theme').applyThemeToPage(this) } catch (_) {}
     if (this._skipNextShow) { this._skipNextShow = false; return }
     if (this.data.school && this.data.school.id !== app.getCurrentSchoolId()) this.loadSchool()
     else if (this.data.school && this._contributionDay !== contributionService.beijingDay()) this.loadContribution(this.data.school.id)
@@ -42,6 +43,9 @@ Page({
         hostsKnown: result.hostsKnown !== false,
         hasBigHost: (result.hosts || []).some(item => item.role === 'big_host')
       })
+      if (result.school && result.school.name && typeof wx !== 'undefined' && typeof wx.setNavigationBarTitle === 'function') {
+        try { wx.setNavigationBarTitle({ title: result.school.name }).catch(() => {}) } catch (_) {}
+      }
       this.loadContribution(result.school.id)
     }).catch(error => {
       if (loadId !== this._loadId) return
@@ -164,19 +168,17 @@ Page({
   },
   submitHostApplication() {
     const schoolId = this.data.school && this.data.school.id
-    const { contact, reason, commitment } = this.data.applyForm
+    const { contact, reason } = this.data.applyForm
+    const commitment = (this.data.applyForm.commitment || reason || '').trim()
     if (!contact) {
       return wx.showToast({ title: '请填写联系方式', icon: 'none' })
     }
     if (!reason) {
-      return wx.showToast({ title: '请填写申请理由', icon: 'none' })
-    }
-    if (!commitment) {
-      return wx.showToast({ title: '请填写投入时间说明', icon: 'none' })
+      return wx.showToast({ title: '请填写申请理由与说明', icon: 'none' })
     }
 
     this.setData({ submittingApply: true })
-    return adminService.submitHostApplication(schoolId, { contact, reason, commitment, appliedRole: 'small_host' }).then(res => {
+    return adminService.submitHostApplication(schoolId, { contact, reason, commitment: commitment || reason, appliedRole: 'small_host' }).then(res => {
       this.setData({ submittingApply: false })
       wx.showToast({ title: '申请已提交', icon: 'success' })
       const newApp = {
@@ -184,7 +186,7 @@ Page({
         appliedRole: 'small_host',
         contact,
         reason,
-        commitment,
+        commitment: commitment || reason,
         status: 'pending',
         createdAt: Date.now()
       }

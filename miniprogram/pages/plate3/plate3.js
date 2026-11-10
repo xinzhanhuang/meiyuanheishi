@@ -3,6 +3,7 @@ var utils = require('../../utils/util')
 var adminService = require('../../services/admin-service')
 var userService = require('../../services/user-service')
 var postService = require('../../services/post-service')
+var themeService = require('../../utils/theme')
 
 function formatTime(timestamp) {
   if (!timestamp) return ''
@@ -25,6 +26,7 @@ Page({
     canshu: false,
     item: "",
     ISorder: '',
+    pageTitle: '我的发布',
     emptyTipText: '暂无发布内容~',
     footerTipText: '左滑可删除内容',
     appealsMap: {},
@@ -33,6 +35,12 @@ Page({
       type: 'warn',
       extClass: 'delete-btn'
     }]
+  },
+
+  onShow() {
+    try {
+      themeService.applyThemeToPage(this)
+    } catch (_) {}
   },
 
   async onLoad(options) {
@@ -58,6 +66,7 @@ Page({
       footerTipText = '左滑可删除派单'
     }
     wx.setNavigationBarTitle({ title: pageTitle })
+    this.setData({ pageTitle, emptyTipText, footerTipText, isFavoritesMode, ISorder })
 
     var originalArray = app.userInfo && app.userInfo.wenzhang || []
     let initialList = this.normalizeWenzhang(originalArray, {})
@@ -269,11 +278,7 @@ Page({
           var index = e.currentTarget.dataset.index
           var collection = type == 'zhoubiantype' ? 'tianmeizhoubian' : 'ss'
           wx.showLoading({ title: '删除中', mask: true })
-          wx.cloud.callFunction({
-            name: 'delete',
-            data: { action: 'deletePost', postId: ssid, collection }
-          }).then((result) => {
-            var response = result && result.result
+          postService.deletePost(ssid, app.getCurrentSchoolId ? app.getCurrentSchoolId() : '', collection).then((response) => {
             if (!response || response.success !== true) {
               throw new Error((response && response.errCode) || 'DELETE_POST_FAILED')
             }

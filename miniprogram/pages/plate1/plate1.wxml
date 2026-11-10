@@ -1,5 +1,6 @@
-<wxs module="tools" src="/utils/filter.wxs" />
+<page-meta page-style="{{themeStyle}}" />
 
+<view class="plate1-root {{isDark ? 'theme-dark' : ''}}">
 <view class="container" style="{{sectionGroupColor ? 'background: ' + sectionGroupColor + ';' : ''}}">
   <view class="nav-bar-container" style="height:{{navHeight+160}}px;">
     <view class="custom-bar-wrapper" style="margin-top:{{searchMarginTop}}px; height: {{searchHeight}}px;">
@@ -36,7 +37,7 @@
           </view>
 
           <!-- 下面显示举报，点击可举报 -->
-          <view class="jubao dropdown-item" bindtap="gameover" bindtap="changetitle" data-title='1'>
+          <view class="jubao dropdown-item" bindtap="changetitle" data-title='1'>
             <view class="dropdown-text">🔥 最热</view>
           </view>
         </view>
@@ -70,46 +71,65 @@
       bind:avatarlongpress="onPostAvatarLongPress"
       bind:topictap="onPostTopicTap"
       bind:like="onPostLike"
+      bind:favorite="onPostFavorite"
       bind:imageload="onPostImageLoad"
       bind:imageerror="onPostImageError"
       bind:mazhu="onPostMazhu"
+      bind:more="onPostMore"
+      bind:share="onPostShare"
     />
   </block>
 </view>
 
-<!-- 底部加载动画 -->
-<view class="bottom-loading">
-  <image src="/images/loading2.gif" mode="widthFix" class="bottom-loading-img" />
+<!-- 底部加载动画：仅在触底加载中且未空时展示 -->
+<view class="bottom-loading" wx:if="{{isLoadingMore && !kong}}">
+  <image src="/images/loading2.gif" mode="aspectFit" class="bottom-loading-img" />
 </view>
 
-<!-- 发布弹窗 -->
-<view data-weui-theme="{{theme}}" wx:if="{{istrue}}" class="modal-bg">
-  <view class="weui-demo-dialog {{istrue ? 'weui-demo-dialog_show' : ''}}">
-    <view class="weui-mask" bindtap="closeDialog"></view>
-    <view class="weui-half-screen-dialog modal-content" catchtap="stopEvent">
-      <view class="modal-options">
-        <view bindtap="neworder">
-          <view class="modal-option-icon-bg">
-            <image src="/images/imageoder.png" class="modal-option-icon"></image>
-          </view>
-          <view class="modal-option-text">派单</view>
-        </view>
+<!-- 派单及帖子更多操作半屏弹窗组件 -->
+<post-more-modal
+  show="{{showMoreModal}}"
+  post="{{moreActivePost}}"
+  index="{{moreActiveIndex}}"
+  is-owner="{{moreIsOwner}}"
+  is-admin="{{moreIsAdmin}}"
+  host-menu-action="{{hostMenuAction}}"
+  host-moderation-role="{{hostModerationRole}}"
+  host-can-pin="{{hostCanPin}}"
+  host-pin-menu-mode="{{hostPinMenuMode}}"
+  can-restrict-author="{{canRestrictAuthor}}"
+  show-report="{{showReportDialog}}"
+  report-dialog-title="{{reportDialogTitle}}"
+  report-dialog-subtitle="{{reportDialogSubtitle}}"
+  report-submit-btn-text="{{reportSubmitBtnText}}"
+  report-reasons="{{reportReasons}}"
+  checked-report-map="{{checkedReportMap}}"
+  checked-report-index="{{checkedReportIndex}}"
+  is-submitting-report="{{isSubmittingReport}}"
+  bind:close="closeAllPopups"
+  bind:sharefriend="handleMenuShareFriend"
+  bind:sharetimeline="handleMenuShareTimeline"
+  bind:edit="handleMenuEdit"
+  bind:status="handleMenuStatus"
+  bind:hostaction="handleMenuHostAction"
+  bind:hostpin="handleHostPinAction"
+  bind:restrictauthor="handleMenuRestrictAuthor"
+  bind:openreport="openReportPopup"
+  bind:closereport="closeReportDialog"
+  bind:togglereport="toggleReportReason"
+  bind:submitreport="submitReport"
+/>
 
-        <view bindtap="addnews">
-          <view class="modal-option-icon-bg">
-            <image src="/images/postnr.png" class="modal-option-icon"></image>
-          </view>
-          <view class="modal-option-text">帖子</view>
-        </view>
-      </view>
-
-      <view bindtap="closeDialog" class="modal-close-btn" style="transform:rotate({{istrue?'45':'0'}}deg)">
-        <image src="/images/add.png" class="modal-close-icon" />
-      </view>
-    </view>
-  </view>
+<!-- 一体化自由裁量治理抽屉 (内容与作者违规处置) -->
+<post-moderation-modal
+  show="{{showPostModerationModal}}"
+  post="{{moderationActivePost || moreActivePost}}"
+  schoolId="{{schoolId}}"
+  canFreeze="{{true}}"
+  bind:close="closePostModerationModal"
+  bind:success="onPostModerationSuccess"
+/>
 </view>
 
-<view class="kobai"> .</view>
-<view class="kobai"> .</view>
-<view class="kobai"> .</view>
+<!-- 全局统一自定义弹窗与操作菜单 -->
+<custom-modal id="custom-modal" />

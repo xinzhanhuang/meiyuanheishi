@@ -1,12 +1,15 @@
 // pages/message/index/index.js
 const app = getApp()
 const messageService = require('../../../services/message-service')
+const postService = require('../../../services/post-service')
 const { callCloudFunction } = require('../../../utils/cloud-call')
 const utils = require('../../../utils/util.js')
+const themeService = require('../../../utils/theme')
 
 const SYSTEM_TYPES = new Set([
   'jubao', 'jubaoplus', 'post_moderation', 'appeal_result',
-  'user_restriction', 'announcement', 'host_grant', 'host_assessment', 'reject'
+  'user_restriction', 'announcement', 'host_grant', 'host_assessment', 'reject',
+  'comment_audit_fail', 'post_audit_fail', 'post_network_retry'
 ])
 
 function formatTime(val) {
@@ -78,15 +81,34 @@ function formatSummary(msg) {
     case 'jubaoplus':
       return `你的${isOrder ? '订单' : '帖子'}已被管理员封禁`
     case 'post_moderation':
-      return msg.moderationAction === 'restored' ? '帖子已恢复正常展示' : '帖子已被管理员处理，可查看申诉'
+      if (msg.moderationAction === 'appeal_approved') return '帖子申诉已通过'
+      if (msg.moderationAction === 'appeal_rejected') return '帖子申诉未通过'
+      return msg.moderationAction === 'restored' ? '帖子已恢复正常展示' : '帖子隐藏'
     case 'appeal_result':
+      if (msg.moderationAction === 'appeal_approved' || msg.status === 'approved') return '帖子申诉已通过'
+      if (msg.moderationAction === 'appeal_rejected' || msg.status === 'rejected') return '帖子申诉未通过'
       return '帖子申诉结果已更新'
     case 'user_restriction':
-      return '账号受到处罚限制通知'
+      if (msg.subType === 'appeal_rejected' || msg.appealDecision === 'rejected') {
+        return '账号申诉未通过'
+      }
+      if (msg.subType === 'appeal_approved' || msg.appealDecision === 'approved') {
+        return '账号申诉已通过'
+      }
+      if (msg.subType === 'unban' || msg.action === 'restoreRestriction') {
+        return '账号限制已解除'
+      }
+      return '账号处罚通知'
     case 'announcement':
       return msg.title || '收到一条校园公告'
     case 'host_grant':
       return '校园主持人权限变动通知'
+    case 'comment_audit_fail':
+      return '评论含有敏感内容未通过（点击去修改）'
+    case 'post_audit_fail':
+      return `${isOrder ? '派单' : '发帖'}审核未通过（点击重新编辑）`
+    case 'post_network_retry':
+      return `${isOrder ? '派单' : '发帖'}未完成（草稿已保存，点击继续发布）`
     case 'reject':
       return '派单审核未通过通知'
     default:
@@ -107,7 +129,6 @@ Page({
       interactive: 0
     },
     totalUnread: 0,
-    totalMessages: 0,
     latestMessages: {
       order: null,
       like_fav: null,
@@ -116,7 +137,8 @@ Page({
       interactive: null
     },
     recentMessages: [],
-    loading: false
+    showSubscribeTip: false,
+    untrackedPostMap: {}
   },
 
   onLoad() {
@@ -124,7 +146,13 @@ Page({
   },
 
   onShow() {
+    try {
+      const currentTheme = themeService.getCurrentTheme()
+      themeService.applySystemTabBar(currentTheme)
+      themeService.applyThemeToPage(this)
+    } catch (_) {}
     this.updateMessageData()
+    this.checkSubscribeStatus()
     if (app.ensureCurrentUser) {
       app.ensureCurrentUser({ refresh: true })
         .then(() => {
@@ -162,6 +190,7 @@ Page({
     const orderList = sortByTime(categorized.order)
     const likeFavList = sortByTime(categorized.like_fav)
     const commentReplyList = sortByTime(categorized.comment_reply)
+    const trackList = sortByTime(categorized.track)
     const systemList = sortByTime(categorized.system)
     const interactiveList = sortByTime(categorized.interactive)
 
@@ -170,11 +199,11 @@ Page({
       like_fav: (categorized.unreadCounts && typeof categorized.unreadCounts.like_fav === 'number') ? categorized.unreadCounts.like_fav : likeFavList.filter(m => !m.read).length,
       comment_reply: (categorized.unreadCounts && typeof categorized.unreadCounts.comment_reply === 'number') ? categorized.unreadCounts.comment_reply : commentReplyList.filter(m => !m.read).length,
       system: (categorized.unreadCounts && typeof categorized.unreadCounts.system === 'number') ? categorized.unreadCounts.system : systemList.filter(m => !m.read).length,
+      track: (categorized.unreadCounts && typeof categorized.unreadCounts.track === 'number') ? categorized.unreadCounts.track : trackList.filter(m => !m.read).length,
       interactive: (categorized.unreadCounts && typeof categorized.unreadCounts.interactive === 'number') ? categorized.unreadCounts.interactive : interactiveList.filter(m => !m.read).length
     }
 
-    const totalUnread = unreadCounts.order + unreadCounts.like_fav + unreadCounts.comment_reply + unreadCounts.system
-    const totalMessages = orderList.length + likeFavList.length + commentReplyList.length + systemList.length
+    const totalUnread = unreadCounts.order + unreadCounts.like_fav + unreadCounts.comment_reply + unreadCounts.system + (unreadCounts.track || 0)
 
     const buildLatestItem = list => {
       if (!list || list.length === 0) return null
@@ -186,14 +215,9 @@ Page({
       }
     }
 
-    // 消息列表流汇聚业务动态（评论回复、点赞收藏、派单履约、马住等），排除被封禁与系统治理通知（系统通知统一在系统通知栏提示）
-    const allList = sortByTime([
-      ...orderList,
-      ...likeFavList,
-      ...commentReplyList
-    ])
-
-    const recentMessages = allList.slice(0, 50).map(item => {
+    // 朵朵标准模式：主页下方专职承载【追踪动态（Track Timeline）】
+    // 评论回复、点赞收藏、派单和系统通知完全收拢在上方各分类入口中，职责清晰、零重复
+    const recentMessages = trackList.slice(0, 50).map(item => {
       const isSystem = SYSTEM_TYPES.has(item.type)
       const actionText = formatSummary(item)
       let desc = item.bhfpl || item.plnr || item.ywnr || item.zbtitle || item.liuyan || item.content || ''
@@ -221,7 +245,6 @@ Page({
     this.setData({
       unreadCounts,
       totalUnread,
-      totalMessages,
       latestMessages: {
         order: buildLatestItem(orderList),
         like_fav: buildLatestItem(likeFavList),
@@ -229,8 +252,7 @@ Page({
         system: buildLatestItem(systemList),
         interactive: buildLatestItem(interactiveList)
       },
-      recentMessages,
-      loading: false
+      recentMessages
     })
 
     // 同步刷新底部TabBar角标
@@ -253,21 +275,22 @@ Page({
     const raw = item.raw || item
     const type = raw.type
     const id = raw.id || item.id
+    const targetPostId = raw.postId || raw.ssid || id
 
-    // 标为已读
-    if (!raw.read && id) {
-      messageService.markMessageLocallyRead(app.userInfo, id)
+    // 标为已读：当前消息与对应帖子的所有消息均标为已读
+    if ((!raw.read && id) || targetPostId) {
+      if (id) messageService.markMessageLocallyRead(app.userInfo, id)
+      if (targetPostId) messageService.markPostMessagesLocallyRead(app.userInfo, targetPostId)
       this.updateMessageData()
       const isLike = type === 'dianzan' || type === 'pldianzan' || type === 'shoucang' || raw.isLike
       const tab = isLike ? 'like_fav' : (SYSTEM_TYPES.has(type) ? 'system' : (raw.isorder ? 'order' : 'comment_reply'))
-      callCloudFunction('login', { action: 'markMessageRead', id, tab }).catch(err => {
+      callCloudFunction('login', { action: 'markMessageRead', id, postId: targetPostId, tab }).catch(err => {
         console.warn('标读失败', err)
       })
     }
 
     // 0. 帖子点赞或帖子收藏通知直接跳转对应帖子
     if (type === 'dianzan' || type === 'shoucang') {
-      const targetPostId = raw.postId || raw.ssid || id
       const schoolId = raw.schoolId
       if (!schoolId) { wx.showToast({ title: '内容学校无法确定', icon: 'none' }); return }
       wx.navigateTo({
@@ -281,19 +304,15 @@ Page({
       return
     }
 
-    // 1. 账号处罚通知：直接弹窗提醒处罚原因与限制说明
+    // 1. 账号处罚/解限通知：直接跳转至专属【账号处罚与申诉详情】独立界面
     if (type === 'user_restriction') {
-      wx.showModal({
-        title: '账号状态提醒',
-        content: raw.plnr || raw.content || '当前账号受到校园社区规范限制。如需咨询或申诉，请联系平台管理人员。',
-        showCancel: false,
-        confirmText: '我知道了'
+      wx.navigateTo({
+        url: '/pages/my/appeal/appeal'
       })
       return
     }
 
     // 2. 帖子违规/封禁/处置，跳转至“帖子审核详情”新页面
-    const targetPostId = raw.postId || raw.ssid || id
     if (targetPostId && ['jubao', 'jubaoplus', 'post_moderation', 'reject'].includes(type)) {
       const reason = raw.moderationReason || raw.plnr || ''
       const action = raw.moderationAction || type
@@ -301,7 +320,41 @@ Page({
       const time = raw.time || ''
       const nr = raw.ywnr || raw.zbtitle || ''
       wx.navigateTo({
-        url: `/pages/post/audit-detail/audit-detail?postId=${encodeURIComponent(targetPostId)}&reason=${encodeURIComponent(reason)}&action=${encodeURIComponent(action)}&schoolId=${encodeURIComponent(schoolId)}&time=${encodeURIComponent(time)}&nr=${encodeURIComponent(nr)}`
+        url: `/package-post/pages/post/audit-detail/audit-detail?postId=${encodeURIComponent(targetPostId)}&reason=${encodeURIComponent(reason)}&action=${encodeURIComponent(action)}&schoolId=${encodeURIComponent(schoolId)}&time=${encodeURIComponent(time)}&nr=${encodeURIComponent(nr)}`
+      })
+      return
+    }
+
+    // 2.1 评论/回复审核未通过通知：点击直接跳转帖子并回填草稿重新编辑（完整保留一级评论与二级回复上下文）
+    if (type === 'comment_audit_fail') {
+      const schoolId = raw.schoolId || ''
+      const draftText = raw.draftText || raw.content || ''
+      let url = `/pages/plate2/plate2?id=${encodeURIComponent(targetPostId)}&postId=${encodeURIComponent(targetPostId)}&schoolId=${encodeURIComponent(schoolId)}&draftText=${encodeURIComponent(draftText)}&source=message`
+      if (raw.isReply || raw.replyContext) {
+        url += `&isReply=1`
+        if (raw.replyTargetName) url += `&replyTargetName=${encodeURIComponent(raw.replyTargetName)}`
+        if (raw.rootCommentId) url += `&rootCommentId=${encodeURIComponent(raw.rootCommentId)}`
+        if (raw.replyToCommentId) url += `&replyToCommentId=${encodeURIComponent(raw.replyToCommentId)}`
+        if (raw.replyContext) {
+          try {
+            const ctxStr = typeof raw.replyContext === 'string' ? raw.replyContext : JSON.stringify(raw.replyContext)
+            url += `&replyContext=${encodeURIComponent(ctxStr)}`
+          } catch (_) {}
+          try {
+            const app = getApp()
+            if (app) app._pendingReplyDraftContext = raw.replyContext
+          } catch (_) {}
+        }
+      }
+      wx.navigateTo({ url })
+      return
+    }
+
+    // 2.2 发帖/派单审核未通过或网络待重试通知：点击直接跳转回发布页并自动回填草稿
+    if (type === 'post_audit_fail' || type === 'post_network_retry') {
+      const isOrder = Boolean(raw.isorder || raw.postType === 'order')
+      wx.navigateTo({
+        url: isOrder ? '/package-post/pages/post/post?neworder=true' : '/package-post/pages/post/post'
       })
       return
     }
@@ -339,24 +392,19 @@ Page({
     }
 
     // 5. 评论回复与马住帖子互动：精准定位到帖子评论区
-    if (raw.schoolId) {
+    const postId = raw.postId || raw.ssid || id
+    if (postId) {
       const postType = raw.postType || (type === 'zhoubiantype' ? 'zhoubian' : 'ss')
       const target = utils.getPostTarget({
-        postId: raw.postId || raw.ssid || id,
+        postId,
         postType,
         source: 'message',
-        schoolId: raw.schoolId
-      }, postType)
-      const query = {
-        id: target.postId,
         schoolId: raw.schoolId,
-        source: 'message'
-      }
-      if (raw.commentId) {
-        query.highlightCommentId = raw.commentId
-      }
+        commentId: raw.commentId || raw.pinglunID || ''
+      }, postType)
+      const targetUrl = utils.getPostTargetUrl(target)
       wx.navigateTo({
-        url: `${target.path}?${utils.toQueryString(query)}`
+        url: targetUrl
       })
       return
     }
@@ -451,5 +499,141 @@ Page({
     } finally {
       this._isMarkingAllRead = false
     }
+  },
+
+  // 朵朵同款：检测用户订阅权限
+  checkSubscribeStatus() {
+    try {
+      const closedTime = wx.getStorageSync('subscribe_tip_closed_time')
+      if (closedTime) {
+        const last = new Date(closedTime)
+        const now = new Date()
+        if (last.getFullYear() === now.getFullYear() && last.getMonth() === now.getMonth() && last.getDate() === now.getDate()) {
+          this.setData({ showSubscribeTip: false })
+          return
+        }
+      }
+    } catch (_) {}
+
+    if (typeof wx !== 'undefined' && typeof wx.getSetting === 'function') {
+      wx.getSetting({
+        withSubscriptions: true,
+        success: (res) => {
+          const subSetting = res && res.subscriptionsSetting
+          if (!subSetting) return
+          const mainSwitch = subSetting.mainSwitch !== false
+          const itemSettings = subSetting.itemSettings || {}
+          const isCoreRejected = itemSettings['hs60e8rl8z2e_dMIRqBgT5izdt7qw_e9O3Y8xWFh9pY'] === 'reject' || itemSettings['ZVDufG3eOY6D9c9JOJe_81ADKqBGf0-TVuALiqUTd58'] === 'reject'
+
+          if (!mainSwitch || isCoreRejected) {
+            this.setData({ showSubscribeTip: true })
+          } else {
+            this.setData({ showSubscribeTip: false })
+          }
+        },
+        fail: () => {
+          this.setData({ showSubscribeTip: false })
+        }
+      })
+    }
+  },
+
+  openSubscribeSetting() {
+    if (typeof wx !== 'undefined' && typeof wx.openSetting === 'function') {
+      wx.openSetting({
+        withSubscriptions: true,
+        success: () => {
+          this.checkSubscribeStatus()
+        }
+      })
+    }
+  },
+
+  closeSubscribeTip() {
+    this.setData({ showSubscribeTip: false })
+    try {
+      if (typeof wx !== 'undefined' && typeof wx.setStorageSync === 'function') {
+        wx.setStorageSync('subscribe_tip_closed_time', Date.now())
+      }
+    } catch (_) {}
+  },
+
+  // 朵朵同款：取消追踪/继续追踪马住的帖子
+  async onCancelTrack(e) {
+    const postId = (e.currentTarget && e.currentTarget.dataset && (e.currentTarget.dataset.postId || e.currentTarget.dataset.id)) || ''
+    if (!postId) return
+    const schoolId = (e.currentTarget.dataset && e.currentTarget.dataset.schoolId) ||
+      (app && app.getCurrentSchoolId && app.getCurrentSchoolId()) ||
+      (app && app.userInfo && (app.userInfo.homeSchoolId || app.userInfo.schoolId)) || ''
+
+    const isCurrentlyUntracked = !!(this.data.untrackedPostMap && this.data.untrackedPostMap[postId])
+
+    // A. 如果已处于取消追踪状态，点击则是“继续追踪”
+    if (isCurrentlyUntracked) {
+      try {
+        wx.showLoading({ title: '处理中...', mask: true })
+        if (schoolId) {
+          await postService.toggleMazhu({ id: postId, schoolId })
+        }
+        const updatedMap = Object.assign({}, this.data.untrackedPostMap)
+        delete updatedMap[postId]
+        this.setData({ untrackedPostMap: updatedMap })
+        wx.hideLoading()
+        wx.showToast({ title: '已继续追踪', icon: 'success' })
+      } catch (err) {
+        wx.hideLoading()
+        wx.showToast({ title: (err && err.message) || '追踪失败，请重试', icon: 'none' })
+      }
+      return
+    }
+
+    // B. 如果处于追踪状态，点击弹出确认框确认“取消追踪”
+    wx.showModal({
+      title: '取消追踪',
+      content: '取消追踪后将不再接收该帖子的新回复动态，并将该动态移出列表，确认取消吗？',
+      confirmText: '确定',
+      confirmColor: '#3875f6',
+      cancelText: '再想想',
+      success: async (res) => {
+        if (res.confirm) {
+          try {
+            wx.showLoading({ title: '处理中...', mask: true })
+            if (schoolId) {
+              await postService.toggleMazhu({ id: postId, schoolId })
+            }
+            // 1. 本地标记该帖子的所有互动消息为已读
+            messageService.markPostMessagesLocallyRead(app.userInfo, postId)
+
+            // 2. 标记本地内存状态
+            const updatedMap = Object.assign({}, this.data.untrackedPostMap, { [postId]: true })
+
+            // 3. 从全局可见消息源中移除对应消息
+            const userMsgs = (app.userInfo && app.userInfo.message) || []
+            userMsgs.forEach(m => {
+              if (m && m.type === 'Mazhupinglun' && (m.postId === postId || m.ssid === postId)) {
+                if (typeof app.removeVisibleMessage === 'function') {
+                  app.removeVisibleMessage('message', m.id)
+                }
+              }
+            })
+
+            // 4. 云端同步清除追踪消息并标读（即使清缓存换手机也不会复原）
+            callCloudFunction('login', { action: 'removeTrackMessages', postId }).catch(() => {})
+            callCloudFunction('login', { action: 'markMessageRead', postId }).catch(() => {})
+
+            this.setData({
+              untrackedPostMap: updatedMap
+            })
+            this.updateMessageData()
+
+            wx.hideLoading()
+            wx.showToast({ title: '已取消追踪', icon: 'success' })
+          } catch (err) {
+            wx.hideLoading()
+            wx.showToast({ title: (err && err.message) || '取消失败，请重试', icon: 'none' })
+          }
+        }
+      }
+    })
   }
 })

@@ -1,7 +1,4 @@
 {
-  "usingComponents": {
-    "mp-actionSheet": "weui-miniprogram/actionsheet/actionsheet"
-  },
   "navigationBarTitleText": "个人信息",
   "navigationBarBackgroundColor": "#5a85ea",
   "navigationBarTextStyle": "white"

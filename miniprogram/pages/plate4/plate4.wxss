@@ -11,18 +11,19 @@ page {
   background-color: #ffffff;
 }
 
-/* ==================== 朵朵 1:1 沉浸式深蓝吸顶导航栏 ==================== */
+/* ==================== 朵朵 1:1 统一主题色吸顶导航栏 ==================== */
 .duo-custom-nav {
   position: fixed;
   top: 0;
   left: 0;
   right: 0;
-  background-color: #384f8f;
+  background-color: var(--color-primary, #384f8f);
+  border-bottom: 1rpx solid rgba(0, 0, 0, 0.05);
   z-index: 1000;
   box-sizing: border-box;
 }
 
-/* 左侧白色返回箭头按钮 */
+/* 左侧纯白返回箭头按钮 */
 .duo-nav-back {
   position: absolute;
   left: 12rpx;
@@ -33,20 +34,24 @@ page {
   z-index: 1001;
 }
 
-.duo-back-icon {
-  width: 22rpx;
-  height: 38rpx;
+.duo-back-arrow {
+  width: 18rpx;
+  height: 18rpx;
+  border-left: 4rpx solid #ffffff;
+  border-bottom: 4rpx solid #ffffff;
+  transform: rotate(45deg);
 }
 
 .duo-back-hover {
   opacity: 0.6;
 }
 
-/* 内嵌式白底圆角搜索框 */
+/* 内嵌式朵朵纯白圆角搜索胶囊 */
 .duo-search-box {
   position: absolute;
   left: 80rpx;
-  background-color: #ffffff;
+  background-color: #f1f5f9;
+  border: 1rpx solid rgba(0, 0, 0, 0.04);
   border-radius: 1000rpx;
   display: flex;
   align-items: center;
@@ -131,7 +136,7 @@ page {
 }
 
 .search-section {
-  padding: 24rpx 30rpx 10rpx;
+  padding: 24rpx 28rpx 10rpx;
 }
 
 .section-title-row {
@@ -191,11 +196,23 @@ page {
   transform: rotate(0deg);
 }
 
-/* ==================== 朵朵 1:1 胶囊样式 ==================== */
+/* ==================== 朵朵 1:1 胶囊样式 (紧凑饱满消除右侧大面积留白) ==================== */
 .tag-wrap {
   display: flex;
   flex-wrap: wrap;
-  gap: 20rpx;
+  gap: 16rpx 16rpx;
+  width: 100%;
+  box-sizing: border-box;
+}
+
+/* 搜索历史严格限制两行展示 */
+.history-tag-wrap.collapsed {
+  max-height: 140rpx;
+  overflow: hidden;
+}
+
+.history-tag-wrap.expanded {
+  max-height: 1000rpx;
 }
 
 .tag-item {
@@ -205,14 +222,47 @@ page {
   color: #1a1a1a;
   display: flex;
   font-size: 26rpx;
-  height: 64rpx;
+  height: 60rpx;
   justify-content: center;
-  padding: 0 26rpx;
+  padding: 0 28rpx;
   box-sizing: border-box;
+  flex-shrink: 0;
 }
 
 .tag-item.rounded {
   border-radius: 1000rpx;
+}
+
+.history-tag-item {
+  display: inline-flex;
+  align-items: center;
+  padding: 0 16rpx 0 24rpx;
+}
+
+.history-tag-item .tag-text {
+  max-width: 260rpx;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+.tag-del-btn {
+  margin-left: 10rpx;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  width: 28rpx;
+  height: 28rpx;
+  border-radius: 50%;
+  background-color: rgba(0, 0, 0, 0.06);
+  flex-shrink: 0;
+}
+
+.del-cross {
+  font-size: 18rpx;
+  color: #94a3b8;
+  line-height: 1;
+  transform: scale(0.85);
 }
 
 .tag-item.warning {
@@ -236,9 +286,9 @@ page {
   width: 100%;
 }
 
-/* 朵朵原版通栏浅灰大组标头 */
+/* 朵朵原版通栏浅灰大组标头：单行横向排版 (闲置 · 讨论 · 求购) 1:1 复刻图 2 */
 .group-title {
-  color: #333333;
+  color: #222222;
   font-size: 30rpx;
   font-weight: 700;
   line-height: 44rpx;
@@ -246,6 +296,14 @@ page {
   position: relative;
   background-color: #f7f8fa;
   box-sizing: border-box;
+  display: flex;
+  align-items: center;
+  white-space: nowrap;
+}
+
+.group-title-text {
+  white-space: nowrap;
+  letter-spacing: 1rpx;
 }
 
 /* 朵朵原版标头正对第一列板块指示折角 */

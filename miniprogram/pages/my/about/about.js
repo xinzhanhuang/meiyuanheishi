@@ -1,11 +1,17 @@
 var app=getApp()
 const configService = require('../../../services/config-service')
 const userService = require('../../../services/user-service')
+const themeService = require('../../../utils/theme')
 Page({
 
   data: {
     about:"",
     ID:"",
+  },
+  onShow(){
+    try {
+      themeService.applyThemeToPage(this)
+    } catch (_) {}
   },
   onLoad(){
     wx.showLoading({

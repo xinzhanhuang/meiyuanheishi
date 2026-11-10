@@ -1,0 +1,215 @@
+/* pages/my/community-guidelines/community-guidelines.wxss */
+
+page {
+  /* 温暖素净的米白背景，契合纸质书般的温润阅读体验 */
+  background-color: var(--color-bg, #FAF8F5);
+  font-family: -apple-system, BlinkMacSystemFont, "PingFang SC", "Hiragino Sans GB", "Microsoft YaHei", sans-serif;
+  color: var(--color-text, #2D2825);
+  line-height: 1.7;
+  -webkit-font-smoothing: antialiased;
+}
+
+.guidelines-page {
+  padding: 32rpx 28rpx 80rpx;
+  box-sizing: border-box;
+}
+
+/* 纯净整洁的单张白纸感容器（极简、无复杂卡片堆砌） */
+.guidelines-paper {
+  background-color: #FFFFFF;
+  border-radius: 20rpx;
+  padding: 44rpx 36rpx 56rpx;
+  box-shadow: 0 4rpx 24rpx rgba(180, 150, 120, 0.06);
+  border: 1rpx solid #F2ECE4;
+}
+
+/* 顶部导言区 */
+.intro-block {
+  margin-bottom: 48rpx;
+  border-bottom: 1rpx solid #F3EDE6;
+  padding-bottom: 36rpx;
+}
+
+.page-main-title {
+  font-size: 40rpx;
+  font-weight: 800;
+  color: #1F1916;
+  margin-bottom: 28rpx;
+  letter-spacing: 0.5rpx;
+}
+
+.intro-paragraph {
+  font-size: 27rpx;
+  color: #4A433E;
+  line-height: 1.75;
+  margin-bottom: 18rpx;
+  text-align: justify;
+}
+
+.intro-paragraph:last-child {
+  margin-bottom: 0;
+}
+
+/* 大章节块 */
+.section-block {
+  margin-bottom: 48rpx;
+}
+
+.section-block:last-child {
+  margin-bottom: 0;
+}
+
+.section-heading {
+  font-size: 34rpx;
+  font-weight: 800;
+  color: #1F1916;
+  margin-bottom: 32rpx;
+  letter-spacing: 0.5rpx;
+}
+
+/* 每一个分类组 (如 1 违反法律法规) */
+.category-group {
+  margin-bottom: 36rpx;
+}
+
+.category-group:last-child {
+  margin-bottom: 0;
+}
+
+.category-title {
+  font-size: 29rpx;
+  font-weight: 700;
+  color: #221D1A;
+  margin-bottom: 16rpx;
+}
+
+/* 条款列表 */
+.clause-list {
+  display: flex;
+  flex-direction: column;
+  gap: 12rpx;
+}
+
+.clause-row {
+  display: flex;
+  align-items: flex-start;
+  font-size: 26rpx;
+  line-height: 1.68;
+  color: #4A433E;
+  text-align: justify;
+}
+
+.clause-row.sub {
+  margin-left: 28rpx;
+  color: #6A625B;
+  font-size: 25rpx;
+}
+
+.clause-num {
+  font-weight: 600;
+  color: #7D736A;
+  min-width: 54rpx;
+  flex-shrink: 0;
+}
+
+.clause-row.sub .clause-num {
+  min-width: 72rpx;
+  color: #968B81;
+}
+
+.clause-text {
+  flex: 1;
+}
+
+.term-highlight {
+  font-weight: 700;
+  color: #2C2622;
+}
+
+/* 二、违规后的处理 正文段落 */
+.prose-paragraph {
+  font-size: 27rpx;
+  color: #4A433E;
+  line-height: 1.75;
+  margin-bottom: 22rpx;
+  text-align: justify;
+}
+
+.duration-highlight {
+  color: #C25E28;
+  font-weight: 600;
+}
+
+/* 封禁等级列表 (简洁、温暖、无沉重黑块) */
+.penalty-ranks {
+  background-color: #FDFBF8;
+  border: 1rpx solid #F0EAE1;
+  border-radius: 14rpx;
+  padding: 24rpx 28rpx;
+  margin: 28rpx 0;
+}
+
+.penalty-rank-title {
+  font-size: 27rpx;
+  font-weight: 700;
+  color: #241E1A;
+  margin-bottom: 18rpx;
+}
+
+.penalty-rank-row {
+  display: flex;
+  align-items: flex-start;
+  font-size: 26rpx;
+  line-height: 1.65;
+  margin-bottom: 12rpx;
+}
+
+.penalty-rank-row:last-child {
+  margin-bottom: 0;
+}
+
+.rank-name {
+  font-weight: 700;
+  flex-shrink: 0;
+  min-width: 130rpx;
+}
+
+.rank-name.warm-1 {
+  color: #D97706; /* 温暖的金琥珀 */
+}
+
+.rank-name.warm-2 {
+  color: #EA580C; /* 温暖的橘红 */
+}
+
+.rank-name.warm-3 {
+  color: #DC2626; /* 警示暖赤红 */
+}
+
+.rank-name.warm-5 {
+  color: #991B1B; /* 严正深绯红 */
+}
+
+.rank-desc {
+  color: #4A433E;
+  flex: 1;
+}
+
+.warm-note {
+  color: #7A726A;
+  background-color: #FBF8F3;
+  padding: 20rpx 24rpx;
+  border-radius: 12rpx;
+  border-left: 6rpx solid #E6D8C8;
+  margin-top: 32rpx;
+  font-size: 25rpx;
+  line-height: 1.68;
+}
+
+.footer-sign {
+  font-size: 24rpx;
+  color: #A3998F;
+  text-align: right;
+  margin-top: 28rpx;
+  margin-bottom: 0;
+}

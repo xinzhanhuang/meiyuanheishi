@@ -12,8 +12,8 @@ page {
 }
 
 .loading-img {
-  width: 60rpx;
-  height: auto;
+  width: 36rpx;
+  height: 36rpx;
 }
 
 .page-container {
@@ -82,7 +82,7 @@ page {
   width: 60rpx;
   height: 6rpx;
   border-radius: 4rpx;
-  background: #384f8f;
+  background: var(--color-primary-text, var(--color-primary, #384f8f));
   animation: tabLineIn 0.2s cubic-bezier(0.25, 1, 0.5, 1);
 }
 
@@ -408,7 +408,7 @@ page {
 .time-machine-text {
   font-size: 26rpx;
   font-weight: 600;
-  color: #384f8f;
+  color: var(--color-primary-text, var(--color-primary, #384f8f));
 }
 
 /* ==================== 首页同款：右下角伸缩胶囊（搜索 + 回到首页） ==================== */
@@ -418,8 +418,8 @@ page {
   bottom: calc(44rpx + env(safe-area-inset-bottom));
   width: 100rpx;
   border-radius: 50rpx;
-  background: linear-gradient(135deg, #384f8f 0%, #263866 100%);
-  box-shadow: 0 8rpx 24rpx rgba(56, 79, 143, 0.4);
+  background: linear-gradient(135deg, var(--color-primary, #384f8f) 0%, var(--ui-primary-hover, #263866) 100%);
+  box-shadow: 0 8rpx 24rpx rgba(0, 0, 0, 0.28);
   display: flex;
   flex-direction: column;
   align-items: center;

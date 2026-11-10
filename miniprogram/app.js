@@ -6,8 +6,27 @@ const { callCloudFunction } = require('./utils/cloud-call')
 const schoolContext = require('./services/school-context-service')
 const messageService = require('./services/message-service')
 const referralService = require('./services/referral-service')
+const themeService = require('./utils/theme')
+const uiModal = require('./utils/ui-modal')
+try {
+  if (themeService && typeof themeService.installGlobalPageThemeHook === 'function') {
+    themeService.installGlobalPageThemeHook()
+  }
+  if (uiModal && typeof uiModal.installGlobalModalProxy === 'function') {
+    uiModal.installGlobalModalProxy()
+  }
+} catch (_) {}
 App({
   onLaunch: function (options) {
+    try {
+      if (themeService && typeof themeService.installGlobalPageThemeHook === 'function') {
+        themeService.installGlobalPageThemeHook()
+      }
+      if (uiModal && typeof uiModal.installGlobalModalProxy === 'function') {
+        uiModal.installGlobalModalProxy()
+      }
+      themeService.applySystemTabBar()
+    } catch (e) {}
     referralService.capture(options)
     if (!wx.cloud) {
       console.error('请使用 2.2.3 或以上的基础库以使用云能力')
@@ -25,12 +44,17 @@ App({
     this.hongdian = false//标记当前tabar上是否有红点、文本
     this.messageTabIndex = 1
     this.myTabIndex = 2
-    this.currentSchool = schoolContext.get(this)
-    this.currentSchoolId = this.currentSchool ? this.currentSchool.id : ''
-    this.homeSchoolId = ''
-    this.mainSchoolId = ''
     this.schools = schoolContext.list(this)
     this.schoolConfigReady = false
+    this._hasSelectedBrowseSchoolInSession = false
+    const cachedHomeSchoolId = (typeof wx !== 'undefined' && typeof wx.getStorageSync === 'function' && wx.getStorageSync('userHomeSchoolId')) || ''
+    this.homeSchoolId = cachedHomeSchoolId
+    this.mainSchoolId = cachedHomeSchoolId
+    if (cachedHomeSchoolId) {
+      this.setCurrentSchoolId(cachedHomeSchoolId, { reason: 'launch-bound-school', clearCache: false })
+    }
+    this.currentSchool = schoolContext.get(this)
+    this.currentSchoolId = this.currentSchool ? this.currentSchool.id : ''
     this.refreshSchoolConfig()
     this.shuaxin = false
     // 发布页与首页之间只传递轻量状态；草稿仍由 post-service 持久化。
@@ -62,24 +86,26 @@ App({
       looknb: ""
     }
 
-    this.userInfo = {
-      userId: '',
-      ban: false,
-      msgnb: [0, 0],
-      _id: "",
-      wenzhang: [],
-      message: [],
-      pinglunguode: [],
-      userinfo: {
-        userphoto: "/images/message/touxiang1.png",
-        username: "未登陆",
-        anonymous: "",
-        isVIP: false,
-        login: "未知",
-      },
-
-
-
+    const cachedUserProfile = (typeof wx !== 'undefined' && typeof wx.getStorageSync === 'function' && wx.getStorageSync('cached_user_profile')) || null
+    if (cachedUserProfile && cachedUserProfile.userId && cachedUserProfile.userinfo && cachedUserProfile.userinfo.username !== '未登陆') {
+      this.userInfo = Object.assign({}, cachedUserProfile)
+    } else {
+      this.userInfo = {
+        userId: '',
+        ban: false,
+        msgnb: [0, 0],
+        _id: "",
+        wenzhang: [],
+        message: [],
+        pinglunguode: [],
+        userinfo: {
+          userphoto: "/images/message/touxiang1.png",
+          username: "未登陆",
+          anonymous: "",
+          isVIP: false,
+          login: "未知",
+        },
+      }
     }
 
     // 消息来自服务端当前用户白名单，按用户身份缓存。
@@ -134,11 +160,19 @@ App({
       wx.setTabBarBadge({
         index: targetIndex,
         text: total > 99 ? '99+' : total.toString(),
-        fail: (err) => console.warn('setTabBarBadge failed:', err)
+        fail: (err) => {
+          if (err && err.errMsg && err.errMsg.includes('not TabBar page')) return
+          console.warn('setTabBarBadge failed:', err)
+        }
       })
     } else {
       try {
-        wx.removeTabBarBadge({ index: targetIndex })
+        wx.removeTabBarBadge({
+          index: targetIndex,
+          fail: (err) => {
+            if (err && err.errMsg && err.errMsg.includes('not TabBar page')) return
+          }
+        })
       } catch (e) {}
     }
     try {
@@ -146,10 +180,39 @@ App({
     } catch (e) {}
     this.hongdian = total > 0
     wx.setStorageSync('badgeCount', total)
+
+    // 收到新消息时振动（当未读消息数增加时，且用户开启了 messageVibrate 设置）
+    try {
+      const prevTotal = Number(this._lastKnownUnreadTotal) || 0
+      if (total > prevTotal) {
+        let vibrateAllowed = true
+        if (typeof wx !== 'undefined' && typeof wx.getStorageSync === 'function') {
+          vibrateAllowed = wx.getStorageSync('messageVibrate') !== false
+        }
+        if (vibrateAllowed && typeof wx !== 'undefined' && typeof wx.vibrateShort === 'function') {
+          wx.vibrateShort({ type: 'medium' })
+        }
+      }
+      this._lastKnownUnreadTotal = total
+    } catch (_) {}
+
     return total
   },
 
   refreshVisibleMessages(notify = true) {
+    try {
+      if (typeof wx !== 'undefined' && typeof wx.getStorageSync === 'function') {
+        const local = wx.getStorageSync('local_audit_fail_notices') || []
+        if (local.length > 0 && this._messageSource) {
+          const currentMsgs = this._messageSource.message || []
+          const existingIds = new Set(currentMsgs.map(m => m && m.id))
+          const unmerged = local.filter(m => m && m.id && !existingIds.has(m.id))
+          if (unmerged.length > 0) {
+            this._messageSource.message = [...unmerged, ...currentMsgs]
+          }
+        }
+      }
+    } catch (_) {}
     const visible = messageService.getVisibleUserMessages(this._messageSource, this)
     this.message = visible.message
     if (this.userInfo && typeof this.userInfo === 'object') {
@@ -163,9 +226,39 @@ App({
     return visible
   },
 
+  addAuditFailNotice(notice) {
+    if (!notice || !notice.id) return
+    if (!this._messageSource) this._messageSource = { message: [], dzmessage: [] }
+    if (!Array.isArray(this._messageSource.message)) this._messageSource.message = []
+    this._messageSource.message.unshift(notice)
+    if (this.userInfo) {
+      if (!Array.isArray(this.userInfo.message)) this.userInfo.message = []
+      this.userInfo.message.unshift(notice)
+    }
+    try {
+      if (typeof wx !== 'undefined' && typeof wx.getStorageSync === 'function') {
+        const local = wx.getStorageSync('local_audit_fail_notices') || []
+        wx.setStorageSync('local_audit_fail_notices', [notice, ...local.filter(n => n.id !== notice.id)].slice(0, 20))
+      }
+    } catch (_) {}
+    this.refreshVisibleMessages(true)
+    try {
+      callCloudFunction('login', {
+        action: 'appendMessage',
+        message: notice
+      }).catch(err => console.warn('同步审核失败通知到后端异常:', err))
+    } catch (_) {}
+  },
+
   removeVisibleMessage(messageType, id) {
     const field = messageType === 'dzmessage' ? 'dzmessage' : 'message'
     this._messageSource[field] = messageService.removeMessage(this._messageSource[field], id, this)
+    try {
+      if (typeof wx !== 'undefined' && typeof wx.getStorageSync === 'function') {
+        const local = wx.getStorageSync('local_audit_fail_notices') || []
+        wx.setStorageSync('local_audit_fail_notices', local.filter(n => n.id !== id))
+      }
+    } catch (_) {}
     return this.refreshVisibleMessages(false)
   },
 
@@ -194,12 +287,30 @@ App({
     return schoolContext.set(this, schoolId, options)
   },
 
+  updateCurrentSchool(schoolId, options) {
+    return this.setCurrentSchoolId(schoolId, options)
+  },
+
+  resolveBoundSchoolId(user) {
+    const u = user || this.userInfo || {}
+    const info = u.userinfo || {}
+    return u.homeSchoolId || u.schoolId || info.homeSchoolId || info.schoolId ||
+      this.homeSchoolId || this.mainSchoolId ||
+      (typeof wx !== 'undefined' && typeof wx.getStorageSync === 'function' ? wx.getStorageSync('userHomeSchoolId') : '') ||
+      ''
+  },
+
   getMainSchool() {
     const userService = require('./services/user-service')
     return userService.getMainSchool().then(schoolId => {
       this.homeSchoolId = schoolId || ''
       this.mainSchoolId = this.homeSchoolId
       if (this.userInfo && this.userInfo._id) this.userInfo.homeSchoolId = this.homeSchoolId
+      try {
+        if (typeof wx !== 'undefined' && typeof wx.setStorageSync === 'function') {
+          if (this.homeSchoolId) wx.setStorageSync('userHomeSchoolId', this.homeSchoolId)
+        }
+      } catch (_) {}
       return this.mainSchoolId
     })
   },
@@ -210,6 +321,11 @@ App({
       this.homeSchoolId = nextSchoolId || ''
       this.mainSchoolId = this.homeSchoolId
       if (this.userInfo && this.userInfo._id) this.userInfo.homeSchoolId = this.homeSchoolId
+      try {
+        if (typeof wx !== 'undefined' && typeof wx.setStorageSync === 'function') {
+          if (this.homeSchoolId) wx.setStorageSync('userHomeSchoolId', this.homeSchoolId)
+        }
+      } catch (_) {}
       return this.mainSchoolId
     })
   },
@@ -264,14 +380,34 @@ App({
     require('./services/user-service').bindCurrentUser(user._id)
     require('./services/config-service').bindCurrentUser(user._id)
     var defaults = this.userInfo || {}
+    const hasPhoneFlag = Boolean(user.hasPhone || (user.phone && user.phone.length >= 7) || user.registrationCompleted === true || defaults.hasPhone)
     this.userInfo = Object.assign({}, defaults, user, {
+      hasPhone: hasPhoneFlag,
       userinfo: Object.assign({ userphoto: '/images/message/touxiang1.png', username: '校园用户' }, user.userinfo || {})
     })
     delete this.userInfo._openid
     delete this.userInfo.phone
-    this.homeSchoolId = user.homeSchoolId || user.schoolId || ''
+    try {
+      if (typeof wx !== 'undefined' && typeof wx.setStorageSync === 'function' && this.userInfo && this.userInfo.userId) {
+        wx.setStorageSync('cached_user_profile', this.userInfo)
+      }
+    } catch (_) {}
+    const boundSchoolId = user.homeSchoolId || user.schoolId || (user.userinfo && (user.userinfo.homeSchoolId || user.userinfo.schoolId)) || ''
+    this.homeSchoolId = boundSchoolId
     this.mainSchoolId = this.homeSchoolId
     this.userInfo.homeSchoolId = this.homeSchoolId
+    try {
+      if (typeof wx !== 'undefined' && typeof wx.setStorageSync === 'function') {
+        if (this.homeSchoolId) {
+          wx.setStorageSync('userHomeSchoolId', this.homeSchoolId)
+        } else if (typeof wx.removeStorageSync === 'function') {
+          wx.removeStorageSync('userHomeSchoolId')
+        }
+      }
+    } catch (_) {}
+    if (this.homeSchoolId && (!this.getCurrentSchoolId() || !this._hasSelectedBrowseSchoolInSession)) {
+      this.setCurrentSchoolId(this.homeSchoolId, { reason: 'user-home-school' })
+    }
     const currentSource = this._messageSource || { message: [], dzmessage: [] }
     this._messageSource = {
       message: Object.prototype.hasOwnProperty.call(user, 'message') ? user.message : currentSource.message,

@@ -1,60 +1,94 @@
-<wxs module="tools" src="/utils/filter.wxs" />
+<page-meta page-style="{{themeStyle}}" />
 
-<view class="search-result-page">
-  <!-- 顶部吸顶搜索栏 -->
-  <view class="search-header">
-    <view class="search-bar">
-      <image class="search-icon" src="/images/fangdajin1.png" mode="aspectFit"></image>
+<view class="search-result-page {{isDark ? 'theme-dark' : ''}}" style="{{themeStyle}}">
+  <!-- 朵朵 1:1 沉浸式吸顶自定义导航栏 (搜索框置于顶部导航栏内，左右拉满) -->
+  <view class="duo-custom-nav" style="height: {{navHeight}}px;">
+    <!-- 左侧返回按钮 (朵朵原版纯矢量箭头) -->
+    <view 
+      class="duo-nav-back" 
+      style="top: {{searchMarginTop}}px; left: {{backLeft}}px; width: {{backWidth}}px; height: {{searchHeight}}px;" 
+      bindtap="onNavigateBack"
+      hover-class="duo-back-hover"
+    >
+      <view class="duo-back-arrow"></view>
+    </view>
+
+    <!-- 导航栏内嵌白底圆角搜索框 (垂直居中对齐微信胶囊，宽度左右拉满) -->
+    <view 
+      class="duo-search-box" 
+      style="top: {{searchMarginTop}}px; left: {{searchLeft}}px; width: {{searchWidth}}px; height: {{searchHeight}}px;"
+    >
+      <image class="duo-search-icon" src="/images/fangdajin1.png" mode="aspectFit"></image>
       <input 
-        class="search-input" 
+        class="duo-search-input" 
         type="text" 
         placeholder="搜索帖子、内容、关键词..." 
+        placeholder-class="duo-placeholder"
         value="{{keyword}}" 
+        focus="{{inputFocus}}"
         confirm-type="search" 
         bindinput="onInput" 
         bindconfirm="onConfirmSearch" 
       />
-      <image wx:if="{{keyword}}" class="clear-icon" src="/images/shanchu.png" mode="aspectFit" bindtap="onClearInput"></image>
-    </view>
-    <view class="search-btn" bindtap="onConfirmSearch">搜索</view>
-  </view>
-
-  <!-- 排序切换 Tabs -->
-  <view class="filter-tabs">
-    <view 
-      class="tab-item {{currentSort === 'time' ? 'active' : ''}}" 
-      bindtap="switchSort" 
-      data-sort="time"
-    >
-      <text class="tab-text">最新发布</text>
-      <view class="tab-line" wx:if="{{currentSort === 'time'}}"></view>
-    </view>
-    <view 
-      class="tab-item {{currentSort === 'hot' ? 'active' : ''}}" 
-      bindtap="switchSort" 
-      data-sort="hot"
-    >
-      <text class="tab-text">最热讨论</text>
-      <view class="tab-line" wx:if="{{currentSort === 'hot'}}"></view>
+      <!-- x 删除按钮 (朵朵原版，点击清空并重聚焦点) -->
+      <view class="duo-clear-btn" wx:if="{{keyword}}" catchtap="onClearInput" hover-class="duo-clear-hover">
+        <view class="duo-clear-circle">×</view>
+      </view>
     </view>
   </view>
 
-  <!-- 搜索状态提示 / 统计 -->
-  <view class="result-summary" wx:if="{{!isLoading && posts.length > 0}}">
-    <text class="summary-text">共找到 {{totalCount !== null ? totalCount : posts.length}} 条关于“{{searchedKeyword}}”的结果</text>
+  <!-- 顶部占位高度，防止内容被自定义导航栏遮挡 -->
+  <view style="height: {{navHeight}}px;"></view>
+
+  <!-- 轻量 Tab 栏 (全部 / 动态帖子 / 校园派单，纯粹切换，无弹窗遮挡) -->
+  <view class="duo-tabs-bar" style="top: {{navHeight}}px;">
+    <view class="duo-tabs-container simple-tabs">
+      <view 
+        wx:for="{{typeTabs}}" 
+        wx:key="id"
+        class="duo-tab-item {{currentType === item.id ? 'active' : ''}}"
+        data-type="{{item.id}}"
+        bindtap="onTapTab"
+      >
+        <text class="tab-name">{{item.name}}</text>
+        <view class="tab-active-indicator" wx:if="{{currentType === item.id}}"></view>
+      </view>
+    </view>
   </view>
 
-  <!-- 搜索结果列表 -->
+  <!-- 轻量结果统计与外露排序药丸 (最新 / 最热) -->
+  <view class="result-action-bar" wx:if="{{!isLoading && posts.length > 0}}">
+    <text class="summary-text">找到 {{totalCount !== null ? totalCount : posts.length}} 条关于“{{searchedKeyword}}”的{{currentTypeName}}</text>
+    <view class="duo-sort-pill">
+      <view 
+        class="sort-btn {{currentSort === 'time' ? 'active' : ''}}" 
+        data-sort="time" 
+        bindtap="onSelectSortOption"
+      >最新</view>
+      <view 
+        class="sort-btn {{currentSort === 'hot' ? 'active' : ''}}" 
+        data-sort="hot" 
+        bindtap="onSelectSortOption"
+      >最热</view>
+    </view>
+  </view>
+
+  <!-- 搜索结果列表 (配合 highlightKeyword 关键词正文高亮) -->
   <view class="post-feed" wx:if="{{posts.length > 0}}">
     <view class="post-feed-item" wx:for="{{posts}}" wx:key="_id">
       <post-item 
         item="{{item}}" 
         index="{{index}}" 
         openid="{{item._openid}}"
+        highlightKeyword="{{searchedKeyword}}"
         bind:itemtap="onPostTap"
         bind:avatarlongpress="onPostAvatarLongPress"
         bind:topictap="onPostTopicTap"
         bind:like="onPostLike"
+        bind:favorite="onPostFavorite"
+        bind:mazhu="onPostMazhu"
+        bind:more="onPostMore"
+        bind:share="onPostShare"
       />
     </view>
   </view>
@@ -65,11 +99,25 @@
     <text class="loading-text">正在检索校园内容...</text>
   </view>
 
-  <!-- 空状态 -->
+  <!-- 朵朵 1:1 空状态与热词推荐引导 -->
   <view class="empty-state" wx:if="{{!isLoading && hasSearched && posts.length === 0}}">
     <image class="empty-icon" src="/images/fangdajin1.png" mode="aspectFit"></image>
-    <view class="empty-title">未找到相关帖子</view>
-    <view class="empty-desc">换个关键词（如“二手”、“拼车”、“兼职”）试试吧</view>
+    <view class="empty-title">未找到“{{searchedKeyword}}”相关内容</view>
+    <view class="empty-desc">换个关键词试试，或点击下方推荐直接搜索：</view>
+    
+    <!-- 推荐热词胶囊组 -->
+    <view class="duo-empty-suggest-wrap" wx:if="{{suggestedKeywords && suggestedKeywords.length > 0}}">
+      <view 
+        class="suggest-tag-item" 
+        wx:for="{{suggestedKeywords}}" 
+        wx:key="*this"
+        data-keyword="{{item}}"
+        bindtap="onTapSuggestedKeyword"
+      >
+        <text class="suggest-hash">#</text>
+        <text class="suggest-word">{{item}}</text>
+      </view>
+    </view>
   </view>
 
   <!-- 触底提示 -->
@@ -77,4 +125,51 @@
     <text wx:if="{{isLoadingMore}}">加载更多中...</text>
     <text wx:elif="{{noMore}}">已展示全部搜索结果</text>
   </view>
+
+  <!-- 帖子更多操作及举报半屏弹窗组件 -->
+  <post-more-modal
+    show="{{showMoreModal}}"
+    post="{{moreActivePost}}"
+    index="{{moreActiveIndex}}"
+    is-owner="{{moreIsOwner}}"
+    is-admin="{{moreIsAdmin}}"
+    host-menu-action="{{hostMenuAction}}"
+    host-moderation-role="{{hostModerationRole}}"
+    host-can-pin="{{hostCanPin}}"
+    host-pin-menu-mode="{{hostPinMenuMode}}"
+    can-restrict-author="{{canRestrictAuthor}}"
+    show-report="{{showReportDialog}}"
+    report-dialog-title="{{reportDialogTitle}}"
+    report-dialog-subtitle="{{reportDialogSubtitle}}"
+    report-submit-btn-text="{{reportSubmitBtnText}}"
+    report-reasons="{{reportReasons}}"
+    checked-report-map="{{checkedReportMap}}"
+    checked-report-index="{{checkedReportIndex}}"
+    is-submitting-report="{{isSubmittingReport}}"
+    bind:close="closeAllPopups"
+    bind:sharefriend="handleMenuShareFriend"
+    bind:sharetimeline="handleMenuShareTimeline"
+    bind:edit="handleMenuEdit"
+    bind:status="handleMenuStatus"
+    bind:hostaction="handleMenuHostAction"
+    bind:hostpin="handleHostPinAction"
+    bind:restrictauthor="handleMenuRestrictAuthor"
+    bind:openreport="openReportPopup"
+    bind:closereport="closeReportDialog"
+    bind:togglereport="toggleReportReason"
+    bind:submitreport="submitReport"
+  />
+
+  <!-- 一体化自由裁量治理抽屉 (内容与作者违规处置) -->
+  <post-moderation-modal
+    show="{{showPostModerationModal}}"
+    post="{{moderationActivePost || moreActivePost}}"
+    schoolId="{{schoolId}}"
+    canFreeze="{{true}}"
+    bind:close="closePostModerationModal"
+    bind:success="onPostModerationSuccess"
+  />
 </view>
+
+<!-- 全局统一自定义弹窗与操作菜单 -->
+<custom-modal id="custom-modal" />

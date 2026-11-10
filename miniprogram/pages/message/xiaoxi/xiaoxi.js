@@ -3,6 +3,7 @@ const { callCloudFunction } = require('../../../utils/cloud-call')
 const utils = require('../../../utils/util.js')
 const messageService = require('../../../services/message-service')
 const postService = require('../../../services/post-service')
+const themeService = require('../../../utils/theme')
 
 Page({
 
@@ -16,9 +17,7 @@ Page({
       type: 'warn',
       extClass: 'delete-btn'
     }],
-    item: "",
-    startX: 0, // 开始X坐标
-    startY: 0, // 开始Y坐标
+    untrackedPostMap: {}
   },
 
   async onLoad(options) {
@@ -31,6 +30,9 @@ Page({
   },
 
   onShow() {
+    try {
+      themeService.applyThemeToPage(this)
+    } catch (_) {}
     this.loadMessages()
     app.ensureCurrentUser({ refresh: true }).then(() => this.loadMessages()).catch(err => console.error('刷新消息失败', err))
   },
@@ -70,15 +72,77 @@ Page({
     const userArticles = (app && app.userInfo && Array.isArray(app.userInfo.wenzhang)) ? app.userInfo.wenzhang : []
     const enrichViolationMessages = list => (list || []).map(item => {
       if (!item) return item
+
+      // 1. 账号处罚/解限/申诉结果通知：彻底拆解“处理原因”、“处罚说明”与“管控范围”，防止内容重复
+      if (item.type === 'user_restriction') {
+        const isApprove = item.subType === 'appeal_approved' || item.appealDecision === 'approved' || item.subType === 'unban'
+        let rawReason = item.moderationReason || item.reason || (typeof item.plnr === 'string' ? item.plnr.replace(/^账号受到限制：|^您的账号申诉未通过：|^您的账号限制已解除：/, '') : '') || (isApprove ? '管理员已恢复正常权限' : '违反校园社区规范')
+
+        let penaltyDuration = item.durationText || ''
+        // 若无显式 durationText，尝试从 expiresAt 计算或从 plnr / reason 中提取
+        if (!penaltyDuration && !isApprove) {
+          if (item.expiresAt) {
+            if (item.expiresAt > 4000000000000 || item.expiresAt - (item.startsAt || item.time || 0) > 3650 * 24 * 3600 * 1000) {
+              penaltyDuration = '永久封禁'
+            } else {
+              const start = item.startsAt || item.time || (item.createdAt ? new Date(item.createdAt).getTime() : 0)
+              const diff = Math.max(0, item.expiresAt - (start || Date.now()))
+              const days = Math.round(diff / (24 * 60 * 60 * 1000))
+              if (days >= 1) {
+                penaltyDuration = `封禁${days}天`
+              } else {
+                const hours = Math.max(1, Math.round(diff / (3600 * 1000)))
+                penaltyDuration = `封禁${hours}小时`
+              }
+            }
+          } else {
+            const match = (rawReason + ' ' + (item.plnr || '')).match(/(?:维持)?(?:封禁|冻结)(\d+天|\d+小时|永久)/)
+            if (match) {
+              penaltyDuration = match[0]
+            } else {
+              penaltyDuration = '封禁管控中'
+            }
+          }
+        }
+
+        // 清理 rawReason 中的（封禁X天）括号后缀，保持原因纯净
+        if (rawReason && typeof rawReason === 'string') {
+          rawReason = rawReason.replace(/[\(（](?:维持)?(?:封禁|冻结).*?[\)）]/g, '').trim()
+        }
+
+        let scopeText = item.scopeDesc || ''
+        if (!scopeText) {
+          if (isApprove) {
+            scopeText = '全部发帖与互动功能已恢复正常'
+          } else {
+            scopeText = item.scopeSchoolId === '*' ? '全平台互动与发布功能受限中' : '校园社区互动与发帖功能受限中'
+          }
+        }
+        return Object.assign({}, item, {
+          displayReason: rawReason.trim() || '违反校园社区规范',
+          displayScope: scopeText,
+          displayDuration: isApprove ? '' : penaltyDuration
+        })
+      }
+
+      // 2. 帖子违规/恢复/申诉通知：彻底拆解“处理原因/恢复说明”与“笔记正文内容”，防止两者内容重复
       if (['post_moderation', 'jubao', 'jubaoplus', 'reject'].includes(item.type)) {
-        if (!item.ywnr && !item.nr && !item.zbtitle) {
+        let postContent = item.postText || item.ywnr || item.nr || item.zbtitle || ''
+        if (!postContent) {
           const pid = item.postId || item.ssid
           const matched = userArticles.find(a => a && (a.id === pid || a.postId === pid))
           if (matched) {
-            const content = matched.nr || matched.ywnr || matched.zbtitle || matched.title || ''
-            return Object.assign({}, item, { ywnr: content, nr: content })
+            postContent = matched.nr || matched.ywnr || matched.zbtitle || matched.title || ''
           }
         }
+        const reasonText = (item.moderationReason || item.reason || (item.plnr && item.plnr !== postContent ? item.plnr : '') || (item.moderationAction === 'restored' || item.moderationAction === 'appeal_approved' ? '经复核内容符合规范，已恢复展示' : '含有敏感或违规内容')).trim()
+        const noteText = postContent || ((item.imgs && item.imgs.length > 0) || (item.tp && item.tp.length > 0) ? '[配图分享]' : '原笔记内容详情')
+        return Object.assign({}, item, {
+          displayReason: reasonText,
+          displayContent: noteText,
+          ywnr: postContent || item.ywnr || '',
+          nr: postContent || item.nr || ''
+        })
       }
       return item
     })
@@ -142,17 +206,11 @@ Page({
 
   /* WeUI Slideview Button Tap */
   slideButtonTap(e) {
-    console.log('slide button tap', e.detail)
     // index 0 is the delete button
     if (e.detail.index === 0) {
       this.delete(e);
     }
   },
-
-
-
-
-
 
   delete(e) {
     var id = e.currentTarget.dataset.id
@@ -161,8 +219,7 @@ Page({
     var messageType = isLike ? 'dzmessage' : 'message'
     var that = this
 
-    callCloudFunction('login', { action: 'removeMessage', messageType, id }).then((res) => {
-      console.log("删消息", res)
+    callCloudFunction('login', { action: 'removeMessage', messageType, id }).then(() => {
       app.removeVisibleMessage(messageType, id)
       that.loadMessages()
     }).catch(err => console.error('删除消息失败', err))
@@ -237,18 +294,21 @@ Page({
     var type = e.currentTarget.dataset.type
     var postType = e.currentTarget.dataset.postType || (type == 'zhoubiantype' ? 'zhoubian' : 'ss')
 
-    const currentMsgItem = (this.data.message || []).find(m => m.id === id) || {}
+    const currentMsgItem = (this.data.message || []).find(m => (id && m.id === id) || (ssid && (m.ssid === ssid || m.postId === ssid))) || {}
+    const msgId = id || currentMsgItem.id
+    const targetPostId = currentMsgItem.postId || currentMsgItem.ssid || e.currentTarget.dataset.postId || ssid
 
-    // 点击即触发单条已读
-    if (id) {
-      messageService.markMessageLocallyRead(app.userInfo, id)
+    // 点击即触发单条已读与关联帖子通知已读
+    if (msgId || targetPostId) {
+      if (msgId) messageService.markMessageLocallyRead(app.userInfo, msgId)
+      if (targetPostId) messageService.markPostMessagesLocallyRead(app.userInfo, targetPostId)
       if (app.userInfo && (app.userInfo.message || app.userInfo.dzmessage)) {
         this.loadMessages()
         if (app.refreshMessageBadge) {
           app.refreshMessageBadge()
         }
       }
-      callCloudFunction('login', { action: 'markMessageRead', id }).catch(() => {})
+      callCloudFunction('login', { action: 'markMessageRead', id: msgId, postId: targetPostId }).catch(() => {})
     }
 
     // 0. 帖子点赞或帖子收藏通知直接跳转对应帖子（评论被点赞 pldianzan 走底部带 commentId 的精准定位分支）
@@ -277,19 +337,53 @@ Page({
       const time = currentMsgItem.time || ''
       const nr = currentMsgItem.ywnr || currentMsgItem.zbtitle || ''
       wx.navigateTo({
-        url: `/pages/post/audit-detail/audit-detail?postId=${encodeURIComponent(targetPostId)}&reason=${encodeURIComponent(reason)}&action=${encodeURIComponent(action)}&schoolId=${encodeURIComponent(schoolId)}&time=${encodeURIComponent(time)}&nr=${encodeURIComponent(nr)}`
+        url: `/package-post/pages/post/audit-detail/audit-detail?postId=${encodeURIComponent(targetPostId)}&reason=${encodeURIComponent(reason)}&action=${encodeURIComponent(action)}&schoolId=${encodeURIComponent(schoolId)}&time=${encodeURIComponent(time)}&nr=${encodeURIComponent(nr)}`
       })
       return
     }
 
-    // 2. 账号处罚通知：弹窗直接呈现处罚原因与说明
+    // 2. 账号处罚/解限通知：直接跳转至专属【账号处罚与申诉详情】独立界面
     if (type === 'user_restriction') {
+      wx.navigateTo({
+        url: '/pages/my/appeal/appeal'
+      })
+      return
+    }
+
+    // 2.1 评论/回复审核未通过通知：点击直接跳转帖子并回填草稿重新编辑（完整保留一级评论与二级回复上下文）
+    if (type === 'comment_audit_fail') {
       const msgItem = currentMsgItem.id ? currentMsgItem : ((this.data.message || []).find(m => m.id === id) || {})
-      wx.showModal({
-        title: '账号状态提醒',
-        content: msgItem.plnr || msgItem.content || '当前账号受到校园社区规范限制。如需咨询或申诉，请联系平台管理人员。',
-        showCancel: false,
-        confirmText: '我知道了'
+      const targetPostId = msgItem.postId || msgItem.ssid || ssid || id
+      const schoolId = msgItem.schoolId || e.currentTarget.dataset.schoolId || ''
+      const draftText = msgItem.draftText || msgItem.content || ''
+      let url = `/pages/plate2/plate2?id=${encodeURIComponent(targetPostId)}&postId=${encodeURIComponent(targetPostId)}&schoolId=${encodeURIComponent(schoolId)}&draftText=${encodeURIComponent(draftText)}&source=message`
+      if (msgItem.isReply || msgItem.replyContext) {
+        url += `&isReply=1`
+        if (msgItem.replyTargetName) url += `&replyTargetName=${encodeURIComponent(msgItem.replyTargetName)}`
+        if (msgItem.rootCommentId) url += `&rootCommentId=${encodeURIComponent(msgItem.rootCommentId)}`
+        if (msgItem.replyToCommentId) url += `&replyToCommentId=${encodeURIComponent(msgItem.replyToCommentId)}`
+        if (msgItem.replyContext) {
+          try {
+            const ctxStr = typeof msgItem.replyContext === 'string' ? msgItem.replyContext : JSON.stringify(msgItem.replyContext)
+            url += `&replyContext=${encodeURIComponent(ctxStr)}`
+          } catch (_) {}
+          try {
+            const app = getApp()
+            if (app) app._pendingReplyDraftContext = msgItem.replyContext
+          } catch (_) {}
+        }
+      }
+      wx.navigateTo({ url })
+      return
+    }
+
+    // 2.2 发帖/派单审核未通过或网络待重试通知：点击直接跳转回发布页并自动回填草稿重新编辑
+    if (type === 'post_audit_fail' || type === 'post_network_retry') {
+      const datasetItem = e.currentTarget.dataset.item || {}
+      const msgItem = currentMsgItem.id ? currentMsgItem : ((this.data.message || []).find(m => m.id === id) || datasetItem)
+      const isOrder = Boolean(msgItem.isorder || msgItem.postType === 'order' || e.currentTarget.dataset.isorder || datasetItem.isorder)
+      wx.navigateTo({
+        url: isOrder ? '/package-post/pages/post/post?neworder=true' : '/package-post/pages/post/post'
       })
       return
     }
@@ -298,7 +392,7 @@ Page({
     if (type === 'appeal_result') {
       const targetPostId = e.currentTarget.dataset.postId || ssid
       if (targetPostId) {
-        wx.navigateTo({ url: `/pages/post/audit-detail/audit-detail?postId=${encodeURIComponent(targetPostId)}` })
+        wx.navigateTo({ url: `/package-post/pages/post/audit-detail/audit-detail?postId=${encodeURIComponent(targetPostId)}` })
       } else {
         const msgItem = currentMsgItem.id ? currentMsgItem : ((this.data.message || []).find(m => m.id === id) || {})
         wx.showModal({
@@ -326,10 +420,6 @@ Page({
     if (!e.currentTarget.dataset.schoolId) { wx.showToast({ title: '内容学校无法确定', icon: 'none' }); return }
     var legacyCommentTypes = ['pinglun', 'huifu', 'zhoubiantype', 'Mazhupinglun', 'pldianzan']
     var commentId = e.currentTarget.dataset.commentId || currentMsgItem.commentId || (legacyCommentTypes.includes(type) ? id : '')
-
-    this.setData({
-      id: id
-    })
 
     // EXCEPTION: Rejection notifications should be removed upon handling (editing)
     if (type === 'reject') {
@@ -359,5 +449,92 @@ Page({
       })
     }
   },
+
+  // 朵朵同款：取消追踪/继续追踪马住的帖子
+  async onCancelTrack(e) {
+    const postId = (e.currentTarget && e.currentTarget.dataset && (e.currentTarget.dataset.postId || e.currentTarget.dataset.id)) || ''
+    if (!postId) return
+    const schoolId = (e.currentTarget.dataset && e.currentTarget.dataset.schoolId) ||
+      (app && app.getCurrentSchoolId && app.getCurrentSchoolId()) ||
+      (app && app.userInfo && (app.userInfo.homeSchoolId || app.userInfo.schoolId)) || ''
+
+    const isCurrentlyUntracked = !!(this.data.untrackedPostMap && this.data.untrackedPostMap[postId])
+
+    // A. 如果已处于取消追踪状态，点击则是“继续追踪”
+    if (isCurrentlyUntracked) {
+      try {
+        wx.showLoading({ title: '处理中...', mask: true })
+        if (schoolId) {
+          await postService.toggleMazhu({ id: postId, schoolId })
+        }
+        const updatedMap = Object.assign({}, this.data.untrackedPostMap)
+        delete updatedMap[postId]
+        this.setData({ untrackedPostMap: updatedMap })
+        wx.hideLoading()
+        wx.showToast({ title: '已继续追踪', icon: 'success' })
+      } catch (err) {
+        wx.hideLoading()
+        wx.showToast({ title: (err && err.message) || '追踪失败，请重试', icon: 'none' })
+      }
+      return
+    }
+
+    // B. 如果处于追踪状态，点击弹出确认框确认“取消追踪”
+    wx.showModal({
+      title: '取消追踪',
+      content: '取消追踪后将不再接收该帖子的新回复动态，并将该动态移出列表，确认取消吗？',
+      confirmText: '确定',
+      confirmColor: '#3875f6',
+      cancelText: '再想想',
+      success: async (res) => {
+        if (res.confirm) {
+          try {
+            wx.showLoading({ title: '处理中...', mask: true })
+            if (schoolId) {
+              await postService.toggleMazhu({ id: postId, schoolId })
+            }
+            // 1. 本地标记该帖子的所有互动消息为已读
+            messageService.markPostMessagesLocallyRead(app.userInfo, postId)
+
+            // 2. 标记本地内存状态
+            const updatedMap = Object.assign({}, this.data.untrackedPostMap, { [postId]: true })
+
+            // 3. 方案 B：直接将该项从消息列表中移走
+            const currentList = this.data.message || []
+            const updatedList = currentList.filter(item => {
+              const pid = item.postId || item.ssid || item.id
+              return pid !== postId
+            })
+
+            // 4. 从全局可见消息源中移除对应消息
+            const userMsgs = (app.userInfo && app.userInfo.message) || []
+            userMsgs.forEach(m => {
+              if (m && m.type === 'Mazhupinglun' && (m.postId === postId || m.ssid === postId)) {
+                if (typeof app.removeVisibleMessage === 'function') {
+                  app.removeVisibleMessage('message', m.id)
+                }
+              }
+            })
+
+            // 5. 云端同步清除追踪消息并标读（即使清缓存换手机也不会复原）
+            callCloudFunction('login', { action: 'removeTrackMessages', postId }).catch(() => {})
+            callCloudFunction('login', { action: 'markMessageRead', postId }).catch(() => {})
+
+            this.setData({
+              untrackedPostMap: updatedMap,
+              message: updatedList
+            })
+            this.loadMessages()
+
+            wx.hideLoading()
+            wx.showToast({ title: '已取消追踪', icon: 'success' })
+          } catch (err) {
+            wx.hideLoading()
+            wx.showToast({ title: (err && err.message) || '取消失败，请重试', icon: 'none' })
+          }
+        }
+      }
+    })
+  }
 
 })

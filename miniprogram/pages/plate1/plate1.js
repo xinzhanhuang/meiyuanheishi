@@ -3,20 +3,27 @@ var utils = require('../../utils/util')
 var postService = require('../../services/post-service')
 var postListService = require('../../services/post-list-service')
 var sectionService = require('../../services/section-service')
+var themeService = require('../../utils/theme')
+var feedInteraction = require('../../utils/post-feed-interaction')
+
+var feedInitialData = (feedInteraction && typeof feedInteraction.getFeedInitialData === 'function')
+  ? feedInteraction.getFeedInitialData()
+  : {}
+var feedMethods = (feedInteraction && typeof feedInteraction.createFeedInteraction === 'function')
+  ? feedInteraction.createFeedInteraction({ listKey: 'ss_xx' })
+  : {}
 var command = postListService.command
 Page({
   //页面的初始数据
   data: {
+    ...feedInitialData,
     ss_xx: [],
     _ss_xx: [],
-    bankuai: "",
     yincang: true,
     zuixinorzuire: 0,
     index: -1,
-    searchcache: "",
     kong: false,
-    istrue: false,
-    option11111: ["A", "B", "C", "D", "E"],
+    isLoadingMore: false,
     sectionGroupName: '',
     sectionGroupColor: '',
     sectionDesc: ''
@@ -258,7 +265,8 @@ Page({
       console.log(res)//这里已经取到了相应的数组
       if (res.data == "") {
         this.setData({
-          kong: true
+          kong: true,
+          isLoadingMore: false
         })
         wx.stopPullDownRefresh({})
         // wx.hideLoading({})
@@ -291,7 +299,7 @@ Page({
 
       this.setData({
         ss_xx: ss_xx,
-        kong: true
+        isLoadingMore: false
       })
       if (shuaxin) {
         wx.stopPullDownRefresh({})
@@ -302,6 +310,9 @@ Page({
         })
       } else {
       }
+    }).catch(() => {
+      this.setData({ isLoadingMore: false })
+      wx.stopPullDownRefresh({})
     })
   },
 
@@ -316,30 +327,26 @@ Page({
   },
   //生命周期函数--监听页面显示
   onShow: function () {
-    //点赞页面返回更新点赞评论浏览状态
-    var index = this.data.index
-    var ss_xx = this.data.ss_xx
-    console.log("index::::", index)
-    if (index >= 0) {
-      ss_xx[index].ss_xx.look = app.ssinfo.looknb
-      var loveinfo = app.loveinfo
-      //console.log("app.loveinfo:",loveinfo)
-      if (loveinfo == 'true') {
-        console.log("返回点赞：", index)
-        ss_xx[index].love = true
-        app.loveinfo = ""
-      } else if (loveinfo == 'false') {
-        console.log("返回取消点赞：", index)
-        ss_xx[index].love = false
-        app.loveinfo = ""
-      }
-      ss_xx[index].ss_xx.huifunb = app.ssinfo.plnb
-      ss_xx[index].ss_xx.dianzannb = app.ssinfo.lovenb
-      this.setData({
-        ss_xx: ss_xx,
-        index: -1
-      })
+    if (themeService && typeof themeService.applyThemeToPage === 'function') {
+      themeService.applyThemeToPage(this)
+    }
+    const activeSchoolId = (app.getCurrentSchoolId && app.getCurrentSchoolId()) || (app.currentSchool && (app.currentSchool.id || app.currentSchool.schoolId)) || ''
+    if (this._lastPlate1SchoolId && activeSchoolId && this._lastPlate1SchoolId !== activeSchoolId) {
+      this._lastPlate1SchoolId = activeSchoolId
+      this.shuaxin()
+    } else {
+      this._lastPlate1SchoolId = activeSchoolId
+    }
 
+    // 跨页面统一状态同步 (点赞、评论数、收藏等)
+    if (Array.isArray(this.data.ss_xx) && this.data.ss_xx.length > 0) {
+      const { changed, list } = postService.applyPostState(this.data.ss_xx)
+      if (changed) {
+        this.setData({
+          ss_xx: list,
+          index: -1
+        })
+      }
     }
   },
   //生命周期函数--监听页面隐藏
@@ -350,6 +357,8 @@ Page({
   onPullDownRefresh: function () { },
   //页面上拉触底事件的处理函数！！！！！！！！！！！！！！！
   onReachBottom: function () {
+    if (this.data.kong) return
+    this.setData({ isLoadingMore: true })
     this.jiazai()
   },
 
@@ -495,17 +504,8 @@ Page({
     var id = e.currentTarget.dataset.id
     var index = e.currentTarget.dataset.index
 
-    console.log(e.currentTarget.dataset)
-
     var obj = wx.getLaunchOptionsSync()
-    console.log('启动小程序的路径:', obj.path)
-    console.log('启动小程序的场景值:', obj.scene)
-    console.log('启动小程序的 query 参数:', obj.query)
-    console.log('来源信息:', obj.shareTicket)
-    console.log('来源信息参数appId:', obj.referrerInfo.appId)
-    console.log('来源信息传过来的数据:', obj.referrerInfo.extraData)
-
-    if (obj.scene == 1154) {
+    if (obj && obj.scene == 1154) {
       wx.showToast({
         title: '前往小程序👇',
         icon: 'none',
@@ -578,7 +578,7 @@ Page({
     var posttitle = choosetitle111 ? ("说说关于 #" + choosetitle111 + " 的新鲜事...") : "说说今天的新鲜事 "
 
     wx.navigateTo({
-      url: '../post/post?choosetitle=' + encodeURIComponent(choosetitle) + "&tctitle=" + encodeURIComponent(tctitle) + "&posttitle=" + encodeURIComponent(posttitle) + "&choosetitle111=" + encodeURIComponent(choosetitle111)
+      url: '/package-post/pages/post/post?choosetitle=' + encodeURIComponent(choosetitle) + "&tctitle=" + encodeURIComponent(tctitle) + "&posttitle=" + encodeURIComponent(posttitle) + "&choosetitle111=" + encodeURIComponent(choosetitle111)
     })
   },
 
@@ -606,18 +606,6 @@ Page({
     return {
       title: this.data.choosetitle + "...合集",
       path: "/pages/index/index"
-    }
-  },
-
-
-  onShareAppMessage: function () {
-
-    var choosetitle1 = this.data.choosetitlezhuanfa
-    var choosetitle = this.data.choosetitle
-
-    return {
-      title: choosetitle + "...合集",
-      path: "/pages/plate1/plate1?&choosetitle1=" + choosetitle1 + "&choosetitle=" + choosetitle + "&fenxiang=ture"
     }
   },
 
@@ -659,10 +647,10 @@ Page({
 
   onPostTopicTap(e) {
     const { choosetitle } = e.detail;
-    const dataset = { choosetitle };
-    this.tiaozhuan({
-      currentTarget: { dataset }
-    });
+    if (!choosetitle || choosetitle === this.data.choosetitle) return
+    wx.redirectTo({
+      url: '/pages/plate1/plate1?choosetitle=' + encodeURIComponent(choosetitle)
+    })
   },
 
   onPostLike(e) {
@@ -692,10 +680,24 @@ Page({
     });
   },
 
-  onPostMazhu(e) {
-    if (this.mazhu) {
-      this.mazhu(e);
-    }
-  },
+  // 引入统一的信息流交互能力 (点赞/收藏/马住/更多操作/举报/删除/置顶等)
+  ...feedMethods,
 
+  onShareAppMessage: function () {
+    const post = this._lastSharePost
+    if (post && post._id) {
+      const nr = (post.ss_xx && (post.ss_xx.nr || (post.ss_xx.orderdetail && post.ss_xx.orderdetail.ordertitle))) || '校园动态与互助'
+      const title = nr.length > 30 ? nr.substring(0, 30) + '...' : nr
+      return {
+        title: title,
+        path: utils.getPostTargetUrl({ postId: post._id, postType: post.postType || 'ss', schoolId: post.schoolId })
+      }
+    }
+    const choosetitle1 = this.data.choosetitlezhuanfa || ''
+    const choosetitle = this.data.choosetitle || ''
+    return {
+      title: choosetitle ? (choosetitle + '...合集') : '梅院黑市 · 校园互动',
+      path: '/pages/plate1/plate1?choosetitle1=' + encodeURIComponent(choosetitle1) + '&choosetitle=' + encodeURIComponent(choosetitle) + '&fenxiang=true'
+    }
+  }
 })

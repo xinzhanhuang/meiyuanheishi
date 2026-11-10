@@ -2,5 +2,7 @@
   "usingComponents": {
     "mp-slideview": "weui-miniprogram/slideview/slideview"
   },
-  "navigationBarTitleText": "已发布"
+  "navigationBarTitleText": "我的发布",
+  "navigationBarBackgroundColor": "#ffffff",
+  "navigationBarTextStyle": "black"
 }

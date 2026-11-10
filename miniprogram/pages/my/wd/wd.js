@@ -7,6 +7,7 @@ const userService = require('../../../services/user-service')
 const adminService = require('../../../services/admin-service')
 const messageService = require('../../../services/message-service')
 const identityService = require('../../../services/identity-service')
+const themeService = require('../../../utils/theme')
 
 Page({
   ...userMethods,
@@ -200,6 +201,9 @@ Page({
    * 生命周期函数--监听页面显示
    */
   onShow: function () {
+    try {
+      themeService.applyThemeToPage(this)
+    } catch (_) {}
     this.applyUserState(app.userInfo)
     this.bindUserWatcher()
     this.checkred()
@@ -231,6 +235,18 @@ Page({
 
   toSchoolSelector() {
     wx.navigateTo({ url: '/pages/school-selector/school-selector?returnUrl=pages/my/wd/wd' })
+  },
+
+  toSchoolHome() {
+    if (!app.getCurrentSchoolId || !app.getCurrentSchoolId()) {
+      wx.showToast({ title: '请先选择学校', icon: 'none' })
+      return
+    }
+    wx.navigateTo({ url: '/pages/school-home/school-home' })
+  },
+
+  toCampusAuth() {
+    wx.navigateTo({ url: '/pages/my/campus-auth/campus-auth' })
   },
 
   /**
@@ -344,6 +360,9 @@ Page({
 
     if (app.userInfo && app.userInfo.userinfo) {
       var LCU = app.userInfo.userinfo.LCU == true;
+      var mbti = (app.userInfo && app.userInfo.mbti) || app.userInfo.userinfo.mbti || ''
+      var hometown = (app.userInfo && app.userInfo.hometown) || app.userInfo.userinfo.hometown || ''
+      var mbtiBadgeStyle = utils.getMbtiBadgeStyle(mbti)
       this.setData({
         userphoto: app.userInfo.userinfo.userphoto,
         username: app.userInfo.userinfo.username,
@@ -353,6 +372,9 @@ Page({
         wenzhang: app.userInfo.wenzhang,
         zhuanye: app.zhuanye,
         gender: app.userInfo.userinfo.gender,
+        mbti: mbti,
+        hometown: hometown,
+        mbtiBadgeStyle: mbtiBadgeStyle,
         LCU: LCU
       })
     }

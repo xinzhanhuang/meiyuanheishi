@@ -1,349 +1,693 @@
-/* 违规处罚与申诉中心样式 (朵朵质感设计) */
+/* miniprogram/pages/my/appeal/appeal.wxss */
 page {
-  background-color: #f7f8fa;
-  color: #1f2329;
-  font-family: -apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, Helvetica, Arial, sans-serif;
+  background-color: #f6f7f9;
+  min-height: 100vh;
+}
+
+.audit-page-wrapper {
+  display: flex;
+  flex-direction: column;
+  min-height: 100vh;
+}
+
+/* 顶部通栏提示条（小红书同款浅蓝/警示浅黄/恢复浅绿横幅） */
+.xhs-top-banner {
+  background-color: #eef5fe;
+  padding: 16rpx 28rpx;
+  display: flex;
+  align-items: center;
   box-sizing: border-box;
 }
 
-.appeal-page {
-  min-height: 100vh;
-  padding-bottom: 60rpx;
-}
-
-/* 顶部说明卡片 */
-.header-banner {
-  background: #ffffff;
-  padding: 32rpx;
-  border-bottom: 1rpx solid #ebecee;
-}
-
-.banner-title-row {
-  display: flex;
-  align-items: center;
-  gap: 12rpx;
-  margin-bottom: 12rpx;
-}
-
-.banner-icon {
-  font-size: 36rpx;
-}
-
-.banner-title {
-  font-size: 32rpx;
-  font-weight: 700;
-  color: #1f2329;
-}
-
-.banner-desc {
-  font-size: 24rpx;
-  color: #646a73;
-  line-height: 1.6;
-}
-
-/* Tab 切换栏 */
-.nav-tabs {
-  display: flex;
-  background: #ffffff;
-  padding: 0 16rpx;
-  border-bottom: 1rpx solid #ebecee;
-  position: sticky;
-  top: 0;
-  z-index: 10;
-}
-
-.tab-item {
-  flex: 1;
-  text-align: center;
-  padding: 26rpx 0;
-  font-size: 28rpx;
-  color: #646a73;
-  position: relative;
-  font-weight: 500;
-}
-
-.tab-item.active {
-  color: #1f2329;
-  font-weight: 700;
-}
-
-.tab-indicator {
-  position: absolute;
-  bottom: 0;
-  left: 50%;
-  transform: translateX(-50%);
-  width: 48rpx;
-  height: 6rpx;
-  background: #ffaa00;
-  border-radius: 4rpx;
-}
-
-/* 内容主体 */
-.content-body {
-  padding: 24rpx;
-}
-
-.loading-box {
-  display: flex;
-  flex-direction: column;
-  align-items: center;
-  justify-content: center;
-  padding: 100rpx 0;
-  color: #8f959e;
-  font-size: 26rpx;
-}
-
-.spinner {
-  width: 44rpx;
-  height: 44rpx;
-  border: 4rpx solid #e1e4e8;
-  border-top-color: #ffaa00;
+.xhs-banner-icon {
+  width: 34rpx;
+  height: 34rpx;
+  background-color: #2b76ee;
+  color: #ffffff;
   border-radius: 50%;
-  animation: spin 0.8s linear infinite;
-  margin-bottom: 20rpx;
-}
-
-@keyframes spin {
-  to { transform: rotate(360deg); }
-}
-
-.empty-state {
+  font-size: 22rpx;
+  font-weight: bold;
   display: flex;
-  flex-direction: column;
   align-items: center;
   justify-content: center;
-  padding: 120rpx 40rpx;
-  text-align: center;
+  margin-right: 14rpx;
+  flex-shrink: 0;
 }
 
-.empty-icon {
-  font-size: 72rpx;
+.xhs-banner-text {
+  font-size: 25rpx;
+  color: #384a60;
+  line-height: 36rpx;
+}
+
+/* 警示黄横幅 */
+.xhs-top-banner-warning {
+  background-color: #fff7e6;
+}
+
+.xhs-top-banner-warning .warning-icon {
+  background-color: #fa8c16;
+}
+
+.xhs-top-banner-warning .xhs-banner-text {
+  color: #873800;
+}
+
+/* 恢复展示状态顶部横幅（清新绿） */
+.xhs-top-banner-restored {
+  background-color: #edfcf2;
+}
+
+.xhs-top-banner-restored .xhs-banner-icon {
+  background-color: #07c160;
+}
+
+.xhs-top-banner-restored .xhs-banner-text {
+  color: #0f6c38;
+}
+
+.audit-detail-container {
+  padding: 20rpx 24rpx 40rpx;
+  box-sizing: border-box;
+}
+
+/* 通用白色圆角卡片 */
+.section-card {
+  background-color: #ffffff;
+  border-radius: 20rpx;
+  padding: 28rpx 30rpx;
   margin-bottom: 20rpx;
+  box-sizing: border-box;
+  box-shadow: 0 2rpx 10rpx rgba(0, 0, 0, 0.02);
 }
 
-.empty-title {
-  font-size: 30rpx;
+/* 1. 账号主体卡片 */
+.user-account-card {
+  display: flex;
+  flex-direction: row;
+  align-items: center;
+}
+
+.user-avatar-img {
+  width: 104rpx;
+  height: 104rpx;
+  border-radius: 50%;
+  margin-right: 22rpx;
+  background-color: #f0f2f5;
+  flex-shrink: 0;
+}
+
+.user-info-col {
+  flex: 1;
+  display: flex;
+  flex-direction: column;
+}
+
+.user-name-row {
+  display: flex;
+  align-items: center;
+  flex-wrap: wrap;
+  gap: 12rpx;
+  margin-bottom: 8rpx;
+}
+
+.user-name-text {
+  font-size: 32rpx;
   font-weight: 600;
   color: #1f2329;
-  margin-bottom: 12rpx;
 }
 
-.empty-desc {
+.user-school-pill {
+  font-size: 22rpx;
+  padding: 2rpx 12rpx;
+  border-radius: 8rpx;
+  background-color: #f0f2f6;
+  color: #646a73;
+}
+
+.user-id-sub {
   font-size: 24rpx;
   color: #8f959e;
 }
 
-/* 申诉卡片通用 */
-.appeal-card {
-  background: #ffffff;
+.account-status-badge {
+  padding: 6rpx 16rpx;
   border-radius: 20rpx;
-  padding: 28rpx;
-  margin-bottom: 24rpx;
-  box-shadow: 0 4rpx 16rpx rgba(0, 0, 0, 0.03);
-}
-
-.card-top {
-  display: flex;
-  justify-content: space-between;
-  align-items: center;
-  margin-bottom: 20rpx;
-}
-
-.scope-tag {
-  background: #f2f3f5;
-  color: #4e5969;
   font-size: 22rpx;
-  padding: 4rpx 14rpx;
-  border-radius: 10rpx;
   font-weight: 600;
 }
 
-.status-pill {
-  font-size: 22rpx;
-  padding: 4rpx 14rpx;
-  border-radius: 12rpx;
-  font-weight: 600;
+.badge-danger {
+  background-color: #fff1f0;
+  color: #e05353;
+  border: 1rpx solid #ffa39e;
 }
 
-.status-hidden {
-  background: #fff2f0;
-  color: #ff4d4f;
-  border: 1rpx solid #ffccc7;
-}
-
-.status-pending {
-  background: #e6f7ff;
-  color: #1890ff;
-  border: 1rpx solid #91d5ff;
-}
-
-.status-approved {
-  background: #f6ffed;
+.badge-normal {
+  background-color: #f6ffed;
   color: #52c41a;
   border: 1rpx solid #b7eb8f;
 }
 
-.status-rejected {
-  background: #fff1f0;
-  color: #f5222d;
-  border: 1rpx solid #ffa39e;
+/* 2. 处置结果明细卡片 */
+.xhs-card-title {
+  font-size: 30rpx;
+  font-weight: bold;
+  color: #1a1a1a;
+  margin-bottom: 16rpx;
 }
 
-.status-active {
-  background: #fff7e6;
-  color: #fa8c16;
-  border: 1rpx solid #ffd591;
-}
-
-.status-ended {
-  background: #f5f5f5;
-  color: #8c8c8c;
-}
-
-/* 原因条 */
-.reason-strip {
-  background: #fffbe6;
-  border: 1rpx solid #ffe58f;
-  padding: 16rpx 20rpx;
-  border-radius: 12rpx;
-  margin-bottom: 20rpx;
-  font-size: 24rpx;
-  display: flex;
-}
-
-.reason-label {
-  color: #d48806;
+.xhs-result-text {
+  font-size: 30rpx;
   font-weight: 600;
-  flex-shrink: 0;
+  margin-bottom: 18rpx;
 }
 
-.reason-text {
-  color: #595959;
+.text-danger {
+  color: #e05353;
 }
 
-/* 帖子简要 */
-.post-preview {
-  background: #f9fafb;
-  padding: 20rpx;
-  border-radius: 14rpx;
-  margin-bottom: 20rpx;
+.text-success {
+  color: #07c160;
 }
 
-.post-nr {
-  font-size: 26rpx;
-  color: #33373d;
-  line-height: 1.5;
-  display: block;
-}
-
-.post-imgs {
+.xhs-info-row {
   display: flex;
-  gap: 12rpx;
-  margin-top: 14rpx;
-}
-
-.mini-img {
-  width: 120rpx;
-  height: 120rpx;
-  border-radius: 10rpx;
-}
-
-/* 答复反馈框 */
-.feedback-box {
-  background: #f6ffed;
-  border: 1rpx solid #b7eb8f;
-  padding: 16rpx 20rpx;
-  border-radius: 12rpx;
-  margin-bottom: 20rpx;
-  font-size: 24rpx;
-  display: flex;
-}
-
-.feedback-lbl {
-  color: #389e0d;
-  font-weight: 600;
-  flex-shrink: 0;
-}
-
-.feedback-val {
-  color: #262626;
-}
-
-/* 账号受限详情 */
-.restriction-detail {
-  background: #f9fafb;
-  padding: 20rpx;
-  border-radius: 14rpx;
-  margin-bottom: 20rpx;
-}
-
-.detail-row {
-  font-size: 26rpx;
   margin-bottom: 10rpx;
-  display: flex;
+  font-size: 26rpx;
+  line-height: 38rpx;
 }
 
-.detail-row:last-child {
-  margin-bottom: 0;
-}
-
-.lbl {
-  color: #646a73;
+.info-label {
+  color: #8f959e;
+  width: 140rpx;
   flex-shrink: 0;
 }
 
-.val {
+.info-val {
   color: #1f2329;
+  flex: 1;
 }
 
-.font-bold {
-  font-weight: 600;
-}
-
-/* 申诉记录陈述 */
-.speech-box {
-  background: #f9fafb;
-  padding: 20rpx;
-  border-radius: 14rpx;
-  margin-bottom: 20rpx;
-  font-size: 26rpx;
-}
-
-.speech-label {
-  color: #646a73;
-  margin-bottom: 6rpx;
-  display: block;
-}
-
-.speech-content {
-  color: #1f2329;
-  line-height: 1.5;
-}
-
-/* 底部操作行 */
-.card-footer {
+/* 3. 存在问题与违规详情卡片 */
+.xhs-card-title-row {
   display: flex;
   justify-content: space-between;
   align-items: center;
-  margin-top: 10rpx;
+  margin-bottom: 16rpx;
 }
 
-.time-sub {
+.xhs-card-title-row .xhs-card-title {
+  margin-bottom: 0;
+}
+
+.rules-wiki-link {
+  display: flex;
+  align-items: center;
+  font-size: 24rpx;
+  color: #2b76ee;
+}
+
+.rules-wiki-link .arrow {
+  margin-left: 4rpx;
+  font-size: 20rpx;
+}
+
+.problem-summary-text {
+  font-size: 28rpx;
+  color: #e05353;
+  font-weight: 500;
+  margin-bottom: 20rpx;
+  line-height: 40rpx;
+}
+
+.problem-items-list {
+  display: flex;
+  flex-direction: column;
+  gap: 14rpx;
+}
+
+.problem-item {
+  display: flex;
+  align-items: flex-start;
+  font-size: 25rpx;
+  line-height: 36rpx;
+  color: #555555;
+}
+
+.problem-item .item-num {
+  margin-right: 10rpx;
+  color: #999999;
+}
+
+/* 社区规范跳转链接行 */
+.guidelines-link-row {
+  margin-top: 22rpx;
+  padding: 16rpx 20rpx;
+  background-color: #f7f9fe;
+  border-radius: 12rpx;
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  border: 1rpx solid #e7effc;
+}
+
+.guidelines-link-text {
+  font-size: 25rpx;
+  font-weight: 500;
+  color: #2b76ee;
+}
+
+.guidelines-link-arrow {
   font-size: 22rpx;
-  color: #8f959e;
+  color: #2b76ee;
 }
 
-.btn-primary {
-  background: #ffcc00;
-  color: #1a1a1a;
-  border-radius: 30rpx;
-  font-size: 24rpx;
+.rules-sheet-link-btn {
+  background-color: #f0f4fa;
+  color: #2b76ee;
+  border-radius: 40rpx;
+  font-size: 26rpx;
+  font-weight: 500;
+  height: 76rpx;
+  line-height: 76rpx;
+  margin-bottom: 16rpx;
+  border: 1rpx solid #dce6f8;
+}
+
+/* 4. 帖子审核引导快捷条 */
+.post-moderation-shortcut {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  background-color: #f7f9ff;
+  border: 1rpx solid #e1e9ff;
+}
+
+.shortcut-left {
+  display: flex;
+  align-items: center;
+  gap: 16rpx;
+}
+
+.shortcut-icon {
+  font-size: 36rpx;
+}
+
+.shortcut-texts {
+  display: flex;
+  flex-direction: column;
+}
+
+.shortcut-title {
+  font-size: 27rpx;
   font-weight: 600;
+  color: #2b76ee;
 }
 
-.btn-disabled {
-  background: #e5e6eb;
-  color: #8f959e;
-  border-radius: 30rpx;
+.shortcut-sub {
+  font-size: 23rpx;
+  color: #7a8fa9;
+  margin-top: 4rpx;
+}
+
+.shortcut-arrow {
+  font-size: 26rpx;
+  color: #2b76ee;
+}
+
+/* 5. 平台建议卡片 */
+.xhs-advice-card {
+  margin-bottom: 20rpx;
+}
+
+.advice-item {
+  display: flex;
+  align-items: flex-start;
+  font-size: 25rpx;
+  line-height: 38rpx;
+  color: #666666;
+  margin-bottom: 12rpx;
+}
+
+.advice-item .item-num {
+  margin-right: 10rpx;
+  color: #999999;
+}
+
+/* 6. 申诉处理卡片 */
+.appeal-status-box {
+  padding: 24rpx;
+  border-radius: 14rpx;
+  box-sizing: border-box;
+}
+
+.status-box-pending {
+  background-color: #fff9e6;
+  border: 1rpx solid #ffe58f;
+}
+
+.status-box-approved {
+  background-color: #f6ffed;
+  border: 1rpx solid #b7eb8f;
+}
+
+.status-box-rejected {
+  background-color: #fff2f0;
+  border: 1rpx solid #ffccc7;
+}
+
+.appeal-status-header {
+  display: flex;
+  justify-content: space-between;
+  align-items: center;
+  margin-bottom: 16rpx;
+}
+
+.appeal-status-tag {
+  font-size: 27rpx;
+  font-weight: bold;
+  color: #d46b08;
+}
+
+.tag-success {
+  color: #389e0d;
+}
+
+.tag-danger {
+  color: #cf1322;
+}
+
+.appeal-time {
+  font-size: 23rpx;
+  color: #8c8c8c;
+}
+
+.appeal-detail-item {
+  font-size: 26rpx;
+  line-height: 40rpx;
+  color: #262626;
+  margin-bottom: 12rpx;
+  word-break: break-all;
+}
+
+.appeal-detail-item .label {
+  color: #8c8c8c;
+}
+
+.appeal-tip-sub {
+  font-size: 23rpx;
+  color: #8c8c8c;
+  line-height: 34rpx;
+}
+
+.appeal-btn-row {
+  margin-top: 18rpx;
+  display: flex;
+  justify-content: flex-end;
+}
+
+.re-appeal-btn {
+  background-color: #ffffff;
+  border: 1rpx solid #d9d9d9;
   font-size: 24rpx;
+  color: #595959;
+  border-radius: 30rpx;
+  padding: 10rpx 24rpx;
+  line-height: normal;
+  margin: 0;
+}
+
+/* 未申诉：表单框 */
+.appeal-form-tip {
+  font-size: 26rpx;
+  color: #595959;
+  margin-bottom: 16rpx;
+  line-height: 36rpx;
+}
+
+.appeal-textarea {
+  width: 100%;
+  height: 200rpx;
+  background-color: #f7f8fa;
+  border: 1rpx solid #e5e6eb;
+  border-radius: 12rpx;
+  padding: 18rpx 20rpx;
+  font-size: 26rpx;
+  color: #1d2129;
+  box-sizing: border-box;
+}
+
+.word-counter {
+  font-size: 22rpx;
+  color: #86909c;
+  text-align: right;
+  margin-top: 8rpx;
+  margin-bottom: 24rpx;
+}
+
+.submit-appeal-btn {
+  background-color: #c9cdd4;
+  color: #ffffff;
+  border-radius: 40rpx;
+  font-size: 28rpx;
+  font-weight: 500;
+  height: 80rpx;
+  line-height: 80rpx;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  border: none;
+}
+
+.submit-appeal-btn.active {
+  background-color: #2b76ee;
+}
+
+.submit-appeal-btn[disabled] {
+  background-color: #e5e6eb !important;
+  color: #86909c !important;
+}
+
+/* 正常状态盒 */
+.normal-status-box {
+  padding: 40rpx 20rpx;
+  text-align: center;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+}
+
+.normal-icon {
+  font-size: 60rpx;
+  margin-bottom: 12rpx;
+}
+
+.normal-title {
+  font-size: 30rpx;
+  font-weight: 600;
+  color: #52c41a;
+  margin-bottom: 8rpx;
+}
+
+.normal-desc {
+  font-size: 25rpx;
+  color: #8c8c8c;
+}
+
+/* 规则百科半屏抽屉 (小红书同款) */
+.rules-sheet-container {
+  position: fixed;
+  top: 0;
+  left: 0;
+  width: 100vw;
+  height: 100vh;
+  z-index: 1000;
+}
+
+.rules-sheet-mask {
+  position: absolute;
+  top: 0;
+  left: 0;
+  width: 100%;
+  height: 100%;
+  background: rgba(0, 0, 0, 0.5);
+}
+
+.rules-sheet-dialog {
+  position: absolute;
+  left: 0;
+  bottom: 0;
+  width: 100%;
+  max-height: 75vh;
+  background-color: #ffffff;
+  border-radius: 32rpx 32rpx 0 0;
+  display: flex;
+  flex-direction: column;
+  padding-bottom: constant(safe-area-inset-bottom);
+  padding-bottom: env(safe-area-inset-bottom);
+  animation: slideUp 0.25s ease-out;
+}
+
+@keyframes slideUp {
+  from {
+    transform: translateY(100%);
+  }
+  to {
+    transform: translateY(0);
+  }
+}
+
+.rules-sheet-header {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  padding: 30rpx 32rpx 20rpx;
+  border-bottom: 1rpx solid #f0f2f5;
+}
+
+.rules-sheet-title {
+  font-size: 32rpx;
+  font-weight: bold;
+  color: #1a1a1a;
+}
+
+.rules-sheet-close-btn {
+  width: 50rpx;
+  height: 50rpx;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+}
+
+.close-icon {
+  font-size: 32rpx;
+  color: #999999;
+}
+
+.rules-sheet-content {
+  padding: 24rpx 32rpx;
+  max-height: 55vh;
+  box-sizing: border-box;
+}
+
+.rules-intro-box {
+  background-color: #f7f9fc;
+  padding: 20rpx 24rpx;
+  border-radius: 12rpx;
+  margin-bottom: 24rpx;
+}
+
+.intro-title {
+  font-size: 27rpx;
+  font-weight: bold;
+  color: #2b76ee;
+  margin-bottom: 8rpx;
+  display: block;
+}
+
+.intro-desc {
+  font-size: 24rpx;
+  color: #666666;
+  line-height: 36rpx;
+}
+
+.rules-list {
+  display: flex;
+  flex-direction: column;
+  gap: 20rpx;
+}
+
+.rule-card {
+  border: 1rpx solid #eaedf1;
+  border-radius: 14rpx;
+  padding: 20rpx 22rpx;
+}
+
+.rule-card-header {
+  display: flex;
+  align-items: center;
+  margin-bottom: 10rpx;
+}
+
+.rule-badge {
+  font-size: 20rpx;
+  background-color: #eaf1fd;
+  color: #2b76ee;
+  padding: 2rpx 10rpx;
+  border-radius: 6rpx;
+  font-weight: bold;
+  margin-right: 12rpx;
+}
+
+.rule-card-title {
+  font-size: 27rpx;
+  font-weight: bold;
+  color: #1a1a1a;
+}
+
+.rule-card-body {
+  font-size: 24rpx;
+  color: #666666;
+  line-height: 36rpx;
+}
+
+.rules-sheet-footer {
+  padding: 16rpx 32rpx 24rpx;
+}
+
+.rules-sheet-confirm-btn {
+  background-color: #2b76ee;
+  color: #ffffff;
+  border-radius: 40rpx;
+  font-size: 28rpx;
+  font-weight: 500;
+  height: 80rpx;
+  line-height: 80rpx;
+}
+
+/* 深色模式适配 */
+.theme-dark page,
+.theme-dark.audit-page-wrapper {
+  background-color: #121212 !important;
+}
+
+.theme-dark .section-card,
+.theme-dark .rules-sheet-dialog {
+  background-color: #1e1e1e !important;
+  color: #e0e0e0;
+}
+
+.theme-dark .xhs-card-title,
+.theme-dark .user-name-text,
+.theme-dark .info-val,
+.theme-dark .rules-sheet-title,
+.theme-dark .rule-card-title {
+  color: #e0e0e0 !important;
+}
+
+.theme-dark .user-school-pill {
+  background-color: #2a2a2a;
+  color: #a0a0a0;
+}
+
+.theme-dark .appeal-textarea {
+  background-color: #262626 !important;
+  border-color: #383838 !important;
+  color: #e0e0e0 !important;
+}
+
+.theme-dark .rule-card {
+  border-color: #333333;
+}
+
+.theme-dark .rules-intro-box {
+  background-color: #262626;
+}
+
+.theme-dark .intro-desc,
+.theme-dark .rule-card-body,
+.theme-dark .problem-item,
+.theme-dark .advice-item {
+  color: #a0a0a0 !important;
 }

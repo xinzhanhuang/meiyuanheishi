@@ -1,0 +1,573 @@
+/* miniprogram/pages/post/audit-detail/audit-detail.wxss */
+page {
+  background-color: #f6f7f9;
+  min-height: 100vh;
+}
+
+.audit-page-wrapper {
+  display: flex;
+  flex-direction: column;
+  min-height: 100vh;
+}
+
+/* 顶部通栏提示条（小红书同款浅蓝横幅） */
+.xhs-top-banner {
+  background-color: #eef5fe;
+  padding: 16rpx 28rpx;
+  display: flex;
+  align-items: center;
+  box-sizing: border-box;
+}
+
+.xhs-banner-icon {
+  width: 34rpx;
+  height: 34rpx;
+  background-color: #2b76ee;
+  color: #ffffff;
+  border-radius: 50%;
+  font-size: 22rpx;
+  font-weight: bold;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  margin-right: 14rpx;
+  flex-shrink: 0;
+}
+
+.xhs-banner-text {
+  font-size: 25rpx;
+  color: #384a60;
+  line-height: 36rpx;
+}
+
+/* 恢复展示状态顶部横幅（清新绿） */
+.xhs-top-banner-restored {
+  background-color: #edfcf2;
+}
+
+.xhs-top-banner-restored .xhs-banner-icon {
+  background-color: #07c160;
+}
+
+.xhs-top-banner-restored .xhs-banner-text {
+  color: #0f6c38;
+}
+
+.audit-detail-container {
+  padding: 20rpx 24rpx 40rpx;
+  box-sizing: border-box;
+}
+
+/* 通用白色卡片 */
+.section-card {
+  background-color: #ffffff;
+  border-radius: 20rpx;
+  padding: 28rpx 30rpx;
+  margin-bottom: 20rpx;
+  box-sizing: border-box;
+  box-shadow: 0 2rpx 10rpx rgba(0, 0, 0, 0.02);
+}
+
+/* 1. 原帖卡片（左图右文结构，文字限3行） */
+.xhs-post-card {
+  display: flex;
+  flex-direction: row;
+  align-items: flex-start;
+  cursor: pointer;
+  transition: background-color 0.15s;
+}
+
+.post-info-hover {
+  background-color: #fcfdfe !important;
+}
+
+.post-cover-img {
+  width: 140rpx;
+  height: 140rpx;
+  border-radius: 12rpx;
+  margin-right: 22rpx;
+  flex-shrink: 0;
+  background-color: #f0f2f5;
+}
+
+.post-content-col {
+  flex: 1;
+  display: flex;
+  flex-direction: column;
+  justify-content: space-between;
+  min-height: 140rpx;
+}
+
+.post-title-text {
+  font-size: 29rpx;
+  font-weight: 500;
+  color: #222222;
+  line-height: 42rpx;
+  display: -webkit-box;
+  -webkit-box-orient: vertical;
+  -webkit-line-clamp: 3;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  word-break: break-all;
+}
+
+.post-publish-time {
+  font-size: 24rpx;
+  color: #8e95a0;
+  margin-top: 14rpx;
+}
+
+/* 卡片标题 */
+.xhs-card-title {
+  font-size: 32rpx;
+  font-weight: 600;
+  color: #1f2329;
+  line-height: 44rpx;
+  margin-bottom: 16rpx;
+}
+
+.xhs-card-title-row {
+  display: flex;
+  justify-content: space-between;
+  align-items: center;
+  margin-bottom: 16rpx;
+}
+
+.rules-wiki-link {
+  font-size: 25rpx;
+  color: #8e95a0;
+  display: flex;
+  align-items: center;
+  cursor: pointer;
+}
+
+.rules-wiki-link .arrow {
+  margin-left: 4rpx;
+  font-size: 22rpx;
+}
+
+/* 2. 处置结果 */
+.xhs-result-card .xhs-result-text {
+  font-size: 28rpx;
+  color: #333333;
+  line-height: 40rpx;
+}
+
+.xhs-time-sub {
+  font-size: 24rpx;
+  color: #8e95a0;
+  margin-top: 12rpx;
+}
+
+/* 3. 存在问题 */
+.problem-summary-text {
+  font-size: 28rpx;
+  font-weight: 600;
+  color: #222222;
+  margin-bottom: 16rpx;
+  line-height: 40rpx;
+}
+
+.problem-items-list {
+  display: flex;
+  flex-direction: column;
+  gap: 12rpx;
+}
+
+.problem-item,
+.advice-item {
+  display: flex;
+  flex-direction: row;
+  align-items: flex-start;
+  font-size: 26rpx;
+  color: #555555;
+  line-height: 38rpx;
+}
+
+.item-num {
+  width: 32rpx;
+  flex-shrink: 0;
+  color: #8e95a0;
+}
+
+.item-text {
+  flex: 1;
+}
+
+/* 社区规范跳转链接行 */
+.guidelines-link-row {
+  margin-top: 22rpx;
+  padding: 16rpx 20rpx;
+  background-color: #f7f9fe;
+  border-radius: 12rpx;
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  border: 1rpx solid #e7effc;
+}
+
+.guidelines-link-text {
+  font-size: 25rpx;
+  font-weight: 500;
+  color: #2b76ee;
+}
+
+.guidelines-link-arrow {
+  font-size: 22rpx;
+  color: #2b76ee;
+}
+
+.rules-sheet-link-btn {
+  background-color: #f0f4fa;
+  color: #2b76ee;
+  border-radius: 40rpx;
+  font-size: 26rpx;
+  font-weight: 500;
+  height: 76rpx;
+  line-height: 76rpx;
+  margin-bottom: 16rpx;
+  border: 1rpx solid #dce6f8;
+}
+
+/* 规则百科展开抽屉 */
+.rules-wiki-panel {
+  margin-top: 20rpx;
+  padding: 20rpx;
+  background-color: #f8f9fb;
+  border-radius: 12rpx;
+  border-left: 6rpx solid #2b76ee;
+}
+
+.wiki-title {
+  font-size: 26rpx;
+  font-weight: 600;
+  color: #2b76ee;
+  margin-bottom: 8rpx;
+}
+
+.wiki-desc {
+  font-size: 24rpx;
+  color: #666666;
+  line-height: 36rpx;
+}
+
+/* 4. 平台建议 */
+.xhs-advice-card .advice-item {
+  margin-top: 6rpx;
+}
+
+/* 5. 申诉处理卡片 */
+.appeal-status-box {
+  border-radius: 14rpx;
+  padding: 24rpx;
+  background-color: #f7f9fc;
+}
+
+.status-box-pending {
+  background-color: #fff9f0;
+  border: 1rpx solid #ffe8cc;
+}
+
+.status-box-approved {
+  background-color: #f0fbf4;
+  border: 1rpx solid #d4f3e1;
+}
+
+.status-box-rejected {
+  background-color: #fdf3f2;
+  border: 1rpx solid #fadbd8;
+}
+
+.appeal-status-header {
+  display: flex;
+  justify-content: space-between;
+  align-items: center;
+  margin-bottom: 14rpx;
+}
+
+.appeal-status-tag {
+  font-size: 27rpx;
+  font-weight: bold;
+  color: #d35400;
+}
+
+.tag-success {
+  color: #27ae60;
+}
+
+.tag-danger {
+  color: #c0392b;
+}
+
+.appeal-time {
+  font-size: 22rpx;
+  color: #999999;
+}
+
+.appeal-detail-item {
+  font-size: 25rpx;
+  color: #444444;
+  line-height: 38rpx;
+  margin-bottom: 12rpx;
+}
+
+.appeal-detail-item .label {
+  font-weight: 600;
+  color: #333333;
+}
+
+.appeal-tip-sub {
+  font-size: 22rpx;
+  color: #888888;
+  line-height: 32rpx;
+}
+
+.appeal-btn-row {
+  margin-top: 20rpx;
+  display: flex;
+  justify-content: flex-end;
+}
+
+.re-appeal-btn {
+  background-color: #ffffff;
+  color: #3875f6;
+  border: 1rpx solid #3875f6;
+  font-size: 25rpx;
+  height: 60rpx;
+  line-height: 60rpx;
+  padding: 0 24rpx;
+  border-radius: 30rpx;
+  margin: 0;
+}
+
+.re-appeal-btn::after {
+  display: none;
+}
+
+/* 申诉表单 */
+.appeal-form-tip {
+  font-size: 26rpx;
+  color: #666666;
+  margin-bottom: 16rpx;
+  line-height: 36rpx;
+}
+
+.appeal-textarea {
+  width: 100%;
+  height: 180rpx;
+  background-color: #f7f8fa;
+  border-radius: 14rpx;
+  padding: 18rpx 22rpx;
+  box-sizing: border-box;
+  font-size: 27rpx;
+  color: #222222;
+  line-height: 38rpx;
+}
+
+.word-counter {
+  text-align: right;
+  font-size: 22rpx;
+  color: #b0b7c3;
+  margin-top: 8rpx;
+  margin-bottom: 24rpx;
+}
+
+.submit-appeal-btn {
+  width: 100% !important;
+  height: 84rpx;
+  display: flex !important;
+  align-items: center !important;
+  justify-content: center !important;
+  padding: 0 !important;
+  margin: 0 !important;
+  line-height: 1 !important;
+  background-color: #d1d5db;
+  color: #ffffff;
+  border-radius: 16rpx;
+  font-size: 28rpx;
+  font-weight: 600;
+  border: none;
+  box-sizing: border-box;
+  transition: all 0.2s;
+}
+
+.submit-appeal-btn .btn-text {
+  line-height: 1;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+}
+
+.submit-appeal-btn.active {
+  background: linear-gradient(135deg, #4f80ff 0%, #2f6bf4 100%);
+  box-shadow: 0 6rpx 16rpx rgba(47, 107, 244, 0.28);
+}
+
+.submit-appeal-btn::after {
+  display: none;
+}
+
+/* 规则百科半屏弹窗 (Half-screen bottom sheet) */
+.rules-sheet-container {
+  position: fixed;
+  inset: 0;
+  z-index: 3000;
+}
+
+.rules-sheet-mask {
+  position: absolute;
+  inset: 0;
+  background: rgba(0, 0, 0, 0.55);
+  animation: rulesFadeIn 0.2s ease;
+}
+
+.rules-sheet-dialog {
+  position: absolute;
+  bottom: 0;
+  left: 0;
+  width: 100%;
+  max-height: 78vh;
+  background: #ffffff;
+  border-radius: 36rpx 36rpx 0 0;
+  display: flex;
+  flex-direction: column;
+  box-shadow: 0 -8rpx 32rpx rgba(0, 0, 0, 0.15);
+  animation: rulesSlideUp 0.25s cubic-bezier(0.25, 1, 0.5, 1);
+  box-sizing: border-box;
+}
+
+@keyframes rulesFadeIn {
+  from { opacity: 0; }
+  to { opacity: 1; }
+}
+
+@keyframes rulesSlideUp {
+  from { transform: translateY(100%); }
+  to { transform: translateY(0); }
+}
+
+.rules-sheet-header {
+  display: flex;
+  justify-content: space-between;
+  align-items: center;
+  padding: 32rpx 36rpx 20rpx;
+  border-bottom: 1rpx solid #f0f2f5;
+}
+
+.rules-sheet-title {
+  font-size: 32rpx;
+  font-weight: 700;
+  color: #1a1a1a;
+}
+
+.rules-sheet-close-btn {
+  padding: 8rpx 12rpx;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+}
+
+.close-icon {
+  font-size: 36rpx;
+  color: #999999;
+  line-height: 1;
+}
+
+.rules-sheet-content {
+  flex: 1;
+  max-height: calc(78vh - 220rpx);
+  padding: 24rpx 36rpx;
+  box-sizing: border-box;
+}
+
+.rules-intro-box {
+  background-color: #f7f9fc;
+  border-radius: 16rpx;
+  padding: 22rpx 24rpx;
+  margin-bottom: 24rpx;
+  border-left: 6rpx solid #2f6bf4;
+}
+
+.intro-title {
+  display: block;
+  font-size: 28rpx;
+  font-weight: 600;
+  color: #2f6bf4;
+  margin-bottom: 8rpx;
+}
+
+.intro-desc {
+  display: block;
+  font-size: 24rpx;
+  color: #666666;
+  line-height: 36rpx;
+}
+
+.rules-list {
+  display: flex;
+  flex-direction: column;
+  gap: 20rpx;
+  padding-bottom: 20rpx;
+}
+
+.rule-card {
+  background-color: #fafbfc;
+  border: 1rpx solid #edf0f5;
+  border-radius: 16rpx;
+  padding: 22rpx 24rpx;
+}
+
+.rule-card-header {
+  display: flex;
+  align-items: center;
+  margin-bottom: 10rpx;
+}
+
+.rule-badge {
+  background: #eef4ff;
+  color: #2f6bf4;
+  font-size: 20rpx;
+  font-weight: 600;
+  padding: 4rpx 12rpx;
+  border-radius: 8rpx;
+  margin-right: 14rpx;
+  flex-shrink: 0;
+}
+
+.rule-card-title {
+  font-size: 27rpx;
+  font-weight: 600;
+  color: #222222;
+}
+
+.rule-card-body {
+  font-size: 24rpx;
+  color: #666666;
+  line-height: 36rpx;
+}
+
+.rules-sheet-footer {
+  padding: 20rpx 36rpx env(safe-area-inset-bottom, 32rpx);
+  border-top: 1rpx solid #f0f2f5;
+  background-color: #ffffff;
+}
+
+.rules-sheet-confirm-btn {
+  width: 100% !important;
+  height: 84rpx;
+  background: linear-gradient(135deg, #4f80ff 0%, #2f6bf4 100%);
+  color: #ffffff;
+  border-radius: 42rpx;
+  font-size: 28rpx;
+  font-weight: 600;
+  display: flex !important;
+  align-items: center !important;
+  justify-content: center !important;
+  border: none;
+  box-shadow: 0 6rpx 16rpx rgba(47, 107, 244, 0.28);
+}
+
+.rules-sheet-confirm-btn::after {
+  display: none;
+}
+

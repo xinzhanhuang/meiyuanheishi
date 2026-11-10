@@ -9,6 +9,7 @@ function returnUrl(options) {
 
 function resolveSchoolName(schools, schoolId) {
   if (!schoolId) return ''
+  if (schoolId === 'tjarts') return '天津美术学院'
   const item = (schools || []).find(s => s.id === schoolId)
   return item ? (item.name || item.shortName || schoolId) : schoolId
 }
@@ -24,7 +25,18 @@ Page({
     currentSchoolName: '',
     homeSchoolId: '',
     homeSchoolName: '',
-    returnUrl: '/pages/index/index'
+    returnUrl: '/pages/index/index',
+    showSchoolConfirmModal: false,
+    pendingSchoolId: '',
+    pendingSchoolName: '',
+    pendingSchoolTarget: null,
+    confirmCountdown: 0
+  },
+
+  onShow() {
+    try {
+      require('../../utils/theme').applyThemeToPage(this)
+    } catch (_) {}
   },
 
   onLoad(options) {
@@ -36,13 +48,18 @@ Page({
 
     const currentSchoolId = app.getCurrentSchoolId()
     const homeSchoolId = (app.getMainSchoolId && app.getMainSchoolId()) ||
-      (app.userInfo && (app.userInfo.homeSchoolId || app.userInfo.schoolId)) || ''
+      (app.userInfo && (app.userInfo.homeSchoolId || app.userInfo.schoolId)) ||
+      (typeof wx !== 'undefined' && typeof wx.getStorageSync === 'function' ? wx.getStorageSync('userHomeSchoolId') : '') || ''
+    const pages = (typeof getCurrentPages === 'function' && getCurrentPages()) || []
+    const isPrevSet = pages.length >= 2 && pages[pages.length - 2].route && pages[pages.length - 2].route.includes('set')
+    const fromSet = Boolean((options && (options.from === 'set' || options.mode === 'select')) || isPrevSet)
 
     this.setData({
       enabled: true,
       returnUrl: returnUrl(options),
       currentSchoolId,
-      homeSchoolId
+      homeSchoolId,
+      fromSet
     })
 
     const refresh = typeof app.refreshSchoolConfig === 'function'
@@ -116,11 +133,6 @@ Page({
     const schoolId = e.currentTarget.dataset.schoolId
     if (!schoolId) return
 
-    if (schoolId === this.data.currentSchoolId && this.data.currentSchoolId) {
-      wx.showToast({ title: '当前已在浏览该院校', icon: 'none' })
-      return
-    }
-
     const targetSchool = (this.data.schools || []).find(s => s.id === schoolId)
     if (!targetSchool) return
 
@@ -129,6 +141,17 @@ Page({
       wx.navigateTo({
         url: `/pages/school-petition/school-petition?schoolId=${encodeURIComponent(schoolId)}`
       })
+      return
+    }
+
+    // 1. 如果是从设置/个人信息页面进入选择学校（弹出朵朵同款倒计时确认弹窗，确认后返回个人信息页）
+    if (this.data.fromSet) {
+      this.openSchoolConfirmModal(schoolId, targetSchool)
+      return
+    }
+
+    if (schoolId === this.data.currentSchoolId && this.data.currentSchoolId) {
+      wx.showToast({ title: '当前已在浏览该院校', icon: 'none' })
       return
     }
 
@@ -151,7 +174,170 @@ Page({
     this.executeSelectSchool(schoolId)
   },
 
+  /**
+   * 打开朵朵同款院校确认弹窗（带 3 秒阅读倒计时）
+   */
+  openSchoolConfirmModal(schoolId, targetSchool) {
+    const target = targetSchool || (this.data.schools || []).find(s => s.id === schoolId)
+    let schoolName = (target && target.name) || resolveSchoolName(this.data.schools, schoolId) || '天津美术学院'
+    if (schoolId === 'tjarts' || schoolName === '天美' || schoolName === '天美术' || (schoolName && schoolName.includes('天美'))) {
+      schoolName = '天津美术学院'
+    }
+
+    this.clearConfirmCountdownTimer()
+    this.setData({
+      showSchoolConfirmModal: true,
+      pendingSchoolId: schoolId,
+      pendingSchoolName: schoolName,
+      pendingSchoolTarget: target || { id: schoolId, name: schoolName },
+      confirmCountdown: 3
+    })
+
+    if (typeof setInterval === 'function') {
+      this._confirmCountdownTimer = setInterval(() => {
+        const next = (this.data.confirmCountdown || 0) - 1
+        if (next <= 0) {
+          this.clearConfirmCountdownTimer()
+          this.setData({ confirmCountdown: 0 })
+        } else {
+          this.setData({ confirmCountdown: next })
+        }
+      }, 1000)
+    }
+  },
+
+  clearConfirmCountdownTimer() {
+    if (this._confirmCountdownTimer) {
+      clearInterval(this._confirmCountdownTimer)
+      this._confirmCountdownTimer = null
+    }
+  },
+
+  onCancelSchoolConfirmModal() {
+    this.clearConfirmCountdownTimer()
+    this.setData({
+      showSchoolConfirmModal: false,
+      pendingSchoolId: '',
+      pendingSchoolName: '',
+      pendingSchoolTarget: null,
+      confirmCountdown: 0
+    })
+  },
+
+  onConfirmSchoolModal() {
+    if (this.data.confirmCountdown > 0) {
+      return
+    }
+    const schoolId = this.data.pendingSchoolId
+    const targetSchool = this.data.pendingSchoolTarget
+    this.clearConfirmCountdownTimer()
+    this.setData({
+      showSchoolConfirmModal: false,
+      confirmCountdown: 0
+    })
+    if (schoolId) {
+      this.handleSelectForSetProfile(schoolId, targetSchool)
+    }
+  },
+
+  noop() {},
+
+  onUnload() {
+    this.clearConfirmCountdownTimer()
+  },
+
+  /**
+   * 个人资料页（fromSet）选校后直接保存并返回
+   */
+  handleSelectForSetProfile(schoolId, targetSchool) {
+    const target = targetSchool || (this.data.schools || []).find(s => s.id === schoolId)
+    let schoolName = (target && target.name) || resolveSchoolName(this.data.schools, schoolId) || '天津美术学院'
+    if (schoolId === 'tjarts' || schoolName === '天美' || schoolName === '天美术' || (schoolName && schoolName.includes('天美'))) {
+      schoolName = '天津美术学院'
+    }
+
+    // 1. 本地 Storage 写入最新选校凭据（双重保障 100% 接收）
+    try {
+      wx.setStorageSync('SELECTED_SCHOOL_UPDATE', {
+        schoolId: schoolId,
+        schoolName: schoolName,
+        time: Date.now()
+      })
+      wx.setStorageSync('userHomeSchoolId', schoolId)
+      wx.setStorageSync('currentSchoolId', schoolId)
+    } catch (_) {}
+
+    // 2. 更新全局 App 状态
+    if (app.updateCurrentSchool && typeof app.updateCurrentSchool === 'function') {
+      app.updateCurrentSchool(schoolId)
+    }
+    if (app.setCurrentSchoolId && typeof app.setCurrentSchoolId === 'function') {
+      app.setCurrentSchoolId(schoolId)
+    }
+    app.homeSchoolId = schoolId
+    app.currentSchoolId = schoolId
+    if (!app.userInfo) app.userInfo = { userinfo: {} }
+    if (!app.userInfo.userinfo) app.userInfo.userinfo = {}
+    app.userInfo.schoolId = schoolId
+    app.userInfo.homeSchoolId = schoolId
+    app.userInfo.userinfo.schoolId = schoolId
+    app.userInfo.userinfo.schoolName = schoolName
+    app.userInfo.userinfo.homeSchoolId = schoolId
+
+    // 3. 直接更新上一页（pages/my/set/set）并触发自动保存
+    const pages = (typeof getCurrentPages === 'function' && getCurrentPages()) || []
+    const prevPage = pages.length >= 2 ? pages[pages.length - 2] : null
+    if (prevPage) {
+      if (typeof prevPage.setData === 'function') {
+        prevPage.setData({
+          schoolId: schoolId,
+          selectedSchoolName: schoolName
+        })
+      }
+      if (typeof prevPage.autoSaveProfile === 'function') {
+        prevPage.autoSaveProfile({
+          schoolId: schoolId,
+          schoolName: schoolName,
+          homeSchoolId: schoolId
+        }).catch(err => {
+          console.warn('保存选定院校提示:', err)
+        })
+      }
+    } else {
+      try {
+        const userService = require('../../services/user-service')
+        if (userService && typeof userService.updateProfile === 'function') {
+          userService.updateProfile({
+            schoolId: schoolId,
+            schoolName: schoolName,
+            homeSchoolId: schoolId
+          }).catch(() => {})
+        }
+      } catch (_) {}
+    }
+
+    wx.showToast({
+      title: '已选择 ' + schoolName,
+      icon: 'success',
+      duration: 800
+    })
+
+    setTimeout(() => {
+      if (pages.length > 1) {
+        wx.navigateBack({ delta: 1 })
+      } else {
+        wx.redirectTo({ url: '/pages/my/set/set' })
+      }
+    }, 350)
+  },
+
   executeSelectSchool(schoolId) {
+    if (this.data.fromSet) {
+      const target = (this.data.schools || []).find(s => s.id === schoolId)
+      this.handleSelectForSetProfile(schoolId, target)
+      return
+    }
+
     if (!schoolId || (schoolId === this.data.currentSchoolId && this.data.currentSchoolId)) {
       wx.showToast({ title: '当前已在浏览该院校', icon: 'none' })
       return
@@ -159,6 +345,7 @@ Page({
 
     wx.showLoading({ title: '切换中', mask: true })
     try {
+      app._hasSelectedBrowseSchoolInSession = true
       schoolSelector.selectBrowseSchool(app, schoolId)
       wx.hideLoading()
       wx.reLaunch({ url: this.data.returnUrl || '/pages/index/index' })
@@ -186,6 +373,11 @@ Page({
    */
   setMainSchool(event) {
     const schoolId = event.currentTarget.dataset.schoolId
+    if (this.data.fromSet) {
+      const target = (this.data.schools || []).find(s => s.id === schoolId)
+      this.openSchoolConfirmModal(schoolId, target)
+      return
+    }
     this.executeSetMainSchool(schoolId, false)
   },
 
@@ -241,6 +433,11 @@ Page({
           return schoolSelector.selectMainSchool(app, schoolId)
         }).then(() => {
           wx.hideLoading()
+          try {
+            if (typeof wx !== 'undefined' && typeof wx.setStorageSync === 'function') {
+              wx.setStorageSync('userHomeSchoolId', schoolId)
+            }
+          } catch (_) {}
           const schools = this.data.schools
           this.setData({
             homeSchoolId: schoolId,

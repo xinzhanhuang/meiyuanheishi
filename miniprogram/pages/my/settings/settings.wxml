@@ -1,0 +1,122 @@
+<page-meta page-style="{{themeStyle}}" />
+<view class="settings-page {{isDark ? 'theme-dark' : ''}}" style="{{themeStyle}}">
+
+  <!-- 第一组：外观与主题 -->
+  <view class="settings-group">
+    <view class="group-title">外观与主题</view>
+    <view class="group-card">
+      <!-- 主题颜色 (整合 30 款调色盘半屏抽屉) -->
+      <view class="cell-item last-cell" bindtap="openThemeDrawer">
+        <view class="cell-left">
+          <text class="cell-label">主题颜色</text>
+        </view>
+        <view class="cell-right">
+          <view class="theme-color-dot" style="background-color: {{currentTheme.primary}};"></view>
+          <text class="cell-value">{{currentTheme.name || '经典梅院蓝'}}</text>
+          <image class="cell-arrow" src="/images/icon/you.png" mode="widthFix"></image>
+        </view>
+      </view>
+    </view>
+  </view>
+
+  <!-- 第二组：通知与声音 -->
+  <view class="settings-group">
+    <view class="group-title">通知与提醒</view>
+    <view class="group-card">
+      <!-- 收到消息震动 -->
+      <view class="cell-item switch-row last-cell">
+        <view class="cell-left-block">
+          <text class="cell-label">收到消息震动</text>
+          <text class="cell-subtip">开启后在使用小程序时，收到新消息会轻微震动提醒</text>
+        </view>
+        <switch class="cell-switch" checked="{{messageVibrate}}" bindchange="onToggleMessageVibrate" color="{{isDark ? (currentTheme.darkPrimary || '#2a3a67') : (currentTheme.primary || '#384f8f')}}" />
+      </view>
+    </view>
+  </view>
+
+  <!-- 第三组：通用与系统 -->
+  <view class="settings-group">
+    <view class="group-title">存储与版本</view>
+    <view class="group-card">
+      <!-- 清理本地缓存 -->
+      <view class="cell-item" bindtap="handleClearStorage">
+        <view class="cell-left">
+          <text class="cell-label">清理本地缓存</text>
+        </view>
+        <view class="cell-right">
+          <text class="cell-value">{{cacheSizeText}}</text>
+          <image class="cell-arrow" src="/images/icon/you.png" mode="widthFix"></image>
+        </view>
+      </view>
+
+      <!-- 检查更新 -->
+      <view class="cell-item last-cell" bindtap="handleCheckUpdate">
+        <view class="cell-left">
+          <text class="cell-label">检查新版本</text>
+        </view>
+        <view class="cell-right">
+          <text class="cell-value">v{{appVersion}}</text>
+          <image class="cell-arrow" src="/images/icon/you.png" mode="widthFix"></image>
+        </view>
+      </view>
+    </view>
+  </view>
+
+  <!-- 第四组：账号与安全 -->
+  <view class="settings-group">
+    <view class="group-title">账号与安全</view>
+    <view class="group-card">
+      <!-- 退出登录 -->
+      <view class="cell-item" bindtap="handleLogout">
+        <view class="cell-left">
+          <text class="cell-label">退出登录</text>
+        </view>
+        <view class="cell-right">
+          <image class="cell-arrow" src="/images/icon/you.png" mode="widthFix"></image>
+        </view>
+      </view>
+
+      <!-- 注销账号 (合规红色告警项) -->
+      <view class="cell-item danger-row last-cell" bindtap="handleDeleteAccount">
+        <view class="cell-left-block">
+          <text class="cell-label danger-text">注销账号</text>
+          <text class="cell-subtip">注销后不可恢复，永久清空所有帖子、派单与个人资产</text>
+        </view>
+        <view class="cell-right">
+          <text class="cell-value danger-text">注销</text>
+          <image class="cell-arrow" src="/images/icon/you.png" mode="widthFix"></image>
+        </view>
+      </view>
+    </view>
+  </view>
+
+  <!-- 主题颜色选择半屏抽屉 (朵朵同款) -->
+  <view class="drawer-mask" wx:if="{{showThemeDrawer}}" bindtap="closeThemeDrawer">
+    <view class="drawer-panel" catchtap="noop">
+      <view class="drawer-header">
+        <text class="drawer-title">选择外观主题（共{{presetThemes.length}}款）</text>
+        <view class="drawer-close" bindtap="closeThemeDrawer">✕</view>
+      </view>
+      <scroll-view scroll-y class="drawer-scroll" enable-back-to-top>
+        <view class="theme-palette-grid">
+          <view wx:for="{{presetThemes}}" wx:key="id" class="theme-card {{item.id === currentTheme.id ? 'active' : ''}}" data-id="{{item.id}}" bindtap="selectTheme">
+            <view class="theme-card-color-bar" style="background-color: {{item.primary}};"></view>
+            <view class="theme-card-body">
+              <view class="theme-card-title-row">
+                <text class="theme-card-name">{{item.name}}</text>
+                <text wx:if="{{item.id === currentTheme.id}}" class="theme-badge-active" style="background-color: {{item.primaryLight}}; color: {{item.primary}};">使用中</text>
+              </view>
+              <text class="theme-card-desc">{{item.desc}}</text>
+            </view>
+            <view class="theme-check-icon" wx:if="{{item.id === currentTheme.id}}" style="color: {{item.primary}};">✓</view>
+          </view>
+        </view>
+      </scroll-view>
+    </view>
+  </view>
+
+  <view class="footer-safe-padding"></view>
+
+  <!-- 全局统一自定义弹窗组件 (负责深浅色自适应对话框) -->
+  <custom-modal id="custom-modal" />
+</view>

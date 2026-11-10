@@ -1,16 +1,10 @@
 
 
-<!-- 
-
-<view class="title">{{banner.title}}</view>
-
-
-<view class="rich-text-cell">
-  <rich-text nodes="{{banner.content}}"></rich-text>
-</view> -->
-
 <view class="page-body">
   <view class="page-section page-section-gap">
     <web-view src="{{title}}"></web-view>
   </view>
 </view>
+
+<!-- 全局统一自定义弹窗与操作菜单 -->
+<custom-modal id="custom-modal" />

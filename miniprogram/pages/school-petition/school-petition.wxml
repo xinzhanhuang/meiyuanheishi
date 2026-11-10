@@ -1,4 +1,5 @@
-<view class="container">
+<page-meta page-style="{{themeStyle}}" />
+<view class="container {{isDark ? 'theme-dark' : ''}}" style="{{themeStyle}}">
   <!-- 1. 顶部高校名片与愿景 -->
   <view class="header-card">
     <view class="status-badge">
@@ -74,3 +75,6 @@
     </view>
   </view>
 </view>
+
+<!-- 全局统一自定义弹窗与操作菜单 -->
+<custom-modal id="custom-modal" />

@@ -1,46 +1,13 @@
-/* 消息中心分类选项卡 */
-.msg-tabs {
-  display: flex;
-  background-color: var(--color-card, #fff);
-  border-bottom: 1rpx solid var(--color-border, #eee);
-  position: sticky;
-  top: 0;
-  z-index: 10;
+/* 消息二级页面全局容器 */
+page {
+  background-color: var(--color-page-soft, #f6f7fb);
+  min-height: 100vh;
 }
 
-.tab-item {
-  flex: 1;
-  text-align: center;
-  padding: 22rpx 6rpx;
-  font-size: 26rpx;
-  color: var(--color-text-secondary, #777);
-  position: relative;
-  display: flex;
-  justify-content: center;
-  align-items: center;
-  white-space: nowrap;
-}
-
-.tab-item.active {
-  color: var(--color-primary, #384f8f);
-  font-weight: bold;
-  border-bottom: 4rpx solid var(--color-primary, #384f8f);
-}
-
-.badge {
-  background-color: #ff4d49;
-  color: #fff;
-  font-size: 18rpx;
-  min-width: 26rpx;
-  height: 26rpx;
-  line-height: 26rpx;
-  padding: 0 6rpx;
-  border-radius: 13rpx;
-  margin-left: 6rpx;
-}
-
-.badge.danger-badge {
-  background-color: #d63031;
+.xiaoxi-page {
+  min-height: 100vh;
+  box-sizing: border-box;
+  background-color: var(--color-page-soft, #f6f7fb);
 }
 
 .top-bar {
@@ -181,7 +148,7 @@
   background-color: var(--color-border, #eeeeee);
   border-radius: 10rpx;
   padding: 5rpx 10rpx;
-  margin-left: -10rpx;
+  /* margin-left: 3rpx; */
  
 }
 
@@ -194,7 +161,6 @@
   padding: 10rpx;
 }
 
-.empty-tip,
 .empty-state-wrap {
   display: flex;
   flex-direction: column;
@@ -249,6 +215,23 @@
   align-items: center;
 }
 
+.violation-duration-tag {
+  font-size: 20rpx;
+  font-weight: 600;
+  color: #e03131;
+  background-color: #ffe3e3;
+  padding: 2rpx 10rpx;
+  border-radius: 6rpx;
+  margin-left: 12rpx;
+  line-height: 28rpx;
+  white-space: nowrap;
+}
+
+.violation-penalty-text {
+  color: #d9480f !important;
+  font-weight: 600;
+}
+
 .violation-title {
   font-size: 29rpx;
   font-weight: 600;
@@ -272,32 +255,201 @@
 .violation-content-row,
 .violation-reason-row {
   display: flex;
-  align-items: flex-start;
+  align-items: center;
   font-size: 25rpx;
   line-height: 36rpx;
+  overflow: hidden;
 }
 
 .violation-label {
   color: #888888;
   flex-shrink: 0;
+  white-space: nowrap;
 }
 
 .violation-text {
   color: #333333;
-  word-break: break-all;
   overflow: hidden;
   text-overflow: ellipsis;
-  display: -webkit-box;
-  -webkit-box-orient: vertical;
-  -webkit-line-clamp: 2;
+  white-space: nowrap;
+  flex: 1;
+  min-width: 0;
 }
 
 .violation-reason {
   color: #e03131;
   font-weight: 500;
-  word-break: break-all;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+  flex: 1;
+  min-width: 0;
 }
 
 .card-restored .violation-reason {
   color: #0f6c38;
 }
+
+.violation-content-container {
+  display: flex;
+  justify-content: space-between;
+  align-items: center;
+  gap: 16rpx;
+  margin-top: 4rpx;
+}
+
+.violation-main-content {
+  flex: 1;
+  min-width: 0;
+}
+
+.violation-sub-row {
+  margin-top: 8rpx;
+  font-size: 23rpx;
+  color: #777777;
+  background-color: #ebeef3;
+  padding: 4rpx 10rpx;
+  border-radius: 6rpx;
+  display: flex;
+  align-items: center;
+}
+
+.violation-sub-label {
+  color: #888888;
+  flex-shrink: 0;
+}
+
+.violation-sub-text {
+  color: #555555;
+  white-space: nowrap;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  flex: 1;
+}
+
+/* 缩略图容器：仅当原帖/草稿带图时展示，无图零占位 */
+.violation-thumb-box {
+  position: relative;
+  width: 96rpx;
+  height: 96rpx;
+  border-radius: 10rpx;
+  overflow: hidden;
+  flex-shrink: 0;
+  background-color: #e8e8e8;
+}
+
+.violation-thumb-img {
+  width: 100%;
+  height: 100%;
+  object-fit: cover;
+}
+
+.violation-thumb-badge {
+  position: absolute;
+  left: 0;
+  top: 0;
+  right: 0;
+  bottom: 0;
+  background-color: rgba(0, 0, 0, 0.45);
+  display: flex;
+  align-items: center;
+  justify-content: center;
+}
+
+.violation-thumb-badge .badge-text {
+  color: #ffffff;
+  font-size: 20rpx;
+  font-weight: 500;
+  letter-spacing: 1rpx;
+}
+
+/* 朵朵同款：取消追踪操作条 */
+.track-action-bar {
+  margin-top: 14rpx;
+  display: flex;
+  align-items: center;
+}
+
+.cancel-track-btn {
+  display: inline-flex;
+  align-items: center;
+  padding: 6rpx 14rpx 6rpx 10rpx;
+  background-color: #f5f6f8;
+  border-radius: 8rpx;
+  transition: opacity 0.2s;
+}
+
+.cancel-track-btn:active {
+  opacity: 0.6;
+}
+
+.cancel-track-icon {
+  width: 26rpx;
+  height: 26rpx;
+  margin-right: 8rpx;
+  opacity: 0.7;
+}
+
+.cancel-track-text {
+  font-size: 22rpx;
+  color: #666666;
+  font-weight: 500;
+}
+
+.cancel-track-btn.is-untracked {
+  background-color: #edf3ff;
+}
+
+.cancel-track-btn.is-untracked .cancel-track-text {
+  color: #3875f6;
+  font-weight: 600;
+}
+
+/* ========================================================
+ * 深色模式专用适配规则 (pages/message/xiaoxi/xiaoxi)
+ * ======================================================== */
+.xiaoxi-page.theme-dark,
+.theme-dark .xiaoxi-page,
+.theme-dark.xiaoxi-page {
+  background-color: #121214 !important;
+  min-height: 100vh !important;
+}
+
+.theme-dark .top-bar {
+  background-color: transparent !important;
+}
+
+.theme-dark .tab-summary {
+  color: #9ca3af !important;
+}
+
+.theme-dark .del {
+  background-color: #262830 !important;
+  color: #9ca3af !important;
+}
+
+.theme-dark .empty-state-wrap {
+  background-color: transparent !important;
+}
+
+.theme-dark .empty-state-title {
+  color: #f3f4f6 !important;
+}
+
+.theme-dark .empty-state-desc {
+  color: #6b7280 !important;
+}
+
+.theme-dark .empty-icon-img {
+  opacity: 0.6;
+}
+
+.theme-dark .violation-duration-tag {
+  background-color: rgba(224, 49, 49, 0.2) !important;
+  color: #ff8787 !important;
+}
+
+.theme-dark .violation-penalty-text {
+  color: #ffa94d !important;
+}
+

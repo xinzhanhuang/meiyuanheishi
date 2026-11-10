@@ -1,10 +1,13 @@
 {
   "usingComponents": {
-    "post-item": "/components/post-item/post-item"
+    "post-item": "/components/post-item/post-item",
+    "post-more-modal": "/components/post-more-modal/post-more-modal",
+    "custom-modal": "/components/custom-modal/custom-modal",
+    "user-restriction-modal": "/components/user-restriction-modal/user-restriction-modal"
   },
-  "navigationBarTitleText": "主页",
+  "navigationBarTitleText": "",
   "enablePullDownRefresh": true,
   "backgroundTextStyle": "dark",
-  "navigationBarBackgroundColor": "#ffffff",
-  "navigationBarTextStyle": "black"
+  "navigationBarBackgroundColor": "#6c7381",
+  "navigationBarTextStyle": "white"
 }

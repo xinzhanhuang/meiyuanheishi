@@ -1,6 +1,6 @@
-<wxs module="tools" src="/utils/filter.wxs" />
+<page-meta page-style="{{themeStyle}}" />
 
-<view class="user-home-page">
+<view class="user-home-page {{isDark ? 'theme-dark' : ''}}" style="{{themeStyle}}">
   <!-- 顶部个人资料卡片 (朵朵原版毛玻璃高质感名片) -->
   <view class="profile-card">
     <!-- 头部信息行：大头像与右侧信息 -->
@@ -14,18 +14,37 @@
         <view class="name-row">
           <text class="profile-name">{{profile.username || '校园同学'}}</text>
         </view>
-        <view class="school-capsule" wx:if="{{profile.showPersonalInfo !== false && (profile.schoolLabel || profile.schoolId)}}">
-          <text class="school-text">{{profile.schoolLabel || profile.schoolId || '梅院'}} | 在读</text>
+        <!-- 院系与在读/毕业学籍胶囊 -->
+        <view class="school-capsule" wx:if="{{profile.educationText}}">
+          <text class="school-text">{{profile.educationText}}</text>
         </view>
       </view>
     </view>
 
-    <!-- 中间交互行：左侧性别，右侧人气值 + 最近访客胶囊 -->
+    <!-- 个性签名 / 简介 -->
+    <view class="profile-bio-box" wx:if="{{profile.bio}}">
+      <text class="profile-bio-text">“{{profile.bio}}”</text>
+    </view>
+
+    <!-- 中间交互行：左侧性别+MBTI+家乡标签群，右侧人气值 + 最近访客胶囊 -->
     <view class="profile-mid-row">
-      <view class="gender-square">
-        <image wx:if="{{profile.gender === '男生♂' || profile.gender === '男'}}" class="gender-square-icon" src="/images/icon/man.png" mode="aspectFit"></image>
-        <image wx:elif="{{profile.gender === '女生♀' || profile.gender === '女'}}" class="gender-square-icon" src="/images/icon/women.png" mode="aspectFit"></image>
-        <text wx:else class="gender-square-text">保密</text>
+      <view class="profile-tags-group">
+        <view class="gender-square">
+          <image wx:if="{{profile.showPersonalInfo !== false && (profile.gender === '男生♂' || profile.gender === '男')}}" class="gender-square-icon" src="/images/icon/man.png" mode="aspectFit"></image>
+          <image wx:elif="{{profile.showPersonalInfo !== false && (profile.gender === '女生♀' || profile.gender === '女')}}" class="gender-square-icon" src="/images/icon/women.png" mode="aspectFit"></image>
+          <text wx:elif="{{profile.showPersonalInfo !== false && profile.gender === '男生⚣'}}" class="gender-square-text gender-square-symbol gender-symbol-male">⚣</text>
+          <text wx:elif="{{profile.showPersonalInfo !== false && profile.gender === '女生⚢'}}" class="gender-square-text gender-square-symbol gender-symbol-female">⚢</text>
+          <text wx:else class="gender-square-text">保密</text>
+        </view>
+        <!-- MBTI 标签 (朵朵同款) -->
+        <view class="profile-mbti-pill" wx:if="{{profile.showPersonalInfo !== false && profile.mbti}}" style="{{profile.mbtiBadgeStyle}}">
+          <text>{{profile.mbti}}</text>
+        </view>
+        <!-- 家乡标签 (朵朵同款) -->
+        <view class="profile-hometown-pill" wx:if="{{profile.showPersonalInfo !== false && profile.hometown}}">
+          <text class="hometown-icon">📍</text>
+          <text class="hometown-text">{{profile.hometown}}</text>
+        </view>
       </view>
 
       <view class="profile-stat-box">
@@ -53,10 +72,17 @@
       </view>
     </view>
 
-    <!-- 底部操作按钮：设置个人信息 (本人视角展示) -->
+    <!-- 底部操作按钮：个人资料 (本人视角展示) -->
     <view class="profile-btn-row" wx:if="{{profile.isSelf || isOwnProfile}}" bindtap="toUserSettings">
       <view class="profile-action-btn">
-        <text>设置个人信息</text>
+        <text>个人资料</text>
+      </view>
+    </view>
+
+    <!-- 管理员处置入口 (仅大主持/总部管理员在非本人且非马甲个人主页可见) -->
+    <view class="profile-btn-row" wx:if="{{canRestrictUser && !profile.isSelf && !isOwnProfile && !profile.isMask}}" bindtap="openUserRestrictionModal">
+      <view class="profile-action-btn profile-admin-btn">
+        <text>管理处罚</text>
       </view>
     </view>
   </view>
@@ -69,10 +95,17 @@
       <view class="tab-indicator"></view>
     </view>
 
-    <!-- 右侧马甲身份管理按钮 (本人视角展示) -->
-    <view class="mask-manage-entry" wx:if="{{profile.isSelf || isOwnProfile}}" bindtap="toMaskManagement">
-      <image class="mask-manage-icon" src="/images/menu/menu_mask.png" mode="aspectFit"></image>
-      <text class="mask-manage-label">马甲身份管理</text>
+    <!-- 本人视角操作区：动态可见范围与马甲身份管理 -->
+    <view class="tabs-actions" wx:if="{{profile.isSelf || isOwnProfile}}">
+      <view class="visibility-entry" bindtap="onTapVisibilitySetting">
+        <text class="visibility-icon">👁️</text>
+        <text class="visibility-label">{{visibilityLabel}}</text>
+        <image class="visibility-arrow" src="/images/icon/you.png" mode="aspectFit"></image>
+      </view>
+      <view class="mask-manage-entry" bindtap="toMaskManagement">
+        <image class="mask-manage-icon" src="/images/menu/menu_mask.png" mode="aspectFit"></image>
+        <text class="mask-manage-label">马甲管理</text>
+      </view>
     </view>
   </view>
 
@@ -88,6 +121,9 @@
         bind:topictap="onPostTopicTap"
         bind:like="onPostLike"
         bind:favorite="onPostFavorite"
+        bind:mazhu="onPostMazhu"
+        bind:more="onPostMore"
+        bind:share="onPostShare"
       />
     </view>
   </view>
@@ -98,17 +134,31 @@
     <text class="loading-text">正在加载主页信息...</text>
   </view>
 
-  <!-- 空状态 -->
-  <view class="empty-state" wx:if="{{!isLoading && posts.length === 0}}">
-    <image class="empty-icon" src="/images/fangdajin1.png" mode="aspectFit"></image>
-    <view class="empty-title">暂无公开动态</view>
-    <view class="empty-desc">该同学目前还没有公开发布的内容</view>
+  <!-- 隐私保护空状态 (他人视角且设为仅自己可见/AI用户默认) -->
+  <view class="private-guard-state" wx:if="{{!isLoading && posts.length === 0 && (!isOwnProfile && profile.postVisibility === 'private')}}">
+    <view class="private-guard-icon-box">
+      <text class="private-guard-lock">🔒</text>
+    </view>
+    <view class="private-guard-title">该用户开启了隐私保护</view>
+    <view class="private-guard-desc">动态仅自己可见</view>
   </view>
 
-  <!-- 底部触底提示 -->
+  <!-- 常规空状态 -->
+  <view class="empty-state" wx:if="{{!isLoading && posts.length === 0 && (isOwnProfile || profile.postVisibility !== 'private')}}">
+    <image class="empty-icon" src="/images/fangdajin1.png" mode="aspectFit"></image>
+    <view class="empty-title">暂无公开动态</view>
+    <view class="empty-desc">{{(!isOwnProfile && profile.postVisibility === 'three_days') ? '该同学设置了动态三天可见，暂无近期动态' : '该同学目前还没有公开发布的内容'}}</view>
+  </view>
+
+  <!-- 底部触底提示 (朋友圈同款分割线) -->
   <view class="bottom-tip" wx:if="{{posts.length > 0}}">
     <text wx:if="{{isLoadingMore}}">加载更多中...</text>
-    <text wx:elif="{{noMore}}">已展示全部公开动态</text>
+    <block wx:elif="{{noMore}}">
+      <text wx:if="{{!isOwnProfile && profile.postVisibility === 'three_days'}}">— 仅展示最近三天的动态 —</text>
+      <text wx:elif="{{!isOwnProfile && profile.postVisibility === 'three_months'}}">— 仅展示最近三个月的动态 —</text>
+      <text wx:elif="{{!isOwnProfile && profile.postVisibility === 'half_year'}}">— 仅展示最近半年的动态 —</text>
+      <text wx:else>已展示全部公开动态</text>
+    </block>
   </view>
 
   <!-- 最近访客抽屉 (朵朵同款半屏列表浮层) -->
@@ -131,6 +181,8 @@
               <image class="visitor-row-avatar" src="{{item.visitorAvatar || '/images/message/touxiang1.png'}}" mode="aspectFill"></image>
               <image wx:if="{{item.visitorGender === '男生♂' || item.visitorGender === '男'}}" class="visitor-row-gender" src="/images/icon/man.png" mode="aspectFit"></image>
               <image wx:elif="{{item.visitorGender === '女生♀' || item.visitorGender === '女'}}" class="visitor-row-gender" src="/images/icon/women.png" mode="aspectFit"></image>
+              <text wx:elif="{{item.visitorGender === '男生⚣'}}" class="visitor-row-gender-symbol gender-symbol-male">⚣</text>
+              <text wx:elif="{{item.visitorGender === '女生⚢'}}" class="visitor-row-gender-symbol gender-symbol-female">⚢</text>
             </view>
             <view class="visitor-row-info">
               <view class="visitor-row-name-line">
@@ -149,4 +201,160 @@
       </scroll-view>
     </view>
   </view>
+
+  <!-- 切换账号半屏弹窗 (与发帖页同款视觉与交互) -->
+  <view wx:if="{{showIdentitySheet}}" class="identity-sheet-container" catchtouchmove="preventTouchMove">
+    <view class="identity-sheet-mask" bindtap="closeIdentitySheet"></view>
+    <view class="identity-sheet-dialog">
+      <view class="identity-sheet-header">
+        <!-- <text class="identity-sheet-title">切换账号</text> -->
+        <!-- <text class="identity-sheet-close" bindtap="closeIdentitySheet">×</text> -->
+      </view>
+
+      <scroll-view scroll-y class="identity-sheet-body">
+        <!-- 身份卡片列表 -->
+        <view class="identity-cards-list">
+          <!-- 主号卡片 -->
+          <view class="identity-card {{activeIdentity.identityId === primaryIdentity.identityId ? 'identity-card-active' : ''}}" 
+                bindtap="selectIdentity" data-identity-id="{{primaryIdentity.identityId}}">
+            <image class="identity-card-avatar" src="{{primaryIdentity.avatar || '/images/message/touxiang1.png'}}" mode="aspectFill"></image>
+            <view class="identity-card-info">
+              <view class="identity-card-name-row">
+                <text class="identity-card-name">{{primaryIdentity.nickname}}</text>
+                <text class="identity-tag identity-tag-primary">主号</text>
+              </view>
+              <view class="identity-card-stats">
+                <text class="stats-icon">📄</text><text class="stats-num">{{primaryIdentity.postCount || 0}}</text>
+                <text class="stats-icon" style="margin-left: 16rpx;">💬</text><text class="stats-num">{{primaryIdentity.commentCount || 0}}</text>
+              </view>
+            </view>
+            <view class="identity-card-check">
+              <view class="check-circle {{activeIdentity.identityId === primaryIdentity.identityId ? 'check-circle-checked' : ''}}">
+                <text wx:if="{{activeIdentity.identityId === primaryIdentity.identityId}}">✓</text>
+              </view>
+            </view>
+          </view>
+
+          <!-- 马甲卡片列表 -->
+          <block wx:for="{{maskList}}" wx:key="identityId">
+            <view class="identity-card {{activeIdentity.identityId === item.identityId ? 'identity-card-active' : ''}}"
+                  bindtap="selectIdentity" data-identity-id="{{item.identityId}}">
+              <image class="identity-card-avatar" src="{{item.avatar || '/images/message/touxiang1.png'}}" mode="aspectFill"></image>
+              <view class="identity-card-info">
+                <view class="identity-card-name-row">
+                  <text class="identity-card-name">{{item.nickname}}</text>
+                  <text class="identity-tag identity-tag-mask">马甲</text>
+                </view>
+                <view class="identity-card-stats">
+                  <text class="mask-date-text">马甲身份</text>
+                </view>
+              </view>
+              <view class="identity-card-actions">
+                <text class="delete-mask-btn" catchtap="deleteMaskItem" data-identity-id="{{item.identityId}}">删除</text>
+                <view class="check-circle {{activeIdentity.identityId === item.identityId ? 'check-circle-checked' : ''}}">
+                  <text wx:if="{{activeIdentity.identityId === item.identityId}}">✓</text>
+                </view>
+              </view>
+            </view>
+          </block>
+        </view>
+
+        <!-- + 获取新马甲 按钮 -->
+        <view class="create-mask-trigger-btn" bindtap="openCreateMaskModal">
+          <text class="create-mask-trigger-plus">+</text>
+          <text class="create-mask-trigger-text">获取新马甲</text>
+        </view>
+      </scroll-view>
+    </view>
+  </view>
+
+  <!-- 新建马甲弹窗 (支持系统表情包随机头像) -->
+  <view wx:if="{{showCreateMaskModal}}" class="create-mask-modal-container" catchtouchmove="preventTouchMove">
+    <view class="create-mask-modal-mask" bindtap="closeCreateMaskModal"></view>
+    <view class="create-mask-modal-dialog">
+      <view class="create-mask-modal-title">创建新马甲</view>
+      <view class="create-mask-modal-desc">系统表情随机头像，最多拥有2个马甲</view>
+
+      <!-- 随机表情大头像展示与随机换一个 -->
+      <view class="create-mask-avatar-wrapper">
+        <view class="create-mask-avatar-box">
+          <image class="create-mask-avatar-preview" src="{{newMaskAvatar}}" mode="aspectFill"></image>
+          <view class="random-dice-btn" bindtap="randomizeMaskEmoji" hover-class="btn-hover">
+            <text class="random-dice-icon">🎲</text>
+          </view>
+        </view>
+        <text class="create-mask-avatar-tip" bindtap="randomizeMaskEmoji">点击🎲随机换一个表情</text>
+      </view>
+
+      <!-- 表情候选选择条 -->
+      <scroll-view scroll-x class="emoji-picker-scroll" enable-flex="true">
+        <view class="emoji-picker-list">
+          <block wx:for="{{emojiPickerList}}" wx:key="*this">
+            <view class="emoji-picker-item {{selectedEmoji === item ? 'emoji-picker-item-active' : ''}}"
+                  bindtap="selectEmoji" data-emoji="{{item}}">
+              <text class="emoji-char">{{item}}</text>
+            </view>
+          </block>
+        </view>
+      </scroll-view>
+
+      <!-- 昵称输入 -->
+      <view class="create-mask-input-box">
+        <input class="create-mask-input" maxlength="20" placeholder="请输入马甲昵称" value="{{newMaskNickname}}" bindinput="onMaskNicknameInput" />
+      </view>
+
+      <!-- 操作按钮 -->
+      <view class="create-mask-modal-actions">
+        <button class="create-mask-btn cancel-btn" bindtap="closeCreateMaskModal">取消</button>
+        <button class="create-mask-btn submit-btn" bindtap="submitCreateMask" loading="{{createMaskLoading}}">确定创建</button>
+      </view>
+    </view>
+  </view>
+
+  <!-- 帖子更多操作及举报半屏弹窗组件 -->
+  <post-more-modal
+    show="{{showMoreModal}}"
+    post="{{moreActivePost}}"
+    index="{{moreActiveIndex}}"
+    is-owner="{{moreIsOwner}}"
+    is-admin="{{moreIsAdmin}}"
+    host-menu-action="{{hostMenuAction}}"
+    host-moderation-role="{{hostModerationRole}}"
+    host-can-pin="{{hostCanPin}}"
+    host-pin-menu-mode="{{hostPinMenuMode}}"
+    can-restrict-author="{{canRestrictAuthor}}"
+    show-report="{{showReportDialog}}"
+    report-dialog-title="{{reportDialogTitle}}"
+    report-dialog-subtitle="{{reportDialogSubtitle}}"
+    report-submit-btn-text="{{reportSubmitBtnText}}"
+    report-reasons="{{reportReasons}}"
+    checked-report-map="{{checkedReportMap}}"
+    checked-report-index="{{checkedReportIndex}}"
+    is-submitting-report="{{isSubmittingReport}}"
+    bind:close="closeAllPopups"
+    bind:sharefriend="handleMenuShareFriend"
+    bind:sharetimeline="handleMenuShareTimeline"
+    bind:edit="handleMenuEdit"
+    bind:status="handleMenuStatus"
+    bind:hostaction="handleMenuHostAction"
+    bind:hostpin="handleHostPinAction"
+    bind:restrictauthor="handleMenuRestrictAuthor"
+    bind:openreport="openReportPopup"
+    bind:closereport="closeReportDialog"
+    bind:togglereport="toggleReportReason"
+    bind:submitreport="submitReport"
+  />
+
+  <!-- 管理员处置用户抽屉 -->
+  <user-restriction-modal
+    show="{{showUserRestrictionModal}}"
+    targetUserId="{{restrictionTargetUserId || userId}}"
+    targetUser="{{restrictionTargetUser}}"
+    schoolId="{{profile.schoolId || profile.homeSchoolId || ''}}"
+    bind:close="closeUserRestrictionModal"
+    bind:success="onUserRestrictionSuccess"
+  />
+
+  <!-- 全局统一自定义弹窗组件 -->
+  <custom-modal id="custom-modal" />
 </view>

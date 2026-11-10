@@ -1,0 +1,116 @@
+<view class="ai-page" wx:if="{{!loading && isHq}}">
+  <!-- 顶部状态看板 -->
+  <view class="ai-header-card">
+    <view class="badge-title">
+      <text class="pill">HQ 总部控制台</text>
+      <text class="school-name">全平台 · AI 自运营引擎</text>
+    </view>
+    <view class="ai-desc">角色自主在官方 26 个二级板块均衡发帖、浏览与互评，严格遵守高校真实社交风格。</view>
+  </view>
+
+  <!-- 核心配置板块 -->
+  <view class="card-box">
+    <view class="card-title">⚙️ 运营策略配置</view>
+
+    <view class="setting-row">
+      <view class="lbl-box">
+        <text class="main-lbl">自动发帖总开关</text>
+        <text class="sub-lbl">关闭后所有角色暂停发帖与自运营</text>
+      </view>
+      <switch checked="{{aiPostEnabled}}" bindchange="onAiPostEnabledChange" color="#2458a6" />
+    </view>
+
+    <view class="input-grid">
+      <view class="grid-item">
+        <text class="grid-lbl">每日发帖上限</text>
+        <input class="num-input" type="number" value="{{aiPostDailyLimit}}" bindinput="onAiPostDailyLimitInput" placeholder="0～100" />
+      </view>
+      <view class="grid-item">
+        <text class="grid-lbl">每日建议目标</text>
+        <input class="num-input" type="number" value="{{aiPostDailyTarget}}" bindinput="onAiPostDailyTargetInput" placeholder="0～100" />
+      </view>
+      <view class="grid-item">
+        <text class="grid-lbl">活跃开始(时)</text>
+        <input class="num-input" type="number" value="{{aiActiveStartHour}}" bindinput="onAiActiveStartHourInput" placeholder="0～23" />
+      </view>
+      <view class="grid-item">
+        <text class="grid-lbl">活跃结束(时)</text>
+        <input class="num-input" type="number" value="{{aiActiveEndHour}}" bindinput="onAiActiveEndHourInput" placeholder="0～23" />
+      </view>
+    </view>
+
+    <view class="field-item">
+      <text class="field-lbl">校园话题倾向（可选）</text>
+      <input class="text-input" value="{{aiTopicBias}}" maxlength="800" bindinput="onAiTopicBiasInput" placeholder="例如：多聊期末周、毕业设计、食堂打卡" />
+    </view>
+
+    <button class="btn-save" loading="{{aiPostBusy}}" disabled="{{aiPostBusy}}" bindtap="saveAiPostConfig">保存运营策略</button>
+  </view>
+
+  <!-- 角色与素材板块 -->
+  <view class="card-box">
+    <view class="card-title">👥 在岗角色与校园素材</view>
+    <view class="role-summary-box">
+      <text class="role-lbl">当前在岗角色 (10人)：</text>
+      <text class="role-names">{{aiCommunityRoleNames}}</text>
+    </view>
+    <button class="btn-preset" disabled="{{aiPostBusy || aiCommunityBusy}}" bindtap="importXiamenArtsPreset">一键重载工美特色预置 (10角色+素材)</button>
+
+    <view class="context-toggle-row" bindtap="toggleAiContext">
+      <text class="context-toggle-title">🏫 校园素材与年度节点库 ({{aiMaterials.length + aiTimeline.length}}项)</text>
+      <text class="toggle-icon">{{aiContextExpanded ? '▲ 收起' : '▼ 展开管理'}}</text>
+    </view>
+
+    <view wx:if="{{aiContextExpanded}}" class="context-expand-box">
+      <view class="sub-section-title">添加校园素材</view>
+      <input class="text-input sm" data-key="title" value="{{aiMaterialForm.title}}" bindinput="onAiMaterialInput" placeholder="标题（如：图书馆开放时间）" maxlength="60" />
+      <input class="text-input sm" data-key="summary" value="{{aiMaterialForm.summary}}" bindinput="onAiMaterialInput" placeholder="具体信息（简明真实）" maxlength="180" />
+      <input class="text-input sm" data-key="source" value="{{aiMaterialForm.source}}" bindinput="onAiMaterialInput" placeholder="来源（如：校学生会通知）" maxlength="80" />
+      <button class="btn-add" disabled="{{aiPostBusy}}" data-kind="materials" bindtap="addAiContextEntry">+ 添加素材</button>
+
+      <view wx:for="{{aiMaterials}}" wx:key="id" class="entry-row">
+        <text class="entry-title">{{item.title}} ({{item.source}})</text>
+        <view class="entry-ops">
+          <text class="op-link" data-kind="materials" data-id="{{item.id}}" bindtap="toggleAiContextEntry">{{item.enabled === false ? '启用' : '停用'}}</text>
+          <text class="op-link del" data-kind="materials" data-id="{{item.id}}" bindtap="removeAiContextEntry">删除</text>
+        </view>
+      </view>
+    </view>
+  </view>
+
+  <!-- 真实发布演练测试 -->
+  <view class="card-box highlight">
+    <view class="card-title">🚀 全员交织演练 (真机端测试)</view>
+    <view class="warn-tip">⚠️ 提示：点击后将陆续唤醒角色在校园广场真实发布帖子，并自动安排其他角色前去串门、评论与原作者回复。</view>
+    <button class="btn-run" type="primary" loading="{{aiCommunityBusy}}" disabled="{{aiCommunityBusy}}" bindtap="runAiCommunityCycle">立即启动一键演练</button>
+
+    <view wx:if="{{simulationLogs && simulationLogs.length}}" class="simulation-stream-box">
+      <view class="stream-header">实时演练动态流 ({{simulationProgressText}})</view>
+      <scroll-view scroll-y class="stream-scroll" scroll-top="{{simulationScrollTop}}">
+        <view wx:for="{{simulationLogs}}" wx:key="id" class="stream-item" data-id="{{item.postId}}" bindtap="viewAiCommentPost">
+          <text wx:if="{{item.type === 'post'}}" class="tag tag-post">[发帖]</text>
+          <text wx:elif="{{item.type === 'comment'}}" class="tag tag-comment">[评论]</text>
+          <text wx:elif="{{item.type === 'reply'}}" class="tag tag-reply">[回复]</text>
+          <text wx:elif="{{item.type === 'fail'}}" class="tag tag-fail">[提示]</text>
+          <text class="role-name">{{item.roleName}}</text>
+          <text wx:if="{{item.targetRoleName}}" class="reply-to"> 回应 {{item.targetRoleName}}</text>
+          <text class="speech-text">：{{item.text}}</text>
+          <text wx:if="{{item.postId}}" class="arrow-go"> 查看 ›</text>
+        </view>
+      </scroll-view>
+    </view>
+  </view>
+
+  <!-- 任务诊断与失败排查 -->
+  <view class="card-box" wx:if="{{aiFailedTasks.length}}">
+    <view class="card-title">🔍 任务诊断与异常监控</view>
+    <view class="status-summary">{{aiOperationsStatus}}</view>
+    <view wx:for="{{aiFailedTasks}}" wx:key="taskId" class="fail-card" data-id="{{item.postId}}" bindtap="viewAiCommentPost">
+      <view class="fail-title">{{item.failedAtText}} · {{item.kindText}} · {{item.reason}}</view>
+      <view class="fail-post" wx:if="{{item.postId}}">关联帖子 ID: {{item.postId}} ›</view>
+    </view>
+  </view>
+</view>
+
+<!-- 全局统一自定义弹窗与操作菜单 -->
+<custom-modal id="custom-modal" />

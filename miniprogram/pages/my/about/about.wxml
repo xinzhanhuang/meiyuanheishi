@@ -1,4 +1,6 @@
 
+<page-meta page-style="{{themeStyle}}" />
+<view class="about-page {{isDark ? 'theme-dark' : ''}}" style="{{themeStyle}}">
   <view class="shang" 
   style="display:flex;flex-direction:column;justify-content:space-around;align-items:center;height:260rpx;"  >
     <image class="tubiao" src="{{userphoto}}" style="width:150rpx;height:150rpx;border-radius:50%;overflow: hidden;" ></image>
@@ -17,29 +19,6 @@
         <image class="youbian" src="/images/icon/you.png" ></image>
       </view>
     </view>
-
-    <!-- <view class="yitiao"  bindtap="fuzhi" data-item="{{about.QQ1}}" >
-      <view class="zuo" >
-        <view class="neirong" style="color:#ffffff" >开发者群</view>
-        <view class="neirong" >{{about.QQ1}}</view>
-      </view>
-      <view class="you" >
-        <view class="neirong" >点击复制</view>
-        <image class="youbian" src="/images/icon/you.png" ></image>
-      </view>
-    </view> -->
-
-    <!-- <view class="yitiao"  bindtap="fuzhi" data-item="{{about.QQ2}}" >
-      <view class="zuo" >
-        <view class="neirong" style="color:#ffffff" >天美黑市群</view>
-        
-        <view class="neirong" >{{about.QQ2}}</view>
-      </view>
-      <view class="you" >
-        <view class="neirong" >点击复制</view>
-        <image class="youbian" src="/images/icon/you.png" ></image>
-      </view>
-    </view> -->
 
     <view class="yitiao"  bindtap="fuzhi" data-item="{{ID}}" >
       <view class="zuo" >
@@ -73,4 +52,7 @@
    <view class="tishi" style="font-size:75%;color:#B6B9BA;padding: 3rpx 35rpx 0rpx 35rpx; " >
    <image style="width:30rpx;height:40rpx;margin-block-end:-6rpx;" src="{{about.beianimage}}"></image>
    {{about.beiantext[0]}}</view>
-  
+</view>
+
+<!-- 全局统一自定义弹窗与操作菜单 -->
+<custom-modal id="custom-modal" />

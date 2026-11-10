@@ -1,0 +1,1205 @@
+page {
+  width: 100%;
+  height: 100vh;
+  display: flex;
+  flex-direction: column;
+  overflow-x: hidden;
+  background-color: var(--ui-bg-page-soft, #f6f7fb);
+}
+
+.post-scroll-view {
+  width: 100%;
+  height: 100vh;
+  box-sizing: border-box;
+}
+
+.waiceng {
+  min-height: 100%;
+  width: 100%;
+  box-sizing: border-box;
+}
+
+.oderdetail{
+  margin:0 0 0 30rpx;
+  height: 90rpx; 
+  width: 90%; 
+  justify-content: space-between; 
+  display: flex;
+  border-bottom:1px solid rgb(228, 228, 228);
+  
+  
+  }
+.wd-list{
+    margin: 10rpx 30rpx 20rpx 30rpx;
+    padding:15rpx;
+    background-color:#EDEDED;
+    border-width: 0rpx;
+    border-radius:10rpx;
+    overflow:hidden;
+}
+
+scroll-view ::-webkit-scrollbar {
+  display:none;
+  width:0;
+  height:0;
+  color:transparent;
+}
+
+.list .item {
+  height: 50rpx;
+  margin: 20rpx;
+  padding:15rpx;
+  background-color:#ffffff;
+  border-width: 0rpx;
+  border-radius:50rpx;
+  overflow:hidden;
+}
+
+.container {
+  display: flex;
+  flex-wrap: wrap;
+  justify-content: flex-start;
+  margin: 25rpx;
+}
+
+.image-container {
+  position: relative;
+  width: 30%;
+  margin-right: 3.33%; /* 控制间隔 */
+  margin-bottom: 5rpx; /* 控制下间隔 */
+}
+
+.image {
+  width: 220rpx;
+  height: 220rpx;
+  border-radius: 10rpx;
+  border: 1px solid #ddd;
+}
+
+.phcolor{
+    color: var(--color-text-muted, #999);
+    font-size: 24rpx;
+}
+
+.submitsend{
+    background-color: var(--color-primary, #384f8f);
+    border-radius: 10rpx;
+    color: #ffffff;
+}
+
+.input-panel {
+    display: flex;
+    background: #fcfcfc;
+    box-shadow: 1px -1px 1px #dddddd;
+    height: 180rpx;
+    position: fixed;
+    width:100%;
+    align-items: center;
+    box-sizing: border-box;
+}
+
+/* Extracted Styles */
+.notice-bar-warning {
+  height: 110rpx;
+  background-color: rgb(255, 223, 211);
+  color: rgb(255, 72, 0);
+  display: flex;
+}
+
+.notice-text {
+  font-size: 25rpx;
+  margin: 20rpx 0 0 30rpx;
+  width: 92%;
+}
+
+.notice-bar-default {
+  height: 110rpx;
+  background-color: rgb(228, 228, 228);
+  color: rgb(131, 131, 131);
+  display: flex;
+}
+
+.section-container {
+  height: 200rpx;
+  width: 750rpx;
+  background-color: rgb(255, 255, 255);
+  margin-block-end: 40rpx;
+}
+
+.gap-5 {
+  height: 5rpx;
+}
+
+.label-title {
+  font-size: 30rpx;
+  font-weight: 500;
+  margin-top: 10rpx;
+}
+
+.label-subtitle {
+  font-size: 22rpx;
+  margin-top: -10rpx;
+  color: var(--color-text-muted, #999);
+}
+
+.input-wrapper {
+  margin-top: 25rpx;
+}
+
+.input-right {
+  text-align: right;
+}
+
+.contact-row {
+  margin: 10rpx 0 0 30rpx;
+  height: 85rpx;
+  width: 90%;
+  justify-content: space-between;
+  display: flex;
+}
+
+.type-section {
+  height: 100rpx;
+  width: 750rpx;
+  background-color: rgb(255, 255, 255);
+}
+
+.type-label {
+  font-weight: 500;
+  margin-top: 25rpx;
+  font-size: 28rpx;
+}
+
+.type-value {
+  color: var(--color-text-muted, #999);
+  margin-top: 25rpx;
+  font-size: 28rpx;
+}
+
+.desc-section {
+  height: 500rpx;
+  width: 750rpx;
+  background-color: rgb(255, 255, 255);
+}
+
+.desc-header {
+  font-size: 28rpx;
+  margin: 0 0 0 30rpx;
+  height: 80rpx;
+  width: 90%;
+  justify-content: space-between;
+  display: flex;
+}
+
+.desc-title {
+  font-weight: 500;
+  margin-top: 30rpx;
+}
+
+.textarea-box {
+  padding: 20rpx;
+}
+
+.textarea-full {
+  width: 100%;
+}
+
+.word-count-box {
+  display: flex;
+  flex-direction: row-reverse;
+  margin-right: 15rpx;
+}
+
+.word-count {
+  font-size: 22rpx;
+  color: var(--color-text-muted, #999);
+}
+
+.price-section {
+  height: 120rpx;
+  width: 750rpx;
+  background-color: rgb(255, 255, 255);
+  margin:35rpx 0 40rpx 0;
+  justify-content: space-between;
+  display: flex;
+}
+
+.price-row {
+  margin-left: 30rpx;
+  height: 100rpx;
+  width: 90%;
+  justify-content: space-between;
+  display: flex;
+}
+
+.price-label {
+  font-size: 28rpx;
+  font-weight: 500;
+  margin-top: 20rpx;
+}
+
+.price-subtitle {
+  font-size: 22rpx;
+  color: var(--color-text-muted, #999);
+}
+
+.price-input-box {
+  margin-top: 35rpx;
+  margin-left: 80rpx;
+  display: flex;
+}
+
+.price-input {
+  text-align: right;
+  color: crimson;
+}
+
+.price-unit {
+  margin-top: 35rpx;
+  margin-right: 30rpx;
+  width: 35rpx;
+}
+
+.tips-text {
+  font-size: 24rpx;
+  display: flex;
+  margin: -30rpx 0 30rpx 30rpx;
+  color: var(--color-text-muted, #999);
+}
+
+.type-select-box {
+  color: var(--color-text-secondary, #777);
+  margin-top: 15rpx;
+}
+
+.type-option {
+  height: 80rpx;
+  border-bottom: 1px solid rgb(243, 243, 243);
+  margin-block-end: 30rpx;
+}
+
+.type-option-last {
+  height: 80rpx;
+}
+
+.type-option-text {
+  margin-left: 40%;
+}
+
+/* Image delete icon */
+.delete-icon {
+  opacity: 0.6;
+  width: 36rpx;
+  height: 36rpx;
+  position: absolute;
+  right: 0;
+  top: 10rpx;
+  border-top-right-radius: 10rpx;
+  border-bottom-left-radius: 15rpx;
+}
+
+.add-img-icon {
+  width: 220rpx;
+  height: 220rpx;
+}
+
+.vote-box {
+  margin-top: 20rpx;
+}
+
+.input-panel.input-panel-bottom {
+  position: fixed !important;
+  left: 0 !important;
+  right: 0 !important;
+  bottom: 0 !important;
+  width: 100% !important;
+  display: flex !important;
+  flex-direction: row !important;
+  align-items: center !important;
+  justify-content: space-between !important;
+  background: #ffffff !important;
+  border-top: 1rpx solid #f0f2f5 !important;
+  box-shadow: 0 -4rpx 16rpx rgba(0, 0, 0, 0.04) !important;
+  padding: 16rpx 32rpx calc(16rpx + env(safe-area-inset-bottom)) 32rpx !important;
+  height: auto !important;
+  min-height: 104rpx !important;
+  box-sizing: border-box !important;
+  z-index: 99 !important;
+}
+
+.input-panel.input-panel-bottom .upload-icon-box {
+  display: flex !important;
+  flex-direction: row !important;
+  align-items: center !important;
+  margin-left: 0 !important;
+}
+
+.input-panel.input-panel-bottom .upload-icon-wrapper {
+  display: flex !important;
+  align-items: center !important;
+  justify-content: center !important;
+  width: 56rpx !important;
+  height: 56rpx !important;
+}
+
+.input-panel.input-panel-bottom .upload-icon {
+  width: 46rpx !important;
+  height: 46rpx !important;
+  margin-left: 0 !important;
+  display: block !important;
+}
+
+.input-panel.input-panel-bottom .upload-text {
+  color: var(--color-text-secondary, #777) !important;
+  font-size: 26rpx !important;
+  margin-left: 12rpx !important;
+  line-height: 1 !important;
+}
+
+.vote-btn-wrapper {
+  display: flex;
+  margin-block-end: -3rpx;
+}
+
+.vote-icon {
+  display: flex;
+  width: 60rpx;
+  height: 55rpx;
+  margin-left: 20rpx;
+}
+
+.vote-text {
+  color: var(--color-text-secondary, #777);
+  font-size: 22rpx;
+  margin-left: 28rpx;
+}
+
+.submit-btn-wrapper,
+.submit-btn-wrapper-new {
+  margin-left: auto;
+  margin-right: 0;
+  text-align: right;
+  display: flex;
+  align-items: center;
+}
+
+.submit-btn-wrapper-new .submitsend {
+  background: var(--ui-primary, #384f8f) !important;
+  color: #ffffff !important;
+  border-radius: 38rpx !important;
+  font-size: 28rpx !important;
+  font-weight: 600 !important;
+  height: 72rpx !important;
+  line-height: 72rpx !important;
+  padding: 0 44rpx !important;
+  box-shadow: 0 4rpx 14rpx rgba(0, 0, 0, 0.12) !important;
+  margin: 0 !important;
+  border: none !important;
+}
+
+.canvas-box {
+  left: 0;
+  overflow-x: 0;
+}
+
+.canvas-style {
+  position: absolute;
+  left: 5000px;
+  top: 0;
+}
+
+/* 马甲切换按钮 (左下角) */
+.identity-switch-btn {
+  width: 72rpx;
+  height: 72rpx;
+  position: relative;
+  margin-left: 28rpx;
+  margin-right: 12rpx;
+  flex-shrink: 0;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+}
+
+.identity-avatar-img {
+  width: 68rpx;
+  height: 68rpx;
+  border-radius: 50%;
+  background: #f0f0f0;
+  box-shadow: 0 2rpx 8rpx rgba(0, 0, 0, 0.08);
+}
+
+/* 切换账号半屏弹窗与创建新马甲弹窗样式已统一收敛至 styles/common.wxss §10 */
+
+/* ========================================================
+ * 发帖页面 2.0 视觉样式优化 (参考朵朵交互层次，保持梅院品牌色)
+ * 仅对发帖模式生效，严格不影响派单页面布局与视觉
+ * ======================================================== */
+
+/* 1. 顶部提示保持默认原版风格 (发帖确认已移入发布确认弹窗) */
+
+/* 2. 主正文输入卡片 (对齐朵朵现代发帖卡片体验) */
+.post-desc-section {
+  height: auto !important;
+  width: auto !important;
+  background: transparent !important;
+  margin: 0 24rpx 20rpx 24rpx !important;
+}
+
+.post-textarea-box {
+  margin: 0 !important;
+  padding: 28rpx 24rpx 20rpx 24rpx !important;
+  background: #ffffff !important;
+  border-radius: 20rpx !important;
+  box-shadow: 0 4rpx 16rpx rgba(0, 0, 0, 0.03) !important;
+  border: 1rpx solid rgba(0, 0, 0, 0.04) !important;
+  box-sizing: border-box !important;
+}
+
+.post-textarea-full {
+  width: 100% !important;
+  min-height: 280rpx !important;
+  font-size: 30rpx !important;
+  line-height: 48rpx !important;
+  color: #222222 !important;
+  letter-spacing: 0.5rpx !important;
+}
+
+/* 3. 图片上传九宫格区域 (现代网格与精致删除角标) */
+.post-image-grid {
+  display: grid !important;
+  grid-template-columns: repeat(3, 1fr) !important;
+  gap: 16rpx !important;
+  margin: 0 24rpx 20rpx 24rpx !important;
+  box-sizing: border-box !important;
+}
+
+.post-image-item {
+  position: relative !important;
+  width: 100% !important;
+  height: 0 !important;
+  padding-bottom: 100% !important; /* 保持 1:1 正方形 */
+  margin: 0 !important;
+  border-radius: 16rpx !important;
+  overflow: hidden !important;
+  background: #f5f6f8 !important;
+  box-shadow: 0 2rpx 8rpx rgba(0, 0, 0, 0.05) !important;
+}
+
+.post-image {
+  position: absolute !important;
+  top: 0 !important;
+  left: 0 !important;
+  width: 100% !important;
+  height: 100% !important;
+  border: none !important;
+  border-radius: 16rpx !important;
+}
+
+.post-delete-icon {
+  position: absolute !important;
+  top: 8rpx !important;
+  right: 8rpx !important;
+  width: 38rpx !important;
+  height: 38rpx !important;
+  background: rgba(0, 0, 0, 0.55) !important;
+  border-radius: 50% !important;
+  padding: 6rpx !important;
+  box-sizing: border-box !important;
+  opacity: 0.9 !important;
+  z-index: 5 !important;
+}
+
+.post-image-add-wrapper {
+  position: relative !important;
+  width: 100% !important;
+  height: 0 !important;
+  padding-bottom: 100% !important; /* 保持 1:1 正方形 */
+  border-radius: 16rpx !important;
+  border: 2rpx dashed #ccd3e0 !important;
+  background: #f7f9fc !important;
+  display: flex !important;
+  align-items: center !important;
+  justify-content: center !important;
+  box-sizing: border-box !important;
+  transition: all 0.2s ease !important;
+}
+
+.post-image-add-wrapper:active {
+  background: #edf1f8 !important;
+}
+
+.post-add-img-icon {
+  position: absolute !important;
+  top: 50% !important;
+  left: 50% !important;
+  transform: translate(-50%, -50%) !important;
+  width: 68rpx !important;
+  height: 68rpx !important;
+  opacity: 0.65 !important;
+}
+
+/* 4. 投票展开卡片 (现代卡片化排版) */
+.vote-box-post {
+  margin: 0 24rpx 20rpx 24rpx !important;
+  background: #ffffff !important;
+  border-radius: 20rpx !important;
+  padding: 24rpx !important;
+  box-shadow: 0 4rpx 16rpx rgba(0, 0, 0, 0.03) !important;
+  box-sizing: border-box !important;
+  border: 1rpx solid rgba(0, 0, 0, 0.04) !important;
+}
+
+/* 5. 底部固定发布栏 (安全区适配、品牌色与微交互) */
+.identity-switch-btn-post {
+  margin-left: 0 !important;
+  margin-right: 20rpx !important;
+}
+
+.tool-btn-post {
+  display: flex !important;
+  align-items: center !important;
+  justify-content: center !important;
+  margin-right: 20rpx !important;
+  margin-left: 0 !important;
+  width: 72rpx !important;
+  height: 72rpx !important;
+  border-radius: 50% !important;
+  transition: all 0.15s ease !important;
+}
+
+.tool-btn-post:active {
+  opacity: 0.65 !important;
+  background: rgba(0, 0, 0, 0.05) !important;
+}
+
+.tool-btn-post .upload-icon-wrapper,
+.tool-btn-post .vote-btn-wrapper {
+  margin: 0 !important;
+  display: flex !important;
+  align-items: center !important;
+  justify-content: center !important;
+  width: 100% !important;
+  height: 100% !important;
+}
+
+.tool-btn-post .upload-icon,
+.tool-btn-post .vote-icon {
+  width: 48rpx !important;
+  height: 48rpx !important;
+  margin: 0 !important;
+}
+
+/* 发布按钮优化：告别蓝底绿字，升级为随主题色联动的品牌主色 */
+.submitsend.submitsend-post {
+  background: var(--ui-primary, #384f8f) !important;
+  border-radius: 40rpx !important;
+  color: #ffffff !important;
+  font-size: 28rpx !important;
+  font-weight: 600 !important;
+  height: 76rpx !important;
+  line-height: 76rpx !important;
+  padding: 0 44rpx !important;
+  box-shadow: 0 6rpx 18rpx rgba(0, 0, 0, 0.18) !important;
+  border: none !important;
+  letter-spacing: 1rpx !important;
+  transition: all 0.2s ease !important;
+}
+
+.submitsend.submitsend-post:active {
+  transform: scale(0.97) !important;
+  box-shadow: 0 2rpx 8rpx rgba(56, 79, 143, 0.2) !important;
+}
+
+/* ==========================================================================
+   朵朵 1:1 发帖页面全新布局规范 (Top Topic + Main Editor + Aside Toolbar + Dash Media)
+   ========================================================================== */
+.duo-post-page-wrap {
+  background: #ffffff;
+  min-height: 100vh;
+  box-sizing: border-box;
+}
+
+/* 1. 顶部板块选择栏 */
+.duo-post-topic-bar {
+  display: flex;
+  flex-direction: column;
+  padding: 30rpx 36rpx 16rpx 36rpx;
+  background: #ffffff;
+}
+
+.duo-tap-hover {
+  opacity: 0.8;
+}
+
+.duo-post-topic-header {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+}
+
+.duo-post-topic-left {
+  display: flex;
+  align-items: center;
+}
+
+.duo-post-menu-icon {
+  width: 28rpx;
+  height: 22rpx;
+  display: flex;
+  flex-direction: column;
+  justify-content: space-between;
+  margin-right: 14rpx;
+}
+
+.duo-post-menu-icon .menu-bar {
+  width: 100%;
+  height: 3.5rpx;
+  background-color: #333333;
+  border-radius: 2rpx;
+}
+
+.duo-post-topic-name {
+  font-size: 34rpx;
+  font-weight: 700;
+  color: #1a1a1a;
+  letter-spacing: 0.5rpx;
+}
+
+.duo-post-topic-arrow {
+  font-size: 36rpx;
+  color: #b4b7c2;
+  font-weight: 300;
+  line-height: 1;
+}
+
+.duo-post-topic-desc {
+  font-size: 26rpx;
+  color: #8c909c;
+  margin-top: 10rpx;
+  margin-left: 42rpx;
+  line-height: 1.4;
+}
+
+/* 浅灰分割横杆 */
+.duo-post-divider {
+  height: 1rpx;
+  background: #eaedf2;
+  margin: 14rpx 36rpx 24rpx 36rpx;
+}
+
+/* 2. 主内容区域：左侧 textarea，右侧功能条 */
+.duo-post-main-row {
+  display: flex;
+  flex-direction: row;
+  align-items: flex-start;
+  justify-content: space-between;
+  padding: 0 36rpx;
+  box-sizing: border-box;
+  background: transparent !important;
+  box-shadow: none !important;
+  border: none !important;
+  margin: 0 !important;
+}
+
+.duo-post-editor-col {
+  flex: 1;
+  min-height: 300rpx;
+  padding: 0 !important;
+  margin: 0 !important;
+  background: transparent !important;
+  box-shadow: none !important;
+  border: none !important;
+  margin-right: 28rpx !important;
+}
+
+.duo-post-textarea {
+  width: 100% !important;
+  min-height: 280rpx !important;
+  font-size: 32rpx !important;
+  color: #1a1a1a !important;
+  line-height: 1.6 !important;
+  padding: 0 !important;
+  background: transparent !important;
+}
+
+.duo-post-placeholder {
+  color: #8c909c !important;
+  font-size: 32rpx !important;
+}
+
+/* 定位药丸标签 */
+.duo-location-badge {
+  display: inline-flex;
+  align-items: center;
+  background: #f0f3f8;
+  border-radius: 24rpx;
+  padding: 8rpx 18rpx;
+  margin-top: 16rpx;
+  max-width: 100%;
+  box-sizing: border-box;
+}
+
+.duo-loc-icon {
+  width: 24rpx;
+  height: 24rpx;
+  margin-right: 8rpx;
+}
+
+.duo-loc-text {
+  font-size: 24rpx;
+  color: #4a63ab;
+  max-width: 340rpx;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+.duo-loc-close {
+  margin-left: 10rpx;
+  font-size: 26rpx;
+  color: #999999;
+  padding: 0 4rpx;
+}
+
+/* 右侧侧边栏 (严格居中对齐中轴线) */
+.duo-post-aside-col {
+  width: 80rpx !important;
+  display: flex !important;
+  flex-direction: column !important;
+  align-items: center !important;
+  flex-shrink: 0 !important;
+  margin: 0 !important;
+  padding: 0 !important;
+}
+
+/* 马甲头像圆形切换按钮 (强制清除任何 margin-right 干扰，保证严格居中) */
+.duo-post-aside-col .duo-avatar-btn,
+.duo-post-aside-col .identity-switch-btn,
+.duo-post-aside-col .identity-switch-btn-post {
+  width: 76rpx !important;
+  height: 76rpx !important;
+  border-radius: 50% !important;
+  position: relative !important;
+  background: #ffffff !important;
+  border: 2rpx solid #e5e8ef !important;
+  box-shadow: 0 4rpx 12rpx rgba(0, 0, 0, 0.05) !important;
+  margin: 0 0 20rpx 0 !important;
+  padding: 0 !important;
+  display: flex !important;
+  align-items: center !important;
+  justify-content: center !important;
+  box-sizing: border-box !important;
+}
+
+.duo-avatar-img {
+  width: 100% !important;
+  height: 100% !important;
+  border-radius: 50% !important;
+}
+
+.duo-avatar-sub-badge {
+  position: absolute;
+  right: -4rpx;
+  bottom: -4rpx;
+  width: 28rpx;
+  height: 28rpx;
+  background: #384f8f;
+  border-radius: 50%;
+  border: 2rpx solid #ffffff;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+}
+
+.duo-avatar-sub-text {
+  color: #ffffff;
+  font-size: 18rpx;
+  font-weight: bold;
+  line-height: 1;
+}
+
+/* 浅灰长条功能胶囊 (定位、投票、表情、录音，居中对齐) */
+.duo-vertical-capsule {
+  width: 76rpx !important;
+  background: #f4f5f8 !important;
+  border-radius: 10rpx !important;
+  padding: 24rpx 0 !important;
+  display: flex !important;
+  flex-direction: column !important;
+  align-items: center !important;
+  gap: 34rpx !important;
+  box-sizing: border-box !important;
+  margin: 0 !important;
+}
+
+/* 强制重置胶囊内部 item，清除 tool-btn-post 的 margin-right 和尺寸污染 */
+.duo-post-aside-col .duo-capsule-item,
+.duo-post-aside-col .tool-btn-post {
+  width: 48rpx !important;
+  height: 48rpx !important;
+  margin: 0 !important;
+  padding: 0 !important;
+  border-radius: 0 !important;
+  background: transparent !important;
+  display: flex !important;
+  align-items: center !important;
+  justify-content: center !important;
+  box-sizing: border-box !important;
+  transition: transform 0.15s ease !important;
+}
+
+.duo-post-aside-col .duo-capsule-item:active,
+.duo-post-aside-col .tool-btn-post:active {
+  transform: scale(0.9) !important;
+  opacity: 0.75 !important;
+}
+
+.duo-post-aside-col .duo-capsule-item-active {
+  transform: scale(1.08) !important;
+}
+
+.duo-post-aside-col .duo-capsule-icon,
+.duo-post-aside-col .vote-icon {
+  width: 40rpx !important;
+  height: 40rpx !important;
+  margin: 0 !important;
+  padding: 0 !important;
+  display: block !important;
+}
+
+/* 3. 下方媒体添加区 (仅保留纯粹添加照片方块) */
+.duo-post-media-wrap {
+  padding: 20rpx 36rpx 30rpx 36rpx;
+  box-sizing: border-box;
+}
+
+.duo-media-dash-row {
+  display: flex;
+  flex-direction: row;
+}
+
+.duo-dash-box.duo-dash-box-single {
+  width: 210rpx;
+  height: 210rpx;
+  flex: none;
+  background: #f8f9fb;
+  border: 2rpx dashed #dcdfe6;
+  border-radius: 16rpx;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  justify-content: center;
+  gap: 14rpx;
+  transition: background 0.15s ease;
+  box-sizing: border-box;
+}
+
+.duo-dash-hover {
+  background: #edf0f5;
+}
+
+.duo-dash-icon {
+  width: 58rpx;
+  height: 58rpx;
+  opacity: 0.85;
+}
+
+.duo-dash-label {
+  font-size: 26rpx;
+  color: #7b808e;
+  font-weight: 400;
+}
+
+.duo-post-grid {
+  margin: 0 !important;
+}
+
+/* 4. 投票卡片 */
+.duo-post-vote-card {
+  margin: 0 36rpx 28rpx 36rpx !important;
+}
+
+/* 5. 底部固定发布大按钮 (Fixed at viewport bottom) */
+.duo-post-bottom-placeholder {
+  width: 100%;
+  height: calc(140rpx + env(safe-area-inset-bottom));
+  box-sizing: border-box;
+}
+
+.duo-post-footer-bar {
+  position: fixed !important;
+  left: 0 !important;
+  right: 0 !important;
+  bottom: 0 !important;
+  width: 100% !important;
+  z-index: 999 !important;
+  background: #ffffff !important;
+  padding: 16rpx 36rpx !important;
+  padding-bottom: calc(16rpx + env(safe-area-inset-bottom)) !important;
+  box-shadow: 0 -4rpx 20rpx rgba(0, 0, 0, 0.05) !important;
+  border-top: 1rpx solid rgba(0, 0, 0, 0.05) !important;
+  box-sizing: border-box !important;
+}
+
+.duo-large-publish-btn {
+  width: 100% !important;
+  height: 94rpx !important;
+  line-height: 94rpx !important;
+  background: var(--ui-primary, #384f8f) !important;
+  color: #ffffff !important;
+  font-size: 32rpx !important;
+  font-weight: 600 !important;
+  border-radius: 47rpx !important;
+  box-shadow: 0 8rpx 24rpx rgba(0, 0, 0, 0.18) !important;
+  text-align: center !important;
+  letter-spacing: 2rpx !important;
+  border: none !important;
+  display: block !important;
+  box-sizing: border-box !important;
+  transition: all 0.2s ease !important;
+}
+
+.duo-large-publish-btn:active {
+  transform: scale(0.98) !important;
+  box-shadow: 0 4rpx 12rpx rgba(0, 0, 0, 0.12) !important;
+}
+
+/* 6. 朵朵 1:1 投票编辑卡片样式 (DuoRelease 像素级复刻) */
+.duo-vote-module-container {
+  background: #ffffff;
+  border-radius: 20rpx;
+  padding: 14rpx 0;
+  box-shadow: 0 4rpx 16rpx rgba(0, 0, 0, 0.04);
+  box-sizing: border-box;
+}
+
+.duo-vote-module-title {
+  color: #262626;
+  font-size: 30rpx;
+  font-weight: 700;
+  padding-bottom: 16rpx;
+  /* padding-left: 30rpx; */
+}
+
+.duo-vote-options-card {
+  background-color: #f7f8fa;
+  border-radius: 16rpx;
+  /* margin: 0 30rpx; */
+  overflow: hidden;
+}
+
+.duo-vote-option-container {
+  display: flex;
+  flex-direction: column;
+  /* padding: 0 30rpx; */
+  box-sizing: border-box;
+}
+
+.duo-division-bottom {
+  border-bottom: 1rpx solid #edf0f5;
+}
+
+/* 选项行 */
+.duo-vote-option {
+  align-items: center;
+  display: flex;
+  justify-content: space-between;
+  padding: 15rpx 20rpx;
+  position: relative;
+  box-sizing: border-box;
+  min-height: 90rpx;
+}
+
+.duo-option-operate {
+  
+  height: 35rpx !important;
+  width: 35rpx !important;
+  padding: 20rpx 20rpx 20rpx 0;
+  display: block;
+  flex-shrink: 0;
+}
+
+.duo-option-input {
+  flex: 1;
+  height: 90rpx;
+  font-size: 28rpx;
+  color: #333333;
+}
+
+.duo-special-padding-left {
+  padding-left: 0;
+}
+
+/* 选项图片容器与小相机图标 */
+.duo-vote-item-image-all {
+  box-sizing: border-box;
+  height: 90rpx !important;
+  width: 90rpx !important;
+  flex-shrink: 0;
+}
+
+.duo-item-image-icon-container {
+  
+  align-items: center;
+  border: 1rpx dashed #979797;
+  border-radius: 8rpx;
+  display: flex;
+  justify-content: center;
+  position: relative;
+}
+
+.duo-vote-item-image-icon {
+  
+  height: 33rpx !important;
+  width: 42rpx !important;
+  display: block;
+  flex-shrink: 0;
+}
+
+.duo-vote-item-image-border {
+
+  border: 1rpx solid #e0e0e0;
+  border-radius: 8rpx;
+}
+
+.duo-relative {
+  position: relative;
+}
+
+.duo-vote-item-image {
+  height: 100% !important;
+  width: 100% !important;
+  border-radius: 8rpx;
+  display: block;
+}
+
+.duo-vote-item-image-del {
+
+  position: absolute;
+  right: -18rpx;
+  top: -18rpx;
+  z-index: 2;
+}
+
+.duo-vote-item-image-del-icon {
+  height: 28rpx !important;
+  width: 28rpx !important;
+  padding: 10rpx;
+  display: block;
+}
+
+/* 添加选项按钮 */
+.duo-vote-option-add {
+  align-items: center;
+  display: flex;
+  padding: 20rpx 0;
+  cursor: pointer;
+}
+
+.duo-vote-option-add .duo-option-operate {
+  height: 36rpx !important;
+  width: 36rpx !important;
+  padding: 0 14rpx 0 20rpx !important;
+  display: block;
+}
+
+.duo-add-option-text {
+  color: #2e85f5;
+  line-height: 36rpx;
+  font-size: 28rpx;
+  font-weight: 500;
+}
+
+/* 设置项卡片（可多选、投票有效期） */
+.duo-vote-settings-card {
+  margin-top: 16rpx;
+}
+
+.duo-option-more-container {
+  height: 100rpx;
+  align-items: center;
+  display: flex;
+  justify-content: space-between;
+}
+
+.duo-option-more-label {
+  font-size: 28rpx;
+  color: #333333;
+  font-weight: 500;
+}
+
+.duo-vote-time-label-row {
+  display: flex;
+  align-items: center;
+  font-size: 28rpx;
+  color: #333333;
+}
+
+.duo-icon-warn-big {
+  height: 29rpx !important;
+  width: 29rpx !important;
+  margin-left: 12rpx;
+  display: inline-block;
+  vertical-align: middle;
+  flex-shrink: 0;
+}
+
+.duo-option-more-container-special {
+  align-items: center;
+  display: flex;
+  justify-content: flex-end;
+  font-size: 28rpx;
+  color: #333333;
+}
+
+.duo-vote-time-input {
+  margin-right: 12rpx;
+  text-align: right;
+  width: 160rpx;
+  height: 60rpx;
+  font-size: 28rpx;
+  color: #333333;
+}
+
+
+
+
+/* 深色模式就地安全适配，统一发帖画布与编辑器无断层视觉体验 */
+.theme-dark.duo-post-page-wrap,
+.duo-post-page-wrap.theme-dark,
+.theme-dark .duo-post-page-wrap {
+  background: #141518 !important;
+  background-color: #141518 !important;
+}
+
+.theme-dark .duo-post-topic-bar,
+.theme-dark .duo-post-main-row,
+.theme-dark .duo-post-editor-col,
+.theme-dark .duo-post-media-wrap {
+  background: #141518 !important;
+  background-color: #141518 !important;
+}
+
+.theme-dark .duo-post-textarea {
+  background: transparent !important;
+  background-color: transparent !important;
+  color: #f3f4f6 !important;
+}
+
+.theme-dark .duo-post-divider {
+  background: #22232a !important;
+  background-color: #22232a !important;
+}
+
+.theme-dark .duo-dash-box,
+.theme-dark .duo-dash-box-single {
+  background-color: #1a1c22 !important;
+  border-color: #2e303a !important;
+}
+
+.theme-dark .duo-post-vote-card,
+.theme-dark .duo-vote-module-container {
+  background-color: #1a1c22 !important;
+  border: 1rpx solid #2b2d36 !important;
+}

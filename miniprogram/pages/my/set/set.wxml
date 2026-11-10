@@ -1,9 +1,13 @@
-<view class="duo-set-page">
+<page-meta page-style="{{themeStyle}}" data-weui-theme="{{weuiTheme || (isDark ? 'dark' : 'light')}}" />
+<view class="duo-set-page {{isDark ? 'theme-dark' : ''}}" style="{{themeStyle}}">
+  <!-- 必填提示文案 -->
+  <view class="duo-required-tip"  >标 <text >*</text> 的为必填项 其余的为用户页面标识</view>
+
   <!-- 第一组卡片：核心个人信息 -->
   <view class="duo-card-group">
-    <!-- 头像行 (自定义相册/拍照选择 + 靠最右对齐) -->
+    <!-- 头像行 (自定义相册/拍照选择 + 靠最右对齐，必填*) -->
     <view class="duo-cell-item duo-cell-avatar-row" bindtap="chooseCustomAvatar">
-      <text class="duo-cell-label">头像</text>
+      <text class="duo-cell-label">头像<text class="duo-required-star">*</text></text>
       <view class="duo-cell-right">
         <image wx:if="{{tx}}" class="duo-avatar-img" src="{{tx}}" mode="aspectFill" binderror="onAvatarLoadError"></image>
         <image wx:else class="duo-avatar-img" src="/images/message/touxiang1.png" mode="aspectFill"></image>
@@ -11,27 +15,26 @@
       </view>
     </view>
 
-    <!-- 昵称行 (自定义修改) -->
-    <view class="duo-cell-item" bindtap="openNicknameModal">
-      <text class="duo-cell-label">昵称</text>
+    <!-- 昵称行 (行内直接填写修改，改完立即自动保存，必填*) -->
+    <view class="duo-cell-item">
+      <text class="duo-cell-label">昵称<text class="duo-required-star">*</text></text>
       <view class="duo-cell-right">
-        <text class="duo-cell-val">{{nickname || '请设置昵称'}}</text>
-        <image class="duo-arrow-icon" src="/images/icon/you.png" mode="widthFix"></image>
+        <input class="duo-nickname-input" type="text" value="{{nickname}}" bindinput="onNicknameDirectInput" bindblur="onNicknameBlur" bindconfirm="onNicknameBlur" placeholder="请设置昵称" maxlength="12" />
       </view>
     </view>
 
-    <!-- 学校行 -->
+    <!-- 学校行 (必填*) -->
     <view class="duo-cell-item" bindtap="openSchoolOptions">
-      <text class="duo-cell-label">学校</text>
+      <text class="duo-cell-label">学校<text class="duo-required-star">*</text></text>
       <view class="duo-cell-right">
         <text class="duo-cell-val">{{selectedSchoolName || '请选择院校'}}</text>
         <image class="duo-arrow-icon" src="/images/icon/you.png" mode="widthFix"></image>
       </view>
     </view>
 
-    <!-- 手机号行 -->
+    <!-- 手机号/电话行 (必填*) -->
     <view class="duo-cell-item">
-      <text class="duo-cell-label">手机号</text>
+      <text class="duo-cell-label">手机号<text class="duo-required-star">*</text></text>
       <view class="duo-cell-right">
         <block wx:if="{{phone}}">
           <text class="duo-cell-val">已绑定</text>
@@ -50,7 +53,7 @@
     <view class="duo-cell-item" bindtap="onCampusAuthTap">
       <text class="duo-cell-label">校园认证</text>
       <view class="duo-cell-right">
-        <text class="duo-cell-val {{isFirstRegistration ? 'duo-text-highlight' : ''}}">{{isFirstRegistration ? '未认证' : '已认证'}}</text>
+        <text class="duo-cell-val {{isCampusVerified || campusAuthStatus === 'verified' ? '' : 'duo-text-highlight'}}">{{campusAuthStatusText || (isFirstRegistration ? '未认证' : '已认证')}}</text>
         <image class="duo-arrow-icon" src="/images/icon/you.png" mode="widthFix"></image>
       </view>
     </view>
@@ -70,7 +73,8 @@
     <view class="duo-cell-item" bindtap="openEditDetailModal">
       <text class="duo-cell-label">修改个人资料卡片</text>
       <view class="duo-cell-right">
-        <text class="duo-cell-val" wx:if="{{multiArray[0][multiIndex[0]] && multiArray[0][multiIndex[0]] !== '请选择学院'}}">{{multiArray[0][multiIndex[0]]}}{{multiArray[1][multiIndex[1]] && multiArray[1][multiIndex[1]] !== '请选择年级' ? ' · ' + multiArray[1][multiIndex[1]] : ''}}</text>
+        <text class="duo-cell-val" wx:if="{{profileCardSummary}}">{{profileCardSummary}}</text>
+        <text class="duo-cell-val duo-cell-placeholder" wx:else>点击设置</text>
         <image class="duo-arrow-icon" src="/images/icon/you.png" mode="widthFix"></image>
       </view>
     </view>
@@ -79,9 +83,9 @@
     <view class="duo-cell-item duo-switch-item">
       <view class="duo-switch-left">
         <text class="duo-cell-label">展示个人信息</text>
-        <text class="duo-switch-subtip">开启后你的头像卡片中将展示年级和学院信息</text>
+        <text class="duo-switch-subtip">开启后你的头像卡片中将展示性别、MBTI与家乡</text>
       </view>
-      <switch class="duo-switch" checked="{{showPersonalInfo}}" bindchange="onTogglePersonalInfo" color="#5a85ea" />
+      <switch class="duo-switch" checked="{{showPersonalInfo}}" bindchange="onTogglePersonalInfo" color="{{themePrimary || (isDark ? (currentTheme.darkPrimary || theme.darkPrimary) : (currentTheme.primary || theme.primary))}}" />
     </view>
 
     <!-- 个人主页展示 ID 开关 -->
@@ -90,48 +94,49 @@
         <text class="duo-cell-label">个人主页展示 ID</text>
         <text class="duo-switch-subtip">关闭后，个人主页将隐藏数字 ID</text>
       </view>
-      <switch class="duo-switch" checked="{{showIdOnProfile}}" bindchange="onToggleShowId" color="#5a85ea" />
+      <switch class="duo-switch" checked="{{showIdOnProfile}}" bindchange="onToggleShowId" color="{{themePrimary || (isDark ? (currentTheme.darkPrimary || theme.darkPrimary) : (currentTheme.primary || theme.primary))}}" />
     </view>
   </view>
 
-  <!-- 底部保存提交按钮 -->
+  <!-- 底部提交保存按钮 (二次确认) -->
   <view class="duo-bottom-save-bar">
-    <button class="duo-primary-save-btn" bindtap="tijiao">保存修改</button>
+    <view class="duo-primary-save-btn" bindtap="tijiao">提交保存</view>
   </view>
 
-  <!-- 详细资料半屏抽屉弹窗 (学院、年级、性别) -->
+  <!-- 详细资料半屏抽屉弹窗 (性别、MBTI、家乡，参考朵朵) -->
   <view class="duo-drawer-mask" wx:if="{{showEditDetailModal}}" bindtap="closeEditDetailModal">
     <view class="duo-drawer-panel" catchtap="noop">
-      <view class="duo-drawer-header">
-        <text class="duo-drawer-title">修改详细资料</text>
-        <view class="duo-drawer-close" bindtap="closeEditDetailModal">✕</view>
-      </view>
       <view class="duo-drawer-body">
         <!-- 性别选择 -->
         <view class="duo-drawer-row" bindtap="genderchoose1">
           <text class="duo-drawer-label">性别</text>
           <view class="duo-drawer-val-wrap">
-            <text class="duo-drawer-val">{{gender || '请选择性别'}}</text>
+            <text class="duo-drawer-val">{{gender && gender !== '性别' ? gender : '请选择性别'}}</text>
             <image class="duo-arrow-icon" src="/images/icon/you.png" mode="widthFix"></image>
           </view>
         </view>
-        <!-- 学院选择 -->
-        <view class="duo-drawer-row" bindtap="openDepartmentOptions">
-          <text class="duo-drawer-label">学院</text>
-          <view class="duo-drawer-val-wrap">
-            <text class="duo-drawer-val">{{multiArray[0][multiIndex[0]] || '请选择学院'}}</text>
-            <image class="duo-arrow-icon" src="/images/icon/you.png" mode="widthFix"></image>
+        <!-- MBTI 选择 (参考朵朵 16 型人格) -->
+        <picker range="{{mbtiOptions}}" value="{{selectedMbtiIndex}}" bindchange="onMbtiChange">
+          <view class="duo-drawer-row">
+            <text class="duo-drawer-label">MBTI</text>
+            <view class="duo-drawer-val-wrap">
+              <view wx:if="{{mbti}}" class="duo-mbti-badge" style="{{mbtiBadgeStyle}}">{{mbti}}</view>
+              <text class="duo-drawer-val" wx:else>请选择 MBTI</text>
+              <image class="duo-arrow-icon" src="/images/icon/you.png" mode="widthFix"></image>
+            </view>
           </view>
-        </view>
-        <!-- 年级选择 -->
-        <view class="duo-drawer-row" bindtap="openGradeOptions">
-          <text class="duo-drawer-label">年级</text>
-          <view class="duo-drawer-val-wrap">
-            <text class="duo-drawer-val">{{multiArray[1][multiIndex[1]] || '请选择年级'}}</text>
-            <image class="duo-arrow-icon" src="/images/icon/you.png" mode="widthFix"></image>
+        </picker>
+        <!-- 家乡选择 (参考朵朵，省市联动) -->
+        <picker mode="region" value="{{regionValue}}" bindchange="onRegionChange">
+          <view class="duo-drawer-row">
+            <text class="duo-drawer-label">家乡</text>
+            <view class="duo-drawer-val-wrap">
+              <text class="duo-drawer-val">{{hometown || '请选择家乡'}}</text>
+              <image class="duo-arrow-icon" src="/images/icon/you.png" mode="widthFix"></image>
+            </view>
           </view>
-        </view>
-        <button class="duo-drawer-confirm-btn" bindtap="closeEditDetailModal">完成设置</button>
+        </picker>
+        <button class="duo-drawer-confirm-btn" bindtap="onConfirmEditDetail">完成设置</button>
       </view>
     </view>
   </view>
@@ -147,8 +152,8 @@
     </view>
   </view>
 
-  <!-- 性别 ActionSheet -->
-  <mp-actionSheet bindactiontap="btnClick" show="{{showDialog}}" actions="{{groups}}" title=""></mp-actionSheet>
+  <!-- 兼容入口: 昵称已升级为页面内直接填写 -->
+  <view style="display:none;" bindtap="openNicknameModal"></view>
 
   <!-- 自定义昵称修改弹窗 (朵朵同款) -->
   <view class="duo-modal-mask" wx:if="{{showNicknameModal}}" bindtap="closeNicknameModal">
@@ -165,3 +170,6 @@
     </view>
   </view>
 </view>
+
+<!-- 全局统一自定义弹窗与操作菜单 -->
+<custom-modal id="custom-modal" />

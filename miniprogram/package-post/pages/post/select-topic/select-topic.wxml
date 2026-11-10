@@ -1,0 +1,32 @@
+<page-meta page-style="{{themeStyle}}" data-weui-theme="{{isDark ? 'dark' : 'light'}}" />
+<view class="select-topic-page {{isDark ? 'theme-dark' : ''}}" style="{{themeStyle}}">
+  <view class="group-list">
+    <view class="group-card" wx:for="{{topicGroupList}}" wx:for-item="group" wx:key="id">
+      <!-- 左侧大组头部 (Group Head) -->
+      <view class="group-head" style="background: {{group.color}};">
+        <text class="group-title">{{group.name}}</text>
+        <view class="group-line"></view>
+        <text class="group-watermark">{{group.subTitle || group.name}}</text>
+      </view>
+
+      <!-- 右侧双列板块网格 (Topic Grid) -->
+      <view class="topic-grid">
+        <view 
+          class="topic-item {{activeTopicName === topic.name ? 'active' : ''}}" 
+          wx:for="{{group.list}}" 
+          wx:for-item="topic" 
+          wx:key="id" 
+          bindtap="onSelectTopic" 
+          data-topic="{{topic}}"
+          data-group="{{group}}">
+          <text class="topic-name">{{topic.name}}</text>
+        </view>
+        <!-- 奇数补位占位格，保证双列完美对齐（同朵朵原版） -->
+        <view class="topic-item empty-item" wx:if="{{group.list.length % 2 !== 0}}"></view>
+      </view>
+    </view>
+  </view>
+</view>
+
+<!-- 全局统一自定义弹窗与操作菜单 -->
+<custom-modal id="custom-modal" />

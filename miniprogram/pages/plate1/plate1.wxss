@@ -10,11 +10,6 @@
   background: linear-gradient(#2651ae, #4687d4);
 }
 
-.kobai {
-  height: 25rpx;
-  color: rgb(255, 255, 255);
-}
-
 /* pages/select/select.wxss */
 /* 遮罩 */
 .modal-mask {
@@ -207,54 +202,4 @@ input {
 
 .posts-container {
   margin-top: 30rpx;
-}
-
-.modal-bg {
-  background-color: #929292;
-}
-
-.modal-content {
-  background-color: #e6f3ff;
-}
-
-.modal-options {
-  overflow: hidden;
-  display: flex;
-  justify-content: space-between;
-  width: 75%;
-  margin-left: 13%;
-  margin-top: 60rpx;
-  margin-block-end: 50rpx;
-}
-
-.modal-option-icon-bg {
-  background-color: #ffffff;
-  border-radius: 60rpx;
-  width: 120rpx;
-  height: 120rpx;
-}
-
-.modal-option-icon {
-  width: 120rpx;
-  height: 120rpx;
-}
-
-.modal-option-text {
-  margin-top: 10rpx;
-  margin-left: 25%;
-  color: #2139a3;
-}
-
-.modal-close-btn {
-  background-color: #ff7300;
-  border-radius: 100rpx;
-  width: 100rpx;
-  height: 100rpx;
-  margin-left: 42%;
-  transition: rotate 0.8s;
-}
-
-.modal-close-icon {
-  width: 100rpx;
-  height: 100rpx;
 }

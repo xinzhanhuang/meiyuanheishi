@@ -7,6 +7,8 @@ const postService = require('../../services/post-service')
 const homeMethods = require('../../utils/index-home')
 const indexMoreMethods = require('../../utils/index-more')
 const schoolSelectorFeature = require('../../config/school-selector-feature')
+const themeService = require('../../utils/theme')
+const userService = require('../../services/user-service')
 
 Page({
   ...sessionMethods,
@@ -16,8 +18,8 @@ Page({
    * 页面的初始数据
    */
   data: {
-    showList: false,
-    loadingHidden: false,
+    showList: true,
+    isPostsLoading: true,
     ss_xx: [],
     ss_xx1: [],
     homePinPost: null,
@@ -37,14 +39,14 @@ Page({
 
     // 页面显示相关
     navHeight: '',
+    secondRowTop: 0,
+    tabsHeight: 32,
     searchMarginTop: 0, // 搜索框上边距
     searchWidth: 0, // 搜索框宽度
     searchHeight: 0,// 搜索框高度
     istrue: false,
     choosetitle: [], // 初始化热门分类数据
-    schoolSelectorVisible: false,
     currentSchoolName: '',
-    schoolNavOffset: 0,
     publishBanner: {
       visible: false,
       status: 'idle',
@@ -129,11 +131,12 @@ Page({
   },
 
   openSchoolHome() {
-    if (!app.getCurrentSchoolId || !app.getCurrentSchoolId()) {
-      wx.showToast({ title: '请先选择学校', icon: 'none' })
+    const schoolId = (app.getCurrentSchoolId && app.getCurrentSchoolId()) || (app.currentSchool && (app.currentSchool.id || app.currentSchool.schoolId)) || (app.userInfo && app.userInfo.homeSchoolId)
+    if (!schoolId) {
+      wx.navigateTo({ url: '/pages/school-selector/school-selector' })
       return
     }
-    wx.navigateTo({ url: '/pages/school-home/school-home' })
+    wx.navigateTo({ url: `/pages/school-home/school-home?schoolId=${encodeURIComponent(schoolId)}` })
   },
 
   /**
@@ -168,18 +171,93 @@ Page({
   },
 
   /**
+   * 解析当前用户已绑定的学校 ID（优先取主身份绑定学校）
+   */
+  resolveUserBoundSchoolId(user) {
+    if (app && typeof app.resolveBoundSchoolId === 'function') {
+      return app.resolveBoundSchoolId(user)
+    }
+    const u = user || (app && app.userInfo) || {}
+    const info = u.userinfo || {}
+    return u.homeSchoolId || u.schoolId || info.homeSchoolId || info.schoolId ||
+      (app && typeof app.getMainSchoolId === 'function' ? app.getMainSchoolId() : '') ||
+      (app && app.homeSchoolId) ||
+      (typeof wx !== 'undefined' && typeof wx.getStorageSync === 'function' ? wx.getStorageSync('userHomeSchoolId') : '') ||
+      ''
+  },
+
+  /**
    * 生命周期函数--监听页面加载
    */
   onLoad: function (options) {
+    options = options || {}
     const isSharedEntry = !!(options && (options.fenxiang === 'true' || options.fenxiang === 'ture' || options.source === 'share'))
-    Promise.resolve(app.refreshSchoolConfig()).then(() => {
-      if (!app.getCurrentSchoolId() && !isSharedEntry) {
-        wx.reLaunch({ url: '/pages/school-selector/school-selector' })
+    const initialBoundSchoolId = this.resolveUserBoundSchoolId()
+    if (initialBoundSchoolId && (!app.getCurrentSchoolId() || !app._hasSelectedBrowseSchoolInSession) && !isSharedEntry) {
+      if (typeof app.setCurrentSchoolId === 'function') {
+        app.setCurrentSchoolId(initialBoundSchoolId, { reason: 'index-launch-bound-school', clearCache: false })
+      }
+    }
+
+    const refreshPromise = typeof app.refreshSchoolConfig === 'function'
+      ? Promise.resolve(app.refreshSchoolConfig()).catch(() => null)
+      : Promise.resolve(null)
+    const userPromise = typeof app.ensureCurrentUser === 'function'
+      ? Promise.resolve(app.ensureCurrentUser()).catch(err => {
+          console.warn('首页用户会话恢复失败', err)
+          return null
+        })
+      : Promise.resolve(null)
+
+    Promise.all([refreshPromise, userPromise]).then(([, user]) => {
+      const boundSchoolId = this.resolveUserBoundSchoolId(user)
+      if (boundSchoolId) {
+        // 已绑定学校：若当前未在本次会话手动切过其他学校，或当前学校为空，则自动对齐到绑定学校并加载内容
+        const currentId = typeof app.getCurrentSchoolId === 'function' ? app.getCurrentSchoolId() : ''
+        if ((!currentId || !app._hasSelectedBrowseSchoolInSession) && !isSharedEntry) {
+          if (currentId !== boundSchoolId && typeof app.setCurrentSchoolId === 'function') {
+            app.setCurrentSchoolId(boundSchoolId, { reason: 'user-home-school' })
+          }
+          const activeId = (typeof app.getCurrentSchoolId === 'function' && app.getCurrentSchoolId()) || boundSchoolId
+          if (!this._initialFeedRequested || this._lastLoadedSchoolId !== activeId) {
+            this._initialFeedRequested = true
+            this._lastLoadedSchoolId = activeId
+            this.updateSchoolSelectorState()
+            this.getBannerList()
+            this.loadHomePin()
+            this.jiazai(true)
+          }
+        }
+      } else if (!app._hasSelectedBrowseSchoolInSession && !isSharedEntry) {
+        // 未绑定学校：若非本次会话主动选校浏览且非分享进入，跳出选择学校页面
+        const hasFallbackMockSchool = typeof app.ensureCurrentUser !== 'function' && typeof app.getCurrentSchoolId === 'function' && app.getCurrentSchoolId()
+        if (!hasFallbackMockSchool) {
+          wx.reLaunch({ url: '/pages/school-selector/school-selector' })
+          return
+        }
+      }
+
+      if (user) {
+        this.bindUserWatcher()
+        this.logintime()
+        this.checkred()
+        if (typeof this.preloadHostAccess === 'function') this.preloadHostAccess()
       }
     })
     this._publishPageReady = false
     if (app.subscribePublishState) {
       this._unsubscribePublishState = app.subscribePublishState(state => this.syncPublishState(state))
+    }
+    if (app.subscribeSchoolContext) {
+      this._unsubscribeSchoolContext = app.subscribeSchoolContext(context => {
+        const nextId = context && context.schoolId
+        if (this._lastLoadedSchoolId && nextId && this._lastLoadedSchoolId !== nextId) {
+          this._lastLoadedSchoolId = nextId
+          this.updateSchoolSelectorState()
+          this.loadHomePin()
+          this.shuaxin()
+        }
+      })
     }
     this.syncPublishState(app.getPublishState ? app.getPublishState() : null)
     this.updateSchoolSelectorState()
@@ -240,27 +318,40 @@ Page({
     const { statusBarHeight } = systeminfo
     const margin = top - statusBarHeight
     const baseNavHeight = height + statusBarHeight + (margin * 2)
-    const navRowGap = 8
-    const schoolNavOffset = schoolSelectorFeature.isEnabled() ? height + navRowGap : 0
+
+    // 首页顶部双层导航：第一行院校胶囊+搜索框（严格对齐微信胶囊高度32px）+ 第二行全部/派单Tabs
+    const secondRowGap = 6
+    const tabsHeight = 32
+    const secondRowTop = top + height + secondRowGap
+    const navBottomPadding = 6
+    const totalNavHeight = secondRowTop + tabsHeight + navBottomPadding
+
     this.setData({
-      // 院校与胶囊同一行，搜索/Tabs 下移，避免互相遮挡并为首页内容留出空间。
-      navHeight: baseNavHeight + schoolNavOffset,
-      schoolNavOffset,
-      searchMarginTop: statusBarHeight + margin, // 状态栏 + 胶囊按钮边距
-      searchHeight: height,  // 与胶囊按钮同高
-      searchWidth: right - width - 20 // 胶囊按钮右边坐标 - 胶囊按钮宽度 = 按钮左边可使用宽度
+      navHeight: totalNavHeight,
+      secondRowTop: secondRowTop,
+      tabsHeight: tabsHeight,
+      schoolNavOffset: 0,
+      searchMarginTop: top, // 第一行院校胶囊与搜索框：严格与右上角微信胶囊垂直平齐
+      searchHeight: height,  // 与胶囊按钮严格同高
+      searchWidth: right - width - 20 // 胶囊按钮左边可用宽度
     })
 
-    // 公共帖子不等待用户会话，登录失败也不阻塞首屏。
-    this.jiazai()
+    // 若已确认绑定学校（或本次会话已选定浏览学校 / 分享进入），立即加载对应学校首屏内容；
+    // 若尚未确认绑定学校，则由上方 Promise.all 核验云端用户绑定状态后再加载或跳转选校页。
+    const canLoadImmediately = Boolean(
+      initialBoundSchoolId ||
+      app._hasSelectedBrowseSchoolInSession ||
+      isSharedEntry ||
+      (typeof app.ensureCurrentUser !== 'function' && typeof app.getCurrentSchoolId === 'function' && app.getCurrentSchoolId())
+    )
+    if (canLoadImmediately && (typeof app.getCurrentSchoolId !== 'function' || app.getCurrentSchoolId())) {
+      this._initialFeedRequested = true
+      this._lastLoadedSchoolId = typeof app.getCurrentSchoolId === 'function' ? app.getCurrentSchoolId() : initialBoundSchoolId
+      this.jiazai()
+    } else {
+      this._initialFeedRequested = false
+    }
     this._publishPageReady = true
-    app.ensureCurrentUser().then(user => {
-      if (!user) return
-      this.bindUserWatcher()
-      this.logintime()
-      this.checkred()
-      if (typeof this.preloadHostAccess === 'function') this.preloadHostAccess()
-    }).catch(err => console.warn('首页用户会话恢复失败', err))
 
     // 处理分享进入的参数
     if (tjid != "" && tjid != undefined && tjid != null) {
@@ -269,13 +360,11 @@ Page({
       else wx.showToast({ title: '内容学校无法确定', icon: 'none' })
     }
 
-    // 延迟显示列表
-    setTimeout(() => {
-      this.setData({
-        showList: true,
-        loadingHidden: true,
-      });
-    }, 1500);
+    // 页面内容立即呈现
+    this.setData({
+      showList: true,
+      loadingHidden: true,
+    });
   },
 
   /**
@@ -378,7 +467,9 @@ Page({
       shuaxin: "",
       search: "",
       ss_xx: [],
-      newPostCount: 0
+      newPostCount: 0,
+      isPostsLoading: true,
+      jiazaizhong: false
     })
     try {
       if (typeof wx.removeTabBarBadge === 'function') {
@@ -409,6 +500,9 @@ Page({
         const isMazhu = post.bookmarked !== undefined ? !!post.bookmarked : !!post.isMazhu
         post.bookmarked = isMazhu
         post.isMazhu = isMazhu
+        if (post.ss_xx && Array.isArray(post.ss_xx.tp) && !Array.isArray(post.ss_xx.tp2)) {
+          post.ss_xx.tp2 = post.ss_xx.tp.map(() => ({ loaded: false }))
+        }
       }
       this.setData({ homePinPost: post })
       if (post && Number(post.homePinnedUntil) > Date.now()) {
@@ -441,8 +535,24 @@ Page({
    * 生命周期函数--监听页面显示
    */
   onShow: function () {
+    try {
+      const currentTheme = themeService.getCurrentTheme()
+      themeService.applySystemTabBar(currentTheme)
+      themeService.applyNavigationBarColor(currentTheme)
+      themeService.applyThemeToPage(this)
+    } catch (_) {}
+
+    const activeSchoolId = (app.getCurrentSchoolId && app.getCurrentSchoolId()) || (app.currentSchool && (app.currentSchool.id || app.currentSchool.schoolId)) || ''
+    const schoolChanged = Boolean(this._lastLoadedSchoolId && activeSchoolId && this._lastLoadedSchoolId !== activeSchoolId)
+    this._lastLoadedSchoolId = activeSchoolId
     this.updateSchoolSelectorState()
     this.loadHomePin()
+
+    if (schoolChanged) {
+      // 切换学校后自动刷新首页，替换成对应学校的数据
+      this.shuaxin()
+    }
+
     const publishState = app.getPublishState ? app.getPublishState() : null
     this.syncPublishState(publishState)
     // 优先读取缓存红点
@@ -477,46 +587,11 @@ Page({
       if (typeof this.preloadHostAccess === 'function') this.preloadHostAccess()
     }
 
-    // 点赞页面返回更新点赞评论浏览状态
-    var index = this.data.index
-    var ss_xx = this.data.ss_xx
-    var reping = app.ssinfo.reping
-
-    if (index >= 0 && reping == 2222) {
-      // Safety check to prevent crash if ss_xx[index] is undefined
-      if (ss_xx && ss_xx[index]) {
-        ss_xx[index].ss_xx.look = app.ssinfo.looknb
-        var loveinfo = app.loveinfo
-        if (loveinfo == 'true') {
-          ss_xx[index].love = true
-          app.loveinfo = ""
-        } else if (loveinfo == 'false') {
-          ss_xx[index].love = false
-          app.loveinfo = ""
-        }
-        ss_xx[index].ss_xx.huifunb = app.ssinfo.plnb
-        ss_xx[index].ss_xx.dianzannb = app.ssinfo.lovenb
-        if (Array.isArray(app.ssinfo.latestComments)) {
-          // 仅同步合法的 V2 评论预览，且最多 3 条，彻底防范旧版内嵌评论污染首页
-          const validV2Comments = app.ssinfo.latestComments
-            .filter(c => c && (c.commentId || (typeof c.pinglunID === 'string' && !/^\d+$/.test(c.pinglunID))))
-            .slice(0, 3);
-          ss_xx[index].ss_xx.huifunr = validV2Comments;
-          app.ssinfo.latestComments = null;
-        }
-        this.setData({
-          ss_xx: ss_xx,
-        })
-      } else {
-        console.warn("Index out of bounds or ss_xx undefined:", index);
-      }
-    }
-
-    // 跨页面状态同步 (点赞、收藏、马住等)
+    // 跨页面统一状态同步 (点赞、收藏、马住、评论数、浏览量等)
     if (Array.isArray(this.data.ss_xx) && this.data.ss_xx.length > 0) {
       const { changed, list } = postService.applyPostState(this.data.ss_xx)
       if (changed) {
-        this.setData({ ss_xx: list })
+        this.setData({ ss_xx: list, index: -1 })
       }
     }
 
@@ -565,24 +640,24 @@ Page({
   },
 
   /**
-   * 点击 tab 时触发（双击首页图标回到页面顶部）
+   * 点击 tab 时触发（双击首页图标或在有新帖时点击，平滑回到顶部并刷新）
    */
   onTabItemTap(item) {
     if (wx.vibrateShort) {
       wx.vibrateShort();
     }
-    try {
-      if (typeof wx.removeTabBarBadge === 'function') {
-        wx.removeTabBarBadge({ index: 0 })
-      }
-      if (typeof wx.hideTabBarRedDot === 'function') {
-        wx.hideTabBarRedDot({ index: 0 })
-      }
-    } catch (e) {}
     const now = Date.now();
-    if (this._lastTabTapTime && (now - this._lastTabTapTime < 350)) {
+    const isDoubleTap = this._lastTabTapTime && (now - this._lastTabTapTime < 350);
+    const hasNewPosts = Boolean(this.data.newPostCount && this.data.newPostCount > 0);
+
+    if (isDoubleTap || hasNewPosts) {
       this._lastTabTapTime = 0;
       this.goTop();
+      try {
+        if (typeof this.shuaxin === 'function') {
+          this.shuaxin();
+        }
+      } catch (err) {}
     } else {
       this._lastTabTapTime = now;
     }
@@ -595,6 +670,7 @@ Page({
     this.unbindUserWatcher()
     clearInterval(this._newPostTimer)
     if (this._unsubscribePublishState) this._unsubscribePublishState()
+    if (this._unsubscribeSchoolContext) this._unsubscribeSchoolContext()
     clearTimeout(this._publishBannerTimer)
     clearTimeout(this._homePinTimer)
   },
@@ -721,11 +797,17 @@ Page({
       head = this.data.ss_xx.length
     }
 
+    this.setData({
+      jiazaizhong: !shuaxin,
+      isPostsLoading: (shuaxin === true || !this.data.ss_xx.length)
+    })
+
     homeService.getPosts({ orderMode: zuixinorzuire, since: this.data.yizhou, skip: head })
       .then(async (posts) => {
         if (!posts.length) {
           this.setData({
-            jiazaizhong: false
+            jiazaizhong: false,
+            isPostsLoading: false
           })
           wx.stopPullDownRefresh({})
           return
@@ -747,11 +829,17 @@ Page({
 
         // 已加载的帖子此前已排过序；加载更多时只处理新增帖子。
         for (var i = postStartIndex; i < ss_xx_new.length; i++) {
-          var plxx = ss_xx_new[i].ss_xx.huifunr
-          if (plxx && plxx.length > 0) {
-            plxx.sort(function (a, b) {
-              return b.pldianzannb - a.pldianzannb
-            });
+          var currentPost = ss_xx_new[i]
+          if (currentPost && currentPost.ss_xx) {
+            if (Array.isArray(currentPost.ss_xx.tp) && !Array.isArray(currentPost.ss_xx.tp2)) {
+              currentPost.ss_xx.tp2 = currentPost.ss_xx.tp.map(function () { return { loaded: false } })
+            }
+            var plxx = currentPost.ss_xx.huifunr
+            if (plxx && plxx.length > 0) {
+              plxx.sort(function (a, b) {
+                return b.pldianzannb - a.pldianzannb
+              });
+            }
           }
         }
 
@@ -773,6 +861,7 @@ Page({
           ss_xx: ss_xx_new,
           lastReadPostId,
           jiazaizhong: false,
+          isPostsLoading: false,
         })
 
         if (shuaxin == true) {
@@ -786,7 +875,8 @@ Page({
       }).catch((err) => {
         console.error('首页列表加载失败', err)
         this.setData({
-          jiazaizhong: false
+          jiazaizhong: false,
+          isPostsLoading: false
         })
         wx.stopPullDownRefresh({})
       })
@@ -984,23 +1074,49 @@ Page({
     return callCloudFunction('login', { action: 'setLoginTime', logintime: now })
   },
 
-  add() {
-    // 0. 若未登录，直接到登录页面
-    if (app.userInfo.userinfo.login != true) {
-      wx.switchTab({
-        url: '/pages/my/wd/wd'
-      })
-      return
+  async resolveActiveUser() {
+    let user = (app && app.userInfo) || (typeof wx !== 'undefined' && typeof wx.getStorageSync === 'function' && (wx.getStorageSync('cached_user_profile') || wx.getStorageSync('user_profile'))) || {}
+    const isUnready = !user.userId || !user.userinfo || user.userinfo.username === '未登陆'
+    if (isUnready && app && typeof app.ensureCurrentUser === 'function') {
+      try {
+        const fetched = await app.ensureCurrentUser({ create: true })
+        if (fetched) user = fetched
+      } catch (_) {}
     }
+    return user
+  },
 
-    // 个人资料均为可选；发布入口只保留登录和封禁检查。
-    var ban = app.userInfo.ban
+  async add() {
+    // 0. 封禁检查
+    var ban = (app && app.userInfo && app.userInfo.ban)
     if (ban == true) {
       wx.showToast({
         title: '账号被封！',
         icon: 'none',
         duration: 7000
       })
+      return
+    }
+
+    // 1. 检查资料完整性（头像、昵称、电话、学校）
+    const user = await this.resolveActiveUser()
+    const profileStatus = (userService && typeof userService.checkRequiredProfile === 'function')
+      ? userService.checkRequiredProfile(user)
+      : { isComplete: true }
+
+    if (!profileStatus.isComplete) {
+      if (typeof wx !== 'undefined' && typeof wx.showToast === 'function') {
+        wx.showToast({
+          title: '请先完善个人信息',
+          icon: 'none',
+          duration: 2000
+        })
+      }
+      if (typeof wx !== 'undefined' && typeof wx.navigateTo === 'function') {
+        wx.navigateTo({
+          url: '/pages/my/set/set'
+        })
+      }
       return
     }
 
@@ -1021,30 +1137,73 @@ Page({
   /**
    * 发布新帖
    */
-  addnews() {
+  async addnews() {
     this.setData({
       istrue: false
     })
+
+    const user = await this.resolveActiveUser()
+    const profileStatus = (userService && typeof userService.checkRequiredProfile === 'function')
+      ? userService.checkRequiredProfile(user)
+      : { isComplete: true }
+
+    if (!profileStatus.isComplete) {
+      if (typeof wx !== 'undefined' && typeof wx.showToast === 'function') {
+        wx.showToast({
+          title: '请先完善个人信息',
+          icon: 'none',
+          duration: 2000
+        })
+      }
+      if (typeof wx !== 'undefined' && typeof wx.navigateTo === 'function') {
+        wx.navigateTo({
+          url: '/pages/my/set/set'
+        })
+      }
+      return
+    }
+
     var tctitle = "选择话题"
     var posttitle = "说说今天的新鲜事 "
     var choosetitle = JSON.stringify(this.data.choosetitle)
     wx.navigateTo({
-      url: '../post/post?choosetitle=' + choosetitle + "&tctitle=" + tctitle + "&posttitle=" + posttitle + "&choosetitle111=请选择话题"
+      url: '/package-post/pages/post/post?choosetitle=' + choosetitle + "&tctitle=" + tctitle + "&posttitle=" + posttitle + "&choosetitle111=请选择话题"
     })
   },
 
   /**
    * 跳转新订单
    */
-  neworder() {
+  async neworder() {
     this.setData({
       istrue: false
     })
 
+    const user = await this.resolveActiveUser()
+    const profileStatus = (userService && typeof userService.checkRequiredProfile === 'function')
+      ? userService.checkRequiredProfile(user)
+      : { isComplete: true }
+
+    if (!profileStatus.isComplete) {
+      if (typeof wx !== 'undefined' && typeof wx.showToast === 'function') {
+        wx.showToast({
+          title: '请先完善个人信息',
+          icon: 'none',
+          duration: 2000
+        })
+      }
+      if (typeof wx !== 'undefined' && typeof wx.navigateTo === 'function') {
+        wx.navigateTo({
+          url: '/pages/my/set/set'
+        })
+      }
+      return
+    }
+
     var posttitle = "说说你需要什么帮助（选填）"
     var tctitle = "派单类型"
     wx.navigateTo({
-      url: '../post/post?neworder=' + true + "&posttitle=" + posttitle + "&tctitle=" + tctitle
+      url: '/package-post/pages/post/post?neworder=' + true + "&posttitle=" + posttitle + "&tctitle=" + tctitle
     })
   },
 
@@ -1361,6 +1520,13 @@ Page({
     if (typeof wx.pageScrollTo === 'function') {
       wx.pageScrollTo({ scrollTop: 0, duration: 300 })
     }
+  },
+
+  // 朵朵同款：点击“查看各版热门内容”
+  toHotTopic() {
+    wx.navigateTo({
+      url: '/pages/zuiretiezi/zuiretiezi'
+    })
   },
 
 })

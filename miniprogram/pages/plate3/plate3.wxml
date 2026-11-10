@@ -1,7 +1,9 @@
 
 
+<page-meta page-style="{{themeStyle}}" data-weui-theme="{{weuiTheme || (isDark ? 'dark' : 'light')}}" />
 <wxs module="tools" src="/utils/filter.wxs"/>
 
+<view class="plate3-page {{isDark ? 'theme-dark' : ''}}" style="{{themeStyle}}">
 <!-- 收藏模式专属列表 -->
 <block wx:if="{{isFavoritesMode}}">
   <view class="img empty-container" wx:if="{{favorites.length==0}}">
@@ -105,3 +107,7 @@
   {{footerTipText || '左滑可删除'}}
 </view>
 </block>
+</view>
+
+<!-- 全局统一自定义弹窗与操作菜单 -->
+<custom-modal id="custom-modal" />

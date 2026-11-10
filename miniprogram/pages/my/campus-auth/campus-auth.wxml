@@ -1,0 +1,241 @@
+<page-meta page-style="{{themeStyle}}" />
+<view class="campus-auth-container {{isDark ? 'theme-dark' : ''}}" style="{{themeStyle}}">
+
+  <!-- ================= 阶段 1：学籍基础信息选择（对应图 3） ================= -->
+  <view class="step-page step1-page" wx:if="{{currentStep === 1}}">
+    <!-- 顶部插画占位 Header（跟随主题色，无文字，预留插画位置并以表情包占位） -->
+    <view class="header-illustration-banner">
+      <view class="banner-placeholder-mascot">
+        <text class="mascot-face">☁️✨</text>
+      </view>
+      <view class="wave-shape-bg"></view>
+    </view>
+
+    <!-- 基础信息选择卡片 -->
+    <view class="form-content-wrap">
+      <view class="white-card-box">
+        <!-- 认证学校 -->
+        <picker range="{{schoolsList}}" value="{{selectedSchoolIndex}}" range-key="name" bindchange="onSchoolSelectChange">
+          <view class="picker-cell-row">
+            <text class="cell-label-text">认证学校</text>
+            <view class="cell-val-group">
+              <text class="cell-val-text">{{selectedSchoolName || '选择高校'}}</text>
+              <text class="arrow-right">›</text>
+            </view>
+          </view>
+        </picker>
+
+        <!-- 认证身份 -->
+        <picker range="{{roleOptions}}" value="{{selectedRoleIndex}}" bindchange="onRoleSelectChange">
+          <view class="picker-cell-row">
+            <text class="cell-label-text">认证身份</text>
+            <view class="cell-val-group">
+              <text class="cell-val-text">{{roleOptions[selectedRoleIndex] || '学生'}}</text>
+              <text class="arrow-right">›</text>
+            </view>
+          </view>
+        </picker>
+
+        <!-- 入学年份 -->
+        <picker range="{{yearOptions}}" value="{{selectedYearIndex}}" bindchange="onYearSelectChange">
+          <view class="picker-cell-row no-border">
+            <text class="cell-label-text">入学年份</text>
+            <view class="cell-val-group">
+              <text class="cell-val-text">{{yearOptions[selectedYearIndex] || '2024'}}</text>
+              <text class="arrow-right">›</text>
+            </view>
+          </view>
+        </picker>
+      </view>
+
+      <!-- 毕业状态切换分段按钮（我已毕业 / 还未毕业） -->
+      <view class="grad-segmented-row">
+        <view class="segment-btn {{isGraduated ? 'segment-active' : ''}}" bindtap="toggleGraduated" data-grad="{{true}}">
+          <text wx:if="{{isGraduated}}" class="check-icon">✓ </text>
+          <text>我已毕业</text>
+        </view>
+        <view class="segment-btn {{!isGraduated ? 'segment-active' : ''}}" bindtap="toggleGraduated" data-grad="{{false}}">
+          <text wx:if="{{!isGraduated}}" class="check-icon">✓ </text>
+          <text>还未毕业</text>
+        </view>
+      </view>
+
+      <!-- 底部警示红字提示 -->
+      <view class="warning-tip-row">
+        <text class="tip-red-text">**请选择自己真实的母校，确保所填信息属实</text>
+      </view>
+    </view>
+
+    <!-- 底部常驻按钮 -->
+    <view class="bottom-action-fixed">
+      <view class="primary-capsule-btn" bindtap="toStep2">下一步</view>
+    </view>
+  </view>
+
+  <!-- ================= 阶段 2：认证须知法律条款（对应图 2） ================= -->
+  <view class="step-page step2-page" wx:elif="{{currentStep === 2}}">
+    <view class="notice-container">
+      <view class="notice-header-title">认证须知</view>
+
+      <view class="notice-paragraph">
+        您好！梅院黑市作为针对中国高校用户的论坛社区类产品，根据2017年网信办《互联网论坛社区服务管理规定》的要求，我们必须要求所有用户后台实名，即授权我们获取用户手机号来保证用户提供真实身份信息。您的相关信息仅用于后台实名认证，并受到相关法律法规和《梅院黑市隐私保护指引》的保护，我们不会泄露给任何第三方、发布营销广告或有其他使用用途。
+      </view>
+
+      <view class="notice-paragraph">
+        根据 2004 年教育部、共青团中央《关于进一步加强高等学校校园网络管理工作的意见》的指示，和各大高校对于校园社区管理的要求，我们必须要求所有用户提交证明其校园学生/教职工等身份的证明。您的相关信息仅用作身份证明，并受到相关法律法规和《梅院黑市隐私保护指引》的保护，我们不会数字化采集其中任何敏感信息、泄露给任何第三方或有其他使用用途。
+      </view>
+
+      <view class="notice-paragraph">
+        根据相关法律法规和《微信小程序平台运营规范》的要求，我们在收集以上信息前必须征得您的同意和解释相关信息的使用范围。
+      </view>
+
+      <view class="notice-actions-group">
+        <view class="primary-capsule-btn" bindtap="toStep3">同意，下一步</view>
+        <view class="disagree-btn" bindtap="onDisagreeReturn">不同意，返回</view>
+      </view>
+    </view>
+  </view>
+
+  <!-- ================= 阶段 3：双轨验证与 Q&A 说明（对应图 4 / 图 5 / 图 6） ================= -->
+  <view class="step-page step3-page" wx:elif="{{currentStep === 3}}">
+    <view class="step3-scroll-body">
+
+      <!-- 第一步：校园认证大卡片（对应图 6 淡蓝卡片） -->
+      <view class="auth-flow-card step-card-blue">
+        <view class="flow-card-head">
+          <text class="flow-step-title">第一步：校园认证</text>
+          <text class="flow-step-sub" wx:if="{{isCampusVerified}}">你已完成校园认证</text>
+          <text class="flow-step-sub" wx:elif="{{authStatus === 'pending'}}">认证材料核验中</text>
+          <text class="flow-step-sub text-warn" wx:elif="{{authStatus === 'rejected'}}">认证未通过，请重新拍照上传</text>
+          <text class="flow-step-sub" wx:else>请上传校园在读证明材料</text>
+        </view>
+
+        <view class="flow-inner-card">
+          <!-- 上半部分：朵朵原版证件图标 + 标题 + 详细说明 -->
+          <view class="inner-top-row">
+            <view class="inner-icon-box">
+              <image class="auth-cell-icon" src="/images/icon/icon_authenticate_card.png" mode="aspectFit"></image>
+            </view>
+            <view class="inner-info-box">
+              <text class="inner-title">个人证件认证</text>
+              <text class="inner-desc">上传录取通知书/学生证/校园卡/学位证/毕业证照片，仅用于校园认证，将严格保密</text>
+            </view>
+          </view>
+
+          <!-- 下半部分：1:1 横跨整行的通栏大胶囊按钮（点击直接调起相机/相册，零跳转！） -->
+          <view class="inner-bottom-action">
+            <view class="full-pill-btn btn-completed" wx:if="{{isCampusVerified}}">
+              <image class="finish-check-icon" src="/images/icon/icon_auth_finish.png" mode="aspectFit"></image>
+              <text>已完成</text>
+            </view>
+            <view class="full-pill-btn btn-pending" wx:elif="{{authStatus === 'pending'}}" bindtap="onTapVerifyCard">
+              <text>⏳ 审核中（点击可更换）</text>
+            </view>
+            <view class="full-pill-btn btn-todo" wx:elif="{{authStatus === 'rejected'}}" bindtap="onTapVerifyCard">
+              <text>重新拍照/上传</text>
+            </view>
+            <view class="full-pill-btn btn-todo" wx:elif="{{idCardPhoto}}" bindtap="onTapVerifyCard">
+              <text>证件已选好（点击更换）</text>
+            </view>
+            <view class="full-pill-btn btn-todo" wx:else bindtap="onTapVerifyCard">
+              <text>去认证</text>
+            </view>
+          </view>
+        </view>
+
+        <!-- 已选证件缩略条（支持点击大图预览与重新选择） -->
+        <view class="selected-photo-preview-bar" wx:if="{{idCardPhoto && !isCampusVerified}}">
+          <view class="photo-thumb-wrap" bindtap="previewSelectedPhoto">
+            <image class="thumb-img" src="{{idCardPhoto}}" mode="aspectFill"></image>
+            <text class="thumb-lbl">证件照片已就位（点击大图预览）</text>
+          </view>
+          <text class="change-photo-btn" bindtap="onTapVerifyCard">更换照片</text>
+        </view>
+      </view>
+
+      <!-- 第二步：手机号授权大卡片（对应图 6 淡橙卡片） -->
+      <view class="auth-flow-card step-card-orange">
+        <view class="flow-card-head">
+          <text class="flow-step-title">第二步：手机号授权</text>
+          <text class="flow-step-sub">授权手机号注册是为了符合中国法律，将严格保密</text>
+        </view>
+
+        <view class="flow-inner-card">
+          <!-- 上半部分：朵朵原版手机图标 + 标题 + 详细说明 -->
+          <view class="inner-top-row">
+            <view class="inner-icon-box">
+              <image class="auth-cell-icon" src="/images/icon/icon_authenticate_phone.png" mode="aspectFit"></image>
+            </view>
+            <view class="inner-info-box">
+              <text class="inner-title">手机号授权</text>
+              <text class="inner-desc">授权手机号代表你已阅读并同意《梅院黑市隐私保护指引》</text>
+            </view>
+          </view>
+
+          <!-- 下半部分：1:1 横跨整行的通栏大胶囊按钮 -->
+          <view class="inner-bottom-action">
+            <view class="full-pill-btn btn-completed" wx:if="{{hasPhone}}">
+              <image class="finish-check-icon" src="/images/icon/icon_auth_finish.png" mode="aspectFit"></image>
+              <text>已完成</text>
+            </view>
+            <button class="full-pill-btn btn-todo reset-wx-btn" wx:else open-type="getPhoneNumber" bindgetphonenumber="onGetPhoneNumber">
+              去授权
+            </button>
+          </view>
+        </view>
+      </view>
+
+      <!-- Q&A 问答卡片 1：为什么需要校园身份认证？（对应图 4 & 图 5） -->
+      <view class="qa-info-card">
+        <view class="qa-card-head">
+          <text class="qa-icon-shield">🛡️</text>
+          <text class="qa-head-title">为什么需要校园身份认证？</text>
+        </view>
+        <view class="qa-list-item">
+          <text class="qa-bullet">•</text>
+          <text class="qa-item-text">校友圈是定位于高校学生群体的<text class="text-highlight-red">半私密性社区</text>，社区内部需要统一的身份认同。</text>
+        </view>
+        <view class="qa-list-item">
+          <text class="qa-bullet">•</text>
+          <text class="qa-item-text">校友圈涉及交友、闲置交易、招聘等业务，对于<text class="text-highlight-red">安全性要求较高</text>。</text>
+        </view>
+        <view class="qa-list-item">
+          <text class="qa-bullet">•</text>
+          <text class="qa-item-text">必须进行手机号授权，是上级监管的要求，<text class="text-highlight-red">用户信息受相关法律保护，将严格保密</text></text>
+        </view>
+      </view>
+
+      <!-- Q&A 问答卡片 2：校园实名认证后有什么权益？（对应图 5） -->
+      <view class="qa-info-card">
+        <view class="qa-card-head">
+          <text class="qa-icon-gift">🎁</text>
+          <text class="qa-head-title">校园实名认证后有什么权益？</text>
+        </view>
+        <view class="qa-list-item">
+          <text class="qa-bullet">•</text>
+          <text class="qa-item-text">可以在认证高校的社区内进行包括评论、发帖、派单等在内的<text class="text-highlight-red">一切互动权限</text>。</text>
+        </view>
+        <view class="qa-list-item">
+          <text class="qa-bullet">•</text>
+          <text class="qa-item-text">可以有特殊的高校<text class="text-highlight-red">认证标识</text>，提高社区的可信度。</text>
+        </view>
+        <view class="qa-list-item">
+          <text class="qa-bullet">•</text>
+          <text class="qa-item-text">可尊享校园专属客服通道与官方信誉保障。</text>
+        </view>
+      </view>
+
+      <!-- 底部提交完成按钮 -->
+      <view class="step3-bottom-bar">
+        <view class="primary-capsule-btn {{submitting ? 'btn-disabled' : ''}}" bindtap="onFinishAuth">
+          {{isCampusVerified ? '已完成认证' : (authStatus === 'pending' ? '审核中，返回' : '完成认证')}}
+        </view>
+      </view>
+
+    </view>
+  </view>
+
+</view>
+
+<!-- 全局统一自定义弹窗与操作菜单 -->
+<custom-modal id="custom-modal" />

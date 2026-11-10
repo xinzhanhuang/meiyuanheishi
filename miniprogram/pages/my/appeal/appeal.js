@@ -1,180 +1,270 @@
 // miniprogram/pages/my/appeal/appeal.js
+const app = getApp()
 const adminService = require('../../../services/admin-service')
+const themeService = require('../../../utils/theme')
+const messageService = require('../../../services/message-service')
+const { callCloudFunction } = require('../../../utils/cloud-call')
+let communityRules = {}
+try {
+  communityRules = require('../../../utils/community-rules-map') || {}
+} catch (_) {}
+const getClausesByReason = typeof communityRules.getClausesByReason === 'function'
+  ? communityRules.getClausesByReason
+  : () => [
+      { num: '1', ruleId: '1', text: '存在发布违反法律法规、校园准则或恶意扰乱秩序的行为' },
+      { num: '2', ruleId: '2', text: '存在使用侮辱性、侵犯他人隐私或蓄意引发对立的言辞' },
+      { num: '3', ruleId: '3', text: '存在高风险商业广告、违规第三方引流或未经授权的营销行为' }
+    ]
+const WIKI_RULES_CARDS = Array.isArray(communityRules.WIKI_RULES_CARDS) ? communityRules.WIKI_RULES_CARDS : []
+
+function formatDateTime(val) {
+  if (!val) return ''
+  let d = null
+  if (typeof val === 'number') {
+    d = new Date(val > 1e11 ? val : val * 1000)
+  } else if (typeof val === 'string') {
+    const num = Number(val)
+    if (!isNaN(num) && num > 0) {
+      d = new Date(num > 1e11 ? num : num * 1000)
+    } else {
+      const parsed = Date.parse(val.replace(/-/g, '/'))
+      if (!isNaN(parsed)) d = new Date(parsed)
+      else d = new Date(val)
+    }
+  } else if (val instanceof Date) {
+    d = val
+  }
+  if (!d || isNaN(d.getTime())) return String(val)
+  const pad = n => String(n).padStart(2, '0')
+  return `${d.getFullYear()}-${pad(d.getMonth() + 1)}-${pad(d.getDate())} ${pad(d.getHours())}:${pad(d.getMinutes())}`
+}
 
 Page({
   data: {
-    activeTab: 0,
-    loading: false,
-    busy: false,
-    moderatedPosts: [],
-    restrictions: [],
-    appeals: [],
-    reason: '' // 兼容旧属性
+    loading: true,
+    submitting: false,
+    rulesHelpOpen: false,
+
+    // 用户主体信息
+    user: {
+      userId: '',
+      nickname: '',
+      avatar: '',
+      schoolName: ''
+    },
+
+    // 当前账号限制状态
+    restriction: {
+      hasRecord: false,
+      active: false,
+      _id: '',
+      type: '',
+      typeText: '正常',
+      scopeSchoolId: '*',
+      scopeText: '全平台',
+      reason: '',
+      startsAt: null,
+      expiresAt: null,
+      formattedStartsAt: '',
+      formattedExpiresAt: ''
+    },
+
+    // 关联的申诉记录
+    appeal: {
+      status: null, // null | 'pending' | 'approved' | 'rejected'
+      userReason: '',
+      processReason: '',
+      createdAt: null,
+      formattedCreatedAt: ''
+    },
+
+    // 申诉表单输入
+    appealForm: {
+      reason: ''
+    },
+
+    // 匹配的社区规范细分条款与权威百科
+    ruleClauses: [],
+    wikiRules: WIKI_RULES_CARDS,
+
+    // 用户违规被管控的内容 (用于快捷分流到 audit-detail)
+    moderatedPosts: []
   },
 
-  onLoad(options) {
-    if (options && options.tab != null) {
-      this.setData({ activeTab: Number(options.tab) })
-    }
-    this.load()
+  async onLoad(options) {
+    try {
+      themeService.applyThemeToPage(this)
+    } catch (_) {}
+    this.initUserInfo()
+    await this.loadData()
+  },
+
+  onShow() {
+    try {
+      themeService.applyThemeToPage(this)
+    } catch (_) {}
   },
 
   onPullDownRefresh() {
-    this.load().finally(() => {
+    this.loadData().finally(() => {
       if (typeof wx.stopPullDownRefresh === 'function') {
         wx.stopPullDownRefresh()
       }
     })
   },
 
-  switchTab(e) {
-    const tab = Number(e.currentTarget.dataset.tab)
-    if (tab === this.data.activeTab) return
-    this.setData({ activeTab: tab })
+  initUserInfo() {
+    const u = (app && app.userInfo) || {}
+    this.setData({
+      'user.userId': u.userId || u.id || '',
+      'user.nickname': u.nickName || u.name || '校园同学',
+      'user.avatar': u.avatarUrl || u.userphoto || '',
+      'user.schoolName': u.schoolName || u.school || u.homeSchoolId || '本校'
+    })
   },
 
-  async load() {
+  async loadData() {
     this.setData({ loading: true })
     try {
-      const [restrictions, appeals, moderated] = await Promise.all([
+      const [restrictions, appeals, moderatedPosts] = await Promise.all([
         (typeof adminService.getMyRestrictions === 'function' ? adminService.getMyRestrictions() : Promise.resolve([])).catch(() => []),
         (typeof adminService.listMyAppeals === 'function' ? adminService.listMyAppeals() : Promise.resolve([])).catch(() => []),
         (typeof adminService.getMyModeratedPosts === 'function' ? adminService.getMyModeratedPosts() : Promise.resolve([])).catch(() => [])
       ])
 
-      // 将申诉进度信息与被隐藏的帖子聚合关联
-      const postAppealMap = new Map()
-      appeals.forEach(a => {
-        if (a && a.postId) {
-          postAppealMap.set(a.postId, a)
-        }
-      })
+      const rList = Array.isArray(restrictions) ? restrictions : []
+      const aList = Array.isArray(appeals) ? appeals : []
+      const pList = Array.isArray(moderatedPosts) ? moderatedPosts : []
 
-      const mergedPosts = (moderated || []).map(p => {
-        const ap = postAppealMap.get(p.postId)
-        return Object.assign({}, p, {
-          appealStatus: ap ? ap.status : null,
-          processReason: ap ? (ap.processReason || '') : '',
-          appealId: ap ? ap._id : null
-        })
-      })
+      // 1. 查找当前限制记录：优先生效中的限制，若无生效则取最新一条历史处罚
+      const activeRest = rList.find(r => r && r.active)
+      const latestRest = activeRest || (rList.length > 0 ? rList[0] : null)
+
+      let resData = {
+        hasRecord: !!latestRest,
+        active: !!(latestRest && latestRest.active),
+        _id: latestRest ? latestRest._id : '',
+        type: latestRest ? latestRest.type : '',
+        typeText: '正常',
+        scopeSchoolId: latestRest ? (latestRest.scopeSchoolId || '*') : '*',
+        scopeText: (latestRest && latestRest.scopeSchoolId === '*') ? '全平台所有校园' : `${(latestRest && latestRest.scopeSchoolId) || '本校'}校区`,
+        reason: latestRest ? (latestRest.reason || '因违反校园社区规范被采取限制') : '',
+        startsAt: latestRest ? latestRest.startsAt : null,
+        expiresAt: latestRest ? latestRest.expiresAt : null,
+        formattedStartsAt: latestRest ? formatDateTime(latestRest.startsAt || latestRest.createdAt) : '',
+        formattedExpiresAt: (latestRest && latestRest.expiresAt) ? formatDateTime(latestRest.expiresAt) : (latestRest ? '永久限制' : '')
+      }
+
+      if (latestRest) {
+        if (latestRest.type === 'global_ban') resData.typeText = '全平台账号封禁'
+        else if (latestRest.type === 'comment') resData.typeText = '校园评论与互动禁言'
+        else if (latestRest.type === 'post') resData.typeText = '发帖与派单权限限制'
+        else resData.typeText = '社区规范管控中'
+      }
+
+      // 2. 查找针对当前限制记录的专属申诉（必须严格匹配 restrictionId，防止历史旧申诉错乱）
+      let matchedAppeal = null
+      if (latestRest && latestRest._id) {
+        matchedAppeal = aList.find(a => a && a.restrictionId === latestRest._id)
+        // 兼容历史未写 restrictionId 的旧申诉数据：仅当申诉时间晚于等于当前限制创建时间时才予关联
+        if (!matchedAppeal && latestRest.createdAt) {
+          matchedAppeal = aList.find(a => a && !a.restrictionId && a.targetType !== 'post' && !a.postId && Number(a.createdAt) >= Number(latestRest.createdAt))
+        }
+      }
+
+      let appealData = {
+        status: matchedAppeal ? matchedAppeal.status : null,
+        userReason: matchedAppeal ? (matchedAppeal.reason || '') : '',
+        processReason: matchedAppeal ? (matchedAppeal.processReason || '') : '',
+        createdAt: matchedAppeal ? matchedAppeal.createdAt : null,
+        formattedCreatedAt: matchedAppeal ? formatDateTime(matchedAppeal.createdAt) : ''
+      }
 
       this.setData({
-        restrictions: restrictions || [],
-        appeals: appeals || [],
-        moderatedPosts: mergedPosts,
+        restriction: resData,
+        appeal: appealData,
+        moderatedPosts: pList,
+        ruleClauses: getClausesByReason(resData.reason || '因违反校园社区规范被采取限制'),
         loading: false
       })
     } catch (err) {
-      console.error('加载处罚与申诉数据异常:', err)
+      console.error('加载账号处罚与申诉数据失败:', err)
       this.setData({ loading: false })
       if (typeof wx.showToast === 'function') {
-        wx.showToast({ title: '加载失败', icon: 'none' })
+        wx.showToast({ title: '加载数据失败', icon: 'none' })
       }
     }
   },
 
-  /**
-   * 帖子复议申诉
-   */
-  startPostAppeal(e) {
-    const postId = e.currentTarget.dataset.postid
-    const schoolId = e.currentTarget.dataset.schoolid
-    if (!postId) return
+  onReasonInput(e) {
+    const val = (e && e.detail && e.detail.value) || ''
+    this.setData({ 'appealForm.reason': val })
+  },
 
-    this.promptAppeal('内容复查申诉', '请详细说明您的申诉理由及情况（必填）', async (reason) => {
-      await adminService.createPostAppeal(postId, reason, schoolId)
-      if (typeof wx.showToast === 'function') {
-        wx.showToast({ title: '申诉已提交', icon: 'success' })
-      }
-      this.setData({ activeTab: 2 }) // 自动切到申诉进度
-      return this.load()
+  reAppeal() {
+    this.setData({
+      'appeal.status': null,
+      'appealForm.reason': this.data.appeal.userReason || ''
     })
   },
 
-  /**
-   * 账号受限申诉
-   */
-  startRestrictionAppeal(e) {
-    const restrictionId = e.currentTarget.dataset.id
-    if (!restrictionId) return
-
-    this.promptAppeal('账号处罚申诉', '请说明您的申诉陈述与情况（必填）', async (reason) => {
-      await adminService.createAppeal(restrictionId, reason)
-      if (typeof wx.showToast === 'function') {
-        wx.showToast({ title: '申诉已提交', icon: 'success' })
-      }
-      this.setData({ activeTab: 2 }) // 自动切到申诉进度
-      return this.load()
-    })
-  },
-
-  /**
-   * 兼容旧版 input 输入
-   */
-  input(e) {
-    this.setData({ reason: e.detail.value })
-  },
-
-  /**
-   * 兼容旧版按 index 申诉方法
-   */
-  appeal(e) {
-    const idx = Number(e.currentTarget.dataset.index)
-    const item = this.data.restrictions[idx]
-    const reason = (this.data.reason || '').trim()
-    if (!item || !item.active || !reason) {
-      if (typeof wx.showToast === 'function') {
-        wx.showToast({ title: '请填写申诉理由', icon: 'none' })
-      }
+  async submitAppeal() {
+    const reason = (this.data.appealForm.reason || '').trim()
+    if (reason.length < 5) {
+      wx.showToast({ title: '申诉理由不得少于5个字', icon: 'none' })
       return
     }
 
-    adminService.createAppeal(item._id, reason, { restriction: item }).then(() => {
-      this.setData({ reason: '' })
-      if (typeof wx.showToast === 'function') {
-        wx.showToast({ title: '已提交', icon: 'success' })
+    const restrictionId = this.data.restriction._id
+    this.setData({ submitting: true })
+    try {
+      if (typeof adminService.createAppeal === 'function') {
+        await adminService.createAppeal(restrictionId, reason)
       }
-      this.load()
-    }).catch(() => {
-      if (typeof wx.showToast === 'function') {
-        wx.showToast({ title: '提交失败', icon: 'none' })
-      }
+      wx.showToast({ title: '申诉已提交', icon: 'success' })
+      this.setData({
+        'appealForm.reason': '',
+        submitting: false
+      })
+      await this.loadData()
+    } catch (err) {
+      console.error('提交申诉失败:', err)
+      const msg = (err && (err.message || (err.result && err.result.message))) || '提交失败，请重试'
+      wx.showToast({ title: msg, icon: 'none' })
+      this.setData({ submitting: false })
+    }
+  },
+
+  toggleRulesHelp() {
+    this.navigateToCommunityGuidelines()
+  },
+
+  navigateToCommunityGuidelines() {
+    wx.navigateTo({
+      url: '/pages/my/community-guidelines/community-guidelines'
     })
   },
 
-  /**
-   * 通用申诉理由弹窗
-   */
-  promptAppeal(title, placeholder, submitFn) {
-    if (this.data.busy) return
-    wx.showModal({
-      title,
-      editable: true,
-      placeholderText: placeholder,
-      success: async (res) => {
-        if (!res.confirm) return
-        const reason = String(res.content || '').trim()
-        if (!reason) {
-          if (typeof wx.showToast === 'function') {
-            wx.showToast({ title: '请填写申诉理由', icon: 'none' })
-          }
-          return
-        }
+  // 快捷分流到帖子审核详情
+  goToPostAuditDetail() {
+    const posts = this.data.moderatedPosts || []
+    if (posts.length === 0) return
+    const first = posts[0]
+    const postId = first.postId || first.id || first._id
+    const reason = first.reason || first.plnr || ''
+    const action = first.action || 'hidden'
+    const schoolId = first.schoolId || ''
+    const time = first.time || ''
+    const nr = first.nr || first.ywnr || first.zbtitle || ''
 
-        this.setData({ busy: true })
-        try {
-          await submitFn(reason)
-        } catch (err) {
-          console.error(title + '失败:', err)
-          const msg = (err && err.message) || (err && err.result && err.result.message) || '提交失败'
-          if (typeof wx.showToast === 'function') {
-            wx.showToast({ title: msg, icon: 'none' })
-          }
-        } finally {
-          this.setData({ busy: false })
-        }
-      }
+    wx.navigateTo({
+      url: `/package-post/pages/post/audit-detail/audit-detail?postId=${encodeURIComponent(postId)}&reason=${encodeURIComponent(reason)}&action=${encodeURIComponent(action)}&schoolId=${encodeURIComponent(schoolId)}&time=${encodeURIComponent(time)}&nr=${encodeURIComponent(nr)}`
+    })
+  },
+
+  navigateToCommunityGuidelines() {
+    wx.navigateTo({
+      url: '/pages/my/community-guidelines/community-guidelines'
     })
   }
 })

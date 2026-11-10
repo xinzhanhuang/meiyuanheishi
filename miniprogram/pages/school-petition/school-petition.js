@@ -1,4 +1,5 @@
 const app = getApp()
+const themeService = require('../../utils/theme')
 
 Page({
   data: {
@@ -12,6 +13,9 @@ Page({
   },
 
   onLoad(options) {
+    if (themeService && typeof themeService.applyThemeToPage === 'function') {
+      themeService.applyThemeToPage(this)
+    }
     const schoolId = (options && options.schoolId) || ''
     const schools = (app.getSchools && app.getSchools()) || []
     const schoolList = Array.isArray(schools) ? schools : Object.values(schools)

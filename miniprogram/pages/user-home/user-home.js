@@ -1,9 +1,47 @@
 const app = getApp()
 const userService = require('../../services/user-service')
 const postService = require('../../services/post-service')
-const postListService = require('../../services/post-list-service')
 const identityService = require('../../services/identity-service')
+const adminService = require('../../services/admin-service')
+const identityMaskSheet = require('../../utils/identity-mask-sheet')
+const createIdentityMaskMethods = (identityMaskSheet && typeof identityMaskSheet.createIdentityMaskMethods === 'function')
+  ? identityMaskSheet.createIdentityMaskMethods
+  : () => ({})
 const utils = require('../../utils/util')
+const themeService = require('../../utils/theme')
+const feedInteraction = require('../../utils/post-feed-interaction')
+
+const feedInitialData = (feedInteraction && typeof feedInteraction.getFeedInitialData === 'function')
+  ? feedInteraction.getFeedInitialData()
+  : {}
+const feedMethods = (feedInteraction && typeof feedInteraction.createFeedInteraction === 'function')
+  ? feedInteraction.createFeedInteraction({ listKey: 'posts' })
+  : {}
+
+// 个人主页顶部导航栏采用与头像用户名区域（.profile-card）完全相同的底色，并去除标题文字
+const PROFILE_CARD_GREY = '#6c7381'
+const PROFILE_CARD_DARK = '#3b4049'
+
+function applyUserHomeNavStyle() {
+  if (typeof wx !== 'undefined') {
+    if (typeof wx.setNavigationBarColor === 'function') {
+      try {
+        const isDark = Boolean(themeService && typeof themeService.isDarkMode === 'function' && themeService.isDarkMode())
+        wx.setNavigationBarColor({
+          frontColor: '#ffffff',
+          backgroundColor: isDark ? PROFILE_CARD_DARK : PROFILE_CARD_GREY
+        })
+      } catch (_) {}
+    }
+    if (typeof wx.setNavigationBarTitle === 'function') {
+      try {
+        wx.setNavigationBarTitle({
+          title: ''
+        })
+      } catch (_) {}
+    }
+  }
+}
 
 function safeDecode(val) {
   if (typeof val !== 'string' || !val) return ''
@@ -24,6 +62,35 @@ function safeDecode(val) {
   }
 }
 
+function resolveEducationText(profile) {
+  if (!profile) return ''
+  let dept = profile.department || profile.college || ''
+  if (!dept && Array.isArray(profile.zhuanye) && profile.zhuanye.length > 0) {
+    dept = profile.zhuanye[0] || ''
+  }
+
+  let status = ''
+  if (profile.isGraduated === true) {
+    status = '毕业'
+  } else if (profile.educationLevel) {
+    status = String(profile.educationLevel).includes('毕业') ? '毕业' : '在读'
+  } else if (profile.grade) {
+    status = String(profile.grade).includes('毕业') ? '毕业' : '在读'
+  } else if (Array.isArray(profile.zhuanye) && profile.zhuanye.length > 1) {
+    const rawG = String(profile.zhuanye[1] || '')
+    status = rawG.includes('毕业') ? '毕业' : (rawG ? '在读' : '')
+  } else if (profile.isCampusVerified) {
+    status = '在读'
+  }
+
+  if (dept && status) {
+    return `${dept} ｜ ${status}`
+  }
+  if (dept) return dept
+  if (status) return status
+  return ''
+}
+
 function checkIsOwnProfile(targetUserId, targetMaskId, profile) {
   if (profile && profile.isSelf === true) return true
   const currentUser = (app && app.userInfo) || {}
@@ -35,27 +102,69 @@ function checkIsOwnProfile(targetUserId, targetMaskId, profile) {
   return false
 }
 
+const VISIBILITY_MAP = {
+  all: '全部公开',
+  half_year: '半年可见',
+  three_months: '三个月可见',
+  three_days: '三天可见',
+  private: '仅自己可见'
+}
+
 Page({
   data: {
+    ...feedInitialData,
+    theme: null,
+    themeStyle: '',
     userId: '',
     maskId: '',
     isOwnProfile: false,
     profile: null,
+    postVisibility: 'all',
+    visibilityLabel: '全部公开',
     posts: [],
     isLoading: true,
     isLoadingMore: false,
     noMore: false,
-    page: 0,
     pageSize: 20,
     recentVisitors: [],
     visitorCount: 0,
     popularity: 7,
-    showVisitorSheet: false
+    showVisitorSheet: false,
+    canRestrictUser: false,
+    showUserRestrictionModal: false,
+    restrictionTargetUserId: '',
+    restrictionTargetUser: null,
+
+    // 切换账号抽屉与创建马甲状态
+    showIdentitySheet: false,
+    activeIdentity: null,
+    primaryIdentity: null,
+    maskList: [],
+    identityList: [],
+    showCreateMaskModal: false,
+    newMaskNickname: '',
+    newMaskAvatar: '',
+    selectedEmoji: '',
+    selectedEmojiBg: '',
+    emojiPickerList: [],
+    createMaskLoading: false
   },
 
   checkIsOwnProfile: checkIsOwnProfile,
 
+  applyUserHomeNavStyle: applyUserHomeNavStyle,
+
   onLoad: function (options) {
+    try {
+      if (themeService && typeof themeService.applyThemeToPage === 'function') {
+        themeService.applyThemeToPage(this)
+      }
+    } catch (_) {}
+    applyUserHomeNavStyle()
+    if (typeof this._bindThemeSubscription === 'function') {
+      this._bindThemeSubscription()
+    }
+
     const rawOptions = options || {}
     const decodedOptions = Object.assign({}, rawOptions)
     if (rawOptions.maskName) decodedOptions.maskName = safeDecode(rawOptions.maskName)
@@ -82,6 +191,12 @@ Page({
   },
 
   onShow: function () {
+    try {
+      if (themeService && typeof themeService.applyThemeToPage === 'function') {
+        themeService.applyThemeToPage(this)
+      }
+    } catch (_) {}
+    applyUserHomeNavStyle()
     if (this.data.isOwnProfile && this.data.userId) {
       userService.getPublicUserProfile(this.data.userId, {
         maskId: this.data.maskId,
@@ -90,9 +205,43 @@ Page({
         schoolId: this.data.options && this.data.options.schoolId
       }).then(profile => {
         if (profile) {
+          if (profile.isSelf || this.data.isOwnProfile) {
+            const storedShowPersonal = typeof wx !== 'undefined' && typeof wx.getStorageSync === 'function' ? wx.getStorageSync('showPersonalInfo') : undefined
+            if (typeof storedShowPersonal === 'boolean') {
+              profile.showPersonalInfo = storedShowPersonal
+            } else if (app.userInfo && typeof app.userInfo.showPersonalInfo === 'boolean') {
+              profile.showPersonalInfo = app.userInfo.showPersonalInfo
+            }
+
+            const storedShowId = typeof wx !== 'undefined' && typeof wx.getStorageSync === 'function' ? wx.getStorageSync('showIdOnProfile') : undefined
+            if (typeof storedShowId === 'boolean') {
+              profile.showIdOnProfile = storedShowId
+            } else if (app.userInfo && typeof app.userInfo.showIdOnProfile === 'boolean') {
+              profile.showIdOnProfile = app.userInfo.showIdOnProfile
+            }
+
+            if (profile.showPersonalInfo === false) {
+              profile.gender = '保密'
+              profile.mbti = ''
+              profile.hometown = ''
+            }
+          }
+
           const rawSchool = profile.schoolId || profile.homeSchoolId || ''
-          profile.schoolLabel = rawSchool ? utils.getSchoolLabel(rawSchool) : '梅院'
-          this.setData({ profile })
+          profile.schoolLabel = profile.schoolName || (rawSchool ? utils.getSchoolLabel(rawSchool) : '梅院')
+          if (Array.isArray(profile.zhuanye) && profile.zhuanye.length > 0) {
+            profile.zhuanyeText = profile.zhuanye.join(' · ')
+          }
+          if (profile.mbti) {
+            profile.mbtiBadgeStyle = utils.getMbtiBadgeStyle(profile.mbti)
+          }
+          profile.educationText = resolveEducationText(profile)
+          const visibility = profile.postVisibility || 'all'
+          this.setData({
+            profile,
+            postVisibility: visibility,
+            visibilityLabel: VISIBILITY_MAP[visibility] || '全部公开'
+          })
         }
       }).catch(() => {})
     }
@@ -169,8 +318,7 @@ Page({
     if (isRefresh) {
       this.setData({
         isLoading: true,
-        noMore: false,
-        page: 0
+        noMore: false
       })
     } else {
       if (this.data.isLoadingMore || this.data.noMore) return
@@ -187,8 +335,38 @@ Page({
           schoolId: options && options.schoolId
         })
         if (profile) {
+          const isOwn = checkIsOwnProfile(userId, maskId, profile)
+          if (profile.isSelf || isOwn) {
+            const storedShowPersonal = typeof wx !== 'undefined' && typeof wx.getStorageSync === 'function' ? wx.getStorageSync('showPersonalInfo') : undefined
+            if (typeof storedShowPersonal === 'boolean') {
+              profile.showPersonalInfo = storedShowPersonal
+            } else if (app.userInfo && typeof app.userInfo.showPersonalInfo === 'boolean') {
+              profile.showPersonalInfo = app.userInfo.showPersonalInfo
+            }
+
+            const storedShowId = typeof wx !== 'undefined' && typeof wx.getStorageSync === 'function' ? wx.getStorageSync('showIdOnProfile') : undefined
+            if (typeof storedShowId === 'boolean') {
+              profile.showIdOnProfile = storedShowId
+            } else if (app.userInfo && typeof app.userInfo.showIdOnProfile === 'boolean') {
+              profile.showIdOnProfile = app.userInfo.showIdOnProfile
+            }
+
+            if (profile.showPersonalInfo === false) {
+              profile.gender = '保密'
+              profile.mbti = ''
+              profile.hometown = ''
+            }
+          }
+
           const rawSchool = profile.schoolId || profile.homeSchoolId || '';
-          profile.schoolLabel = rawSchool ? utils.getSchoolLabel(rawSchool) : '梅院';
+          profile.schoolLabel = profile.schoolName || (rawSchool ? utils.getSchoolLabel(rawSchool) : '梅院');
+          if (Array.isArray(profile.zhuanye) && profile.zhuanye.length > 0) {
+            profile.zhuanyeText = profile.zhuanye.join(' · ')
+          }
+          if (profile.mbti) {
+            profile.mbtiBadgeStyle = utils.getMbtiBadgeStyle(profile.mbti)
+          }
+          profile.educationText = resolveEducationText(profile)
         }
         const isOwnProfile = checkIsOwnProfile(userId, maskId, profile)
         const recentVisitors = (Array.isArray(profile.recentVisitors) ? profile.recentVisitors : [])
@@ -198,15 +376,20 @@ Page({
 
         const popularity = profile.popularity || (visitorCount > 0 ? visitorCount * 2 + 5 : 7)
 
+        const visibility = (profile && profile.postVisibility) || 'all'
+        const visibilityLabel = VISIBILITY_MAP[visibility] || '全部公开'
+
         this.setData({
           profile: profile || {},
+          postVisibility: visibility,
+          visibilityLabel: visibilityLabel,
           isOwnProfile,
           recentVisitors,
           visitorCount,
           popularity
         })
 
-        // 仅在他人主页且非马甲主页时，静默记录访问足迹
+        // 仅在他人主页且非马甲主页时，静默记录访问足迹与校验管理处罚权限
         if (!isOwnProfile && userId && !maskId) {
           const currentSchoolId = (options && options.schoolId) || (app.getCurrentSchoolId && app.getCurrentSchoolId()) || ''
           userService.recordProfileVisit(userId, currentSchoolId).then(res => {
@@ -219,15 +402,23 @@ Page({
               })
             }
           }).catch(() => {})
+
+          // 仅总部管理员或目标用户所在学校的大主持且具备 restrictUser 权限时展示【管理处罚】入口
+          const targetSchoolId = (profile && (profile.schoolId || profile.homeSchoolId)) || currentSchoolId || ''
+          if (typeof adminService.getContextCached === 'function') {
+            adminService.getContextCached().then(ctx => {
+              const v2 = (ctx && ctx.v2) || {}
+              const grant = (v2.schools || []).find(s => s.schoolId === targetSchoolId)
+              const isHqAdmin = v2.isHqAdmin === true
+              const isBigHost = !isHqAdmin && Boolean(grant && grant.role === 'big_host')
+              const canRestrict = (isHqAdmin || isBigHost) && adminService.hasPermission(ctx && ctx.permissions, 'restrictUser')
+              this.setData({ canRestrictUser: Boolean(canRestrict) })
+            }).catch(() => {})
+          }
         }
 
-        // 动态设置导航栏标题
-        if (profile && profile.username) {
-          const displayTitle = safeDecode(profile.username)
-          wx.setNavigationBarTitle({
-            title: `${displayTitle} 的主页`
-          })
-        }
+        // 顶部导航栏与头像用户名区域保持一致的灰色背景，并去除标题文字
+        applyUserHomeNavStyle()
       }
 
       // 2. 加载公开帖子列表
@@ -286,7 +477,91 @@ Page({
     })
   },
 
-  // 马甲身份管理面板（在我的主页内切换主身份/马甲主页或创建新马甲）
+  openUserRestrictionModal: function () {
+    const profile = this.data.profile || {}
+    this.setData({
+      showUserRestrictionModal: true,
+      restrictionTargetUserId: this.data.userId,
+      restrictionTargetUser: {
+        userId: this.data.userId,
+        name: profile.username || '校园同学',
+        avatar: profile.userphoto || '/images/message/touxiang1.png',
+        schoolName: profile.schoolLabel || profile.schoolName || ''
+      }
+    })
+  },
+
+  closeUserRestrictionModal: function () {
+    this.setData({
+      showUserRestrictionModal: false,
+      restrictionTargetUserId: '',
+      restrictionTargetUser: null
+    })
+  },
+
+  onUserRestrictionSuccess: function (e) {
+    console.log('[user-home] 处置成功回调:', e && e.detail)
+  },
+
+  // 同步并加载马甲与主身份数据
+  loadIdentityState: function () {
+    const user = (app && app.userInfo) || null
+    if (!user) return
+    const { primary, masks, all } = identityService.buildIdentities(user)
+    let active = null
+    if (this.data.maskId) {
+      active = masks.find(m => m.identityId === this.data.maskId) || null
+    }
+    if (!active) {
+      active = primary
+    }
+    this.setData({
+      primaryIdentity: primary,
+      maskList: masks,
+      identityList: all,
+      activeIdentity: active
+    })
+  },
+
+  // 动态可见范围快捷设置（朋友圈同款：三天可见、半年可见、仅自己可见）
+  onTapVisibilitySetting: function () {
+    if (!this.data.isOwnProfile) return
+    const itemList = ['全部公开', '半年可见', '三个月可见', '三天可见', '仅自己可见']
+    const valueList = ['all', 'half_year', 'three_months', 'three_days', 'private']
+    wx.showActionSheet({
+      itemList: itemList,
+      success: async (res) => {
+        const chosenValue = valueList[res.tapIndex]
+        if (!chosenValue || chosenValue === this.data.postVisibility) return
+        wx.showLoading({ title: '设置中...', mask: true })
+        try {
+          const updateRes = await userService.updateProfile({ postVisibility: chosenValue })
+          wx.hideLoading()
+          if (updateRes && updateRes.success) {
+            const newLabel = VISIBILITY_MAP[chosenValue] || '全部公开'
+            this.setData({
+              postVisibility: chosenValue,
+              visibilityLabel: newLabel
+            })
+            if (this.data.profile) {
+              this.data.profile.postVisibility = chosenValue
+            }
+            if (app.userInfo) {
+              app.userInfo.postVisibility = chosenValue
+            }
+            wx.showToast({ title: `已设为${newLabel}`, icon: 'success' })
+          } else {
+            wx.showToast({ title: '设置失败', icon: 'none' })
+          }
+        } catch (err) {
+          wx.hideLoading()
+          wx.showToast({ title: '设置失败', icon: 'none' })
+        }
+      }
+    })
+  },
+
+  // 马甲身份管理面板（在我的主页内弹出切换账号半屏抽屉，复用统一马甲模块：openCreateMaskModal / randomizeMaskEmoji / submitCreateMask / deleteMaskItem）
   toMaskManagement: function () {
     const user = (app && app.userInfo) || null
     const currentUserId = (user && (user.userId || user._id)) || ''
@@ -294,53 +569,68 @@ Page({
       wx.showToast({ title: '请先登录', icon: 'none' })
       return
     }
-    const info = identityService.buildIdentities(user)
-    const masks = info.masks || []
-    const itemList = ['查看我的真实公开主页']
-    masks.forEach((m) => {
-      itemList.push(`查看马甲: ${m.nickname}`)
-    })
-    if (masks.length < 2) {
-      itemList.push('+ 创建新马甲身份')
-    }
-
-    wx.showActionSheet({
-      itemList: itemList,
-      success: (res) => {
-        const tapIdx = res.tapIndex
-        if (tapIdx === 0) {
-          this.setData({
-            userId: currentUserId,
-            maskId: '',
-            isOwnProfile: true,
-            profile: null,
-            options: { userId: currentUserId }
-          })
-          this.loadProfileAndPosts(true)
-        } else if (tapIdx <= masks.length) {
-          const selectedMask = masks[tapIdx - 1]
-          this.setData({
-            userId: '',
-            maskId: selectedMask.identityId,
-            isOwnProfile: true,
-            profile: null,
-            options: {
-              maskId: selectedMask.identityId,
-              maskName: selectedMask.nickname,
-              maskAvatar: selectedMask.avatar
-            }
-          })
-          this.loadProfileAndPosts(true)
-        } else {
-          identityService.createMask(user).then(() => {
-            wx.showToast({ title: '马甲创建成功', icon: 'success' })
-          }).catch(err => {
-            wx.showToast({ title: (err && err.message) || '创建失败', icon: 'none' })
-          })
-        }
-      }
+    this.loadIdentityState()
+    this.setData({
+      showIdentitySheet: true
     })
   },
+
+  ...createIdentityMaskMethods({
+    getApp: () => app,
+    pageName: 'user-home',
+    closeSheetOnCreate: false,
+    createSuccessToast: '马甲创建成功',
+    onSelectIdentityCustom(identityId) {
+      const user = (app && app.userInfo) || null
+      const currentUserId = (user && (user.userId || user._id)) || ''
+      const { primary, all } = identityService.buildIdentities(user)
+      const target = all.find(item => item.identityId === identityId) || primary
+
+      this.setData({
+        activeIdentity: target,
+        showIdentitySheet: false
+      })
+
+      if (target.isPrimary) {
+        this.setData({
+          userId: currentUserId,
+          maskId: '',
+          isOwnProfile: true,
+          profile: null,
+          options: { userId: currentUserId }
+        })
+        this.loadProfileAndPosts(true)
+        wx.showToast({ title: '已切换为主号主页', icon: 'none' })
+      } else {
+        this.setData({
+          userId: '',
+          maskId: target.identityId,
+          isOwnProfile: true,
+          profile: null,
+          options: {
+            maskId: target.identityId,
+            maskName: target.nickname,
+            maskAvatar: target.avatar
+          }
+        })
+        this.loadProfileAndPosts(true)
+        wx.showToast({ title: `已切换为马甲: ${target.nickname}`, icon: 'none' })
+      }
+    },
+    onAfterDeleteMask(identityId) {
+      if (this.data.maskId === identityId) {
+        const currentUserId = (app && app.userInfo && (app.userInfo.userId || app.userInfo._id)) || ''
+        this.setData({
+          userId: currentUserId,
+          maskId: '',
+          isOwnProfile: true,
+          profile: null,
+          options: { userId: currentUserId }
+        })
+        this.loadProfileAndPosts(true)
+      }
+    }
+  }),
 
   // 帖子事件代理
   onPostTap: function (e) {
@@ -370,90 +660,53 @@ Page({
     })
   },
 
-  onPostLike: function (e) {
-    const { item, index } = e.detail
-    if (!item || !item._id) return
+  // 引入统一的信息流交互能力 (点赞/收藏/马住/更多操作/举报/删除/置顶等)
+  ...feedMethods,
 
-    this._likeLocks = this._likeLocks || {}
-    if (this._likeLocks[item._id]) return
-    this._likeLocks[item._id] = true
-
-    const schoolId = utils.getPostSchoolId(item) ||
-      (this.data.profile && this.data.profile.schoolId) ||
-      (app.getCurrentSchoolId && app.getCurrentSchoolId()) ||
-      (app.userInfo && (app.userInfo.homeSchoolId || app.userInfo.schoolId)) || ''
-
-    const originalLove = !!item.love
-    const originalCount = (item.ss_xx && Number(item.ss_xx.dianzannb)) || 0
-    const newLove = !originalLove
-    const newCount = newLove ? originalCount + 1 : Math.max(0, originalCount - 1)
-
-    const keyLove = `posts[${index}].love`
-    const keyCount = `posts[${index}].ss_xx.dianzannb`
-    this.setData({
-      [keyLove]: newLove,
-      [keyCount]: newCount
-    })
-
-    return postService.toggleLike({
-      id: item._id,
-      schoolId: schoolId,
-      type: 'ss'
-    }).then(res => {
-      if (!res || res.success === false) {
-        this.setData({
-          [keyLove]: originalLove,
-          [keyCount]: originalCount
-        })
-        wx.showToast({ title: (res && res.errMsg) || '点赞失败', icon: 'none' })
+  onShareAppMessage: function () {
+    const post = this._lastSharePost
+    if (post && post._id) {
+      const nr = (post.ss_xx && post.ss_xx.nr) || '梅院黑市校园动态'
+      const title = nr.length > 30 ? nr.substring(0, 30) + '...' : nr
+      return {
+        title: title,
+        path: utils.getPostTargetUrl({ postId: post._id, postType: post.postType || 'ss', schoolId: post.schoolId })
       }
-    }).catch(err => {
-      console.error('点赞请求失败:', err)
-      this.setData({
-        [keyLove]: originalLove,
-        [keyCount]: originalCount
-      })
-      wx.showToast({ title: '网络异常，点赞失败', icon: 'none' })
-    }).finally(() => {
-      delete this._likeLocks[item._id]
-    })
+    }
+    const name = (this.data.profile && this.data.profile.nickname) || '同学的主页'
+    return {
+      title: `${name} 的校园主页`,
+      path: `/pages/user-home/user-home?userId=${encodeURIComponent(this.data.userId || '')}`
+    }
   },
 
-  onPostFavorite: function (e) {
-    const { item, index } = e.detail
-    if (!item || !item._id) return
+  onUnload: function () {
+    if (typeof this._unbindThemeSubscription === 'function') {
+      this._unbindThemeSubscription()
+    }
+  },
 
-    this._favLocks = this._favLocks || {}
-    if (this._favLocks[item._id]) return
-    this._favLocks[item._id] = true
+  _bindThemeSubscription: function () {
+    if (this._themeUnsubscribe) return
+    if (themeService && typeof themeService.subscribeThemeChange === 'function') {
+      this._themeUnsubscribe = themeService.subscribeThemeChange((newTheme) => {
+        try {
+          this.setData({
+            theme: newTheme,
+            themeStyle: themeService.getThemeCssVariables(newTheme)
+          })
+          applyUserHomeNavStyle()
+        } catch (_) {}
+      })
+    }
+  },
 
-    const schoolId = utils.getPostSchoolId(item) ||
-      (this.data.profile && this.data.profile.schoolId) ||
-      (app.getCurrentSchoolId && app.getCurrentSchoolId()) ||
-      (app.userInfo && (app.userInfo.homeSchoolId || app.userInfo.schoolId)) || ''
-
-    const originalFav = !!item.isFavorite
-    const newFav = !originalFav
-    const keyFav = `posts[${index}].isFavorite`
-    this.setData({ [keyFav]: newFav })
-
-    return postService.toggleFavorite({
-      id: item._id,
-      schoolId: schoolId,
-      postType: item.postType || 'ss'
-    }).then(res => {
-      if (!res || res.success === false) {
-        this.setData({ [keyFav]: originalFav })
-        wx.showToast({ title: (res && res.errMsg) || '收藏失败', icon: 'none' })
-      } else {
-        wx.showToast({ title: newFav ? '已收藏' : '已取消收藏', icon: 'none' })
-      }
-    }).catch(err => {
-      console.error('收藏失败:', err)
-      this.setData({ [keyFav]: originalFav })
-      wx.showToast({ title: '网络异常，收藏失败', icon: 'none' })
-    }).finally(() => {
-      delete this._favLocks[item._id]
-    })
+  _unbindThemeSubscription: function () {
+    if (this._themeUnsubscribe) {
+      try {
+        this._themeUnsubscribe()
+      } catch (_) {}
+      this._themeUnsubscribe = null
+    }
   }
 })

@@ -1,9 +1,10 @@
+<page-meta page-style="{{themeStyle}}" />
 <!-- 加载动画 -->
 <view class="loading-box" wx:if="{{!loadingHidden}}">
-  <image src="/images/loading2.gif" mode="widthFix" class="loading-img" />
+  <image src="/images/loading2.gif" mode="aspectFit" class="loading-img" />
 </view>
 
-<view class="page-container" wx:if="{{showList}}">
+<view class="page-container {{isDark ? 'theme-dark' : ''}}" style="{{themeStyle}}" wx:if="{{showList}}">
   <!-- 朵朵原版：吸顶三大板块导航栏 (校内十大 / 热门版块 / 历史热帖) -->
   <view class="area-item-wrapper">
     <view class="area-item {{activeAreaId === 'hotTen' ? 'active' : ''}}" bindtap="onTapAreaItem" data-id="hotTen">
@@ -175,3 +176,6 @@
   <image src="/images/search_fab.png" bindtap="toSearchAndTopic" class="fab-btn-icon" mode="widthFix" />
   <image src="/images/home_fab.png" bindtap="goHome" class="fab-btn-icon home-btn" mode="aspectFit" hidden="{{!showSearchFab}}" />
 </view>
+
+<!-- 全局统一自定义弹窗与操作菜单 -->
+<custom-modal id="custom-modal" />

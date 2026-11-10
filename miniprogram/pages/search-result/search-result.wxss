@@ -1,5 +1,3 @@
-@import "/styles/posts.wxss";
-
 page {
   background-color: var(--color-bg, #f7f8fa);
   color: var(--color-text, #333333);
@@ -10,67 +8,121 @@ page {
   padding-bottom: env(safe-area-inset-bottom);
 }
 
-/* 顶部吸顶搜索栏 */
-.search-header {
-  position: sticky;
+/* ==================== 朵朵 1:1 沉浸式吸顶自定义导航栏 ==================== */
+.duo-custom-nav {
+  position: fixed;
   top: 0;
-  z-index: 100;
-  background-color: var(--color-card, #ffffff);
-  display: flex;
-  align-items: center;
-  padding: 16rpx 28rpx;
-  box-shadow: 0 2rpx 8rpx rgba(0, 0, 0, 0.04);
+  left: 0;
+  right: 0;
+  background-color: var(--color-primary, #384f8f);
+  z-index: 1000;
+  box-sizing: border-box;
 }
 
-.search-bar {
-  flex: 1;
-  height: 72rpx;
-  background-color: #f1f3f6;
-  border-radius: 36rpx;
+/* 左侧纯白返回箭头按钮 (垂直居中于胶囊) */
+.duo-nav-back {
+  position: absolute;
   display: flex;
   align-items: center;
-  padding: 0 24rpx;
+  justify-content: center;
+  z-index: 1001;
 }
 
-.search-icon {
-  width: 32rpx;
-  height: 32rpx;
-  margin-right: 14rpx;
+.duo-back-arrow {
+  width: 18rpx;
+  height: 18rpx;
+  border-left: 4rpx solid #ffffff;
+  border-bottom: 4rpx solid #ffffff;
+  transform: rotate(45deg);
+}
+
+.duo-back-hover {
   opacity: 0.6;
 }
 
-.search-input {
+/* 导航栏内嵌白底圆角搜索框 (垂直居中对齐微信胶囊，宽度左右拉满) */
+.duo-search-box {
+  position: absolute;
+  background-color: #ffffff;
+  border-radius: 36rpx;
+  display: flex;
+  align-items: center;
+  padding: 0 16rpx 0 20rpx;
+  box-sizing: border-box;
+  box-shadow: 0 2rpx 8rpx rgba(0, 0, 0, 0.08);
+}
+
+.duo-search-icon {
+  width: 28rpx;
+  height: 28rpx;
+  margin-right: 12rpx;
+  opacity: 0.55;
+  flex-shrink: 0;
+}
+
+.duo-search-input {
   flex: 1;
-  font-size: 28rpx;
+  height: 100%;
+  font-size: 26rpx;
   color: #333333;
 }
 
-.clear-icon {
+.duo-placeholder {
+  font-size: 26rpx;
+  color: #94a3b8;
+}
+
+/* x 删除按钮：加大点击热区 */
+.duo-clear-btn {
+  width: 48rpx;
+  height: 48rpx;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  flex-shrink: 0;
+  cursor: pointer;
+}
+
+.duo-clear-hover {
+  opacity: 0.7;
+}
+
+.duo-clear-circle {
   width: 32rpx;
   height: 32rpx;
-  opacity: 0.45;
-  padding: 8rpx;
-}
-
-.search-btn {
-  margin-left: 20rpx;
-  font-size: 28rpx;
+  border-radius: 50%;
+  background-color: #c4c9d3;
+  color: #ffffff;
+  font-size: 24rpx;
+  line-height: 28rpx;
+  text-align: center;
   font-weight: 500;
-  color: var(--color-primary, #384f8f);
-  padding: 10rpx 12rpx;
-}
-
-/* 排序 Tabs */
-.filter-tabs {
   display: flex;
-  background-color: var(--color-card, #ffffff);
-  border-bottom: 1rpx solid rgba(0, 0, 0, 0.06);
-  padding: 0 32rpx;
+  align-items: center;
+  justify-content: center;
 }
 
-.tab-item {
+/* ==================== 轻量直观 Tab 栏 (全部 / 动态帖子 / 校园派单) ==================== */
+.duo-tabs-bar {
+  position: fixed;
+  left: 0;
+  right: 0;
+  z-index: 99;
+  background-color: #ffffff;
+  border-bottom: 1rpx solid rgba(0, 0, 0, 0.05);
+}
+
+.simple-tabs {
+  display: flex;
+  align-items: center;
+  justify-content: space-around;
+  height: 84rpx;
+  padding: 0 16rpx;
+}
+
+.duo-tab-item {
   flex: 1;
-  height: 80rpx;
+  height: 100%;
   display: flex;
   flex-direction: column;
   align-items: center;
@@ -78,29 +130,34 @@ page {
   position: relative;
 }
 
-.tab-text {
+.tab-name {
   font-size: 28rpx;
-  color: #666666;
+  color: #64748b;
   transition: all 0.2s ease;
 }
 
-.tab-item.active .tab-text {
+.duo-tab-item.active .tab-name {
   color: var(--color-primary, #384f8f);
-  font-weight: 600;
+  font-weight: 700;
+  font-size: 30rpx;
 }
 
-.tab-line {
+.tab-active-indicator {
   position: absolute;
   bottom: 0;
   width: 48rpx;
-  height: 4rpx;
+  height: 6rpx;
   background-color: var(--color-primary, #384f8f);
-  border-radius: 2rpx;
+  border-radius: 3rpx;
 }
 
-/* 结果摘要提示 */
-.result-summary {
+/* ==================== 统计与外露排序药丸操作栏 ==================== */
+.result-action-bar {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
   padding: 20rpx 28rpx 10rpx;
+  margin-top: 84rpx;
 }
 
 .summary-text {
@@ -108,13 +165,39 @@ page {
   color: #888888;
 }
 
-/* 帖子流 */
+.duo-sort-pill {
+  display: inline-flex;
+  align-items: center;
+  background-color: #eaedf2;
+  border-radius: 30rpx;
+  padding: 4rpx;
+}
+
+.sort-btn {
+  padding: 6rpx 20rpx;
+  font-size: 22rpx;
+  color: #64748b;
+  border-radius: 24rpx;
+  transition: all 0.2s ease;
+  cursor: pointer;
+}
+
+.sort-btn.active {
+  background-color: #ffffff;
+  color: var(--color-primary, #384f8f);
+  font-weight: 600;
+  box-shadow: 0 2rpx 6rpx rgba(0, 0, 0, 0.08);
+}
+
+/* 帖子流：边距与卡片间距 1:1 对齐首页 */
 .post-feed {
-  padding: 16rpx 20rpx;
+  padding: 10rpx 0 30rpx 0;
+  position: relative;
+  z-index: 1;
 }
 
 .post-feed-item {
-  margin-bottom: 20rpx;
+  margin-bottom: 0;
 }
 
 /* 首次加载状态 */
@@ -127,9 +210,9 @@ page {
 }
 
 .loading-img {
-  width: 80rpx;
-  height: 80rpx;
-  margin-bottom: 20rpx;
+  width: 36rpx;
+  height: 36rpx;
+  margin-bottom: 16rpx;
 }
 
 .loading-text {
@@ -163,6 +246,43 @@ page {
 .empty-desc {
   font-size: 26rpx;
   color: #999999;
+}
+
+/* 朵朵 1:1 空状态猜你想搜胶囊组 */
+.duo-empty-suggest-wrap {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 16rpx;
+  justify-content: center;
+  margin-top: 36rpx;
+  max-width: 85%;
+}
+
+.suggest-tag-item {
+  background-color: #f1f4f8;
+  border-radius: 100rpx;
+  padding: 10rpx 24rpx;
+  display: inline-flex;
+  align-items: center;
+  transition: all 0.2s ease;
+}
+
+.suggest-tag-item:active {
+  background-color: #e2e8f0;
+  transform: scale(0.96);
+}
+
+.suggest-hash {
+  font-size: 24rpx;
+  color: var(--color-primary, #384f8f);
+  margin-right: 4rpx;
+  font-weight: bold;
+}
+
+.suggest-word {
+  font-size: 26rpx;
+  color: #334155;
+  font-weight: 500;
 }
 
 /* 底部触底提示 */

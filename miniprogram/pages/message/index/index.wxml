@@ -1,6 +1,6 @@
-<wxs module="tools" src="/utils/filter.wxs" />
+<page-meta page-style="{{themeStyle}}" />
 
-<view class="message-container">
+<view class="message-container {{isDark ? 'theme-dark' : ''}}" style="{{themeStyle}}">
   <!-- 顶部三大分类图标区域 (评论、赞和收藏、派单) -->
   <view class="message-icon-container">
     <!-- 1. 评论回复 -->
@@ -52,7 +52,7 @@
 
   <!-- 中间标题栏与全部已读 (参考朵朵 comment-list-top) -->
   <view class="comment-list-top">
-    <view class="title">最新动态</view>
+    <view class="title">追踪动态</view>
     <view class="all-read-btn {{totalUnread > 0 ? 'active' : ''}}" bindtap="handleMarkAllRead">
       <text>全部已读</text>
       <image class="all-read-icon" src="{{totalUnread > 0 ? '/images/message/icon_message_all_read.png' : '/images/message/icon_message_all_read_no.png'}}" mode="aspectFit" />
@@ -93,6 +93,14 @@
           <view class="message-desc-box" wx:if="{{item.desc}}">
             <text class="desc-text">{{item.desc}}</text>
           </view>
+
+          <!-- 朵朵同款：马住/追踪帖子的【取消追踪/继续追踪】操作条 -->
+          <view class="track-action-bar" wx:if="{{item.type === 'Mazhupinglun'}}">
+            <view class="cancel-track-btn {{untrackedPostMap[item.postId || item.ssid] ? 'is-untracked' : ''}}" catchtap="onCancelTrack" data-post-id="{{item.postId || item.ssid}}" data-school-id="{{item.schoolId}}" data-id="{{item.id}}">
+              <image class="cancel-track-icon" src="{{untrackedPostMap[item.postId || item.ssid] ? '/images/icon/track.svg' : '/images/icon/untrack.svg'}}" mode="aspectFit" />
+              <text class="cancel-track-text">{{untrackedPostMap[item.postId || item.ssid] ? '继续追踪' : '取消追踪'}}</text>
+            </view>
+          </view>
         </view>
 
         <!-- 右侧原帖缩略图或右箭头 -->
@@ -108,7 +116,19 @@
     <!-- 空状态 (朵朵样式) -->
     <view class="message-empty" wx:else>
       <image class="empty-icon-img" src="/images/kong.png" mode="aspectFit" />
-      <text class="empty-text">暂无新动态</text>
+      <text class="empty-text">暂无追踪动态</text>
+      <text class="empty-subtext">在帖子中点击“马住”，新回复动态将在此提醒</text>
     </view>
   </view>
+
+  <!-- 朵朵同款：未开启订阅消息权限时的底部悬浮提示条 -->
+  <view class="subscribe-tip-bar" wx:if="{{showSubscribeTip}}">
+    <text class="subscribe-tip-bell">🔔</text>
+    <text class="subscribe-tip-text">开启微信通知权限，不再错过互动消息</text>
+    <view class="subscribe-tip-open-btn" bindtap="openSubscribeSetting">开启</view>
+    <view class="subscribe-tip-close-btn" bindtap="closeSubscribeTip">×</view>
+  </view>
 </view>
+
+<!-- 全局统一自定义弹窗与操作菜单 -->
+<custom-modal id="custom-modal" />

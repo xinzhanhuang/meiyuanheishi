@@ -1,16 +1,16 @@
-<wxs module="tools" src="/utils/filter.wxs" />
+<page-meta page-style="{{themeStyle}}" />
 
-<view class="search-index-page">
+<view class="search-index-page {{isDark ? 'theme-dark' : ''}}" style="{{themeStyle}}">
   <!-- 朵朵同款：沉浸式深蓝吸顶自定义导航栏 -->
   <view class="duo-custom-nav" style="height: {{navHeight}}px;">
-    <!-- 左侧白色返回箭头 -->
+    <!-- 左侧返回箭头（朵朵纯矢量风格） -->
     <view 
       class="duo-nav-back" 
       style="top: {{searchMarginTop}}px; height: {{searchHeight}}px;" 
       bindtap="onTapBack"
       hover-class="duo-back-hover"
     >
-      <image class="duo-back-icon" src="/images/icon_nav_back.png" mode="aspectFit"></image>
+      <view class="duo-back-arrow"></view>
     </view>
 
     <!-- 内嵌式白底圆角搜索胶囊（精确对齐微信胶囊高度，避开胶囊区） -->
@@ -56,7 +56,7 @@
       <view class="section-title-row">
         <text class="section-title">热门搜索</text>
       </view>
-      <view class="tag-wrap">
+      <view class="tag-wrap hot-tag-wrap">
         <view 
           class="tag-item rounded {{index < 3 ? 'warning' : ''}}" 
           wx:for="{{hotKeywords}}" 
@@ -84,16 +84,19 @@
           </view>
         </view>
       </view>
-      <view class="tag-wrap">
+      <view class="tag-wrap history-tag-wrap {{isHistoryExpanded ? 'expanded' : 'collapsed'}}">
         <view 
-          class="tag-item rounded" 
+          class="tag-item rounded history-tag-item" 
           wx:for="{{displayHistoryList}}" 
           wx:key="*this" 
           bindtap="onTapHistory" 
           data-keyword="{{item}}"
           hover-class="item-hover"
         >
-          <text>{{item}}</text>
+          <text class="tag-text">{{item}}</text>
+          <view class="tag-del-btn" catchtap="deleteSingleHistory" data-keyword="{{item}}">
+            <text class="del-cross">✕</text>
+          </view>
         </view>
       </view>
     </view>
@@ -138,3 +141,6 @@
     <view class="safe-area-bottom"></view>
   </scroll-view>
 </view>
+
+<!-- 全局统一自定义弹窗与操作菜单 -->
+<custom-modal id="custom-modal" />

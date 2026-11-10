@@ -1,4 +1,5 @@
-<view class="container" wx:if="{{enabled}}">
+<page-meta page-style="{{themeStyle}}" />
+<view class="container {{isDark ? 'theme-dark' : ''}}" style="{{themeStyle}}" wx:if="{{enabled}}">
   <!-- 1. 顶部搜索栏 (朵朵 1:1 风格) -->
   <view class="search-container">
     <view class="search-box">
@@ -22,7 +23,7 @@
       <text class="title-text">当前选择</text>
     </view>
     <view class="cell-group">
-      <view class="cell-item current-item">
+      <view class="cell-item current-item" data-school-id="{{currentSchoolId}}" bindtap="onSchoolTap">
         <view class="school-logo-slot">
           <image wx:if="{{currentSchoolLogo}}" class="school-logo-img" src="{{currentSchoolLogo}}" mode="aspectFill"></image>
           <view wx:else class="school-logo-fallback active">
@@ -116,4 +117,30 @@
       </view>
     </view>
   </view>
+
+  <!-- 4. 朵朵 1:1 院校绑定倒计时确认弹窗 (复刻 components/popup + topic-popup-text) -->
+  <view class="popup-back" wx:if="{{showSchoolConfirmModal}}" catchtouchmove="noop">
+    <view class="popup-container" catchtap="noop">
+      <view class="popup-title">院校确认</view>
+      <view class="topic-popup-text">
+        <text class="topic-popup-bold" decode="{{true}}">请确认是本人就读的院校\n</text>
+        <text class="topic-popup-desc" decode="{{true}}">绑定以后不可更改，院校决定您的身份标识、发帖归属及派单权限</text>
+      </view>
+      <view class="popup-btn-container">
+        <view
+          wx:if="{{confirmCountdown > 0}}"
+          class="popup-component-btn popup-component-btn-default btn-disabled"
+        >请确保完整阅读上述内容 ({{confirmCountdown}}s)</view>
+        <view
+          wx:else
+          class="popup-component-btn popup-component-btn-primary"
+          hover-class="hover-item-opacity"
+          bindtap="onConfirmSchoolModal"
+        >确定</view>
+      </view>
+    </view>
+  </view>
 </view>
+
+<!-- 全局统一自定义弹窗与操作菜单 -->
+<custom-modal id="custom-modal" />
