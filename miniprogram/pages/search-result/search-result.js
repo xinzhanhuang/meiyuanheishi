@@ -26,7 +26,7 @@ Page({
     backWidth: 32,
     searchLeft: 46,
     searchWidth: 220,
-    statusBarHeight: 20,
+    schoolId: '',
     currentSort: 'time', // 'time' (最新) 或 'hot' (最热)
     // 轻量直观 3 大核心分类 (全部 / 动态帖子 / 校园派单)
     typeTabs: [
@@ -49,6 +49,9 @@ Page({
     try {
       themeService.applyThemeToPage(this)
     } catch (_) {}
+    const schoolId = (app.getCurrentSchoolId && app.getCurrentSchoolId()) ||
+      (app.userInfo && (app.userInfo.homeSchoolId || app.userInfo.schoolId)) || 'tjarts'
+    this.setData({ schoolId })
     this.initNavBar()
 
     // 异步拉取推荐热搜词用于空状态智能推荐
@@ -99,8 +102,7 @@ Page({
         backLeft,
         backWidth,
         searchLeft,
-        searchWidth,
-        statusBarHeight
+        searchWidth
       })
     } catch (e) {
       this.setData({
@@ -110,8 +112,7 @@ Page({
         backLeft: 8,
         backWidth: 32,
         searchLeft: 46,
-        searchWidth: 220,
-        statusBarHeight: 20
+        searchWidth: 220
       })
     }
   },

@@ -1,7 +1,6 @@
 {
   "navigationStyle": "custom",
   "enablePullDownRefresh": false,
-  "onReachBottomDistance": 900,
   "navigationBarTitleText": "校内搜索",
   "navigationBarTextStyle": "black",
   "initialRenderingCache": "static"
