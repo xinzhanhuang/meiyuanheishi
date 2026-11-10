@@ -29,7 +29,6 @@
                      item0.type === 'post_network_retry' ? (item0.isorder ? '派单未完成提示' : '发帖未完成提示') :
                      (item0.name && item0.name !== '系统通知' && item0.name !== '系统安全中心' && item0.name !== '申诉已通过' && item0.name !== '申诉未通过') ? item0.name : (item0.moderationAction === 'hidden' ? '帖子隐藏' : '帖子违规提示'))
               }}</text>
-              <text class="violation-duration-tag" wx:if="{{item0.type==='user_restriction' && item0.displayDuration && item0.subType!=='appeal_approved' && item0.appealDecision!=='approved' && item0.subType!=='unban'}}">{{item0.displayDuration}}</text>
               <text wx:if="{{!item0.read}}" class="unread-dot"></text>
             </view>
             <view class="violation-time">{{tools.timeChn.getDateTime(item0.time)}}</view>
