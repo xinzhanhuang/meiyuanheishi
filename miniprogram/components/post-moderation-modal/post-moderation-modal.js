@@ -38,13 +38,13 @@ Component({
     targetUserId: '',
 
     reasons: [
-      '广告引流、兼职刷单',
-      '涉黄低俗、色情信息',
-      '人身攻击、造谣诽谤',
-      '泄露隐私、违规交易',
-      '其他违规公约信息'
+      '广告兼职引流',
+      '涉黄低俗色情',
+      '人身攻击造谣',
+      '泄露隐私违规',
+      '其他违规公约'
     ],
-    selectedReason: '广告引流、兼职刷单',
+    selectedReason: '广告兼职引流',
     selectedTier: 'hide_and_restrict', // 'hide_only' | 'hide_and_restrict' | 'hide_and_freeze'
     durationDays: 7,
     isSubmitting: false
@@ -56,7 +56,7 @@ Component({
 
     initModalState() {
       this.setData({
-        selectedReason: '广告引流、兼职刷单',
+        selectedReason: '广告兼职引流',
         selectedTier: 'hide_and_restrict',
         durationDays: 7,
         isSubmitting: false

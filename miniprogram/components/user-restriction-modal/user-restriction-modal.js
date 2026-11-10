@@ -39,11 +39,11 @@ Component({
     reason: '',
     isSubmitting: false,
     presetReasons: [
-      '低俗违规与广告营销',
-      '恶意人身攻击与辱骂',
-      '发布虚假不实与不良言论',
-      '无意义刷屏与恶意灌水',
-      '违反校园黑市社区公约'
+      '低俗违规广告',
+      '人身攻击辱骂',
+      '虚假不良言论',
+      '恶意刷屏灌水',
+      '违反社区公约'
     ],
     postRestriction: null,
     commentRestriction: null,
