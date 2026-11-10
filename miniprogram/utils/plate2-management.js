@@ -342,6 +342,7 @@ module.exports = {
       showPostModerationModal: false,
       reportTargetType: 'post',
       reportingCommentId: '',
+      reportingCommentDataset: null,
       checkedReportIndex: -1,
       selectedReportIndices: [],
       checkedReportMap: {},
@@ -411,6 +412,7 @@ module.exports = {
       reportSubmitBtnText: '提交',
       reportTargetType: 'post',
       reportingCommentId: '',
+      reportingCommentDataset: null,
       checkedReportIndex: -1,
       selectedReportIndices: [],
       checkedReportMap: {},
@@ -442,6 +444,7 @@ module.exports = {
       reportSubmitBtnText: btnText,
       reportTargetType: 'post',
       reportingCommentId: '',
+      reportingCommentDataset: null,
       checkedReportIndex: -1,
       selectedReportIndices: [],
       checkedReportMap: {},
@@ -459,6 +462,7 @@ module.exports = {
       reportSubmitBtnText: '提交',
       reportTargetType: 'post',
       reportingCommentId: '',
+      reportingCommentDataset: null,
       checkedReportIndex: -1,
       selectedReportIndices: [],
       checkedReportMap: {},
@@ -498,7 +502,9 @@ module.exports = {
     const mode = this.data.reportDialogMode || 'report';
 
     if (indices.length === 0) {
-      const tip = mode === 'hideHostPost' ? '请选择封禁原因' : (mode === 'suggestionHostPost' ? '请选择建议封禁原因' : '请选择举报原因');
+      const tip = mode === 'moderate_delete_comment'
+        ? '请选择违规原因'
+        : (mode === 'hideHostPost' ? '请选择封禁原因' : (mode === 'suggestionHostPost' ? '请选择建议封禁原因' : '请选择举报原因'));
       wx.showToast({ title: tip, icon: 'none' });
       return;
     }
@@ -549,6 +555,22 @@ module.exports = {
         this.setData({ isSubmittingReport: false });
         wx.showToast({ title: (err && err.message) || '处理失败', icon: 'none' });
         this.loadHostMenuAccess();
+      }
+      return;
+    }
+
+    // 分支三：管理员违规删除评论
+    if (mode === 'moderate_delete_comment' && this.data.reportingCommentDataset) {
+      const dataset = this.data.reportingCommentDataset;
+      this.setData({ isSubmittingReport: true });
+      try {
+        if (typeof this.executeModerateDeleteComment === 'function') {
+          await this.executeModerateDeleteComment(dataset, reason);
+        }
+        this.closeReportDialog();
+      } catch (err) {
+        this.setData({ isSubmittingReport: false });
+        wx.showToast({ title: (err && (err.message || err.errMsg)) || '删除失败', icon: 'none' });
       }
       return;
     }

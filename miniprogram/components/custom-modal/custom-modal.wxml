@@ -68,13 +68,13 @@
 
       <view class="custom-actionsheet-menu">
         <view 
-          class="custom-actionsheet-item {{item.danger ? 'danger-item' : ''}}" 
+          class="custom-actionsheet-item {{item.danger || item.name === '违规删除' || item.text === '违规删除' || item.name === '举报' || item.text === '举报' ? 'danger-item' : ''}}" 
           wx:for="{{itemList}}" 
           wx:key="index" 
           bindtap="onSelectSheetItem" 
           data-index="{{index}}"
           hover-class="sheet-item-hover">
-          <text class="custom-actionsheet-text" style="{{itemColor ? 'color:' + itemColor : ''}}">{{item.name || item}}</text>
+          <text class="custom-actionsheet-text" style="{{item.danger || item.name === '违规删除' || item.text === '违规删除' || item.name === '举报' || item.text === '举报' ? 'color: #ff4d4f !important;' : (itemColor ? 'color:' + itemColor : '')}}">{{item.name || item.text || item}}</text>
           <text class="custom-actionsheet-subtext" wx:if="{{item.subText}}">{{item.subText}}</text>
         </view>
       </view>

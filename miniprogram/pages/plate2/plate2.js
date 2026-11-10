@@ -717,6 +717,149 @@ Page({
     });
   },
 
+  async executeModerateDeleteComment(dataset, reason) {
+    if (!dataset || !reason) return;
+    var that = this;
+    var id = dataset.id0;
+    var index = dataset.index;
+    var ss_xx = that.data.ss_xx && that.data.ss_xx.ss_xx;
+    var time = dataset.time;
+    var index1 = dataset.index1;
+    var id1 = dataset.id1;
+    var time1 = dataset.time1;
+    var jianqu = 0;
+    var nb = dataset.huifunb;
+    if (index1 === undefined && nb !== undefined && nb !== 0) {
+      jianqu = nb;
+    }
+
+    if (that._commentDeleting) return;
+    that._commentDeleting = true;
+
+    if (that.commentStorageVersion === 2) {
+      const commentId = dataset.commentId;
+      const isReply = dataset.index1 !== undefined;
+      const index1 = dataset.index1;
+      const isPinnedTarget = Boolean(
+        dataset.isPinned === true ||
+        index === 'pinned' ||
+        (that.data.pinnedComment && (that.data.pinnedComment.commentId === commentId || that.data.pinnedComment._id === commentId))
+      );
+      try {
+        const res = await adminService.deleteComment({
+          postId: that.data.id,
+          commentId: commentId,
+          reason: reason,
+          schoolId: that.data.schoolId
+        });
+
+        if (!res || res.success === false) {
+          that._commentDeleting = false;
+          wx.showToast({ title: (res && (res.message || res.errMsg)) || '删除失败', icon: 'none' });
+          return;
+        }
+
+        let pinnedCleared = false;
+        if (isPinnedTarget) {
+          pinnedCleared = true;
+        }
+
+        if (!isReply) {
+          if (!isPinnedTarget) {
+            let targetIdx = -1;
+            const numIndex = Number(index);
+            if (Number.isInteger(numIndex) && numIndex >= 0 && ss_xx.huifunr && numIndex < ss_xx.huifunr.length) {
+              targetIdx = numIndex;
+            } else if (Array.isArray(ss_xx.huifunr)) {
+              targetIdx = ss_xx.huifunr.findIndex(c => c && (c.commentId === commentId || c._id === commentId));
+            }
+            if (targetIdx >= 0 && ss_xx.huifunr && ss_xx.huifunr[targetIdx]) {
+              ss_xx.huifunr.splice(targetIdx, 1);
+            }
+          }
+        } else {
+          if (isPinnedTarget && that.data.pinnedComment && Array.isArray(that.data.pinnedComment.huifu)) {
+            that.data.pinnedComment.huifu.splice(index1, 1);
+            that.data.pinnedComment.replyCount = Math.max(0, (that.data.pinnedComment.replyCount || that.data.pinnedComment.huifunb || 0) - 1);
+            that.data.pinnedComment.huifunb = that.data.pinnedComment.replyCount;
+          } else {
+            let rootIdx = -1;
+            const numIndex = Number(index);
+            if (Number.isInteger(numIndex) && numIndex >= 0 && ss_xx.huifunr && numIndex < ss_xx.huifunr.length) {
+              rootIdx = numIndex;
+            } else if (Array.isArray(ss_xx.huifunr)) {
+              const rootCommentId = dataset.rootCommentId;
+              rootIdx = ss_xx.huifunr.findIndex(c => c && (c.commentId === rootCommentId || c._id === rootCommentId));
+            }
+            if (rootIdx >= 0 && ss_xx.huifunr[rootIdx] && Array.isArray(ss_xx.huifunr[rootIdx].huifu)) {
+              ss_xx.huifunr[rootIdx].huifu.splice(index1, 1);
+              ss_xx.huifunr[rootIdx].replyCount = Math.max(0, (ss_xx.huifunr[rootIdx].replyCount || ss_xx.huifunr[rootIdx].huifunb || 0) - 1);
+              ss_xx.huifunr[rootIdx].huifunb = ss_xx.huifunr[rootIdx].replyCount;
+            }
+          }
+        }
+
+        const removedCount = Number(res.removedCount !== undefined ? res.removedCount : 1);
+        if (app && app.ssinfo) {
+          app.ssinfo.plnb = Math.max(0, (app.ssinfo.plnb || Number(ss_xx.huifunb || 0)) - removedCount);
+        }
+        var xx = that.data.ss_xx;
+        xx.ss_xx.huifunb = (app && app.ssinfo && app.ssinfo.plnb) || Math.max(0, Number(ss_xx.huifunb || 0) - removedCount);
+        const updatePayload = {
+          "ss_xx.ss_xx": ss_xx,
+          ss_xx: xx
+        };
+        if (pinnedCleared) {
+          updatePayload.pinnedComment = null;
+        } else if (that.data.pinnedComment) {
+          updatePayload.pinnedComment = that.data.pinnedComment;
+        }
+        that.setData(updatePayload);
+        wx.showToast({ title: '治理删除成功', icon: 'none' });
+      } catch (err) {
+        console.error('管理员删除评论失败', err);
+        wx.showToast({ title: errorMessage(err, '删除失败'), icon: 'none' });
+      } finally {
+        that._commentDeleting = false;
+      }
+      return;
+    }
+
+    try {
+      await adminService.deleteComment({
+        postId: that.data.id,
+        id0: id,
+        time: time,
+        id1: id1,
+        time1: time1,
+        reason: reason,
+        schoolId: that.data.schoolId
+      });
+      // 更新界面与列表
+      if (index1 === undefined) {
+        ss_xx.huifunr.splice(index, 1);
+      } else {
+        ss_xx.huifunr[index].huifu.splice(index1, 1);
+        ss_xx.huifunr[index].huifunb = Math.max(0, (ss_xx.huifunr[index].huifunb || 0) - 1);
+      }
+
+      that.setData({ "ss_xx.ss_xx": ss_xx });
+      wx.showToast({ title: '治理删除成功', icon: 'none' });
+
+      if (app && app.ssinfo) {
+        app.ssinfo.plnb = Math.max(0, app.ssinfo.plnb - 1 - jianqu);
+      }
+      var xx = that.data.ss_xx;
+      xx.ss_xx.huifunb = (app && app.ssinfo && app.ssinfo.plnb) || Math.max(0, Number(ss_xx.huifunb || 0) - 1 - jianqu);
+      that.setData({ ss_xx: xx });
+    } catch (err) {
+      console.error('管理员删除评论失败', err);
+      wx.showToast({ title: errorMessage(err, '删除失败'), icon: 'none' });
+    } finally {
+      that._commentDeleting = false;
+    }
+  },
+
   async changanshanchu(e) {
     var _id = app.userInfo && app.userInfo.userId;
     // 检测评论作者
@@ -792,153 +935,24 @@ Page({
     var isModAction = !isCommentOwner && !isPostOwner && canModerate;
 
     if (isModAction) {
-      // 管理员治理违规评论：必须填写原因
-      wx.showModal({
-        title: '违规评论治理',
-        content: '',
-        placeholderText: '请填写删除理由（必填）',
-        editable: true,
-        confirmText: '确认删除',
-        confirmColor: '#FF4D49',
-        cancelText: '取消',
-        cancelColor: '#8b8b8b',
-        async success(res) {
-          if (res.confirm) {
-            var reason = (res.content || '').trim();
-            if (!reason) {
-              wx.showToast({ title: '请填写删除理由', icon: 'none' });
-              return;
-            }
-            var id = e.currentTarget.dataset.id0;
-            var index = e.currentTarget.dataset.index;
-            var ss_xx = that.data.ss_xx.ss_xx;
-            var time = e.currentTarget.dataset.time;
-
-            if (that._commentDeleting) return;
-            that._commentDeleting = true;
-
-            if (that.commentStorageVersion === 2) {
-              const commentId = e.currentTarget.dataset.commentId;
-              const isReply = e.currentTarget.dataset.index1 !== undefined;
-              const index1 = e.currentTarget.dataset.index1;
-              const isPinnedTarget = Boolean(
-                e.currentTarget.dataset.isPinned === true ||
-                index === 'pinned' ||
-                (that.data.pinnedComment && (that.data.pinnedComment.commentId === commentId || that.data.pinnedComment._id === commentId))
-              );
-              try {
-                const res = await adminService.deleteComment({
-                  postId: that.data.id,
-                  commentId: commentId,
-                  reason: reason,
-                  schoolId: that.data.schoolId
-                });
-
-                if (!res || res.success === false) {
-                  that._commentDeleting = false;
-                  wx.showToast({ title: (res && (res.message || res.errMsg)) || '删除失败', icon: 'none' });
-                  return;
-                }
-
-                let pinnedCleared = false;
-                if (isPinnedTarget) {
-                  pinnedCleared = true;
-                }
-
-                if (!isReply) {
-                  if (!isPinnedTarget) {
-                    let targetIdx = -1;
-                    const numIndex = Number(index);
-                    if (Number.isInteger(numIndex) && numIndex >= 0 && ss_xx.huifunr && numIndex < ss_xx.huifunr.length) {
-                      targetIdx = numIndex;
-                    } else if (Array.isArray(ss_xx.huifunr)) {
-                      targetIdx = ss_xx.huifunr.findIndex(c => c && (c.commentId === commentId || c._id === commentId));
-                    }
-                    if (targetIdx >= 0 && ss_xx.huifunr && ss_xx.huifunr[targetIdx]) {
-                      ss_xx.huifunr.splice(targetIdx, 1);
-                    }
-                  }
-                } else {
-                  if (isPinnedTarget && that.data.pinnedComment && Array.isArray(that.data.pinnedComment.huifu)) {
-                    that.data.pinnedComment.huifu.splice(index1, 1);
-                    that.data.pinnedComment.replyCount = Math.max(0, (that.data.pinnedComment.replyCount || that.data.pinnedComment.huifunb || 0) - 1);
-                    that.data.pinnedComment.huifunb = that.data.pinnedComment.replyCount;
-                  } else {
-                    let rootIdx = -1;
-                    const numIndex = Number(index);
-                    if (Number.isInteger(numIndex) && numIndex >= 0 && ss_xx.huifunr && numIndex < ss_xx.huifunr.length) {
-                      rootIdx = numIndex;
-                    } else if (Array.isArray(ss_xx.huifunr)) {
-                      const rootCommentId = e.currentTarget.dataset.rootCommentId;
-                      rootIdx = ss_xx.huifunr.findIndex(c => c && (c.commentId === rootCommentId || c._id === rootCommentId));
-                    }
-                    if (rootIdx >= 0 && ss_xx.huifunr[rootIdx] && Array.isArray(ss_xx.huifunr[rootIdx].huifu)) {
-                      ss_xx.huifunr[rootIdx].huifu.splice(index1, 1);
-                      ss_xx.huifunr[rootIdx].replyCount = Math.max(0, (ss_xx.huifunr[rootIdx].replyCount || ss_xx.huifunr[rootIdx].huifunb || 0) - 1);
-                      ss_xx.huifunr[rootIdx].huifunb = ss_xx.huifunr[rootIdx].replyCount;
-                    }
-                  }
-                }
-
-                const removedCount = Number(res.removedCount !== undefined ? res.removedCount : 1);
-                app.ssinfo.plnb = Math.max(0, (app.ssinfo.plnb || Number(ss_xx.huifunb || 0)) - removedCount);
-                var xx = that.data.ss_xx;
-                xx.ss_xx.huifunb = app.ssinfo.plnb;
-                const updatePayload = {
-                  "ss_xx.ss_xx": ss_xx,
-                  ss_xx: xx
-                };
-                if (pinnedCleared) {
-                  updatePayload.pinnedComment = null;
-                } else if (that.data.pinnedComment) {
-                  updatePayload.pinnedComment = that.data.pinnedComment;
-                }
-                that.setData(updatePayload);
-                wx.showToast({ title: '治理删除成功', icon: 'none' });
-                return;
-              } catch (err) {
-                console.error('管理员删除评论失败', err);
-                wx.showToast({ title: errorMessage(err, '删除失败'), icon: 'none' });
-                return;
-              } finally {
-                that._commentDeleting = false;
-              }
-            }
-
-            try {
-              await adminService.deleteComment({
-                postId: that.data.id,
-                id0: id,
-                time: time,
-                id1: id1,
-                time1: time1,
-                reason: reason,
-                schoolId: that.data.schoolId
-              });
-            } catch (err) {
-              console.error('管理员删除评论失败', err);
-              wx.showToast({ title: errorMessage(err, '删除失败'), icon: 'none' });
-              return;
-            }
-
-            // 更新界面与列表
-            if (e.currentTarget.dataset.index1 === undefined) {
-              ss_xx.huifunr.splice(index, 1);
-            } else {
-              ss_xx.huifunr[index].huifu.splice(index1, 1);
-              ss_xx.huifunr[index].huifunb = Math.max(0, (ss_xx.huifunr[index].huifunb || 0) - 1);
-            }
-
-            that.setData({ "ss_xx.ss_xx": ss_xx });
-            wx.showToast({ title: '治理删除成功', icon: 'none' });
-
-            app.ssinfo.plnb = Math.max(0, app.ssinfo.plnb - 1 - jianqu);
-            var xx = that.data.ss_xx;
-            xx.ss_xx.huifunb = app.ssinfo.plnb;
-            that.setData({ ss_xx: xx });
-          }
-        }
+      // 管理员治理违规评论：打开和举报一模一样的半屏多选弹窗
+      const commentId = e.currentTarget.dataset.commentId;
+      this.setData({
+        show: false,
+        showReportDialog: true,
+        reportDialogMode: 'moderate_delete_comment',
+        reportDialogTitle: '删除违规评论',
+        reportDialogSubtitle: '请选择违规原因（可多选），删除后将全校不可见并通知作者',
+        reportSubmitBtnText: '确认删除',
+        reportTargetType: 'comment',
+        reportingCommentId: commentId,
+        reportingCommentDataset: e.currentTarget.dataset,
+        checkedReportIndex: -1,
+        selectedReportIndices: [],
+        checkedReportMap: {},
+        isSubmittingReport: false
       });
+      return;
     } else {
       // 普通用户/楼主删除自己的评论或本贴评论：走原有逻辑
       wx.showModal({

@@ -202,7 +202,7 @@
 }
 
 .custom-actionsheet-item.danger-item .custom-actionsheet-text {
-  color: #ef4444;
+  color: #ff4d4f !important;
 }
 
 .custom-actionsheet-divider {

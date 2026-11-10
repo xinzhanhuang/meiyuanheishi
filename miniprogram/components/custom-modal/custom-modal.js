@@ -114,7 +114,23 @@ Component({
       this.syncTheme();
       this._nextSession();
       return new Promise((resolve, reject) => {
-        const itemList = Array.isArray(options.itemList) ? options.itemList : [];
+        const rawList = Array.isArray(options.itemList) ? options.itemList : [];
+        const itemList = rawList.map(item => {
+          if (typeof item === 'string') {
+            const isDanger = item === '违规删除' || item === '举报' || item.includes('违规') || item.includes('举报') || item.includes('封禁') || item.includes('禁言');
+            return { name: item, danger: isDanger };
+          }
+          if (item && typeof item === 'object') {
+            const name = item.name || item.text || '';
+            const isDanger = Boolean(item.danger || item.isDanger || item.type === 'warn' || name === '违规删除' || name === '举报' || name.includes('违规') || name.includes('举报'));
+            return {
+              ...item,
+              name,
+              danger: isDanger
+            };
+          }
+          return { name: String(item || ''), danger: false };
+        });
         this.setData({
           visible: true,
           mode: 'actionSheet',

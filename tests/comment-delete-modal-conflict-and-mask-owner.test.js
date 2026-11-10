@@ -59,10 +59,6 @@ test('mask author comment can be identified and deleted without permission denia
   delete require.cache[require.resolve('../miniprogram/utils/plate2-comments.js')]
   const plate2Comments = require('../miniprogram/utils/plate2-comments.js')
 
-  let modalShown = false
-  let modalTitle = ''
-  let modalContent = ''
-
   const page = {
     data: {
       ss_xx: { ss_xx: { lzid: 'other_post_owner' } },
@@ -103,7 +99,7 @@ test('mask author comment can be identified and deleted without permission denia
   assert.ok(capturedGroups.includes('删除'), 'Action sheet should offer "删除" for mask author')
 })
 
-test('other users comment must show Report and Admin Moderate Delete for big_host / hq_admin', async () => {
+test('other users comment must show Report and Admin Moderate Delete in red font for big_host / hq_admin', async () => {
   const app = {
     userInfo: {
       userId: 'admin_user_888',
@@ -133,7 +129,7 @@ test('other users comment must show Report and Admin Moderate Delete for big_hos
     }
   }
 
-  // 场景 A：普通用户长按他人评论 -> 必须有【举报】
+  // 场景 A：普通用户长按他人评论 -> 必须有【举报】且标记为红色(danger: true)
   const normalUserPage = {
     data: {
       ss_xx: { ss_xx: { lzid: 'third_post_owner' } },
@@ -157,8 +153,10 @@ test('other users comment must show Report and Admin Moderate Delete for big_hos
   assert.ok(capturedGroups.includes('举报'), 'Others comment must show "举报" for normal user')
   assert.ok(!capturedGroups.includes('删除'), 'Normal user cannot delete others comment')
   assert.ok(!capturedGroups.includes('违规删除'), 'Normal user cannot moderate delete')
+  const reportGroup = normalUserPage.data.groups.find(g => g.text === '举报')
+  assert.ok(reportGroup && reportGroup.danger === true, '举报按钮必须标记为红色 (danger: true)')
 
-  // 场景 B：大主持/管理员长按他人评论 -> 必须有【举报】与【违规删除】
+  // 场景 B：大主持/管理员长按他人评论 -> 必须有【举报】与【违规删除】，且两者均为红色按钮
   capturedGroups = []
   const adminPage = {
     data: {
@@ -183,4 +181,58 @@ test('other users comment must show Report and Admin Moderate Delete for big_hos
   assert.ok(capturedGroups.includes('举报'), 'Others comment must show "举报" for admin')
   assert.ok(capturedGroups.includes('违规删除'), 'Others comment must show "违规删除" for admin')
   assert.ok(capturedGroups.includes('禁言该用户'), 'Others comment must show "禁言该用户" for big_host')
+
+  const modDeleteGroup = adminPage.data.groups.find(g => g.text === '违规删除')
+  assert.ok(modDeleteGroup && modDeleteGroup.danger === true, '违规删除按钮必须标记为红色 (danger: true)')
+  const adminReportGroup = adminPage.data.groups.find(g => g.text === '举报')
+  assert.ok(adminReportGroup && adminReportGroup.danger === true, '举报按钮必须标记为红色 (danger: true)')
+})
+
+test('admin moderate delete opens the same reason dialog as report', async () => {
+  const app = {
+    userInfo: {
+      userId: 'admin_user_888'
+    }
+  }
+  global.getApp = () => app
+
+  // 引入 plate2.js
+  let capturedPlate2 = null
+  const originalPage = global.Page
+  global.Page = (cfg) => { capturedPlate2 = cfg }
+  delete require.cache[require.resolve('../miniprogram/pages/plate2/plate2.js')]
+  require('../miniprogram/pages/plate2/plate2.js')
+  global.Page = originalPage
+
+  assert.ok(capturedPlate2, 'plate2 page object should be captured')
+
+  const mockPage = {
+    data: {
+      id: 'post_123',
+      schoolId: 'tjarts',
+      hostModerationRole: 'hq_admin',
+      ss_xx: { ss_xx: { lzid: 'someone_else' } },
+      showReportDialog: false
+    },
+    setData(update) {
+      Object.assign(this.data, update)
+    },
+    changanshanchu: capturedPlate2.changanshanchu
+  }
+
+  // 模拟管理员触发违规删除
+  await mockPage.changanshanchu({
+    currentTarget: {
+      dataset: {
+        id0: 'user_comment_author',
+        commentId: 'comment_target_999'
+      }
+    }
+  })
+
+  // 验证：必须打开和举报一样的弹窗 (showReportDialog: true)
+  assert.equal(mockPage.data.showReportDialog, true, 'Moderate delete must open showReportDialog')
+  assert.equal(mockPage.data.reportDialogMode, 'moderate_delete_comment', 'Mode should be moderate_delete_comment')
+  assert.equal(mockPage.data.reportSubmitBtnText, '确认删除', 'Submit button text should be 确认删除')
+  assert.equal(mockPage.data.reportingCommentId, 'comment_target_999')
 })

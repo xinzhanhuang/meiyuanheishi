@@ -73,16 +73,29 @@ module.exports = {
     }
 
     if (!isHiddenPost && (isCommentOwner || isPostOwner || canModerate)) {
-      const deleteText = canModerate && !isCommentOwner && !isPostOwner ? '违规删除' : '删除'
-      groups.push({ text: deleteText, type: 'warn', value: 'delete' })
+      const isModerateDelete = canModerate && !isCommentOwner && !isPostOwner
+      const deleteText = isModerateDelete ? '违规删除' : '删除'
+      groups.push({
+        text: deleteText,
+        type: 'warn',
+        danger: isModerateDelete,
+        color: isModerateDelete ? '#ff4d4f' : '',
+        value: 'delete'
+      })
     }
     // 只有大主持或总部管理员（canModerate: hq_admin 或 big_host），且非作者本人、非马甲评论时，支持禁言
     const isMaskComment = Boolean(item && (item.isMask || item.maskId || item.identityId))
     if (!isHiddenPost && canModerate && !isCommentOwner && !isMaskComment) {
-      groups.push({ text: '禁言该用户', type: 'warn', value: 'restrict_user' })
+      groups.push({ text: '禁言该用户', type: 'warn', danger: true, color: '#ff4d4f', value: 'restrict_user' })
     }
     if (!isHiddenPost && !isCommentOwner) {
-      groups.push({ text: '举报', value: 'report' })
+      groups.push({
+        text: '举报',
+        type: 'warn',
+        danger: true,
+        color: '#ff4d4f',
+        value: 'report'
+      })
     }
     this.setData({
       showDialog: true,
