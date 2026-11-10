@@ -202,7 +202,7 @@
               maxlength="300"
               value="{{appealForm.reason}}"
               bindinput="onReasonInput"
-            />
+            ></textarea>
             <view class="word-counter">{{appealForm.reason ? appealForm.reason.length : 0}}/300</view>
             <button
               class="submit-appeal-btn {{appealForm.reason.length >= 5 ? 'active' : ''}}"
@@ -237,10 +237,6 @@
       </view>
     </view>
   </block>
-
-  <!-- 全局统一自定义弹窗与操作菜单 -->
-  <custom-modal id="custom-modal" />
-</view>
 
   <!-- 全局统一自定义弹窗与操作菜单 -->
   <custom-modal id="custom-modal" />
