@@ -88,7 +88,7 @@ test('账号处罚通知点击直达专属申诉详情页面与申诉闭环测�
     })
 
     assert.equal(navigations.length, 1)
-    assert.equal(navigations[0], '/pages/my/appeal/appeal')
+    assert.ok(navigations[0].startsWith('/pages/my/appeal/appeal'))
   })
 
   await t.test('3. “我的”页面去除常驻【违规与申诉】入口，申诉统一由通知闭环直达', () => {

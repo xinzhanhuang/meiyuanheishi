@@ -129,6 +129,14 @@ Page({
     }
     if (snapshot) {
       this.setData({ noticeSnapshot: snapshot })
+      try {
+        if (typeof wx.setNavigationBarTitle === 'function') {
+          const navTitle = snapshot.mode === 'unban' ? '账号解封通知详情' :
+                           snapshot.mode === 'ban' ? '违规处罚记录详情' :
+                           snapshot.mode === 'appeal_rejected' ? '申诉未通过通知' : '账号处罚与申诉'
+          wx.setNavigationBarTitle({ title: navTitle })
+        }
+      } catch (_) {}
     }
 
     await this.loadData()

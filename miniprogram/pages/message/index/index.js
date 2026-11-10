@@ -304,10 +304,39 @@ Page({
       return
     }
 
-    // 1. 账号处罚/解限通知：直接跳转至专属【账号处罚与申诉详情】独立界面
+    // 1. 账号处罚/解限通知：跳转至专属【账号处罚与申诉详情】独立界面，并携带通知快照参数以精准对齐详情
     if (type === 'user_restriction') {
+      const isUnban = raw.subType === 'unban' || raw.action === 'restoreRestriction'
+      const isAppealRejected = raw.subType === 'appeal_rejected' || raw.appealDecision === 'rejected'
+      const isAppealApproved = raw.subType === 'appeal_approved' || raw.appealDecision === 'approved'
+
+      const noticeMode = isUnban ? 'unban' : isAppealRejected ? 'appeal_rejected' : isAppealApproved ? 'appeal_approved' : 'ban'
+      const noticeReason = raw.displayReason || raw.reason || (isUnban ? '管理员已恢复正常权限' : '违反校园社区规范')
+      const noticeScope = raw.displayScope || raw.scopeDesc || (isUnban ? '全部发帖与互动功能已恢复正常' : '校园社区互动与发帖功能受限中')
+      const noticeDuration = raw.displayDuration || raw.durationText || ''
+      const noticeTime = raw.time || ''
+      const restrictionId = raw.restrictionId || ''
+
+      const contextData = {
+        noticeId: id,
+        mode: noticeMode,
+        reason: noticeReason,
+        scopeText: noticeScope,
+        durationText: noticeDuration,
+        time: noticeTime,
+        restrictionId
+      }
+
+      try {
+        const appInstance = getApp()
+        if (appInstance) {
+          appInstance._currentAppealNoticeContext = contextData
+        }
+      } catch (_) {}
+
+      const query = `noticeMode=${encodeURIComponent(noticeMode)}&noticeReason=${encodeURIComponent(noticeReason)}&noticeScope=${encodeURIComponent(noticeScope)}&noticeDuration=${encodeURIComponent(noticeDuration)}&noticeTime=${encodeURIComponent(noticeTime)}`
       wx.navigateTo({
-        url: '/pages/my/appeal/appeal'
+        url: `/pages/my/appeal/appeal?${query}`
       })
       return
     }
