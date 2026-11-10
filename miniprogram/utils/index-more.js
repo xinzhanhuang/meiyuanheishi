@@ -18,7 +18,8 @@ function resolveHostMenuState(ctx, item, schoolId, homePinPost) {
       hostMenuAction: '',
       hostModerationRole: '',
       hostCanPin: false,
-      hostPinMenuMode: 'unknown'
+      hostPinMenuMode: 'unknown',
+      canRestrictAuthor: false
     }
   }
 
@@ -44,12 +45,16 @@ function resolveHostMenuState(ctx, item, schoolId, homePinPost) {
   const isCurrentPinned = Boolean(homePinPost && homePinPost._id && homePinPost._id === item._id)
   const hostPinMenuMode = hostCanPin ? (isCurrentPinned ? 'cancel' : 'pin') : 'unknown'
 
+  const isMaskPost = Boolean(item && (item.isMask || (item.ss_xx && item.ss_xx.isMask) || item.identityId || (item.ss_xx && item.ss_xx.identityId)))
+  const canRestrictAuthor = (isHqAdmin || isBigHost) && !isMaskPost && adminService.hasPermission(ctx.permissions, 'restrictUser')
+
   return {
     moreIsAdmin: isAdmin,
     hostMenuAction: action,
     hostModerationRole: role,
     hostCanPin,
-    hostPinMenuMode
+    hostPinMenuMode,
+    canRestrictAuthor
   }
 }
 
@@ -88,7 +93,8 @@ module.exports = {
           hostMenuAction: '',
           hostModerationRole: '',
           hostCanPin: false,
-          hostPinMenuMode: 'pin'
+          hostPinMenuMode: 'pin',
+          canRestrictAuthor: false
         }
 
     this.setData({
@@ -102,6 +108,7 @@ module.exports = {
       hostModerationRole: initialHostState.hostModerationRole,
       hostCanPin: initialHostState.hostCanPin,
       hostPinMenuMode: initialHostState.hostPinMenuMode,
+      canRestrictAuthor: initialHostState.canRestrictAuthor,
       checkedReportIndex: -1,
       selectedReportIndices: [],
       checkedReportMap: {},
@@ -118,7 +125,7 @@ module.exports = {
       this.setData(nextHostState)
     }).catch(() => {
       if (this._indexMoreMenuVersion === menuVersion) {
-        this.setData({ moreIsAdmin: false, hostMenuAction: '', hostModerationRole: '', hostCanPin: false, hostPinMenuMode: 'unknown' })
+        this.setData({ moreIsAdmin: false, hostMenuAction: '', hostModerationRole: '', hostCanPin: false, hostPinMenuMode: 'unknown', canRestrictAuthor: false })
       }
     })
   },
@@ -128,11 +135,68 @@ module.exports = {
     this.setData({
       showMoreModal: false,
       showReportDialog: false,
+      showRestrictionModal: false,
+      showPostModerationModal: false,
+      moderationActivePost: null,
+      restrictionTargetUserId: '',
+      restrictionTargetUser: null,
       checkedReportIndex: -1,
       selectedReportIndices: [],
       checkedReportMap: {},
       isSubmittingReport: false
     })
+  },
+
+  closePostModerationModal() {
+    this.setData({
+      showPostModerationModal: false,
+      moderationActivePost: null
+    })
+  },
+
+  onPostModerationSuccess(e) {
+    this.closePostModerationModal()
+    const detail = (e && e.detail) || {}
+    const postId = detail.postId || (this.data.moreActivePost && this.data.moreActivePost._id)
+    if (postId) {
+      postService.notifyPostState(postId, { status: 'hidden', moderationStatus: 'hidden' })
+    }
+  },
+
+  // 处罚作者
+  openRestrictAuthorModal() {
+    this.setData({ showMoreModal: false })
+    const post = this.data.moreActivePost || {}
+    const detail = post.ss_xx || {}
+    const targetUserId = post.userId || post.authorId || detail.lzid || post._openid
+    if (!targetUserId) {
+      if (typeof wx !== 'undefined' && typeof wx.showToast === 'function') {
+        wx.showToast({ title: '无法获取发帖人信息', icon: 'none' })
+      }
+      return
+    }
+    this.setData({
+      showRestrictionModal: true,
+      restrictionTargetUserId: targetUserId,
+      restrictionTargetUser: {
+        userId: targetUserId,
+        name: detail.username || post.username || '发帖同学',
+        avatar: detail.userphoto || post.userphoto || '/images/message/touxiang1.png',
+        schoolName: post.schoolName || this.data.schoolName || ''
+      }
+    })
+  },
+
+  closeRestrictionModal() {
+    this.setData({
+      showRestrictionModal: false,
+      restrictionTargetUserId: '',
+      restrictionTargetUser: null
+    })
+  },
+
+  onRestrictionSuccess(e) {
+    console.log('[index] 处置成功回调:', e && e.detail)
   },
 
   // 一级弹窗：转发给好友
@@ -176,9 +240,10 @@ module.exports = {
     this.closeAllPopups()
     if (!post || !post._id) return
 
+    const targetPage = '/pages/plate2/plate2'
     const schoolId = utils.getPostSchoolId(post) || (app.currentSchool && app.currentSchool.id) || ''
     wx.navigateTo({
-      url: `/pages/plate2/plate2?id=${encodeURIComponent(post._id)}&schoolId=${encodeURIComponent(schoolId)}&autoEdit=1`
+      url: `${targetPage}?id=${encodeURIComponent(post._id)}&schoolId=${encodeURIComponent(schoolId)}&autoEdit=1`
     })
   },
 
@@ -201,6 +266,7 @@ module.exports = {
 
     wx.showActionSheet({
       itemList,
+      showCancel: false,
       success: (res) => {
         const tapIndex = res.tapIndex
         if (tapIndex === 0) {
@@ -295,6 +361,35 @@ module.exports = {
     this.setData({
       showMoreModal: false,
       showReportDialog: true,
+      reportDialogMode: 'report',
+      reportDialogTitle: '举报原因',
+      reportDialogSubtitle: '请选择举报原因（可多选），共同维护校园真实友善氛围',
+      reportSubmitBtnText: '提交',
+      checkedReportIndex: -1,
+      selectedReportIndices: [],
+      checkedReportMap: {},
+      isSubmittingReport: false
+    })
+  },
+
+  // 打开大小主持/总部的治理原因多选弹窗（对齐举报弹窗）
+  openHostModerationPopup(action) {
+    if (!this.checkHomeLogin()) return
+
+    const isSuggest = action === 'suggestionHostPost'
+    const title = isSuggest ? '建议封禁原因' : '封禁帖子原因'
+    const subtitle = isSuggest
+      ? '请选择建议封禁原因（可多选，提交大主持复核）'
+      : '请选择封禁违规原因（可多选，封禁后全校不可见）'
+    const btnText = isSuggest ? '提交建议' : '确认封禁'
+
+    this.setData({
+      showMoreModal: false,
+      showReportDialog: true,
+      reportDialogMode: action,
+      reportDialogTitle: title,
+      reportDialogSubtitle: subtitle,
+      reportSubmitBtnText: btnText,
       checkedReportIndex: -1,
       selectedReportIndices: [],
       checkedReportMap: {},
@@ -306,6 +401,10 @@ module.exports = {
   closeReportDialog() {
     this.setData({
       showReportDialog: false,
+      reportDialogMode: 'report',
+      reportDialogTitle: '举报原因',
+      reportDialogSubtitle: '请选择举报原因（可多选），共同维护校园真实友善氛围',
+      reportSubmitBtnText: '提交',
       checkedReportIndex: -1,
       selectedReportIndices: [],
       checkedReportMap: {},
@@ -331,14 +430,17 @@ module.exports = {
     })
   },
 
-  // 提交举报
+  // 提交举报 / 建议封禁 / 封禁
   async submitReport() {
     const indices = (this.data.selectedReportIndices && this.data.selectedReportIndices.length > 0)
       ? this.data.selectedReportIndices
       : (this.data.checkedReportIndex !== -1 ? [this.data.checkedReportIndex] : [])
 
+    const mode = this.data.reportDialogMode || 'report'
+
     if (indices.length === 0) {
-      wx.showToast({ title: '请选择举报原因', icon: 'none' })
+      const tip = mode === 'hideHostPost' ? '请选择封禁原因' : (mode === 'suggestionHostPost' ? '请选择建议封禁原因' : '请选择举报原因')
+      wx.showToast({ title: tip, icon: 'none' })
       return
     }
     if (this.data.isSubmittingReport) return
@@ -357,7 +459,43 @@ module.exports = {
 
     const reasons = indices.map(i => (this.data.reportReasons && this.data.reportReasons[i])).filter(Boolean)
     const reason = reasons.join('；') || '违规内容'
+    const schoolId = utils.getPostSchoolId(post) || (app.currentSchool && app.currentSchool.id) || ''
 
+    // 分支一：小主持建议封禁模式
+    if (mode === 'suggestionHostPost') {
+      this.setData({ isSubmittingReport: true })
+      try {
+        const res = await adminService.suggestHostPost(ssid, schoolId, reason)
+        this.closeReportDialog()
+        if (res && res.duplicate) {
+          wx.showToast({ title: '建议已在处理中', icon: 'none' })
+        } else {
+          wx.showToast({ title: '建议已提交', icon: 'success' })
+        }
+      } catch (err) {
+        this.setData({ isSubmittingReport: false })
+        wx.showToast({ title: (err && err.message) || '提交失败', icon: 'none' })
+      }
+      return
+    }
+
+    // 分支二：大主持/总部封禁模式
+    if (mode === 'hideHostPost') {
+      this.setData({ isSubmittingReport: true })
+      try {
+        await adminService.adminAction('hideHostPost', { postId: ssid, schoolId, reason })
+        app.shuaxin = true
+        this.removePostFromFeed(ssid)
+        this.closeReportDialog()
+        wx.showToast({ title: '已隐藏', icon: 'none' })
+      } catch (err) {
+        this.setData({ isSubmittingReport: false })
+        wx.showToast({ title: (err && err.message) || '处理失败', icon: 'none' })
+      }
+      return
+    }
+
+    // 分支三：普通帖子举报
     let cc = (post.ss_xx && post.ss_xx.nr) || ''
     if (!cc || cc.length === 0) {
       const tpLen = (post.ss_xx && post.ss_xx.tp && post.ss_xx.tp.length) || 0
@@ -367,7 +505,6 @@ module.exports = {
     this.setData({ isSubmittingReport: true })
 
     try {
-      const schoolId = utils.getPostSchoolId(post) || (app.currentSchool && app.currentSchool.id) || ''
       const result = await postService.reportPost({
         schoolId,
         id: ssid,
@@ -394,13 +531,7 @@ module.exports = {
         }
       })
 
-      this.setData({
-        showReportDialog: false,
-        isSubmittingReport: false,
-        checkedReportIndex: -1,
-        selectedReportIndices: [],
-        checkedReportMap: {}
-      })
+      this.closeReportDialog()
 
       wx.showToast({ title: '举报成功', icon: 'none' })
     } catch (err) {
@@ -442,50 +573,33 @@ module.exports = {
     const postId = post._id
     const schoolId = utils.getPostSchoolId(post) || (app.currentSchool && app.currentSchool.id) || ''
 
-    if (action === 'suggestionHostPost') {
-      wx.showModal({
-        title: '建议处理',
-        content: '',
-        editable: true,
-        placeholderText: '请填写建议处理原因（提交大主持人审核）',
-        success: modal => {
-          if (!modal.confirm) return
-          const reason = String(modal.content || '').trim()
-          if (!reason) return wx.showToast({ title: '建议原因必填', icon: 'none' })
-          adminService.suggestHostPost(postId, schoolId, reason).then(res => {
-            if (res && res.duplicate) {
-              wx.showToast({ title: '建议已在处理中', icon: 'none' })
-            } else {
-              wx.showToast({ title: '建议已提交', icon: 'success' })
-            }
-          }).catch(err => {
-            wx.showToast({ title: err && err.message || '提交失败', icon: 'none' })
-          })
-        }
+    if (action === 'hideHostPost') {
+      this.setData({
+        showPostModerationModal: true,
+        moderationActivePost: post
       })
       return
     }
 
-    if (!['hideHostPost', 'restoreHostPost'].includes(action)) return
+    if (action === 'suggestionHostPost') {
+      this.openHostModerationPopup(action)
+      return
+    }
+
+    if (action !== 'restoreHostPost') return
 
     wx.showModal({
-      title: action === 'hideHostPost' ? '隐藏帖子' : '恢复帖子',
-      content: '请填写处理原因（作者可见）',
+      title: '恢复帖子',
+      content: '请填写恢复原因（作者可见）',
       editable: true,
-      placeholderText: '处理原因',
+      placeholderText: '恢复原因',
       success: modal => {
         if (!modal.confirm) return
-        const reason = String(modal.content || '').trim()
-        if (!reason) return wx.showToast({ title: '原因必填', icon: 'none' })
+        const reason = String(modal.content || '').trim() || '合规恢复'
         adminService.adminAction(action, { postId, schoolId, reason }).then(() => {
           app.shuaxin = true
-          if (action === 'hideHostPost') {
-            this.removePostFromFeed(postId)
-            wx.showToast({ title: '已隐藏', icon: 'none' })
-          } else {
-            wx.showToast({ title: '已恢复', icon: 'none' })
-            if (typeof this.shuaxin === 'function') this.shuaxin()
-          }
+          wx.showToast({ title: '已恢复', icon: 'none' })
+          if (typeof this.shuaxin === 'function') this.shuaxin()
         }).catch(err => {
           wx.showToast({ title: err.message || '处理失败', icon: 'none' })
         })

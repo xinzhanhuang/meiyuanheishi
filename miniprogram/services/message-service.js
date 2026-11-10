@@ -4,7 +4,8 @@ function records(value) {
 
 const SYSTEM_TYPES = new Set([
   'jubao', 'jubaoplus', 'post_moderation', 'appeal_result',
-  'user_restriction', 'announcement', 'host_grant', 'host_assessment', 'reject'
+  'user_restriction', 'announcement', 'host_grant', 'host_assessment', 'reject',
+  'comment_audit_fail', 'post_audit_fail', 'post_network_retry'
 ])
 
 function filterMessages(value, app) {
@@ -48,6 +49,7 @@ function categorizeMessages(messages, dzmessages = []) {
   const interactive = []
   const like_fav = []
   const comment_reply = []
+  const track = []
   const order = []
   const system = []
 
@@ -59,6 +61,9 @@ function categorizeMessages(messages, dzmessages = []) {
       order.push(msg)
     } else if (LIKE_FAV_TYPES.has(msg.type)) {
       like_fav.push(msg)
+      interactive.push(msg)
+    } else if (msg.type === 'Mazhupinglun') {
+      track.push(msg)
       interactive.push(msg)
     } else {
       comment_reply.push(msg)
@@ -80,14 +85,16 @@ function categorizeMessages(messages, dzmessages = []) {
     like_fav: like_fav.filter(m => !m.read).length,
     comment_reply: comment_reply.filter(m => !m.read).length,
     system: system.filter(m => !m.read).length,
+    track: track.filter(m => !m.read).length,
     interactive: interactive.filter(m => !m.read).length
   }
-  const totalUnread = unreadCounts.order + unreadCounts.like_fav + unreadCounts.comment_reply + unreadCounts.system
+  const totalUnread = unreadCounts.order + unreadCounts.like_fav + unreadCounts.comment_reply + unreadCounts.system + unreadCounts.track
 
   return {
     interactive,
     like_fav,
     comment_reply,
+    track,
     order,
     system,
     unreadCounts,
@@ -109,10 +116,11 @@ function getVisibleUserMessages(user, app) {
 function markMessageLocallyRead(user, messageId) {
   if (!user || !messageId) return false
   let changed = false
+  const matchId = (item) => item && (item.id === messageId || item._id === messageId || item.ssid === messageId)
   const markList = (list) => {
     if (!Array.isArray(list)) return
     for (const item of list) {
-      if (item && item.id === messageId && !item.read) {
+      if (matchId(item) && !item.read) {
         item.read = true
         changed = true
       }
@@ -120,6 +128,64 @@ function markMessageLocallyRead(user, messageId) {
   }
   markList(user.message)
   markList(user.dzmessage)
+
+  try {
+    if (typeof wx !== 'undefined' && typeof wx.getStorageSync === 'function') {
+      const local = wx.getStorageSync('local_audit_fail_notices') || []
+      if (Array.isArray(local) && local.length > 0) {
+        let localChanged = false
+        const updated = local.map(n => {
+          if (matchId(n) && !n.read) {
+            localChanged = true
+            return Object.assign({}, n, { read: true })
+          }
+          return n
+        })
+        if (localChanged) {
+          wx.setStorageSync('local_audit_fail_notices', updated)
+        }
+      }
+    }
+  } catch (_) {}
+
+  return changed
+}
+
+function markPostMessagesLocallyRead(user, postId) {
+  if (!user || !postId) return false
+  let changed = false
+  const matchPost = (item) => item && (item.postId === postId || item.ssid === postId)
+  const markList = (list) => {
+    if (!Array.isArray(list)) return
+    for (const item of list) {
+      if (matchPost(item) && !item.read) {
+        item.read = true
+        changed = true
+      }
+    }
+  }
+  markList(user.message)
+  markList(user.dzmessage)
+
+  try {
+    if (typeof wx !== 'undefined' && typeof wx.getStorageSync === 'function') {
+      const local = wx.getStorageSync('local_audit_fail_notices') || []
+      if (Array.isArray(local) && local.length > 0) {
+        let localChanged = false
+        const updated = local.map(n => {
+          if (matchPost(n) && !n.read) {
+            localChanged = true
+            return Object.assign({}, n, { read: true })
+          }
+          return n
+        })
+        if (localChanged) {
+          wx.setStorageSync('local_audit_fail_notices', updated)
+        }
+      }
+    }
+  } catch (_) {}
+
   return changed
 }
 
@@ -148,6 +214,19 @@ function markAllMessagesLocallyRead(user, tab) {
   } else if (tab === 'system') {
     (user.message || []).filter(m => SYSTEM_TYPES.has(m.type)).forEach(markItem);
   }
+
+  try {
+    if (typeof wx !== 'undefined' && typeof wx.getStorageSync === 'function') {
+      if (!tab || tab === 'all' || tab === 'system') {
+        const local = wx.getStorageSync('local_audit_fail_notices') || []
+        if (Array.isArray(local) && local.length > 0) {
+          const updated = local.map(n => Object.assign({}, n, { read: true }))
+          wx.setStorageSync('local_audit_fail_notices', updated)
+        }
+      }
+    }
+  } catch (_) {}
+
   return changed
 }
 
@@ -243,6 +322,7 @@ module.exports = {
   subscribeCurrentUser,
   categorizeMessages,
   markMessageLocallyRead,
+  markPostMessagesLocallyRead,
   markAllMessagesLocallyRead,
   sortByTimeDesc,
   SYSTEM_TYPES,

@@ -227,6 +227,37 @@ var shouldShowSubReplyTarget = function (item1, item0, post) {
   return true;
 }
 
+var formatHotPostTitle = function(nr, maxLen) {
+  if (!nr) return '[图片]';
+  maxLen = maxLen || 20;
+  // 过滤多余换行符，将换行规整为空格，保证流式排布不被回车提前截断
+  var cleanNr = nr.split('\r\n').join(' ').split('\n').join(' ').split('\r').join('');
+  if (cleanNr.length > maxLen) {
+    return cleanNr.substring(0, maxLen) + '...';
+  }
+  return cleanNr;
+};
+
+// 全校热帖第一行文本（安全切取前 15 个字符，排满第一行，对齐朵朵两行流式布局）
+var getHotPostLine1 = function(nr) {
+  if (!nr) return '[图片]';
+  var cleanNr = nr.split('\r\n').join(' ').split('\n').join(' ').split('\r').join('');
+  if (cleanNr.length <= 15) {
+    return cleanNr;
+  }
+  return cleanNr.substring(0, 15);
+};
+
+// 全校热帖第二行文本（自第 16 个字符起，配合 flex: 1 单行溢出截断，杜绝遮盖右侧阅读数）
+var getHotPostLine2 = function(nr) {
+  if (!nr) return '';
+  var cleanNr = nr.split('\r\n').join(' ').split('\n').join(' ').split('\r').join('');
+  if (cleanNr.length <= 15) {
+    return '';
+  }
+  return cleanNr.substring(15);
+};
+
 module.exports = {
   timeChn: timeChn,
   getVoteOptionLetter: getVoteOptionLetter,
@@ -238,5 +269,8 @@ module.exports = {
   sub: sub,
   isLouzhu: isLouzhu,
   getCommentGender: getCommentGender,
-  shouldShowSubReplyTarget: shouldShowSubReplyTarget
+  shouldShowSubReplyTarget: shouldShowSubReplyTarget,
+  formatHotPostTitle: formatHotPostTitle,
+  getHotPostLine1: getHotPostLine1,
+  getHotPostLine2: getHotPostLine2
 }

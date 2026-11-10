@@ -54,7 +54,17 @@ module.exports = {
 
       const hostCanPin = !isHidden && !(post.ss_xx && post.ss_xx.sstype === true) &&
         (isHqAdmin || isBigHost || isSmallHost)
-      this.setData({ hostMenuAction: action, hostModerationRole: role, hostCanPin })
+      const isMaskPost = Boolean(post.isMask || (post.ss_xx && post.ss_xx.isMask) || (post.ss_xx && post.ss_xx.niming1))
+      const canRestrict = (isHqAdmin || isBigHost) && !isMaskPost && (typeof adminService.hasPermission === 'function' ? adminService.hasPermission(ctx && ctx.permissions, 'restrictUser') : true)
+      const canFreeze = (isHqAdmin || isBigHost) && (typeof adminService.hasPermission === 'function' ? adminService.hasPermission(ctx && ctx.permissions, 'emergencyFreeze') : true)
+      this.setData({
+        hostMenuAction: action,
+        hostModerationRole: role,
+        hostCanPin,
+        canRestrictAuthor: Boolean(canRestrict),
+        canFreezeAuthor: Boolean(canFreeze),
+        isAdmin: isHqAdmin || Boolean(this.data.isAdmin)
+      })
       if (!hostCanPin) return
       return adminService.getHostPinStatus(postId, schoolId).then(status => {
         if (this._hostPinMenuVersion !== menuVersion ||
@@ -145,19 +155,52 @@ module.exports = {
     })
   },
 
-  handleHostMenuAction() {
+  // 统一处理大主持/总部封禁成功的收尾反馈
+  _onHostHideSuccess(postId, schoolId) {
+    if (this.data.id !== postId || this.data.schoolId !== schoolId) return
+    app.shuaxin = true
+    this.setData({ show: false, hostMenuAction: '', hostModerationRole: '' })
+    if (this.data.hostEntry) {
+      // 管理入口：原地展示管理摘要
+      this.loadHostHiddenPreview(true).catch(() => {
+        this.setData({ hostPostPreview: null, ss_xx: 0, loadingHidden: true })
+        wx.showToast({ title: '已隐藏，管理摘要加载失败', icon: 'none' })
+      })
+    } else {
+      // 普通浏览入口：返回列表
+      wx.showToast({ title: '已隐藏', icon: 'none' })
+      wx.navigateBack()
+    }
+  },
+
+  openPostModerationModal() {
+    this.setData({
+      istrue: false,
+      show: false,
+      showPostModerationModal: true
+    })
+  },
+
+  handleHostMenuAction(directReason) {
     const action = this.data.hostMenuAction
     const postId = this.data.id
     const schoolId = this.data.schoolId
 
-    // small_host 建议处理
+    // small_host 建议封禁
     if (action === 'suggestionHostPost') {
+      if (directReason) {
+        return adminService.suggestHostPost(postId, schoolId, directReason).then(res => {
+          wx.showToast({ title: (res && res.duplicate) ? '建议已在处理中' : '建议已提交', icon: 'success' })
+        }).catch(err => {
+          wx.showToast({ title: (err && err.message) || '提交失败', icon: 'none' })
+        })
+      }
       this.setData({ show: false })
       wx.showModal({
-        title: '建议处理',
+        title: '建议封禁',
         content: '',
         editable: true,
-        placeholderText: '请填写建议处理原因（提交大主持人审核）',
+        placeholderText: '请填写建议封禁原因（提交大主持人审核）',
         success: modal => {
           if (!modal.confirm) return
           const reason = String(modal.content || '').trim()
@@ -177,8 +220,17 @@ module.exports = {
     }
 
     if (!['hideHostPost', 'restoreHostPost'].includes(action) || !postId || !schoolId) return
-    wx.showModal({ title: action === 'hideHostPost' ? '隐藏帖子' : '恢复帖子',
-      content: '请填写处理原因（作者可见）', editable: true, placeholderText: '处理原因',
+    if (directReason && action === 'hideHostPost') {
+      return adminService.adminAction(action, { postId, schoolId, reason: directReason }).then(() => {
+        this._onHostHideSuccess(postId, schoolId)
+      }).catch(err => {
+        wx.showToast({ title: err.message || '处理失败', icon: 'none' })
+        this.loadHostMenuAccess()
+      })
+    }
+
+    wx.showModal({ title: action === 'hideHostPost' ? '封禁帖子' : '恢复帖子',
+      content: action === 'hideHostPost' ? '确定封禁该帖吗？请填写封禁原因（作者可见）' : '请填写恢复原因（作者可见）', editable: true, placeholderText: action === 'hideHostPost' ? '封禁处理原因' : '恢复原因',
       success: modal => {
         if (!modal.confirm) return
         const reason = String(modal.content || '').trim()
@@ -188,17 +240,7 @@ module.exports = {
           app.shuaxin = true
           this.setData({ show: false, hostMenuAction: '', hostModerationRole: '' })
           if (action === 'hideHostPost') {
-            if (this.data.hostEntry) {
-              // 管理入口：原地展示管理摘要
-              this.loadHostHiddenPreview(true).catch(() => {
-                this.setData({ hostPostPreview: null, ss_xx: 0, loadingHidden: true })
-                wx.showToast({ title: '已隐藏，管理摘要加载失败', icon: 'none' })
-              })
-            } else {
-              // 普通浏览入口：返回列表
-              wx.showToast({ title: '已隐藏', icon: 'none' })
-              wx.navigateBack()
-            }
+            this._onHostHideSuccess(postId, schoolId)
           } else {
             this.setData({ hostPostPreview: null })
             this.jiazai(postId)
@@ -213,15 +255,16 @@ module.exports = {
 
   checkuser(e) {
     const dataset = (e && e.currentTarget && e.currentTarget.dataset) || {};
-    const niming = Boolean(dataset.niming);
+    const niming = dataset.niming === true || dataset.niming === 'true' || dataset.niming === 1;
     if (niming) {
       wx.showToast({ title: '匿名同学未公开主页', icon: 'none' });
       return;
     }
-    const isMask = Boolean(dataset.ismask);
+    const isMask = dataset.ismask === true || dataset.ismask === 'true';
     const id = dataset.id;
     const maskId = dataset.maskid || (isMask ? id : '');
 
+    // 马甲严格隔离：马甲身份直接进入马甲主页，保护隐私
     if (isMask) {
       const targetMaskId = maskId || 'mask';
       const targetName = dataset.name || '神秘同学';
@@ -237,24 +280,53 @@ module.exports = {
       return;
     }
 
-    const mine = this.data.isAdmin;
-    if (mine === true) {
-      wx.showActionSheet({
-        itemList: ['查看公开主页', '管理处罚 / 禁言'],
-        success: (res) => {
-          if (res.tapIndex === 0) {
-            wx.navigateTo({ url: `/pages/user-home/user-home?userId=${encodeURIComponent(id)}` });
-          } else if (res.tapIndex === 1) {
-            wx.navigateTo({ url: `/package-admin/pages/checkuser/checkuser?id=${encodeURIComponent(id)}` });
-          }
-        }
-      });
-      return;
-    }
-
     wx.navigateTo({
       url: `/pages/user-home/user-home?userId=${encodeURIComponent(id)}`
     });
+  },
+
+  openRestrictAuthorModal() {
+    this.setData({ istrue: false });
+    const post = this.data.ss_xx || {};
+    const detail = post.ss_xx || {};
+    const targetUserId = post.userId || post.authorId || detail.lzid || post._openid;
+    if (!targetUserId) {
+      wx.showToast({ title: '无法获取发帖人信息', icon: 'none' });
+      return;
+    }
+    this.setData({
+      showRestrictionModal: true,
+      restrictionTargetUserId: targetUserId,
+      restrictionTargetUser: {
+        userId: targetUserId,
+        name: detail.username || '发帖同学',
+        avatar: detail.userphoto || '/images/message/touxiang1.png',
+        schoolName: post.schoolName || this.data.schoolName || ''
+      }
+    });
+  },
+
+  closeRestrictionModal() {
+    this.setData({
+      showRestrictionModal: false,
+      restrictionTargetUserId: '',
+      restrictionTargetUser: null
+    });
+  },
+
+  onRestrictionSuccess(e) {
+    console.log('[plate2] 处置成功回调:', e && e.detail);
+  },
+
+  closePostModerationModal() {
+    this.setData({ showPostModerationModal: false });
+  },
+
+  onPostModerationSuccess(e) {
+    this.closePostModerationModal();
+    const postId = this.data.id;
+    const schoolId = this.data.schoolId;
+    this._onHostHideSuccess(postId, schoolId);
   },
 
   preventBubble() {
@@ -266,6 +338,8 @@ module.exports = {
     this.setData({
       show: false,
       showReportDialog: false,
+      showRestrictionModal: false,
+      showPostModerationModal: false,
       reportTargetType: 'post',
       reportingCommentId: '',
       checkedReportIndex: -1,
@@ -331,6 +405,41 @@ module.exports = {
     this.setData({
       show: false,
       showReportDialog: true,
+      reportDialogMode: 'report',
+      reportDialogTitle: '举报原因',
+      reportDialogSubtitle: '请选择举报原因（可多选），共同维护校园真实友善氛围',
+      reportSubmitBtnText: '提交',
+      reportTargetType: 'post',
+      reportingCommentId: '',
+      checkedReportIndex: -1,
+      selectedReportIndices: [],
+      checkedReportMap: {},
+      isSubmittingReport: false
+    });
+  },
+
+  // 打开大小主持/总部的治理原因多选弹窗（对齐举报弹窗）
+  openHostModerationPopup(action) {
+    if (!this.checkFullLogin()) return;
+
+    if (typeof wx !== 'undefined' && typeof wx.hideKeyboard === 'function') {
+      try { wx.hideKeyboard(); } catch (e) {}
+    }
+
+    const isSuggest = action === 'suggestionHostPost';
+    const title = isSuggest ? '建议封禁原因' : '封禁帖子原因';
+    const subtitle = isSuggest
+      ? '请选择建议封禁原因（可多选，提交大主持复核）'
+      : '请选择封禁违规原因（可多选，封禁后全校不可见）';
+    const btnText = isSuggest ? '提交建议' : '确认封禁';
+
+    this.setData({
+      show: false,
+      showReportDialog: true,
+      reportDialogMode: action,
+      reportDialogTitle: title,
+      reportDialogSubtitle: subtitle,
+      reportSubmitBtnText: btnText,
       reportTargetType: 'post',
       reportingCommentId: '',
       checkedReportIndex: -1,
@@ -344,6 +453,10 @@ module.exports = {
   closeReportDialog() {
     this.setData({
       showReportDialog: false,
+      reportDialogMode: 'report',
+      reportDialogTitle: '举报原因',
+      reportDialogSubtitle: '请选择举报原因（可多选），共同维护校园真实友善氛围',
+      reportSubmitBtnText: '提交',
       reportTargetType: 'post',
       reportingCommentId: '',
       checkedReportIndex: -1,
@@ -376,14 +489,17 @@ module.exports = {
     this.toggleReportReason(e);
   },
 
-  // 提交举报
+  // 提交举报 / 建议封禁 / 封禁
   async submitReport() {
     const indices = (this.data.selectedReportIndices && this.data.selectedReportIndices.length > 0)
       ? this.data.selectedReportIndices
       : (this.data.checkedReportIndex !== -1 ? [this.data.checkedReportIndex] : []);
 
+    const mode = this.data.reportDialogMode || 'report';
+
     if (indices.length === 0) {
-      wx.showToast({ title: '请选择举报原因', icon: 'none' });
+      const tip = mode === 'hideHostPost' ? '请选择封禁原因' : (mode === 'suggestionHostPost' ? '请选择建议封禁原因' : '请选择举报原因');
+      wx.showToast({ title: tip, icon: 'none' });
       return;
     }
     if (this.data.isSubmittingReport) return;
@@ -401,6 +517,41 @@ module.exports = {
 
     const reasons = indices.map(i => (this.data.reportReasons && this.data.reportReasons[i])).filter(Boolean);
     const reason = reasons.join('；') || '违规内容';
+
+    // 分支一：小主持建议封禁模式
+    if (mode === 'suggestionHostPost') {
+      const schoolId = this.data.schoolId;
+      this.setData({ isSubmittingReport: true });
+      try {
+        const res = await adminService.suggestHostPost(ssid, schoolId, reason);
+        this.closeReportDialog();
+        if (res && res.duplicate) {
+          wx.showToast({ title: '建议已在处理中', icon: 'none' });
+        } else {
+          wx.showToast({ title: '建议已提交', icon: 'success' });
+        }
+      } catch (err) {
+        this.setData({ isSubmittingReport: false });
+        wx.showToast({ title: (err && err.message) || '提交失败', icon: 'none' });
+      }
+      return;
+    }
+
+    // 分支二：大主持/总部封禁模式
+    if (mode === 'hideHostPost') {
+      const schoolId = this.data.schoolId;
+      this.setData({ isSubmittingReport: true });
+      try {
+        await adminService.adminAction('hideHostPost', { postId: ssid, schoolId, reason });
+        this.closeReportDialog();
+        this._onHostHideSuccess(ssid, schoolId);
+      } catch (err) {
+        this.setData({ isSubmittingReport: false });
+        wx.showToast({ title: (err && err.message) || '处理失败', icon: 'none' });
+        this.loadHostMenuAccess();
+      }
+      return;
+    }
 
     // 分支一：评论举报
     if (this.data.reportTargetType === 'comment' && this.data.reportingCommentId) {
@@ -555,7 +706,12 @@ module.exports = {
   // 一级弹窗：执行治理动作
   handleMenuHostAction() {
     this.setData({ show: false });
-    this.handleHostMenuAction();
+    const action = this.data.hostMenuAction;
+    if (action === 'suggestionHostPost' || action === 'hideHostPost') {
+      this.openHostModerationPopup(action);
+    } else {
+      this.handleHostMenuAction();
+    }
   },
 
   async gameover() {

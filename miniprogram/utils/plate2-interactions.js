@@ -552,7 +552,7 @@ module.exports = {
       ss_xx.ss_xx.dianzanid = dianzanid;
     }
     app.ssinfo.lovenb = nextDianzannb;
-    app.loveinfo = nextDianzan ? 'true' : 'false';
+    try { app.loveinfo = nextDianzan ? 'true' : 'false'; } catch (_) {}
     const postUpdates = {
       dianzan: nextDianzan,
       ss_xx: ss_xx
@@ -618,7 +618,7 @@ module.exports = {
             this.data.ss_xx.ss_xx.dianzannb = calibratedNb;
           }
           app.ssinfo.lovenb = calibratedNb;
-          app.loveinfo = serverLiked ? 'true' : 'false';
+          try { app.loveinfo = serverLiked ? 'true' : 'false'; } catch (_) {}
           this.setData({
             dianzan: serverLiked,
             ss_xx: this.data.ss_xx
@@ -636,7 +636,7 @@ module.exports = {
         this.data.ss_xx.ss_xx.dianzannb = committedNb;
       }
       app.ssinfo.lovenb = committedNb;
-      app.loveinfo = committedState ? 'true' : 'false';
+      try { app.loveinfo = committedState ? 'true' : 'false'; } catch (_) {}
       this.setData({
         dianzan: committedState,
         ss_xx: this.data.ss_xx

@@ -31,7 +31,9 @@ module.exports = {
       app.zuiress_xx1 = posts
     }).catch(err => console.error('获取首页置顶帖失败', err))
     const requestSchoolId = (app.currentSchool && app.currentSchool.id) || (typeof app.getCurrentSchoolId === 'function' ? app.getCurrentSchoolId() : '') || 'tjarts'
-    return homeService.getBannerConfig(app.currentSchool.name).then(config => {
+    const currentSchoolName = (app.currentSchool && app.currentSchool.name) || ''
+    if (!currentSchoolName) return Promise.resolve()
+    return homeService.getBannerConfig(currentSchoolName).then(config => {
       const activeSchoolIdNow = (app.currentSchool && app.currentSchool.id) || (typeof app.getCurrentSchoolId === 'function' ? app.getCurrentSchoolId() : '') || 'tjarts'
       if (activeSchoolIdNow !== requestSchoolId) {
         console.warn(`[index-home] 丢弃过期学校(${requestSchoolId})的配置回调，当前激活学校已变更为 ${activeSchoolIdNow}`)

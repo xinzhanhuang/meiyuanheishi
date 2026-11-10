@@ -548,7 +548,7 @@ const util = {
     const rawType = target.postType || 'ss';
     const isAround = ['zhoubian', 'tianmeizhoubian', 'zhoubiantype'].includes(rawType);
     const type = isAround ? 'zhoubian' : 'ss';
-    const page = isAround ? '/pages/plate-zhoubian/plate-zhoubian' : '/pages/plate2/plate2';
+    const page = '/pages/plate2/plate2';
     const sourceParam = target.source === 'index' ? 'home' : (target.source || 'home');
     const params = [
       `id=${encodeURIComponent(target.postId)}`,
@@ -639,6 +639,13 @@ const util = {
       )
     }));
   },
+  toQueryString(obj) {
+    if (!obj || typeof obj !== 'object') return '';
+    return Object.keys(obj)
+      .filter(k => obj[k] !== undefined && obj[k] !== null && obj[k] !== '')
+      .map(k => `${encodeURIComponent(k)}=${encodeURIComponent(obj[k])}`)
+      .join('&');
+  },
   cancel(oid, name, cb) {
     this.post('help/update/state', {
       state: 4,
@@ -658,6 +665,22 @@ const util = {
         })
       }
     })
+  },
+  getMbtiBadgeStyle(mbti) {
+    const code = String(mbti || '').trim().toUpperCase()
+    if (['INTJ', 'INTP', 'ENTJ', 'ENTP'].includes(code)) {
+      return 'color: #88619a; background-color: rgba(136, 97, 154, 0.16);'
+    }
+    if (['INFJ', 'INFP', 'ENFJ', 'ENFP'].includes(code)) {
+      return 'color: #33a474; background-color: rgba(51, 164, 116, 0.16);'
+    }
+    if (['ISTJ', 'ISFJ', 'ESTJ', 'ESFJ'].includes(code)) {
+      return 'color: #4298b4; background-color: rgba(66, 152, 180, 0.16);'
+    }
+    if (['ISTP', 'ISFP', 'ESTP', 'ESFP'].includes(code)) {
+      return 'color: #e4ae3a; background-color: rgba(228, 174, 58, 0.16);'
+    }
+    return ''
   }
 }
 module.exports = util

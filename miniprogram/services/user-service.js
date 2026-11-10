@@ -67,7 +67,8 @@ function getAdminConfig() { return require('./config-service').getClientConfig()
  */
 async function getPublicUserProfile(targetUserId, options = {}) {
   const app = typeof getApp === 'function' ? getApp() : null
-  const currentUserId = (app && app.userInfo && app.userInfo.userId) || ''
+  const u = (app && app.userInfo) || {}
+  const info = u.userinfo || {}
 
   // 1. 若为马甲主页，仅返回马甲专属公开资料，绝不暴露真实主体
   if (options && options.maskId) {
@@ -79,26 +80,83 @@ async function getPublicUserProfile(targetUserId, options = {}) {
       username: options.maskName || '神秘同学',
       userphoto: options.maskAvatar || '/images/user/default-mask.png',
       gender: '保密',
+      mbti: '',
+      hometown: '',
       zhuanye: [],
       schoolId: options.schoolId || (app && app.getCurrentSchoolId ? app.getCurrentSchoolId() : ''),
       badge: '马甲身份'
     }
   }
 
-  // 2. 若查询本人资料，优先尝试同步获取云端最新访客数据，本地秒开兜底
-  if (targetUserId && targetUserId === currentUserId && app && app.userInfo) {
+  // 2. 精准判断是否为当前登录用户本人
+  const isSelf = !!(
+    (targetUserId && (targetUserId === u.userId || targetUserId === u._id || targetUserId === u._openid)) ||
+    (!targetUserId && !options.maskId)
+  )
+
+  if (isSelf && app && app.userInfo) {
     try {
-      const res = await runUserAction('getPublicProfile', { targetUserId })
+      const res = await runUserAction('getPublicProfile', { targetUserId: targetUserId || u.userId || u._id })
       if (res && res.success && res.profile) {
-        return Object.assign({}, res.profile, { isSelf: true })
+        const merged = Object.assign({}, res.profile, { isSelf: true })
+        // 关键：优先继承本地 Storage 或内存中最新的隐私设置，避免云端异步未落盘
+        const storedShowPersonal = typeof wx !== 'undefined' && typeof wx.getStorageSync === 'function' ? wx.getStorageSync('showPersonalInfo') : undefined
+        if (typeof storedShowPersonal === 'boolean') {
+          merged.showPersonalInfo = storedShowPersonal
+        } else if (typeof u.showPersonalInfo === 'boolean') {
+          merged.showPersonalInfo = u.showPersonalInfo
+        } else if (typeof info.showPersonalInfo === 'boolean') {
+          merged.showPersonalInfo = info.showPersonalInfo
+        }
+
+        const storedShowId = typeof wx !== 'undefined' && typeof wx.getStorageSync === 'function' ? wx.getStorageSync('showIdOnProfile') : undefined
+        if (typeof storedShowId === 'boolean') {
+          merged.showIdOnProfile = storedShowId
+        } else if (typeof u.showIdOnProfile === 'boolean') {
+          merged.showIdOnProfile = u.showIdOnProfile
+        } else if (typeof info.showIdOnProfile === 'boolean') {
+          merged.showIdOnProfile = info.showIdOnProfile
+        }
+
+        if (merged.showPersonalInfo === false) {
+          merged.gender = '保密'
+          merged.mbti = ''
+          merged.hometown = ''
+          merged.schoolId = ''
+          merged.zhuanye = []
+        } else {
+          // 关键：若云端 性别/MBTI/家乡未及时刷新，使用本地最新编辑值兜底
+          const localGender = (info.gender && info.gender !== '保密') ? info.gender : (u.gender && u.gender !== '保密' ? u.gender : '')
+          if ((!merged.gender || merged.gender === '保密') && localGender) {
+            merged.gender = localGender
+          }
+          if (!merged.mbti && (u.mbti || info.mbti)) merged.mbti = u.mbti || info.mbti
+          if (!merged.hometown && (u.hometown || info.hometown)) merged.hometown = u.hometown || info.hometown
+          if (merged.mbti && !merged.mbtiBadgeStyle) {
+            try {
+              const utils = require('../utils/util')
+              merged.mbtiBadgeStyle = utils.getMbtiBadgeStyle(merged.mbti)
+            } catch (_) {}
+          }
+        }
+        return merged
       }
     } catch (_) {}
 
-    const u = app.userInfo
-    const info = u.userinfo || {}
+    // 本地秒开兜底
     const showPersonalInfo = u.showPersonalInfo !== false && info.showPersonalInfo !== false
     const showIdOnProfile = u.showIdOnProfile !== false && info.showIdOnProfile !== false
-    const effectiveId = u.userId || currentUserId
+    const effectiveId = u.userId || u._id || targetUserId || ''
+    const localMbti = u.mbti || info.mbti || ''
+    const localHometown = u.hometown || info.hometown || ''
+    let mbtiBadgeStyle = ''
+    if (localMbti) {
+      try {
+        const utils = require('../utils/util')
+        mbtiBadgeStyle = utils.getMbtiBadgeStyle(localMbti)
+      } catch (_) {}
+    }
+
     return {
       userId: effectiveId,
       displayId: showIdOnProfile ? effectiveId : '',
@@ -106,7 +164,14 @@ async function getPublicUserProfile(targetUserId, options = {}) {
       showIdOnProfile,
       username: info.username || u.username || '梅院同学',
       userphoto: info.userphoto || u.userphoto || '/images/message/touxiang1.png',
-      gender: info.gender || u.gender || '保密',
+      gender: (info.gender && info.gender !== '保密') ? info.gender : (u.gender || info.gender || '保密'),
+      mbti: localMbti,
+      mbtiBadgeStyle,
+      hometown: localHometown,
+      department: !showPersonalInfo ? '' : (u.department || info.department || ''),
+      educationLevel: !showPersonalInfo ? '' : (u.educationLevel || info.educationLevel || ''),
+      isGraduated: !showPersonalInfo ? false : Boolean(u.isGraduated || info.isGraduated),
+      isCampusVerified: Boolean(u.isCampusVerified || info.isCampusVerified),
       zhuanye: !showPersonalInfo ? [] : (Array.isArray(u.zhuanye) ? u.zhuanye : (Array.isArray(info.zhuanye) ? info.zhuanye : [])),
       schoolId: !showPersonalInfo ? '' : (u.schoolId || u.homeSchoolId || ''),
       homeSchoolId: u.homeSchoolId || '',
@@ -121,7 +186,14 @@ async function getPublicUserProfile(targetUserId, options = {}) {
   try {
     const res = await runUserAction('getPublicProfile', { targetUserId })
     if (res && res.success && res.profile) {
-      return Object.assign({}, res.profile, { isSelf: false })
+      const p = Object.assign({}, res.profile, { isSelf: false })
+      if (p.mbti && !p.mbtiBadgeStyle) {
+        try {
+          const utils = require('../utils/util')
+          p.mbtiBadgeStyle = utils.getMbtiBadgeStyle(p.mbti)
+        } catch (_) {}
+      }
+      return p
     }
     return null
   } catch (err) {
@@ -215,11 +287,84 @@ async function getMyFavorites(options = {}) {
   }
 }
 
+async function updateProfile(profile = {}) {
+  try {
+    return await runUserAction('updateProfile', { profile })
+  } catch (err) {
+    console.error('更新用户资料失败:', err)
+    return { success: false, errMsg: err.message }
+  }
+}
+
+/**
+ * 校验用户个人核心必填项：头像、昵称、电话、学校
+ * @param {Object} user 用户对象（如 app.userInfo）
+ * @param {string} [optionalPhone] 显式传入的电话（可选）
+ * @returns {{ isComplete: boolean, hasAvatar: boolean, hasNickname: boolean, hasPhone: boolean, hasSchool: boolean, missing: string[], missingText: string }}
+ */
+function checkRequiredProfile(user, optionalPhone) {
+  const u = user || {}
+  const info = u.userinfo || {}
+
+  // 1. 头像校验：非空且不是默认占位头像
+  const photo = (info.userphoto || u.userphoto || u.avatarUrl || u.tx || '').trim()
+  const hasAvatar = Boolean(photo && photo !== '/images/message/touxiang1.png' && !photo.includes('touxiang1.png'))
+
+  // 2. 昵称校验：非空且不是默认占位名
+  const name = (info.username || u.username || u.nickname || '').trim()
+  const invalidNames = ['校园用户', '微信用户', '未登陆', '请设置昵称']
+  const hasNickname = Boolean(name && !invalidNames.includes(name))
+
+  // 3. 电话校验：优先传入，其次检查字段、缓存、hasPhone标记或已完成注册标识
+  const phone = (optionalPhone != null ? optionalPhone : (u.phone || info.phone || contactCache || '')).toString().trim()
+  const hasPhone = Boolean(
+    (phone && phone.length >= 7) ||
+    u.hasPhone === true ||
+    info.hasPhone === true ||
+    u.registrationCompleted === true ||
+    info.registrationCompleted === true
+  )
+
+  // 4. 学校校验：常驻学校或当前学校
+  const appObj = typeof getApp === 'function' ? getApp() : null
+  const school = (u.homeSchoolId || u.schoolId || info.homeSchoolId || info.schoolId || (appObj && (appObj.homeSchoolId || appObj.currentSchoolId)) || '').toString().trim()
+  const hasSchool = Boolean(school)
+
+  const missing = []
+  if (!hasAvatar) missing.push('头像')
+  if (!hasNickname) missing.push('昵称')
+  if (!hasPhone) missing.push('电话')
+  if (!hasSchool) missing.push('学校')
+
+  return {
+    isComplete: missing.length === 0,
+    hasAvatar,
+    hasNickname,
+    hasPhone,
+    hasSchool,
+    missing,
+    missingText: missing.join('、')
+  }
+}
+
+function getCampusAuthStatus() {
+  return runUserAction('getCampusAuthStatus', {})
+}
+
+function submitCampusAuth(params) {
+  return runUserAction('submitCampusAuth', params)
+}
+
+function fetchPhoneNumber(params) {
+  return callCloudFunction('getphone', params)
+}
+
 module.exports = {
   getByOpenId, getById, getSystemConfig, getAdminConfig, runUserAction,
   getOpenId, ensureUser, getCurrentUser, getSelfContact, setCachedSelfContact, bindCurrentUser,
   getUserUpdates, getMainSchool, setMainSchool,
   getPublicUserProfile, getPublicUserPosts, getUserAssetsCount, getMyFavorites,
-  recordProfileVisit
+  recordProfileVisit, updateProfile, checkRequiredProfile,
+  getCampusAuthStatus, submitCampusAuth, fetchPhoneNumber
 }
 

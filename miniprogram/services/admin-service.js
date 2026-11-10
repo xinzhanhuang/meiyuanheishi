@@ -67,6 +67,7 @@ function hasPermission(permissions, name) {
 }
 function getDashboard(schoolIdOverride) { return adminAction('dashboard', schoolIdOverride ? { schoolId: schoolIdOverride } : {}) }
 function getHqHome(skip = 0) { return adminAction('getHqHome', { skip, limit: 6 }) }
+function aiAutoPost(action, data = {}) { return callCloudFunction('aiAutoPost', { action, ...data }) }
 function getPendingNearbyPosts() { return adminAction('listPendingPosts').then(r => r.list || r.posts || []) }
 function updatePostStatus(id, status, reason) { return adminAction('reviewPost', { postId: id, status: status === 1 ? 'approved' : status === 2 ? 'rejected' : status, reason }) }
 function deletePost(id, reason) { return adminAction('softDeletePost', { postId: id, reason }) }
@@ -148,17 +149,45 @@ function listHostPosts(schoolId, options = {}) {
 function hideHostPost(postId, schoolId, reason) {
   return adminAction('hideHostPost', { postId, schoolId, reason })
 }
+
+async function moderatePostAndAuthor({ postId, schoolId, userId, reason, tier, durationDays }) {
+  if (!postId) throw new Error('缺少帖子ID')
+  const effectiveReason = reason || '违反校园社区公约'
+  const hideRes = await hideHostPost(postId, schoolId, effectiveReason)
+
+  if (tier === 'hide_only' || !userId) {
+    return { success: true, hideRes, restrictionRes: null }
+  }
+
+  let restrictionRes = null
+  if (tier === 'hide_and_restrict') {
+    const days = Number(durationDays) || 7
+    restrictionRes = await adminAction('restrictUser', {
+      userId,
+      restrictionType: 'both',
+      durationDays: days,
+      reason: `【内容违规关联处罚】${effectiveReason}`
+    })
+  } else if (tier === 'hide_and_freeze') {
+    restrictionRes = await emergencyFreeze(userId, `【严重违规关联冻结】${effectiveReason}`, postId)
+  }
+
+  return { success: true, hideRes, restrictionRes }
+}
 function restoreHostPost(postId, schoolId, reason) {
   return adminAction('restoreHostPost', { postId, schoolId, reason })
 }
 function getHostPinStatus(postId, schoolId) {
   return adminAction('getHostPinStatus', { postId, schoolId })
 }
-function pinHostPost(postId, schoolId, hours) {
-  return adminAction('pinHostPost', { postId, schoolId, hours })
+function pinHostPost(postId, schoolId, hours, replaceExisting = false) {
+  return adminAction('pinHostPost', { postId, schoolId, hours, replaceExisting })
 }
-function cancelHostPin(postId, schoolId) {
-  return adminAction('cancelHostPin', { postId, schoolId })
+function cancelHostPin(postId, schoolId, force = true) {
+  return adminAction('cancelHostPin', { postId, schoolId, force })
+}
+function listHostPinHistory(schoolId) {
+  return adminAction('listHostPinHistory', { schoolId })
 }
 function listHostPostLogs(schoolId) {
   return adminAction('listHostPostLogs', { schoolId }).then(r => r.logs || [])
@@ -166,9 +195,9 @@ function listHostPostLogs(schoolId) {
 function listReports(schoolId) {
   return adminAction('listReports', schoolId ? { schoolId } : {}).then(r => r.reports || [])
 }
-function resolveReport(postId, status, reason, schoolId) {
+function resolveReport(postId, status, reason, schoolId, extra = {}) {
   const normStatus = status === 'removed' ? 'resolved' : (status === 'ignored' ? 'dismissed' : status)
-  return adminAction('resolveReport', { postId, status: normStatus, reason, schoolId })
+  return adminAction('resolveReport', Object.assign({ postId, status: normStatus, reason, schoolId }, extra))
 }
 
 function listSpamSamples(schoolId) {
@@ -305,6 +334,16 @@ function resolveHostApplication(applicationId, decision, reviewReason) {
   return adminAction('resolveHostApplication', { applicationId, decision, reviewReason })
 }
 
-module.exports = { adminAction, getContext, getAdminContext, getContextCached, getContextSync, clearContextCache, hasPermission, getDashboard, getPendingNearbyPosts, updatePostStatus, deletePost, deleteComment, getRecentUsers, searchUsers, countUsers, countTodayLoginUsers, setUserBan, setUserRestriction, emergencyFreeze, submitGlobalBan, getUserById, listUserRestrictions, restoreRestriction, listHostGrants, listHostGrantsPage, appointHost, revokeHost, listGlobalBanRequests, approveGlobalBan, rejectGlobalBan, listAppeals, processAppeal, listLogs, getMyRestrictions, listMyAppeals, createAppeal, createPostAppeal, getMyModeratedPosts, suggestHostPost, listHostSuggestions, resolveHostSuggestion, listMyHostSuggestions, listPublicHosts, getMyHostKpi, listSchoolHostKpis, recordHostAssessment, listHostAssessments, settleHostMonthlyAssessment, getSmallHostMonthlyProgress, listSmallHostMonthlyResults, getBigHostMonthlyProgress, listBigHostMonthlyResults, getPublicElection, castHostElectionVote, createHostElection, resolveHostElection, listHostPosts, hideHostPost, restoreHostPost, getHostPinStatus, pinHostPost, cancelHostPin, listHostPostLogs, listReports, resolveReport, listSpamSamples, createSpamSample, toggleSpamSampleStatus, getOperationsDashboard, trackGrowthEvent, parseRoleInfo, listSchoolsAdmin, createSchool, updateSchoolConfig, setSchoolStatus, listPublicAnnouncements, listSchoolAnnouncementsAdmin, createSchoolAnnouncement, updateSchoolAnnouncement, setSchoolAnnouncementStatus, submitHostApplication, getMyHostApplication, listHostApplicationsAdmin, resolveHostApplication }
+function listCampusAuthTodos(params = {}) {
+  return adminAction('listCampusAuthTodos', params)
+}
+
+function reviewCampusAuth(authId, decision, rejectReason) {
+  return adminAction('reviewCampusAuth', { authId, decision, rejectReason })
+}
+
+module.exports = { adminAction, getContext, getAdminContext, getContextCached, getContextSync, clearContextCache, hasPermission, getDashboard, getPendingNearbyPosts, updatePostStatus, deletePost, deleteComment, getRecentUsers, searchUsers, countUsers, countTodayLoginUsers, setUserBan, setUserRestriction, emergencyFreeze, submitGlobalBan, getUserById, listUserRestrictions, restoreRestriction, listHostGrants, listHostGrantsPage, appointHost, revokeHost, listGlobalBanRequests, approveGlobalBan, rejectGlobalBan, listAppeals, processAppeal, listLogs, getMyRestrictions, listMyAppeals, createAppeal, createPostAppeal, getMyModeratedPosts, suggestHostPost, listHostSuggestions, resolveHostSuggestion, listMyHostSuggestions, listPublicHosts, getMyHostKpi, listSchoolHostKpis, recordHostAssessment, listHostAssessments, settleHostMonthlyAssessment, getSmallHostMonthlyProgress, listSmallHostMonthlyResults, getBigHostMonthlyProgress, listBigHostMonthlyResults, getPublicElection, castHostElectionVote, createHostElection, resolveHostElection, listHostPosts, hideHostPost, restoreHostPost, getHostPinStatus, pinHostPost, cancelHostPin, listHostPinHistory, listHostPostLogs, listReports, resolveReport, listSpamSamples, createSpamSample, toggleSpamSampleStatus, getOperationsDashboard, trackGrowthEvent, parseRoleInfo, listSchoolsAdmin, createSchool, updateSchoolConfig, setSchoolStatus, listPublicAnnouncements, listSchoolAnnouncementsAdmin, createSchoolAnnouncement, updateSchoolAnnouncement, setSchoolAnnouncementStatus, submitHostApplication, getMyHostApplication, listHostApplicationsAdmin, resolveHostApplication, listCampusAuthTodos, reviewCampusAuth }
 module.exports.getHqHome = getHqHome
+module.exports.aiAutoPost = aiAutoPost
+module.exports.moderatePostAndAuthor = moderatePostAndAuthor
 

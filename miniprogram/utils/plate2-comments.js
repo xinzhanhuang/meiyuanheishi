@@ -33,19 +33,12 @@ module.exports = {
     const canModerate = modRole === 'hq_admin' || modRole === 'big_host'
 
     const isHiddenPost = typeof this.isPostModeratedHidden === 'function' ? this.isPostModeratedHidden() : false
-    if (isHiddenPost) {
-      this.setData({
-        showDialog: true,
-        groups: [{ text: '复制', value: 'copy' }],
-        selectedComment: { item, index0, type, index1, parentitem }
-      })
-      return
-    }
-
-    const groups = [{ text: '回复', value: 'reply' }, { text: '复制', value: 'copy' }]
+    const groups = isHiddenPost
+      ? [{ text: '复制', value: 'copy' }]
+      : [{ text: '回复', value: 'reply' }, { text: '复制', value: 'copy' }]
 
     // 楼主专属置顶/取消置顶 (仅限一级评论，包括楼主自己的评论)
-    if (isPostOwner && (type === 'main' || type === 'pinned' || type === 'located' || !parentitem)) {
+    if (!isHiddenPost && isPostOwner && (type === 'main' || type === 'pinned' || type === 'located' || !parentitem)) {
       const isPinned = Boolean(item.isPinned || type === 'pinned' || (this.data.pinnedComment && (this.data.pinnedComment.commentId === (item.commentId || item._id))))
       groups.push({
         text: isPinned ? '取消置顶' : '置顶评论',
@@ -53,11 +46,16 @@ module.exports = {
       })
     }
 
-    if (isCommentOwner || isPostOwner || canModerate) {
+    if (!isHiddenPost && (isCommentOwner || isPostOwner || canModerate)) {
       const deleteText = canModerate && !isCommentOwner && !isPostOwner ? '违规删除' : '删除'
       groups.push({ text: deleteText, type: 'warn', value: 'delete' })
     }
-    if (!isCommentOwner) {
+    // 只有大主持或总部管理员（canModerate: hq_admin 或 big_host），且非作者本人、非马甲评论时，支持禁言
+    const isMaskComment = Boolean(item && (item.isMask || item.maskId || item.identityId))
+    if (!isHiddenPost && canModerate && !isCommentOwner && !isMaskComment) {
+      groups.push({ text: '禁言该用户', type: 'warn', value: 'restrict_user' })
+    }
+    if (!isHiddenPost && !isCommentOwner) {
       groups.push({ text: '举报', value: 'report' })
     }
     this.setData({
@@ -65,6 +63,20 @@ module.exports = {
       groups,
       selectedComment: { item, index0, type, index1, parentitem }
     })
+    if (typeof wx !== 'undefined' && typeof wx.showActionSheet === 'function') {
+      wx.showActionSheet({
+        itemList: groups.map(g => g.text),
+        success: (res) => {
+          const selected = groups[res.tapIndex];
+          if (selected) {
+            this.btnClick({ detail: selected });
+          }
+        },
+        fail: () => {
+          this.closeCommentMenu();
+        }
+      });
+    }
   },
 
   closeCommentMenu() {
@@ -78,6 +90,7 @@ module.exports = {
     else if (value === 'copy') this.handleMenuCopy()
     else if (value === 'delete') this.handleMenuDelete()
     else if (value === 'report') this.handleMenuReport()
+    else if (value === 'restrict_user') this.handleMenuRestrictUser()
     else if (value === 'pin') this.handleMenuPin(true)
     else if (value === 'unpin') this.handleMenuPin(false)
     else if (value === 'toggle_status') {
@@ -184,6 +197,30 @@ module.exports = {
       selectedReportIndices: [],
       checkedReportMap: {},
       isSubmittingReport: false
+    })
+  },
+
+  handleMenuRestrictUser() {
+    const selected = this.data.selectedComment
+    if (!selected || !selected.item) return
+    const item = selected.item
+    const targetUserId = item.plrid || item.userId || item._openid
+    if (!targetUserId) {
+      if (typeof wx !== 'undefined' && typeof wx.showToast === 'function') {
+        wx.showToast({ title: '无法获取评论人信息', icon: 'none' })
+      }
+      return
+    }
+
+    this.setData({
+      showRestrictionModal: true,
+      restrictionTargetUserId: targetUserId,
+      restrictionTargetUser: {
+        userId: targetUserId,
+        name: item.name || '评论同学',
+        avatar: item.userphoto || '/images/message/touxiang1.png',
+        schoolName: this.data.schoolName || ''
+      }
     })
   },
 
@@ -547,7 +584,28 @@ module.exports = {
   },
 
   wbnr(e) {
+    // 防事件竞态回流：若正在发送中或处于刚发送的清空保护期内，坚决拦截 Native 输入法延迟派发的旧文本
+    if (this._fasongSubmitting || this._isClearingWbnr) {
+      return ''
+    }
+    const val = (e && e.detail && e.detail.value) || ''
+    // 若 Native 回调文本与刚刚已发送的文本完全一致且仍在 1 秒内，拦截并清空
+    if (this._lastSentText && val === this._lastSentText && (Date.now() - (this._lastSentTime || 0)) < 1500) {
+      return ''
+    }
     this._currentCommentDraftToken = null
-    this.setData({ wbnr: e.detail.value })
+    const cursor = (e && e.detail && typeof e.detail.cursor === 'number') ? e.detail.cursor : val.length
+    this.data.currentCursor = cursor
+    this.data.currentSelectionEnd = cursor
+    this.setData({ wbnr: val, currentCursor: cursor })
+  },
+
+  onCommentSelectionChange(e) {
+    if (e && e.detail && typeof e.detail.selectionStart === 'number') {
+      const start = e.detail.selectionStart
+      const end = typeof e.detail.selectionEnd === 'number' ? e.detail.selectionEnd : start
+      this.data.currentCursor = start
+      this.data.currentSelectionEnd = end
+    }
   }
 }

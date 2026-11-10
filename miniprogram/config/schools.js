@@ -16,18 +16,26 @@ function getSchools() {
 }
 
 function getSchool(schoolId) {
-  return schoolId ? schoolCatalog[schoolId] || null : null
+  if (!schoolId) return null
+  return schoolCatalog[schoolId] || (schoolId === DEFAULT_SCHOOL_ID ? SCHOOLS[DEFAULT_SCHOOL_ID] : null)
 }
 
 function normalizeSchool(record) {
   if (!record || typeof record !== 'object') return null
   const id = String(record.id || record.schoolId || record._id || '').trim()
-  const name = String(record.name || '').trim()
+  let name = String(record.name || '').trim()
+  let shortName = String(record.shortName || '').trim()
+  if (id === DEFAULT_SCHOOL_ID) {
+    if (!name || name === '天美' || name === '天美术' || name.includes('天美')) {
+      name = '天津美术学院'
+    }
+    shortName = '天美'
+  }
   if (!id || !name || !['active', 'preparing', 'paused'].includes(record.status)) return null
   return {
     id,
     name,
-    shortName: String(record.shortName || name).trim(),
+    shortName: shortName || name,
     status: record.status,
     city: String(record.city || '').trim(),
     logo: String(record.logo || '').trim(),

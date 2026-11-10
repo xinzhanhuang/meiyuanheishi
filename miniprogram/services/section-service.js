@@ -50,9 +50,9 @@ const DUO_TOPIC_GROUPS = [
   },
   {
     id: 'xianzhi',
-    name: '闲置\n讨论\n求购',
+    name: '闲置 · 讨论 · 求购',
     displayName: '闲置讨论求购',
-    subTitle: '闲置\n讨论\n求购',
+    subTitle: '闲置 · 讨论 · 求购',
     color: '#5B5064',
     list: [
       { id: 'xz_mfzs', name: '免费赠送', desc: '毕业送书、闲置零元赠予同学' },
@@ -89,9 +89,9 @@ function getGroupedSections(schoolId, customSections = []) {
 
     groups.push({
       id: 'campus',
-      name: '本校\n特色',
+      name: '本校 · 特色',
       displayName: '本校特色',
-      subTitle: '本校\n特色',
+      subTitle: '本校 · 特色',
       color: '#2E7D32',
       list: campusList
     })

@@ -274,6 +274,26 @@ module.exports = {
               console.log('[Plate2 Perf] 详情首屏性能指标 (V2):', perfMetrics);
 
               if (this._isPageUnloaded || readVersion !== this._detailReadVersion) return;
+              if (this._pendingDraftReplyContext && this._pendingDraftReplyContext.rootCommentId) {
+                const rootId = this._pendingDraftReplyContext.rootCommentId;
+                const replyToId = this._pendingDraftReplyContext.replyToCommentId;
+                let foundParentIdx = adaptedComments.findIndex(c => (c.commentId || c._id) === rootId);
+                const isTargetPinned = Boolean(pinnedComment && (pinnedComment.commentId === rootId || pinnedComment._id === rootId));
+
+                const draftUpdates = {};
+                if (isTargetPinned) {
+                  draftUpdates.index = 'pinned';
+                } else if (foundParentIdx !== -1) {
+                  draftUpdates.index = foundParentIdx;
+                }
+                if (!this.data.activeReplyId) {
+                  draftUpdates.activeReplyId = replyToId ? `r_${replyToId}` : `c_${rootId}`;
+                }
+                if (Object.keys(draftUpdates).length > 0) {
+                  this.setData(draftUpdates);
+                }
+              }
+
               if (!isSilent && !hasRenderedComments) {
                 utils.jumpToComment(this, this.commentId);
               }
@@ -313,7 +333,7 @@ module.exports = {
         wx.showToast({ title: '帖子已不存在', icon: 'none' });
       } else if (hasCurrentPost) {
         // 保持已有帖子内容，避免网络短暂波动导致误显示“已消失”
-        this.setData({ loadingHidden: true, commentsLoading: false });
+        this.setData({ loadingHidden: true, previewMode: false, detailVerified: true, commentsLoading: false });
         wx.showToast({ title: '加载失败，请稍后重试', icon: 'none' });
       } else {
         this.setData({ ss_xx: 0, loadingHidden: true, previewMode: false, detailVerified: false, commentsLoading: false });

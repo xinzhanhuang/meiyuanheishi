@@ -58,6 +58,11 @@ function managePost(action, data) {
   return callCloudFunction('delete', Object.assign({ action }, data))
 }
 
+function deletePost(postId, schoolId, postType = 'ss') {
+  const collection = postType === 'zhoubian' ? 'tianmeizhoubian' : 'ss'
+  return managePost('deletePost', { postId, schoolId, collection })
+}
+
 function reportPost(data) {
   if (!data || !data.schoolId) return Promise.reject(new Error('内容学校无法确定'))
   return callCloudFunction('jubao', data)
@@ -225,6 +230,18 @@ function applyPostState(list) {
     }
     if (state.sharenb !== undefined && cloned.ss_xx && cloned.ss_xx.sharenb !== state.sharenb) {
       cloned.ss_xx = Object.assign({}, cloned.ss_xx, { sharenb: state.sharenb })
+      itemChanged = true
+    }
+    if (state.huifunb !== undefined && cloned.ss_xx && cloned.ss_xx.huifunb !== state.huifunb) {
+      cloned.ss_xx = Object.assign({}, cloned.ss_xx, { huifunb: state.huifunb })
+      itemChanged = true
+    }
+    if (state.look !== undefined && cloned.ss_xx && cloned.ss_xx.look !== state.look) {
+      cloned.ss_xx = Object.assign({}, cloned.ss_xx, { look: state.look })
+      itemChanged = true
+    }
+    if (Array.isArray(state.latestComments) && cloned.ss_xx) {
+      cloned.ss_xx = Object.assign({}, cloned.ss_xx, { huifunr: state.latestComments.slice(0, 3) })
       itemChanged = true
     }
     if (state.vote !== undefined) {
@@ -540,6 +557,7 @@ module.exports = {
   incrementDownload,
   incrementShare,
   managePost,
+  deletePost,
   reportPost,
   bookmarkPost,
   toggleMazhu,

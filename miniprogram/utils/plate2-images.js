@@ -278,9 +278,14 @@ module.exports = {
         }
       }
 
-      that.setData({
-        imgs: imgs
-      });
+      const nextState = {
+        imgs: imgs,
+        showKeyboardMask: true
+      };
+      if (!that.data.showEmojiPanel) {
+        nextState.focus = true;
+      }
+      that.setData(nextState);
 
       wx.hideLoading();
     },
