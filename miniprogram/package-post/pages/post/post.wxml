@@ -157,7 +157,7 @@
             </view>
           </block>
           <view bindtap="chooseImg" wx:if="{{imgs.length>=1&&imgs.length<9}}">
-            <image src="/images/添加.png" mode="aspectFill" class="add-img-icon" />
+            <image src="/images/add.png" mode="aspectFill" class="add-img-icon" />
           </view>
         </view>
 
@@ -245,7 +245,7 @@
                 </view>
                 <!-- ③ 表情 -->
                 <view class="duo-capsule-item" bindtap="onFaceTap">
-                  <image class="duo-capsule-icon" src="/images/post/icon_face.png" mode="aspectFit"></image>
+                  <image class="duo-capsule-icon" src="/images/icon/duo_icon_face.png" mode="aspectFit"></image>
                 </view>
                 <!-- ④ 录音 -->
                 <view class="duo-capsule-item" bindtap="onRecordTap">
@@ -274,7 +274,7 @@
                 </view>
               </block>
               <view bindtap="chooseImg" wx:if="{{imgs.length >= 1 && imgs.length < 9}}" class="post-image-add-wrapper">
-                <image src="/images/添加.png" mode="aspectFill" class="add-img-icon post-add-img-icon" />
+                <image src="/images/add.png" mode="aspectFill" class="add-img-icon post-add-img-icon" />
               </view>
             </view>
           </view>

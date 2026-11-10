@@ -201,7 +201,7 @@
             </button>
             <!-- 隐藏帖子禁用分享 -->
             <view wx:else class="grid-item-center action-disabled" catchtap="handleActionDisabled" data-type="share">
-              <image class="tp action-icon action-icon-disabled" src="/images/icon/icon_share_detail.png"></image>
+              <image class="tp action-icon action-icon-disabled" src="/images/icon/icon_share.png"></image>
               <view class="wz action-text-disabled"> 分享</view>
             </view>
           </view>

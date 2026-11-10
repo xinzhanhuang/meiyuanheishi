@@ -65,7 +65,7 @@
     <!-- 社区规范 -->
     <navigator url="../community-guidelines/community-guidelines" class="menu-item">
       <view class="menu-left">
-        <image class="menu-icon-img" src="/images/menu/menu_appeal.png" mode="aspectFit"></image>
+        <image class="menu-icon-img" src="/images/menu/menu_admin.png" mode="aspectFit"></image>
         <text class="menu-label">社区规范</text>
       </view>
       <image class="menu-arrow" src="/images/icon/you.png" mode="widthFix"></image>
