@@ -1,6 +1,7 @@
 const app = getApp()
 const { errorMessage } = require('./cloud-call')
 const commentService = require('../services/comment-service')
+const adminService = require('../services/admin-service')
 const identityService = require('../services/identity-service')
 
 module.exports = {
@@ -28,15 +29,33 @@ module.exports = {
       }
     }
 
+    const targetAuthorUserId = item && (item.authorUserId || (!item.isMask ? item.plrid : ''))
+    const targetIdentityId = item && (item.identityId || (item.isMask ? item.plrid : ''))
+
     const isCommentOwner = Boolean(item && (
-      (userId && (item.plrid === userId || item.authorUserId === userId || (item.identityId && item.identityId === userId))) ||
-      (masks.length > 0 && masks.some(m => m && (
-        m.identityId === item.identityId || m.maskId === item.identityId ||
-        m.identityId === item.plrid || m.maskId === item.plrid ||
-        m.identityId === item.authorUserId || m.maskId === item.authorUserId
-      )))
+      (userId && ((targetAuthorUserId && targetAuthorUserId === userId) || (targetIdentityId && targetIdentityId === userId) || (item.plrid && item.plrid === userId))) ||
+      (masks.length > 0 && masks.some(m => {
+        if (!m) return false
+        const mIdentityId = m.identityId || m.maskId
+        if (!mIdentityId) return false
+        return (targetIdentityId && targetIdentityId === mIdentityId) ||
+               (item.plrid && item.plrid === mIdentityId)
+      }))
     ))
-    const modRole = this.data.hostModerationRole || ''
+    let modRole = this.data.hostModerationRole || ''
+    if (!modRole && adminService && typeof adminService.getContextSync === 'function') {
+      try {
+        const syncCtx = adminService.getContextSync(this.data.schoolId) || adminService.getContextSync()
+        const v2 = (syncCtx && syncCtx.v2) || {}
+        if (v2.isHqAdmin === true) {
+          modRole = 'hq_admin'
+        } else {
+          const grant = (v2.schools || []).find(s => s && s.schoolId === this.data.schoolId)
+          if (grant && grant.role === 'big_host') modRole = 'big_host'
+          else if (grant && grant.role === 'small_host') modRole = 'small_host'
+        }
+      } catch (_) {}
+    }
     const canModerate = modRole === 'hq_admin' || modRole === 'big_host'
 
     const isHiddenPost = typeof this.isPostModeratedHidden === 'function' ? this.isPostModeratedHidden() : false

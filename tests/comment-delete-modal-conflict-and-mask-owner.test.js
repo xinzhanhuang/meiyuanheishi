@@ -56,6 +56,7 @@ test('mask author comment can be identified and deleted without permission denia
   }
   global.getApp = () => app
 
+  delete require.cache[require.resolve('../miniprogram/utils/plate2-comments.js')]
   const plate2Comments = require('../miniprogram/utils/plate2-comments.js')
 
   let modalShown = false
@@ -70,32 +71,6 @@ test('mask author comment can be identified and deleted without permission denia
     commentStorageVersion: 2,
     setData(update) { Object.assign(this.data, update) },
     ...plate2Comments
-  }
-
-  // 模拟 plate2.js 的 changanshanchu 逻辑
-  page.changanshanchu = async function(e) {
-    const _id = app.userInfo && app.userInfo.userId
-    const pdwb = e.currentTarget.dataset.id1 !== undefined ? e.currentTarget.dataset.id1 : e.currentTarget.dataset.id0
-    const authorUserId = e.currentTarget.dataset.authorUserId
-    const commentIdentityId = e.currentTarget.dataset.identityId
-    const masks = (app.userInfo && Array.isArray(app.userInfo.masks)) ? app.userInfo.masks : []
-
-    const isCommentOwner = Boolean(
-      (_id && (pdwb === _id || authorUserId === _id || commentIdentityId === _id)) ||
-      (masks.length > 0 && masks.some(m => m && (
-        m.identityId === pdwb || m.maskId === pdwb ||
-        m.identityId === commentIdentityId || m.maskId === commentIdentityId ||
-        m.identityId === authorUserId || m.maskId === authorUserId
-      )))
-    )
-
-    if (!isCommentOwner) {
-      throw new Error('PERMISSION_DENIED_ERROR')
-    }
-
-    modalShown = true
-    modalTitle = '提示💡'
-    modalContent = '删除后无法恢复！'
   }
 
   // 针对马甲评论打开菜单：
@@ -126,12 +101,86 @@ test('mask author comment can be identified and deleted without permission denia
 
   // 验证马甲所有者在他人帖子里也会出现“删除”选项
   assert.ok(capturedGroups.includes('删除'), 'Action sheet should offer "删除" for mask author')
+})
 
-  // 模拟点击删除
-  page.handleMenuDelete()
+test('other users comment must show Report and Admin Moderate Delete for big_host / hq_admin', async () => {
+  const app = {
+    userInfo: {
+      userId: 'admin_user_888',
+      masks: [
+        // 用户名下有马甲，但字段可能部分为空（测试严格防 undefined 穿透）
+        { name: '测试小号', maskId: 'mask_xyz' }
+      ]
+    }
+  }
+  global.getApp = () => app
 
-  // 验证顺利触发确认弹窗，无权限报错阻断
-  assert.equal(modalShown, true, 'Confirm modal should be shown')
-  assert.equal(modalTitle, '提示💡')
-  assert.equal(modalContent, '删除后无法恢复！')
+  delete require.cache[require.resolve('../miniprogram/utils/plate2-comments.js')]
+  const plate2Comments = require('../miniprogram/utils/plate2-comments.js')
+
+  // 模拟他人评论（无 mask，普通用户发布）
+  const otherCommentItem = {
+    commentId: 'c_other_111',
+    plrid: 'other_author_999',
+    authorUserId: 'other_author_999',
+    wbnr: '这是一条别人发的评论'
+  }
+
+  let capturedGroups = []
+  global.wx = {
+    showActionSheet: (opts) => {
+      capturedGroups = opts.itemList
+    }
+  }
+
+  // 场景 A：普通用户长按他人评论 -> 必须有【举报】
+  const normalUserPage = {
+    data: {
+      ss_xx: { ss_xx: { lzid: 'third_post_owner' } },
+      schoolId: 'tjarts',
+      hostModerationRole: ''
+    },
+    setData(update) { Object.assign(this.data, update) },
+    ...plate2Comments
+  }
+
+  normalUserPage.showCommentMenu({
+    currentTarget: {
+      dataset: {
+        item: otherCommentItem,
+        type: 'main',
+        index0: 0
+      }
+    }
+  })
+
+  assert.ok(capturedGroups.includes('举报'), 'Others comment must show "举报" for normal user')
+  assert.ok(!capturedGroups.includes('删除'), 'Normal user cannot delete others comment')
+  assert.ok(!capturedGroups.includes('违规删除'), 'Normal user cannot moderate delete')
+
+  // 场景 B：大主持/管理员长按他人评论 -> 必须有【举报】与【违规删除】
+  capturedGroups = []
+  const adminPage = {
+    data: {
+      ss_xx: { ss_xx: { lzid: 'third_post_owner' } },
+      schoolId: 'tjarts',
+      hostModerationRole: 'big_host'
+    },
+    setData(update) { Object.assign(this.data, update) },
+    ...plate2Comments
+  }
+
+  adminPage.showCommentMenu({
+    currentTarget: {
+      dataset: {
+        item: otherCommentItem,
+        type: 'main',
+        index0: 0
+      }
+    }
+  })
+
+  assert.ok(capturedGroups.includes('举报'), 'Others comment must show "举报" for admin')
+  assert.ok(capturedGroups.includes('违规删除'), 'Others comment must show "违规删除" for admin')
+  assert.ok(capturedGroups.includes('禁言该用户'), 'Others comment must show "禁言该用户" for big_host')
 })

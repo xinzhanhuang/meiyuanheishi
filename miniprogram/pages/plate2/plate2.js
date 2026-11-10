@@ -729,12 +729,13 @@ Page({
     var masks = (app.userInfo && Array.isArray(app.userInfo.masks)) ? app.userInfo.masks : [];
 
     var isCommentOwner = Boolean(
-      (_id && (pdwb === _id || authorUserId === _id || commentIdentityId === _id)) ||
-      (masks.length > 0 && masks.some(m => m && (
-        m.identityId === pdwb || m.maskId === pdwb ||
-        m.identityId === commentIdentityId || m.maskId === commentIdentityId ||
-        m.identityId === authorUserId || m.maskId === authorUserId
-      )))
+      (_id && ((pdwb && pdwb === _id) || (authorUserId && authorUserId === _id) || (commentIdentityId && commentIdentityId === _id))) ||
+      (masks.length > 0 && masks.some(m => {
+        if (!m) return false;
+        var mId = m.identityId || m.maskId;
+        if (!mId) return false;
+        return (pdwb && pdwb === mId) || (commentIdentityId && commentIdentityId === mId) || (authorUserId && authorUserId === mId);
+      }))
     );
     var isPostOwner = Boolean(_id && _id === postOwnerId);
     if (!isPostOwner && _id) {
