@@ -122,14 +122,6 @@ Page({
     })
   },
 
-  openSchoolSelector() {
-    const currentPages = getCurrentPages()
-    const route = currentPages.length ? currentPages[currentPages.length - 1].route : 'pages/index/index'
-    wx.navigateTo({
-      url: '/pages/school-selector/school-selector?returnUrl=' + encodeURIComponent(route)
-    })
-  },
-
   openSchoolHome() {
     const schoolId = (app.getCurrentSchoolId && app.getCurrentSchoolId()) || (app.currentSchool && (app.currentSchool.id || app.currentSchool.schoolId)) || (app.userInfo && app.userInfo.homeSchoolId)
     if (!schoolId) {
@@ -1043,18 +1035,6 @@ Page({
   },
 
   /**
-   * 监听数据变化处理函数
-   */
-  jiantingchuli(e) {
-    if (!e || !Array.isArray(e)) {
-      console.error('无效的消息数据');
-      return;
-    }
-
-    this.checkred()
-  },
-
-  /**
    * 图片预加载
    */
   imageOnLoad2(e) {
@@ -1507,12 +1487,6 @@ Page({
         } catch (e) {}
       }
     }).catch(() => {})
-  },
-
-  // 点击新帖悬浮气泡刷新
-  refreshNewPosts() {
-    this.scrollToTop()
-    this.shuaxin()
   },
 
   // 平滑滚动回顶部

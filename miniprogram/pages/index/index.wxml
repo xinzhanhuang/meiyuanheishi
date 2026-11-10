@@ -285,7 +285,6 @@
 <view class="more-operate-mask" wx:if="{{showMoreModal}}" bindtap="closeAllPopups" catchtouchmove="preventD"></view>
 <view class="more-operate-panel {{showMoreModal ? 'panel-show' : ''}}" catchtap="preventBubble" catchtouchmove="preventD">
   <view class="more-operate-header">
-    <!-- <text class="more-operate-title">帖子操作</text> -->
   </view>
 
   <!-- 操作卡片网格（两列布局） -->
@@ -355,7 +354,6 @@
 <view class="report-dialog-panel {{showReportDialog ? 'panel-show' : ''}}" catchtap="preventBubble" catchtouchmove="preventD">
   <view class="report-dialog-header">
     <view class="report-dialog-title-box">
-      <!-- <text class="report-dialog-title">{{reportDialogTitle || '举报原因'}}</text> -->
       <text class="report-dialog-subtitle">{{reportDialogSubtitle || '请选择举报原因（可多选），共同维护校园真实友善氛围'}}</text>
     </view>
     <!-- 标题栏右上角文字提交按钮 -->

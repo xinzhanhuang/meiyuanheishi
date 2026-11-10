@@ -129,7 +129,7 @@
         <view data-weui-theme="{{theme}}" hidden="{{!istrue}}" catchtouchmove="ture">
           <view class="weui-demo-dialog {{istrue ? 'weui-demo-dialog_show' : ''}}">
             <view class="weui-mask" bindtap="closeDialog"></view>
-            <view class="weui-half-screen-dialog" catchtap="stopEvent">
+            <view class="weui-half-screen-dialog" catchtap="preventTouchMove">
               <view class="dialog-title-box">
                 <text class="weui-half-screen-dialog__title">{{tctitle}}</text>
               </view>
@@ -340,9 +340,7 @@
       </block>
     </form>
 
-    <!-- 下面是用于图片压缩的画布 -->
-    <!-- 下面是用于图片压缩的画布 -->
-    <!-- 下面是用于图片压缩的画布 -->
+    <!-- 用于图片压缩的画布 -->
     <canvas type="2d" id="huabu" class="canvas-style" style="width: {{Cwidth}}px; height: {{Cheight}}px; position: absolute; left: -9999px; top: 0;"></canvas>
 
   </view>

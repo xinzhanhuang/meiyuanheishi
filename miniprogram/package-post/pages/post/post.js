@@ -54,8 +54,6 @@ Page({
     sy: "0/599", // 剩余字数
     Cheight: 800, // 画布高度
     Cwidth: 800, // 画布宽度
-    pixe: 0, // 像素比
-    imginfo: {}, // 图片信息
     openlocationtitle: "", // 位置标题
     locationName: "", // 发帖选中的位置名称
     receiver_address: "", // 地址
@@ -77,24 +75,8 @@ Page({
     maxVoteLength: 10,
     publishState: 'idle',
     votebutton: false, // 投票按钮状态
-
-    // gao:750,
   },
 
-
-
-
-
-
-
-
-
-  /**
-   * 图片压缩
-   * @param {String} media - 图片路径
-   * @param {Number} number - 压缩质量
-   * @param {Number} max - 最大尺寸
-   */
   /**
    * 图片压缩
    * @param {String} media - 图片路径
@@ -107,13 +89,6 @@ Page({
       wx.getImageInfo({
         src: media,
         success(res) {
-          that.setData({
-            imginfo: {
-              width: res.width,
-              height: res.height
-            }
-          })
-
           var canvasWidth = res.width //图片原始长宽
           var canvasHeight = res.height
           //不管长或者宽，限制最长的边等于max
@@ -182,22 +157,10 @@ Page({
     })
   },
 
-
-  // 获取课程信息
-
-
   /**
    * 提交表单
    */
   async tijiao(e) {
-
-    wx.getSystemInfo({
-      success: (result) => {
-        this.setData({
-          pixe: result.pixelRatio
-        })
-      },
-    })
     // 检查登录及发帖必填资料（头像、昵称、电话、学校）
     if (!await this.checkPostProfileRequirements()) {
       return
