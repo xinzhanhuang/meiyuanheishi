@@ -230,13 +230,10 @@ Page({
     aiActiveStartHour: 9,
     aiActiveEndHour: 23,
     aiTopicBias: '',
-    aiContextExpanded: false,
     aiMaterials: [],
     aiTimeline: [],
     aiOperationsStatus: '',
     aiFailedTasks: [],
-    aiMaterialForm: { title: '', summary: '', source: '', category: '', expiresAt: '' },
-    aiTimelineForm: { label: '', topic: '', startMonthDay: '', endMonthDay: '' },
     aiPostRoleIndex: 0,
     aiPostRoleNames: ['随机角色'],
     aiPostRoleIds: [''],
@@ -937,12 +934,6 @@ Page({
     } finally {
       this.setData({ aiCommentLoading: false })
     }
-  },
-
-  onAiCommentTargetChange(e) {
-    const index = Number(e.detail.value)
-    if (Number.isInteger(index) && index >= 0 && index < this.data.aiCommentTargets.length)
-      this.setData({ aiCommentTargetIndex: index })
   },
 
   async runAiCommentNow() {
