@@ -1035,6 +1035,16 @@ Page({
   },
 
   /**
+   * 监听数据变化处理函数 (由 index-session.js 用户监听器回调驱动)
+   */
+  jiantingchuli(e) {
+    if (!e || !Array.isArray(e)) {
+      return;
+    }
+    this.checkred()
+  },
+
+  /**
    * 图片预加载
    */
   imageOnLoad2(e) {
