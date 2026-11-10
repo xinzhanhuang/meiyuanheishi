@@ -27,6 +27,7 @@ function normalizeSchoolId(value) {
 }
 
 async function isActiveSchool(schoolId) {
+  if (schoolId === DEFAULT_SCHOOL_ID) return true
   try {
     const direct = await db.collection('schools').doc(schoolId).get()
     if (direct.data && ['active', 'preparing'].includes(direct.data.status) && (direct.data.id || direct.data.schoolId || direct.data._id) === schoolId) return true
@@ -114,7 +115,8 @@ const USER_ACTIONS = new Set([
   'getUserPublicPosts',
   'getMyFavorites',
   'getMyFavoritesCount',
-  'recordProfileVisit'
+  'recordProfileVisit',
+  'removeTrackMessages'
 ])
 
 async function getUser(openid) {
@@ -125,23 +127,37 @@ async function getUser(openid) {
 function publicUserView(user) {
   const info = user.userinfo || {}
   const userinfo = {}
-  for (const key of ['userphoto', 'username', 'gender', 'anonymous', 'zhuanye', 'isVIP', 'login', 'LCU']) {
+  for (const key of ['userphoto', 'username', 'gender', 'mbti', 'hometown', 'anonymous', 'zhuanye', 'isVIP', 'login', 'LCU', 'schoolId', 'schoolName', 'homeSchoolId', 'showPersonalInfo', 'showIdOnProfile']) {
     if (Object.prototype.hasOwnProperty.call(info, key)) userinfo[key] = info[key]
   }
   const view = { userinfo }
-  for (const key of ['_id', 'userId', 'homeSchoolId', 'schoolId', 'registrationCompleted', 'createdAt', 'updatedAt', 'ban', 'allow', 'online', 'logintime', 'msgnb', 'wenzhang', 'message', 'dzmessage', 'pinglunguode', 'lookhistory', 'search', 'weiguinb', 'masks', 'showPersonalInfo', 'showIdOnProfile']) {
+  for (const key of ['_id', 'userId', 'homeSchoolId', 'schoolId', 'registrationCompleted', 'createdAt', 'updatedAt', 'ban', 'allow', 'online', 'logintime', 'msgnb', 'wenzhang', 'message', 'dzmessage', 'pinglunguode', 'lookhistory', 'search', 'weiguinb', 'masks', 'mbti', 'hometown', 'gender', 'showPersonalInfo', 'showIdOnProfile', 'isCampusVerified', 'campusAuthStatus', 'campusAuthRejectReason', 'hasPhone']) {
     if (Object.prototype.hasOwnProperty.call(user, key)) view[key] = user[key]
   }
+  if (view.hasPhone === undefined) {
+    view.hasPhone = Boolean((user.phone && String(user.phone).trim().length >= 7) || user.registrationCompleted === true)
+  }
   if (!view.masks) view.masks = []
-  if (view.showPersonalInfo === undefined) view.showPersonalInfo = true
-  if (view.showIdOnProfile === undefined) view.showIdOnProfile = true
+  const rawPersonalInfo = typeof user.showPersonalInfo === 'boolean'
+    ? user.showPersonalInfo
+    : (typeof info.showPersonalInfo === 'boolean' ? info.showPersonalInfo : (user.showPersonalInfo === 'false' || info.showPersonalInfo === 'false' ? false : undefined))
+  view.showPersonalInfo = rawPersonalInfo !== undefined ? rawPersonalInfo : true
+  view.userinfo.showPersonalInfo = view.showPersonalInfo
+
+  const rawShowId = typeof user.showIdOnProfile === 'boolean'
+    ? user.showIdOnProfile
+    : (typeof info.showIdOnProfile === 'boolean' ? info.showIdOnProfile : (user.showIdOnProfile === 'false' || info.showIdOnProfile === 'false' ? false : undefined))
+  view.showIdOnProfile = rawShowId !== undefined ? rawShowId : true
+  view.userinfo.showIdOnProfile = view.showIdOnProfile
+  if (view.isCampusVerified === undefined) view.isCampusVerified = false
+  if (view.campusAuthStatus === undefined) view.campusAuthStatus = view.isCampusVerified ? 'verified' : 'unverified'
   return view
 }
 
 function userUpdatesView(user) {
   const full = publicUserView(user)
   const view = {}
-  for (const key of ['_id', 'userId', 'homeSchoolId', 'schoolId', 'registrationCompleted', 'ban', 'allow', 'online', 'msgnb', 'message', 'dzmessage', 'userinfo', 'masks']) {
+  for (const key of ['_id', 'userId', 'homeSchoolId', 'schoolId', 'registrationCompleted', 'ban', 'allow', 'online', 'msgnb', 'message', 'dzmessage', 'userinfo', 'masks', 'mbti', 'hometown', 'gender', 'isCampusVerified', 'campusAuthStatus', 'showPersonalInfo', 'showIdOnProfile']) {
     if (Object.prototype.hasOwnProperty.call(full, key)) view[key] = full[key]
   }
   return view
@@ -242,6 +258,119 @@ async function handleUserAction(event, openid) {
     return { success: true, action: event.action, schoolId, mainSchoolId: schoolId }
   }
 
+  if (event.action === 'submitCampusAuth') {
+    const realName = typeof event.realName === 'string' && event.realName.trim() ? event.realName.trim() : (user.username || '校园认证同学')
+    const studentId = typeof event.studentId === 'string' && event.studentId.trim() ? event.studentId.trim() : '待核验'
+    const schoolId = normalizeSchoolId(event.schoolId) || getActorSchoolId(user) || DEFAULT_SCHOOL_ID
+    const schoolName = typeof event.schoolName === 'string' ? event.schoolName.trim().slice(0, 50) : ''
+    const department = typeof event.department === 'string' ? event.department.trim().slice(0, 50) : ''
+    const educationLevel = typeof event.educationLevel === 'string' ? event.educationLevel.trim().slice(0, 20) : '本科'
+    const idCardPhoto = typeof event.idCardPhoto === 'string' ? event.idCardPhoto.trim() : ''
+
+    if (!schoolId) {
+      return { success: false, errCode: 'INVALID_SCHOOL', errMsg: '请选择认证学校' }
+    }
+    if (!idCardPhoto) {
+      return { success: false, errCode: 'MISSING_PHOTO', errMsg: '请上传学生证或校园卡清晰照片' }
+    }
+
+    const pendingList = await db.collection('campus_auth').where({
+      userId: user.userId,
+      status: 'pending'
+    }).limit(1).get()
+
+    if (pendingList.data && pendingList.data.length > 0) {
+      return { success: false, errCode: 'ALREADY_PENDING', errMsg: '已有正在审核中的校园认证申请，请耐心等待核验' }
+    }
+
+    if (user.isCampusVerified === true) {
+      return { success: false, errCode: 'ALREADY_VERIFIED', errMsg: '您已完成校园学籍认证，无需重复提交' }
+    }
+
+    const now = Date.now()
+    const docData = {
+      userId: user.userId,
+      openid,
+      realName,
+      studentId,
+      schoolId,
+      schoolName: schoolName || schoolId,
+      department,
+      educationLevel,
+      idCardPhoto,
+      status: 'pending',
+      createdAt: now,
+      updatedAt: now
+    }
+
+    const addRes = await db.collection('campus_auth').add({ data: docData })
+    await db.collection('users').doc(user._id).update({
+      data: {
+        campusAuthStatus: 'pending',
+        campusAuthRejectReason: '',
+        updatedAt: now
+      }
+    })
+
+    return {
+      success: true,
+      action: event.action,
+      authId: addRes._id,
+      status: 'pending'
+    }
+  }
+
+  if (event.action === 'getCampusAuthStatus') {
+    const listRes = await db.collection('campus_auth')
+      .where({ userId: user.userId })
+      .orderBy('createdAt', 'desc')
+      .limit(1)
+      .get()
+
+    const latest = (listRes.data && listRes.data[0]) || null
+    if (!latest) {
+      return {
+        success: true,
+        action: event.action,
+        status: user.isCampusVerified ? 'verified' : (user.campusAuthStatus || 'unverified'),
+        isCampusVerified: user.isCampusVerified === true,
+        record: null
+      }
+    }
+
+    const maskName = name => {
+      if (!name) return ''
+      if (name.length <= 2) return name.slice(0, 1) + '*'
+      return name.slice(0, 1) + '*'.repeat(name.length - 2) + name.slice(-1)
+    }
+    const maskId = id => {
+      if (!id) return ''
+      if (id.length <= 4) return '****'
+      return '*'.repeat(id.length - 4) + id.slice(-4)
+    }
+
+    return {
+      success: true,
+      action: event.action,
+      status: latest.status === 'approved' ? 'verified' : latest.status,
+      isCampusVerified: user.isCampusVerified === true || latest.status === 'approved',
+      record: {
+        _id: latest._id,
+        schoolId: latest.schoolId,
+        schoolName: latest.schoolName,
+        department: latest.department,
+        educationLevel: latest.educationLevel,
+        realNameMasked: maskName(latest.realName),
+        studentIdMasked: maskId(latest.studentId),
+        idCardPhoto: latest.idCardPhoto,
+        status: latest.status === 'approved' ? 'verified' : latest.status,
+        rejectReason: latest.rejectReason || '',
+        createdAt: latest.createdAt,
+        updatedAt: latest.updatedAt
+      }
+    }
+  }
+
   if (event.action === 'setMainSchool') {
     const schoolId = normalizeSchoolId(event.schoolId)
     if (!schoolId) return { success: false, errCode: 'INVALID_ARGUMENT' }
@@ -263,21 +392,59 @@ async function handleUserAction(event, openid) {
       data['userinfo.zhuanye'] = profile.zhuanye.slice(0, 60)
       data.zhuanye = profile.zhuanye.slice(0, 60)
     }
-    if (typeof profile.gender === 'string') data['userinfo.gender'] = profile.gender.slice(0, 10)
+    if (typeof profile.gender === 'string') {
+      const cleanGender = profile.gender.slice(0, 10)
+      data['userinfo.gender'] = cleanGender
+      data.gender = cleanGender
+    }
+    if (typeof profile.mbti === 'string') {
+      const cleanMbti = profile.mbti.trim().toUpperCase().slice(0, 10)
+      data['userinfo.mbti'] = cleanMbti
+      data.mbti = cleanMbti
+    }
+    if (typeof profile.hometown === 'string') {
+      const cleanHometown = profile.hometown.trim().slice(0, 50)
+      data['userinfo.hometown'] = cleanHometown
+      data.hometown = cleanHometown
+    }
     if (typeof profile.userphoto === 'string') data['userinfo.userphoto'] = profile.userphoto.slice(0, 500)
-    if (typeof profile.showPersonalInfo === 'boolean') data.showPersonalInfo = profile.showPersonalInfo
-    if (typeof profile.showIdOnProfile === 'boolean') data.showIdOnProfile = profile.showIdOnProfile
+    if (typeof profile.showPersonalInfo === 'boolean') {
+      data.showPersonalInfo = profile.showPersonalInfo
+      data['userinfo.showPersonalInfo'] = profile.showPersonalInfo
+    }
+    if (typeof profile.showIdOnProfile === 'boolean') {
+      data.showIdOnProfile = profile.showIdOnProfile
+      data['userinfo.showIdOnProfile'] = profile.showIdOnProfile
+    }
+    if (['all', 'half_year', 'three_months', 'three_days', 'private'].includes(profile.postVisibility)) {
+      data.postVisibility = profile.postVisibility
+    }
 
     const targetSchoolId = normalizeSchoolId(event.schoolId || profile.schoolId)
+    const targetSchoolName = typeof profile.schoolName === 'string' ? profile.schoolName.trim().slice(0, 50) : ''
     if (targetSchoolId && (await isActiveSchool(targetSchoolId))) {
       const currentActorSchool = getActorSchoolId(user)
-      if (!currentActorSchool) {
+      if (!currentActorSchool || user.isCampusVerified !== true) {
         data.homeSchoolId = targetSchoolId
         data.schoolId = targetSchoolId
+        data['userinfo.schoolId'] = targetSchoolId
+        data['userinfo.homeSchoolId'] = targetSchoolId
+        if (targetSchoolName) {
+          data['userinfo.schoolName'] = targetSchoolName
+        } else if (targetSchoolId === DEFAULT_SCHOOL_ID) {
+          data['userinfo.schoolName'] = '天津美术学院'
+        }
         registrationSchoolId = targetSchoolId
       } else if (currentActorSchool === targetSchoolId) {
         data.homeSchoolId = targetSchoolId
         data.schoolId = targetSchoolId
+        data['userinfo.schoolId'] = targetSchoolId
+        data['userinfo.homeSchoolId'] = targetSchoolId
+        if (targetSchoolName) {
+          data['userinfo.schoolName'] = targetSchoolName
+        } else if (targetSchoolId === DEFAULT_SCHOOL_ID) {
+          data['userinfo.schoolName'] = '天津美术学院'
+        }
       } else if (event.registrationCompleted === true) {
         return { success: false, errCode: 'SCHOOL_CHANGE_REQUIRES_REVIEW' }
       }
@@ -293,17 +460,28 @@ async function handleUserAction(event, openid) {
 
     if (!Object.keys(data).length) return { success: false, errCode: 'INVALID_ARGUMENT' }
     await db.collection('users').doc(user._id).update({ data })
-    if (registrationSchoolId) {
-      if (data.pendingReferral) {
-        try { await settlePendingReferral(db, { ...user, ...data }) }
-        catch (error) { console.warn('分享归因已暂存，稍后重试', error && error.code || 'UNKNOWN') }
-      }
-      return {
-        success: true,
-        action: event.action,
-        schoolId: registrationSchoolId,
-        mainSchoolId: registrationSchoolId
-      }
+    if (registrationSchoolId && data.pendingReferral) {
+      try { await settlePendingReferral(db, { ...user, ...data }) }
+      catch (error) { console.warn('分享归因已暂存，稍后重试', error && error.code || 'UNKNOWN') }
+    }
+    const resolvedSchoolId = registrationSchoolId || getActorSchoolId(user) || ''
+    const updatedUserinfo = Object.assign({}, user.userinfo || {}, {
+      ...(data['userinfo.username'] ? { username: data['userinfo.username'] } : {}),
+      ...(data['userinfo.gender'] ? { gender: data['userinfo.gender'] } : {}),
+      ...(data['userinfo.mbti'] ? { mbti: data['userinfo.mbti'] } : {}),
+      ...(data['userinfo.hometown'] ? { hometown: data['userinfo.hometown'] } : {}),
+      ...(data['userinfo.userphoto'] ? { userphoto: data['userinfo.userphoto'] } : {}),
+      ...(data['userinfo.schoolId'] ? { schoolId: data['userinfo.schoolId'], schoolName: data['userinfo.schoolName'], homeSchoolId: data['userinfo.homeSchoolId'] } : {}),
+      ...(typeof data.showPersonalInfo === 'boolean' ? { showPersonalInfo: data.showPersonalInfo } : {}),
+      ...(typeof data.showIdOnProfile === 'boolean' ? { showIdOnProfile: data.showIdOnProfile } : {})
+    })
+    const updatedUser = Object.assign({}, user, data, { userinfo: updatedUserinfo })
+    return {
+      success: true,
+      action: event.action,
+      schoolId: resolvedSchoolId,
+      mainSchoolId: resolvedSchoolId,
+      user: publicUserView(updatedUser)
     }
   } else if (event.action === 'setOnline') {
     if (typeof event.online !== 'boolean') return { success: false, errCode: 'INVALID_ARGUMENT' }
@@ -351,6 +529,27 @@ async function handleUserAction(event, openid) {
     await db.collection('users').doc(user._id).update({
       data: { pinglunguode: _.pull({ id: _.eq(event.postId) }) }
     })
+  } else if (event.action === 'removeTrackMessages') {
+    const targetPostId = typeof event.postId === 'string' ? event.postId.trim() : ''
+    if (!targetPostId) return { success: false, errCode: 'INVALID_ARGUMENT' }
+    await db.collection('users').doc(user._id).update({
+      data: {
+        message: _.pull({
+          postId: _.eq(targetPostId),
+          type: _.eq('Mazhupinglun')
+        })
+      }
+    })
+    await db.collection('users').doc(user._id).update({
+      data: {
+        message: _.pull({
+          ssid: _.eq(targetPostId),
+          type: _.eq('Mazhupinglun')
+        })
+      }
+    }).catch(() => {})
+    await bumpForUser(db, user)
+    return { success: true, action: 'removeTrackMessages' }
   } else if (event.action === 'removeMessage' || event.action === 'clearMessages') {
     const field = event.messageType === 'dzmessage' ? 'dzmessage' : 'message'
     if (event.action === 'removeMessage' && !validId(event.id)) return { success: false, errCode: 'INVALID_ARGUMENT' }
@@ -360,21 +559,45 @@ async function handleUserAction(event, openid) {
     await db.collection('users').doc(user._id).update({ data: { [field]: _.pull(matcher) } })
     await bumpForUser(db, user)
     return { success: true, action: event.action }
+  } else if (event.action === 'appendMessage' || event.action === 'addMessage') {
+    if (!event.message || !event.message.id) return { success: false, errCode: 'INVALID_ARGUMENT' }
+    const field = event.messageType === 'dzmessage' ? 'dzmessage' : 'message'
+    await db.collection('users').doc(user._id).update({
+      data: { [field]: _.unshift(event.message) }
+    })
+    await bumpForUser(db, user)
+    return { success: true, action: 'appendMessage' }
   } else if (event.action === 'markMessageRead') {
     if (typeof db.runTransaction !== 'function') {
       return { success: false, errCode: 'TRANSACTION_NOT_SUPPORTED', errMsg: '数据库事务不可用，拒绝执行非事务覆盖操作' }
     }
 
     const targetId = typeof event.id === 'string' ? event.id.trim() : ''
+    const targetPostId = typeof event.postId === 'string' ? event.postId.trim() : ''
     const targetTab = typeof event.tab === 'string' ? event.tab.trim() : ''
-    const isSystemType = (t) => ['jubao', 'jubaoplus', 'post_moderation', 'appeal_result', 'user_restriction', 'announcement', 'host_grant', 'host_assessment', 'reject'].includes(t)
+    const isSystemType = (t) => ['jubao', 'jubaoplus', 'post_moderation', 'appeal_result', 'user_restriction', 'announcement', 'host_grant', 'host_assessment', 'reject', 'comment_audit_fail', 'post_audit_fail'].includes(t)
     const isOrderType = (t, isorder) => ['takeorder', 'order_reopened', 'order_completed', 'order_canceled'].includes(t) || Boolean(isorder)
 
     // 锁定本次标读请求的作用域 ID 集合，确保事务开始后新到达的通知绝不被意外误标已读
     const eligibleIdSet = new Set()
     if (targetId) {
       eligibleIdSet.add(targetId)
-    } else {
+    }
+    if (targetPostId) {
+      const initialMsg = Array.isArray(user.message) ? user.message : []
+      const initialDz = Array.isArray(user.dzmessage) ? user.dzmessage : []
+      initialMsg.forEach(m => {
+        if (m && (m.postId === targetPostId || m.ssid === targetPostId)) {
+          if (m.id) eligibleIdSet.add(m.id)
+        }
+      })
+      initialDz.forEach(m => {
+        if (m && (m.postId === targetPostId || m.ssid === targetPostId)) {
+          if (m.id) eligibleIdSet.add(m.id)
+        }
+      })
+    }
+    if (!targetId && !targetPostId) {
       const isEligible = (item) => {
         if (targetTab === 'like_fav' && !['dianzan', 'pldianzan', 'shoucang'].includes(item.type)) return false
         if (targetTab === 'comment_reply' && (isSystemType(item.type) || isOrderType(item.type, item.isorder) || ['dianzan', 'pldianzan', 'shoucang'].includes(item.type))) return false
@@ -391,7 +614,7 @@ async function handleUserAction(event, openid) {
       }
     }
 
-    if (eligibleIdSet.size === 0) {
+    if (eligibleIdSet.size === 0 && !targetPostId) {
       return { success: true, action: 'markMessageRead', updated: false }
     }
 
@@ -404,8 +627,10 @@ async function handleUserAction(event, openid) {
 
       let localUpdated = false
       const markItem = (item) => {
-        if (!item || !item.id) return item
-        if (eligibleIdSet.has(item.id) && !item.read) {
+        if (!item) return item
+        const matchId = item.id && eligibleIdSet.has(item.id)
+        const matchPost = targetPostId && (item.postId === targetPostId || item.ssid === targetPostId)
+        if ((matchId || matchPost) && !item.read) {
           localUpdated = true
           return Object.assign({}, item, { read: true })
         }
@@ -521,21 +746,119 @@ async function handleUserAction(event, openid) {
     if (!targetUserId) {
       return { success: false, errCode: 'INVALID_ARGUMENT' }
     }
-    const result = await db.collection('users').where(_.or([
-      { userId: targetUserId },
-      { _id: targetUserId },
-      { _openid: targetUserId }
-    ])).limit(1).get()
+
+    if (targetUserId.startsWith('ai:')) {
+      const parts = targetUserId.split(':')
+      const schoolId = parts[1] || ''
+      const roleId = parts[2] || ''
+      let role = null
+      let schoolName = ''
+
+      if (schoolId) {
+        try {
+          const sRes = await db.collection('schools').doc(schoolId).get()
+          const sData = (sRes && sRes.data) || null
+          if (sData) {
+            schoolName = sData.name || ''
+            if (sData.aiAutoPost && sData.aiAutoPost.roles && sData.aiAutoPost.roles[roleId]) {
+              role = sData.aiAutoPost.roles[roleId]
+            }
+          }
+        } catch (_) {}
+      }
+
+      if (!role) {
+        const fallbackRoles = {
+          akai: { name: '阿凯', gender: '男', major: '工业设计（产品方向）', grade: '大四', bio: '3D打印机比我更懂通宵，少搞自我感动。' },
+          yiyi: { name: '依依', gender: '女', major: '服饰设计 / 视觉传达', grade: '大三', bio: '色号强迫症晚期，假国潮缝合怪退散。' },
+          ahao: { name: '阿豪', gender: '男', major: '工艺美术（漆艺）', grade: '大二', bio: '水砂纸半永久，大漆过敏中勿扰。' },
+          chenmo: { name: '陈默', gender: '男', major: '雕塑专业（泥塑方向）', grade: '大三', bio: '少装逼多搬砖，泥房勿扰。' },
+          xiaofeng: { name: '小峰', gender: '男', major: '服设 / 环境设计', grade: '大四', bio: '衣服是穿的，不是挂空中装神弄鬼的。' },
+          laozheng: { name: '老郑', gender: '男', major: '工业设计（手办涂装）', grade: '大四', bio: '现实残酷劝退师，醒醒别做梦了。' },
+          qizai: { name: '七仔', gender: '女', major: '数字媒体（动画设计）', grade: '大一', bio: '反内卷急先锋，卷王工贼别来沾边 💀' },
+          linlu: { name: '林鹭', gender: '女', major: '艺术学（漆画实验）', grade: '研究生', bio: '学院高傲精英，看不惯浮躁中专风。' },
+          xiaoqing: { name: '晓晴', gender: '女', major: '美术学 / 艺术理论', grade: '研二', bio: '在美术馆消磨整个下午，大家消消气 ☕️' },
+          xiaonan: { name: '小南', gender: '女', major: '数媒艺术（动画插画）', grade: '大二', bio: '原画画崩了，前排卖爆米花看戏 ✨' },
+          amo: { name: '阿墨', gender: '男', major: '视觉与设计', grade: '大二', bio: '随意观察，慢热看戏。' },
+          xiaoyu: { name: '小鱼', gender: '女', major: '新媒体艺术', grade: '大一', bio: '热爱生活，捕捉一切美好与奶茶 ✨' },
+          mutou: { name: '木头', gender: '男', major: '设计技术与数码', grade: '大三', bio: '务实过日子，少点套路多点真诚。' }
+        }
+        if (fallbackRoles[roleId]) {
+          role = fallbackRoles[roleId]
+        }
+      }
+
+      if (!role) {
+        return { success: false, errCode: 'USER_NOT_FOUND', profile: null }
+      }
+
+      const zhuanye = [role.major, role.grade].filter(Boolean)
+      const profile = {
+        userId: targetUserId,
+        displayId: '',
+        showPersonalInfo: true,
+        showIdOnProfile: false,
+        isSelf: false,
+        isAi: true,
+        username: role.name || '校园同学',
+        userphoto: role.avatar || '/images/message/touxiang1.png',
+        gender: role.gender === '男' ? '男生♂' : (role.gender === '女' ? '女生♀' : (role.gender || '保密')),
+        zhuanye: zhuanye,
+        schoolId: schoolId,
+        schoolName: schoolName || '福州大学厦门工艺美术学院',
+        homeSchoolId: schoolId,
+        bio: role.bio || role.personality || '',
+        role: 'user',
+        postVisibility: 'private',
+        recentVisitors: [],
+        visitorCount: 0
+      }
+      return { success: true, action: event.action, profile }
+    }
+
+    const targetStr = String(targetUserId).trim()
+    const targetNum = Number(targetStr)
+    const isTargetNum = !isNaN(targetNum) && String(targetNum) === targetStr
+    const userOr = [
+      { userId: targetStr },
+      { _id: targetStr },
+      { _openid: targetStr }
+    ]
+    if (isTargetNum) {
+      userOr.push({ userId: targetNum })
+      userOr.push({ _id: targetNum })
+    }
+
+    const result = await db.collection('users').where(_.or(userOr)).limit(1).get()
 
     const raw = result.data && result.data[0]
     if (!raw) {
       return { success: false, errCode: 'USER_NOT_FOUND', profile: null }
     }
     const rawInfo = raw.userinfo || {}
-    const isSelf = !!(user && (user.userId === raw.userId || user._id === raw._id))
-    const showPersonalInfo = raw.showPersonalInfo !== false
-    const showIdOnProfile = raw.showIdOnProfile !== false
-    const effectiveUserId = raw.userId || raw._id
+    const isSelf = !!(user && (user.userId === raw.userId || user._id === raw._id || (user._openid && user._openid === raw._openid)))
+    const rawShowPersonal = typeof raw.showPersonalInfo === 'boolean'
+      ? raw.showPersonalInfo
+      : (typeof rawInfo.showPersonalInfo === 'boolean' ? rawInfo.showPersonalInfo : true)
+    const showPersonalInfo = rawShowPersonal !== false
+    const rawShowId = typeof raw.showIdOnProfile === 'boolean'
+      ? raw.showIdOnProfile
+      : (typeof rawInfo.showIdOnProfile === 'boolean' ? rawInfo.showIdOnProfile : true)
+    const showIdOnProfile = rawShowId !== false
+    let effectiveUserId = raw.userId || ''
+    if (!effectiveUserId && isSelf && user._id) {
+      try {
+        effectiveUserId = await reserveUserId(db, user._id)
+        await db.collection('users').doc(user._id).update({ data: { userId: effectiveUserId } })
+      } catch (_) {}
+    }
+    if (!effectiveUserId) effectiveUserId = raw._id
+
+    const rawMbti = raw.mbti || rawInfo.mbti || ''
+    const rawHometown = raw.hometown || rawInfo.hometown || ''
+    const mbti = showPersonalInfo ? rawMbti : ''
+    const hometown = showPersonalInfo ? rawHometown : ''
+
     const recentVisitors = Array.isArray(raw.recentVisitors) ? raw.recentVisitors.slice(0, 20) : []
 
     const profile = {
@@ -546,11 +869,18 @@ async function handleUserAction(event, openid) {
       isSelf,
       username: raw.username || rawInfo.username || '校园同学',
       userphoto: raw.userphoto || rawInfo.userphoto || '/images/user/default-avatar.png',
-      gender: raw.gender || rawInfo.gender || '保密',
+      gender: !showPersonalInfo ? '保密' : ((rawInfo.gender && rawInfo.gender !== '保密') ? rawInfo.gender : (raw.gender || rawInfo.gender || '保密')),
+      mbti: mbti,
+      hometown: hometown,
+      department: !showPersonalInfo ? '' : (raw.department || rawInfo.department || ''),
+      educationLevel: !showPersonalInfo ? '' : (raw.educationLevel || rawInfo.educationLevel || ''),
+      isGraduated: !showPersonalInfo ? false : Boolean(raw.isGraduated || rawInfo.isGraduated),
+      isCampusVerified: Boolean(raw.isCampusVerified || rawInfo.isCampusVerified),
       zhuanye: !showPersonalInfo ? [] : (Array.isArray(raw.zhuanye) ? raw.zhuanye : (Array.isArray(rawInfo.zhuanye) ? rawInfo.zhuanye : [])),
       schoolId: !showPersonalInfo ? '' : (raw.schoolId || raw.homeSchoolId || ''),
       homeSchoolId: raw.homeSchoolId || '',
       role: raw.role || 'user',
+      postVisibility: raw.postVisibility || 'all',
       recentVisitors: recentVisitors,
       visitorCount: typeof raw.visitorCount === 'number' ? raw.visitorCount : recentVisitors.length
     }
@@ -563,6 +893,11 @@ async function handleUserAction(event, openid) {
 
     if (!targetUserId && !maskId) {
       return { success: false, errCode: 'INVALID_ARGUMENT', list: [] }
+    }
+
+    if (targetUserId.startsWith('ai:')) {
+      // AI 用户默认开启隐私保护，动态不对他人公开
+      return { success: true, action: event.action, list: [], postVisibility: 'private' }
     }
 
     function sanitizePublicPostItem(item, isMask, maskIdentifier) {
@@ -690,7 +1025,14 @@ async function handleUserAction(event, openid) {
         authorMatchConditions.push({ _id: _.in(postIds.slice(-50)) })
       }
 
-      const finalQuery = _.and([
+      const isSelf = !!(user && (user.userId === targetUserId || user._id === targetUserId || (u && (user.userId === u.userId || user._id === u._id))))
+      const targetVisibility = (u && u.postVisibility) || 'all'
+
+      if (!isSelf && targetVisibility === 'private') {
+        return { success: true, action: event.action, list: [], postVisibility: 'private' }
+      }
+
+      const andConditions = [
         {
           status: _.nin(['deleted', 'hidden']),
           moderationStatus: _.nin(['hidden', 'deleted']),
@@ -700,7 +1042,20 @@ async function handleUserAction(event, openid) {
           isAnonymous: _.neq(true)
         },
         _.or(authorMatchConditions)
-      ])
+      ]
+
+      if (!isSelf) {
+        const now = Date.now()
+        if (targetVisibility === 'three_days') {
+          andConditions.push({ time: _.gte(now - 3 * 24 * 3600 * 1000) })
+        } else if (targetVisibility === 'three_months') {
+          andConditions.push({ time: _.gte(now - 90 * 24 * 3600 * 1000) })
+        } else if (targetVisibility === 'half_year') {
+          andConditions.push({ time: _.gte(now - 180 * 24 * 3600 * 1000) })
+        }
+      }
+
+      const finalQuery = _.and(andConditions)
 
       let res
       try {
@@ -716,7 +1071,7 @@ async function handleUserAction(event, openid) {
       }
 
       const sanitizedList = (res.data || []).map(item => sanitizePublicPostItem(item, false, ''))
-      return { success: true, action: event.action, list: sanitizedList }
+      return { success: true, action: event.action, list: sanitizedList, postVisibility: targetVisibility }
     } catch (err) {
       console.error('getUserPublicPosts error:', err)
       return { success: false, errCode: 'QUERY_FAILED', list: [] }
@@ -902,6 +1257,15 @@ async function handleUserAction(event, openid) {
     const targetUserId = typeof event.targetUserId === 'string' ? event.targetUserId.trim() : ''
     if (!targetUserId) {
       return { success: false, errCode: 'INVALID_ARGUMENT' }
+    }
+
+    if (targetUserId.startsWith('ai:')) {
+      return {
+        success: true,
+        action: 'recordProfileVisit',
+        recentVisitors: [],
+        visitorCount: 0
+      }
     }
 
     // 获取当前访客身份

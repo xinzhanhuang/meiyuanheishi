@@ -68,10 +68,10 @@ function createHostApplicationManager(deps) {
     }
     const reason = text(event.reason, 500)
     const contact = text(event.contact, 100)
-    const commitment = text(event.commitment, 500)
-    if (!reason) return fail('INVALID_ARGUMENT', '请填写申请理由', requestId)
+    const commitment = text(event.commitment || event.reason, 500)
+    if (!reason) return fail('INVALID_ARGUMENT', '请填写申请理由与说明', requestId)
     if (!contact) return fail('INVALID_ARGUMENT', '请填写联系方式', requestId)
-    if (!commitment) return fail('INVALID_ARGUMENT', '请填写个人能力或可投入时间说明', requestId)
+    if (!commitment) return fail('INVALID_ARGUMENT', '请填写申请理由与说明', requestId)
 
     const active = await activeHostGrants(actor.userId, schoolId)
     if (active && active.length > 0) {
@@ -82,7 +82,7 @@ function createHostApplicationManager(deps) {
     const now = Date.now()
     const appId = `app_${now}_${crypto.randomBytes(4).toString('hex')}`
     const applicationData = {
-      _id: appId,
+      id: appId,
       userId: actor.userId,
       applicantOpenid: actor.openid || '',
       applicantName: text(actor.username, 40) || '同学',
@@ -115,7 +115,7 @@ function createHostApplicationManager(deps) {
         await transaction.collection('host_applications').doc(appId).set({ data: applicationData })
         await transaction.collection('host_applications').doc(lockId).set({
           data: {
-            _id: lockId,
+            id: lockId,
             userId: actor.userId,
             schoolId,
             currentAppId: appId,

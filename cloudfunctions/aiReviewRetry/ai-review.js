@@ -250,4 +250,4 @@ async function reviewPublishedPost(db, postId, leaseToken) {
   })
 }
 
-module.exports = { reviewPublishedPost, _private: { evaluateContent, contentSnapshot, isReviewable } }
+module.exports = { reviewPublishedPost, _private: { evaluateContent, contentSnapshot, isReviewable, generateFingerprint, calculateSimilarity } }

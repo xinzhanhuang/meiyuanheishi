@@ -108,6 +108,7 @@ async function handleReportCommentV2(event, actor, commentId) {
       authorUserId: comment.authorUserId || '',
       reporterUserId: actor.userId,
       reason,
+      commentContent: comment.content || comment.text || '',
       status: 'pending',
       createdAt: Date.now()
     }
@@ -196,7 +197,14 @@ exports.main = async (event = {}) => {
       }
     }
     reporters.push(actorId)
-    const postUpdate = { 'ss_xx.jubao': [reporters, nextTotal] }
+    const reportReason = typeof event.reason === 'string' && event.reason.trim()
+      ? event.reason.trim().slice(0, 500)
+      : (typeof event.ywnr === 'string' && event.ywnr.trim() && (!post.ss_xx || event.ywnr.trim() !== post.ss_xx.nr) ? event.ywnr.trim().slice(0, 500) : '')
+    const postUpdate = {
+      'ss_xx.jubao': [reporters, nextTotal],
+      ...(reportReason ? { 'ss_xx.lastReportReason': reportReason, 'ss_xx.reportReason': reportReason } : {}),
+      'ss_xx.lastReportTime': event.time || Date.now()
+    }
     if (ordinaryPost && reachedThreshold) Object.assign(postUpdate, {
       status: 'hidden', moderationStatus: 'hidden', moderationSource: 'report_threshold',
       moderationReasonPublic: '累计举报达到10次，帖子已隐藏', moderatedAt: Date.now()

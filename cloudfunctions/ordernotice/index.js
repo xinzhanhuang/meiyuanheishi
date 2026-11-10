@@ -163,7 +163,7 @@ exports.main = async (event = {}) => {
       time: Date.now(),
       isorder: true,
       isTaker: true,
-      plnr: `你已成功接单，点击可查看发单人联系方式与需求详情`,
+      plnr: `点击可查看派单人联系方式与需求详情`,
       ywnr: ordertitle,
       ssid: event.orderid,
       postId: event.orderid,

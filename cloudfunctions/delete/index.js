@@ -23,6 +23,42 @@ async function getActor(openid) {
   return result.data[0]
 }
 
+async function isHqAdmin(userId) {
+  if (!userId) return false
+  const now = Date.now()
+  try {
+    const grantsRes = await db.collection('admin_roles').where({
+      userId,
+      role: 'hq_admin',
+      active: true
+    }).limit(10).get()
+    const grants = grantsRes.data || []
+    return grants.some(r => r && r.role === 'hq_admin' && r.active === true && !r.revokedAt && (!r.startsAt || r.startsAt <= now) && (!r.expiresAt || r.expiresAt > now))
+  } catch (e) {
+    return false
+  }
+}
+
+async function writeAdminLog(actor, action, postId, schoolId, extra = {}) {
+  try {
+    await db.collection('admin_logs').add({
+      data: {
+        actorId: actor.userId,
+        actorRole: 'hq_admin',
+        action: `managePost_${action}`,
+        requestId: `manage_post_${Date.now()}_${Math.random().toString(36).slice(2, 8)}`,
+        target: { postId, ...(extra.target || {}) },
+        schoolId: schoolId || '',
+        before: extra.before || null,
+        after: extra.after || null,
+        createdAt: Date.now()
+      }
+    })
+  } catch (err) {
+    console.error('写入管理员审计日志失败', err)
+  }
+}
+
 async function activeGlobalRestriction(userId) {
   let result
   try {
@@ -46,12 +82,19 @@ async function managePost(event, actor) {
   const post = postResult.data || {}
   if (!postResult.data) return { success: false, errCode: 'POST_NOT_FOUND' }
   const schoolId = getPostSchoolId(post)
-  if (!matchesSchoolContext(event, schoolId)) return { success: false, errCode: 'SCHOOL_MISMATCH' }
   const detail = post.ss_xx || {}
   const actorId = collectionName === 'ss' ? actor.userId : actor._id
-  // Management actions use adminAction; this endpoint is reserved for the author.
-  if (!actorId || actorId !== detail.lzid) {
-    return { success: false, errCode: 'PERMISSION_DENIED' }
+  const isAuthor = Boolean(actorId && (actorId === detail.lzid || actorId === post.userId))
+  const isHq = await isHqAdmin(actor.userId)
+
+  // 仅帖子作者或具备全局管辖权的总部管理员允许操作
+  if (!isAuthor && !isHq) {
+    return { success: false, errCode: 'PERMISSION_DENIED', errMsg: '无权操作他人帖子' }
+  }
+
+  // 跨校上下文校验：发帖本人需匹配当前学校；总部管理员具备全校管理权限，放行治理
+  if (!isHq && !matchesSchoolContext(event, schoolId)) {
+    return { success: false, errCode: 'SCHOOL_MISMATCH' }
   }
 
   if (event.action === 'editPost') {
@@ -70,12 +113,18 @@ async function managePost(event, actor) {
       }
     }
     await db.collection(collectionName).doc(event.postId).update({ data: updates })
+    if (isHq && !isAuthor) {
+      await writeAdminLog(actor, 'editPost', event.postId, schoolId, { before: detail, after: updates })
+    }
     return { success: true, action: event.action }
   }
 
   if (event.action === 'toggleActivity') {
     const isover = typeof event.isover === 'boolean' ? event.isover : !Boolean(detail.isover)
     await db.collection(collectionName).doc(event.postId).update({ data: { 'ss_xx.isover': isover } })
+    if (isHq && !isAuthor) {
+      await writeAdminLog(actor, 'toggleActivity', event.postId, schoolId, { before: { isover: detail.isover }, after: { isover } })
+    }
     return { success: true, action: event.action, isover }
   }
 
@@ -89,6 +138,9 @@ async function managePost(event, actor) {
       updates['ss_xx.orderdetail.takeordername'] = ''
     }
     await db.collection(collectionName).doc(event.postId).update({ data: updates })
+    if (isHq && !isAuthor) {
+      await writeAdminLog(actor, 'toggleOrder', event.postId, schoolId, { before: { takeorder: orderdetail.takeorder }, after: updates })
+    }
     return { success: true, action: event.action, takeorder }
   }
 
@@ -97,14 +149,15 @@ async function managePost(event, actor) {
       ? await db.collection('users').where({ userId: detail.lzid }).limit(1).get()
       : await db.collection('users').doc(detail.lzid).get()
     const author = collectionName === 'ss' ? authorResult.data && authorResult.data[0] : authorResult.data
-    if (!author) return { success: false, errCode: 'AUTHOR_NOT_FOUND' }
+    if (!author && !isHq) return { success: false, errCode: 'AUTHOR_NOT_FOUND' }
     const txResult = await db.runTransaction(async (transaction) => {
       const latestPostRes = await transaction.collection(collectionName).doc(event.postId).get()
       const latestPost = latestPostRes.data
       if (!latestPost) return { success: false, errCode: 'POST_NOT_FOUND' }
       const latestDetail = latestPost.ss_xx || {}
       const isOrderTaken = latestDetail.orderdetail && latestDetail.orderdetail.takeorder === true
-      if (isOrderTaken) {
+      // 派单接单中：发帖本人不可直接删除，避免毁约；总部管理员拥有处置特权，可强制删除违规单据
+      if (isOrderTaken && !isHq) {
         return {
           success: false,
           errCode: 'ORDER_IN_PROGRESS',
@@ -112,15 +165,21 @@ async function managePost(event, actor) {
         }
       }
       await transaction.collection(collectionName).doc(event.postId).remove()
-      await transaction.collection('users').doc(author._id).update({
-        data: { wenzhang: _.pull({ id: _.eq(event.postId) }) }
-      })
+      if (author && author._id) {
+        const idMatcher = typeof _.eq === 'function' ? _.eq(event.postId) : event.postId
+        await transaction.collection('users').doc(author._id).update({
+          data: { wenzhang: _.pull({ id: idMatcher }) }
+        })
+      }
       return { success: true }
     })
     if (!txResult.success) return txResult
     const files = Array.isArray(detail.tp) ? detail.tp.filter(Boolean) : []
     if (files.length) {
       try { await cloud.deleteFile({ fileList: files }) } catch (error) { console.error('清理帖子图片失败', error) }
+    }
+    if (isHq && !isAuthor) {
+      await writeAdminLog(actor, 'deletePost', event.postId, schoolId, { target: { postId: event.postId, collection: collectionName } })
     }
     return { success: true, action: event.action, deleted: 'post', collection: collectionName }
   }
@@ -370,4 +429,11 @@ exports.main = async (event = {}) => {
   return handleDeleteCommentV2(normalizedEvent, actor)
 }
 
-exports._private = { handleDeleteCommentV2, _setTrustedConfig: () => {}, isCommentsV2Enabled: () => true }
+exports._private = {
+  handleDeleteCommentV2,
+  managePost,
+  isHqAdmin,
+  writeAdminLog,
+  _setTrustedConfig: () => {},
+  isCommentsV2Enabled: () => true
+}

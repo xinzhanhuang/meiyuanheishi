@@ -8,7 +8,7 @@ const SCOPES = new Set(['home', 'homePin', 'pinned', 'board', 'boardSearch', 'ta
 const SORTS = new Set(['time', 'likes', 'comments', 'rating', 'comprehensive'])
 const SCOPE_SORTS = {
   home: ['time'], homePin: ['time'], pinned: ['likes'], board: ['time', 'likes'], boardSearch: ['time'],
-  tag: ['time', 'likes'], discover: ['time'], globalSearch: ['time'], hot: ['likes', 'comments'],
+  tag: ['time', 'likes'], discover: ['time'], globalSearch: ['time', 'likes', 'comments'], hot: ['likes', 'comments'],
   around: ['comprehensive', 'rating', 'comments', 'time']
 }
 
@@ -184,6 +184,7 @@ function formatV2CommentPreview(commentList) {
         likeCount,
         isLouzhu: item.isLouzhu === true,
         louzhu: item.isLouzhu === true,
+        isAiComment: item.authorType === 'ai',
         isMask,
         identityId: isMask ? commentIdentity : '',
         plrid: publicPlrid,
@@ -202,6 +203,7 @@ function publicPost(row, actorId, scope, postCommentsMap, voteResultMap) {
   const maskId = row.maskId || detail.maskId || (isMask ? (row.identityId || detail.identityId || '') : '')
   const owner = !!actorId && actorId === (detail.lzid || row.authorId || row.userId)
   const result = pick(row, ['_id', 'schoolId', 'postType', 'time', 'authorSchoolId', 'voteOption', 'votepeopleNumber', 'isEnd'])
+  if (row.authorType === 'ai') result.isAiPost = true
   if (scope === 'pinned') {
     result.ss_xx = pick(detail, ['nr', 'look'])
     result.ss_xx.orderdetail = { openlocationtitle: '' }
@@ -340,6 +342,7 @@ function detailPost(row, actorId, edit) {
   const order = detail.orderdetail || {}
   const currentTaker = !!actorId && order.takeorder === true && actorId === order.takeorderid
   const result = pick(row, ['_id', 'schoolId', 'postType', 'time', 'authorSchoolId', 'voteOption', 'votepeopleNumber', 'isEnd', 'title', 'status', 'moderationStatus', 'moderatedAt', 'restoredAt'])
+  if (row.authorType === 'ai') result.isAiPost = true
   result.isMask = isMask
   result.maskId = maskId
   result.userId = publicAuthorId
@@ -545,10 +548,17 @@ async function list(event, openid) {
   const limit = event.limit === undefined ? 20 : event.limit
   const skip = event.skip === undefined ? 0 : event.skip
   if (!finiteInteger(limit, 1, 20) || !finiteInteger(skip, 0, 10000)) return fail('INVALID_PAGINATION')
-  if (!SORTS.has(event.sort) || !SCOPE_SORTS[event.scope].includes(event.sort)) return fail('INVALID_SORT')
+  let normalizedSort = event.sort
+  if (normalizedSort === 'hot') normalizedSort = 'likes'
+  if (['globalSearch', 'boardSearch'].includes(event.scope)) {
+    if (!normalizedSort || !SCOPE_SORTS[event.scope].includes(normalizedSort)) {
+      normalizedSort = 'time'
+    }
+  }
+  if (!SORTS.has(normalizedSort) || !SCOPE_SORTS[event.scope].includes(normalizedSort)) return fail('INVALID_SORT')
   const since = event.since === undefined ? 0 : event.since
   if (!finiteInteger(since, 0, Date.now() + 86400000)) return fail('INVALID_ARGUMENT')
-  const input = Object.assign({}, event, { since, limit, skip })
+  const input = Object.assign({}, event, { sort: normalizedSort, since, limit, skip })
   if (['board', 'boardSearch'].includes(input.scope)) {
     input.board = safeText(event.board, 60)
     if (!input.board) return fail('INVALID_ARGUMENT')
@@ -579,11 +589,29 @@ async function list(event, openid) {
       'ss_xx.type': input.tabIndex
     })
   } else if (input.scope === 'globalSearch') {
-    const regex = db.RegExp({ regexp: escapeRegex(input.keyword), options: 'i' })
+    // 兼容处理多词匹配（空格拆分），并安全剥离前端或历史遗留的 .* 通配符
+    const rawTokens = String(input.keyword || '').split(/\s+/).filter(Boolean)
+    const cleanedTokens = rawTokens.map(kw => kw.replace(/^\.\*+|\.\*+$/g, '').trim()).filter(Boolean)
+    const escapedTokens = cleanedTokens.map(escapeRegex).filter(Boolean)
+    const pattern = escapedTokens.length > 0 ? escapedTokens.join('|') : escapeRegex(input.keyword)
+    const regex = db.RegExp({ regexp: pattern, options: 'i' })
+    const searchTargets = [
+      { 'ss_xx.nr': regex },
+      { content: regex },
+      { 'ss_xx.choosetitle': regex },
+      { 'ss_xx.tags': regex },
+      { 'ss_xx.orderdetail.desc': regex },
+      { 'ss_xx.huifunr': _.elemMatch({ wbnr: regex }) }
+    ]
     const andConditions = [
       visibilityWhere(input.schoolId, input.scope),
-      _.or([{ 'ss_xx.nr': regex }, { 'ss_xx.huifunr': _.elemMatch({ wbnr: regex }) }])
+      _.or(searchTargets)
     ]
+    if (input.contentType === 'order') {
+      andConditions.push({ 'ss_xx.orderdetail.openlocationtitle': _.neq('') })
+    } else if (input.contentType === 'post') {
+      andConditions.push({ 'ss_xx.orderdetail.openlocationtitle': _.eq('') })
+    }
     if (typeof _.or === 'function') {
       andConditions.splice(1, 0, _.or([{ 'ss_xx.jubao.1': _.lte(9) }, { restoredAt: _.gt(0) }]))
     }
@@ -604,7 +632,7 @@ async function list(event, openid) {
   if (input.scope === 'pinned') {
     // 过滤条件由数据库在投影前处理；仅取 publicPost(pinned) 返回和计算状态所需字段。
     query = query.field({
-      _id: true, schoolId: true, postType: true, time: true, authorSchoolId: true,
+      _id: true, schoolId: true, postType: true, time: true, authorSchoolId: true, authorType: true,
       voteOption: true, votepeopleNumber: true, isEnd: true,
       'ss_xx.nr': true, 'ss_xx.look': true,
       'ss_xx.dianzanid': true, 'ss_xx.Mazhu': true

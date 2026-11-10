@@ -195,6 +195,7 @@ function formatComment(comment, postInfo, likedSet, schoolNameMap) {
     authorSchoolVisible,
     isLouzhu,
     isMask,
+    isAiComment: comment.authorType === 'ai',
     publicAuthorId,
     likeCount: Math.max(0, Number(comment.likeCount || 0)),
     isHot: Math.max(0, Number(comment.likeCount || 0)) >= HOT_COMMENT_MIN_LIKES,

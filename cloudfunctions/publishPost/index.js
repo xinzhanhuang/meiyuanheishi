@@ -237,20 +237,59 @@ exports.main = async (event = {}) => {
     requestId,
     commentStorageVersion: 2
   }
+  const targetCollection = event.postType === 'zhoubian' ? 'tianmeizhoubian' : 'ss'
+  let duplicateDoc = null
   if (requestId) {
-    const duplicate = await db.collection(event.postType === 'zhoubian' ? 'tianmeizhoubian' : 'ss')
+    const duplicate = await db.collection(targetCollection)
       .where({ authorId: businessAuthorId, requestId }).limit(1).get()
-    if (duplicate.data[0]) {
-      console.log(JSON.stringify({ action: 'publishPost', requestId, duplicate: true, postId: duplicate.data[0]._id }))
-      const existing = duplicate.data[0]
-      return ok({
-        id: existing._id,
-        duplicate: true,
-        schoolId: existing.schoolId || (existing.ss_xx && existing.ss_xx.schoolId) || schoolId,
-        postType: existing.postType || postType,
-        authorSchoolId: existing.authorSchoolId || (existing.ss_xx && existing.ss_xx.authorSchoolId) || authorSchoolId
-      }, requestId)
+    if (duplicate && duplicate.data && duplicate.data[0]) {
+      duplicateDoc = duplicate.data[0]
     }
+  }
+
+  // 二级内容指纹防重：同一作者 60 秒内发布的完全相同内容，判定为网络重试/二次提交，绝不生成第二条重复帖子
+  if (!duplicateDoc) {
+    const windowStart = now - 60 * 1000
+    const query = {
+      authorId: businessAuthorId,
+      schoolId: schoolId
+    }
+    if (_ && typeof _.gte === 'function') {
+      try {
+        query.createdAt = _.gte(windowStart)
+      } catch (_) {}
+    }
+    const recentCandidates = await db.collection(targetCollection)
+      .where(query)
+      .limit(5)
+      .get()
+      .catch(() => ({ data: [] }))
+
+    const candidateList = (recentCandidates && Array.isArray(recentCandidates.data)) ? recentCandidates.data : []
+    const incomingText = String((ss_xx && ss_xx.nr) || '').trim()
+    const incomingImgs = Array.isArray(ss_xx && ss_xx.tp) ? ss_xx.tp.join(',') : ''
+    const incomingOrderTitle = String((ss_xx && ss_xx.orderdetail && ss_xx.orderdetail.ordertitle) || '').trim()
+
+    duplicateDoc = candidateList.find(c => {
+      const cTime = Number(c && (c.createdAt || (c.ss_xx && c.ss_xx.firsttime) || c.time)) || 0
+      if (cTime && cTime < windowStart) return false
+      const cPost = (c && c.ss_xx) || {}
+      const cText = String(cPost.nr || '').trim()
+      const cImgs = Array.isArray(cPost.tp) ? cPost.tp.join(',') : ''
+      const cOrderTitle = String((cPost.orderdetail && cPost.orderdetail.ordertitle) || '').trim()
+      return cText === incomingText && cImgs === incomingImgs && cOrderTitle === incomingOrderTitle
+    }) || null
+  }
+
+  if (duplicateDoc) {
+    console.log(JSON.stringify({ action: 'publishPost', requestId, duplicate: true, postId: duplicateDoc._id }))
+    return ok({
+      id: duplicateDoc._id,
+      duplicate: true,
+      schoolId: duplicateDoc.schoolId || (duplicateDoc.ss_xx && duplicateDoc.ss_xx.schoolId) || schoolId,
+      postType: duplicateDoc.postType || postType,
+      authorSchoolId: duplicateDoc.authorSchoolId || (duplicateDoc.ss_xx && duplicateDoc.ss_xx.authorSchoolId) || authorSchoolId
+    }, requestId)
   }
   if (event.postType === 'zhoubian') {
     ss_xx.checked = false

@@ -1,0 +1,17 @@
+{
+  "permissions": {
+    "openapi": ["security.msgSecCheck"]
+  },
+  "triggers": [
+    {
+      "name": "ai_auto_post_hourly",
+      "type": "timer",
+      "config": "0 */3 * * * * *"
+    },
+    {
+      "name": "ai_auto_interaction_minutely",
+      "type": "timer",
+      "config": "0 * * * * * *"
+    }
+  ]
+}

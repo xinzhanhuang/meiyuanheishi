@@ -16,7 +16,6 @@ async function ensureSignal(db, user) {
       } })
       return true
     } catch (createError) {
-      // 并发首次登录可能已由另一请求创建。
       try {
         await db.collection(COLLECTION).doc(user.userId).get()
         return true
