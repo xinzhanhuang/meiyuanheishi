@@ -38,7 +38,7 @@ test('common.wxss must define centered slide-icon and bottom full-width submit b
   assert.ok(content.includes('.edit-dialog-footer'));
   assert.ok(content.includes('.edit-btn-submit'));
   assert.ok(content.includes('width: 100% !important'));
-  assert.ok(content.includes('border-radius: 44rpx !important'));
+  assert.ok(content.includes('border-radius: var(--ui-btn-radius-lg, 16rpx) !important') || content.includes('border-radius: 16rpx !important'));
   assert.ok(content.includes('min-height: auto !important'));
   assert.ok(content.includes('flex: initial !important'));
   assert.ok(content.includes('padding-top: 24rpx !important'));

@@ -835,7 +835,7 @@ progress {
 .group-chat-btn {
   font-size: 20rpx;
   font-weight: 500;
-  border-radius: 25rpx;
+  border-radius: var(--ui-btn-radius-xs, 8rpx);
   height: 40rpx;
   width: 200rpx;
   background-color: rgb(255, 105, 46);
@@ -1635,9 +1635,10 @@ progress {
   color: #999999 !important;
 }
 
-/* 内容修改弹窗操作按钮：严格跟随全局主题色 */
+/* 内容修改弹窗操作按钮：严格跟随全局主题色与风格B微圆角 */
 .edit-btn-submit {
   background: var(--color-primary, #384f8f) !important;
+  border-radius: var(--ui-btn-radius-lg, 16rpx) !important;
 }
 
 

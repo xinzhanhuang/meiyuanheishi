@@ -266,7 +266,7 @@ page {
 .rules-sheet-link-btn {
   background-color: #f0f4fa;
   color: #2b76ee;
-  border-radius: 40rpx;
+  border-radius: var(--ui-btn-radius-md, 16rpx);
   font-size: 26rpx;
   font-weight: 500;
   height: 76rpx;
@@ -412,7 +412,7 @@ page {
   border: 1rpx solid #d9d9d9;
   font-size: 24rpx;
   color: #595959;
-  border-radius: 30rpx;
+  border-radius: var(--ui-btn-radius-sm, 12rpx);
   padding: 10rpx 24rpx;
   line-height: normal;
   margin: 0;
@@ -449,7 +449,7 @@ page {
 .submit-appeal-btn {
   background-color: #c9cdd4;
   color: #ffffff;
-  border-radius: 40rpx;
+  border-radius: var(--ui-btn-radius-md, 16rpx);
   font-size: 28rpx;
   font-weight: 500;
   height: 80rpx;
@@ -639,7 +639,7 @@ page {
 .rules-sheet-confirm-btn {
   background-color: #2b76ee;
   color: #ffffff;
-  border-radius: 40rpx;
+  border-radius: var(--ui-btn-radius-md, 16rpx);
   font-size: 28rpx;
   font-weight: 500;
   height: 80rpx;

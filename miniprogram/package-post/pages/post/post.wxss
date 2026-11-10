@@ -950,7 +950,7 @@ scroll-view ::-webkit-scrollbar {
   color: #ffffff !important;
   font-size: 32rpx !important;
   font-weight: 600 !important;
-  border-radius: 47rpx !important;
+  border-radius: var(--ui-btn-radius-lg, 16rpx) !important;
   box-shadow: 0 8rpx 24rpx rgba(0, 0, 0, 0.18) !important;
   text-align: center !important;
   letter-spacing: 2rpx !important;

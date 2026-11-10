@@ -436,7 +436,7 @@ switch.duo-switch[checked] .wx-switch-input,
 .duo-modal-btn {
   flex: 1;
   height: 80rpx;
-  border-radius: 40rpx;
+  border-radius: var(--ui-btn-radius-md, 16rpx);
   font-size: 28rpx;
   display: flex;
   align-items: center;

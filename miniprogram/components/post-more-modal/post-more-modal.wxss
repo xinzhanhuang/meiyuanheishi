@@ -126,7 +126,7 @@
   height: 54rpx;
   line-height: 54rpx;
   padding: 0 26rpx;
-  border-radius: 28rpx;
+  border-radius: var(--ui-btn-radius-sm, 12rpx) !important;
   background: linear-gradient(135deg, #ff5e36 0%, #eb4132 100%);
   color: #ffffff;
   font-size: 26rpx;

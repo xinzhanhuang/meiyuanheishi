@@ -369,7 +369,7 @@ scroll-view.ui-sheet-body {
   color: #ffffff;
   font-size: 28rpx;
   font-weight: 600;
-  border-radius: 42rpx;
+  border-radius: var(--ui-btn-radius-md, 16rpx);
   border: none;
   box-sizing: border-box;
 }
@@ -395,7 +395,7 @@ scroll-view.ui-sheet-body {
   color: #475569;
   font-size: 28rpx;
   font-weight: 600;
-  border-radius: 42rpx;
+  border-radius: var(--ui-btn-radius-md, 16rpx);
   border: none;
   box-sizing: border-box;
 }
@@ -556,7 +556,7 @@ scroll-view.ui-sheet-body {
 .weui-half-screen-dialog__hd .weui-btn_primary {
   background: linear-gradient(135deg, #0f172a 0%, #1e293b 100%) !important;
   color: #ffffff !important;
-  border-radius: 30rpx !important;
+  border-radius: var(--ui-btn-radius-sm, 12rpx) !important;
   font-weight: 600 !important;
   padding: 6rpx 26rpx !important;
   border: none !important;
@@ -607,7 +607,7 @@ scroll-view.ui-sheet-body {
   color: #ffffff !important;
   font-size: 30rpx !important;
   font-weight: 600 !important;
-  border-radius: 44rpx !important;
+  border-radius: var(--ui-btn-radius-lg, 16rpx) !important;
   text-align: center !important;
   margin: 0 !important;
   padding: 0 !important;
@@ -1900,7 +1900,7 @@ scroll-view.ui-sheet-body {
   height: 54rpx;
   line-height: 54rpx;
   padding: 0 26rpx;
-  border-radius: 28rpx;
+  border-radius: var(--ui-btn-radius-sm, 12rpx) !important;
   background: linear-gradient(135deg, #ff5e36 0%, #eb4132 100%);
   color: #ffffff;
   font-size: 26rpx;

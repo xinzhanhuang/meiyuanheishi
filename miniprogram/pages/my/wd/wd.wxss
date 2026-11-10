@@ -212,7 +212,7 @@ page {
   font-size: 24rpx;
   font-weight: 500;
   padding: 8rpx 16rpx;
-  border-radius: 999rpx;
+  border-radius: var(--ui-btn-radius-sm, 12rpx);
   flex-shrink: 0;
 }
 
