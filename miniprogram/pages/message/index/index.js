@@ -220,10 +220,7 @@ Page({
     const recentMessages = trackList.slice(0, 50).map(item => {
       const isSystem = SYSTEM_TYPES.has(item.type)
       const actionText = formatSummary(item)
-      let desc = item.bhfpl || item.plnr || item.ywnr || item.zbtitle || item.liuyan || item.content || ''
-      if (item.type === 'post_moderation' && item.moderationReason) {
-        desc = `原因：${item.moderationReason}`
-      }
+      const desc = item.bhfpl || item.plnr || item.ywnr || item.zbtitle || item.liuyan || item.content || ''
       return {
         id: item.id || item._id,
         ssid: item.ssid,

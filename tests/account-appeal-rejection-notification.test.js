@@ -87,7 +87,6 @@ test('account-appeal-rejection-notification: 账号处罚通知必须展示具�
   assert.ok(wxmlCode.includes('item0.displayDuration'), 'xiaoxi.wxml 须绑定 displayDuration')
   assert.ok(!wxmlCode.includes('violation-duration-tag'), 'xiaoxi.wxml 标题旁不再展示冗余的 duration 标签')
 
-  // 4. 前端 xiaoxi.wxss 样式定义
-  assert.ok(wxssCode.includes('.violation-duration-tag'), 'xiaoxi.wxss 须包含 violation-duration-tag')
+  // 4. 前端 xiaoxi.wxss 样式定义（处罚说明专职高亮样式）
   assert.ok(wxssCode.includes('.violation-penalty-text'), 'xiaoxi.wxss 须包含 violation-penalty-text')
 })

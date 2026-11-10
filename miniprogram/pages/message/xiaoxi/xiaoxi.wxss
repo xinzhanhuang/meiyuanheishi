@@ -215,18 +215,6 @@ page {
   align-items: center;
 }
 
-.violation-duration-tag {
-  font-size: 20rpx;
-  font-weight: 600;
-  color: #e03131;
-  background-color: #ffe3e3;
-  padding: 2rpx 10rpx;
-  border-radius: 6rpx;
-  margin-left: 12rpx;
-  line-height: 28rpx;
-  white-space: nowrap;
-}
-
 .violation-penalty-text {
   color: #d9480f !important;
   font-weight: 600;
@@ -442,11 +430,6 @@ page {
 
 .theme-dark .empty-icon-img {
   opacity: 0.6;
-}
-
-.theme-dark .violation-duration-tag {
-  background-color: rgba(224, 49, 49, 0.2) !important;
-  color: #ff8787 !important;
 }
 
 .theme-dark .violation-penalty-text {

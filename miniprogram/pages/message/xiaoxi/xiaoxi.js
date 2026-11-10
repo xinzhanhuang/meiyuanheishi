@@ -37,6 +37,19 @@ Page({
     app.ensureCurrentUser({ refresh: true }).then(() => this.loadMessages()).catch(err => console.error('刷新消息失败', err))
   },
 
+  async onPullDownRefresh() {
+    try {
+      if (app.ensureCurrentUser) {
+        await app.ensureCurrentUser({ refresh: true })
+      }
+      this.loadMessages()
+    } catch (err) {
+      console.warn('下拉刷新消息失败', err)
+    } finally {
+      wx.stopPullDownRefresh()
+    }
+  },
+
   updateTitle(tab) {
     const titles = {
       order: '派单通知',
@@ -313,7 +326,6 @@ Page({
 
     // 0. 帖子点赞或帖子收藏通知直接跳转对应帖子（评论被点赞 pldianzan 走底部带 commentId 的精准定位分支）
     if (type === 'dianzan' || type === 'shoucang') {
-      const targetPostId = e.currentTarget.dataset.postId || ssid
       const schoolId = e.currentTarget.dataset.schoolId
       if (!schoolId) { wx.showToast({ title: '内容学校无法确定', icon: 'none' }); return }
       wx.navigateTo({
@@ -330,7 +342,6 @@ Page({
     // 1. 帖子违规/封禁/处置通知：跳转至“帖子审核详情”新页面
     if (!e.currentTarget.dataset.isorder && postType === 'ss' &&
         ['jubao', 'jubaoplus', 'post_moderation', 'reject'].includes(type)) {
-      const targetPostId = e.currentTarget.dataset.postId || ssid
       const reason = currentMsgItem.moderationReason || currentMsgItem.plnr || ''
       const action = currentMsgItem.moderationAction || type
       const schoolId = currentMsgItem.schoolId || e.currentTarget.dataset.schoolId || ''
@@ -450,33 +461,14 @@ Page({
     var legacyCommentTypes = ['pinglun', 'huifu', 'zhoubiantype', 'Mazhupinglun', 'pldianzan']
     var commentId = e.currentTarget.dataset.commentId || currentMsgItem.commentId || (legacyCommentTypes.includes(type) ? id : '')
 
-    // EXCEPTION: Rejection notifications should be removed upon handling (editing)
-    if (type === 'reject') {
-      var that = this;
-      var target = utils.getPostTarget({
+    wx.navigateTo({
+      url: utils.getPostTargetUrl(utils.getPostTarget({
         postId: e.currentTarget.dataset.postId || ssid,
-        postType,
-        source: 'message',
+        postType, commentId, replyId: e.currentTarget.dataset.replyId,
+        source: 'message', liuyan,
         schoolId: e.currentTarget.dataset.schoolId
-      }, postType)
-      callCloudFunction('login', { action: 'removeMessage', messageType: 'message', id }).then((res) => {
-          app.removeVisibleMessage('message', id)
-          that.loadMessages()
-        }).catch(err => console.error('删除拒绝通知失败', err))
-
-      wx.navigateTo({
-        url: "../../post-zhoubian/post-zhoubian?id=" + encodeURIComponent(target.postId) + "&isEdit=true&schoolId=" + encodeURIComponent(target.schoolId)
-      })
-    } else {
-      wx.navigateTo({
-        url: utils.getPostTargetUrl(utils.getPostTarget({
-          postId: e.currentTarget.dataset.postId || ssid,
-          postType, commentId, replyId: e.currentTarget.dataset.replyId,
-          source: 'message', liuyan,
-          schoolId: e.currentTarget.dataset.schoolId
-        }, postType))
-      })
-    }
+      }, postType))
+    })
   },
 
   // 朵朵同款：取消追踪/继续追踪马住的帖子
