@@ -523,11 +523,11 @@ Page({
     })
   },
 
-  // 动态可见范围快捷设置（朋友圈同款：三天可见、半年可见、仅自己可见）
+  // 动态可见范围快捷设置（全部公开、半年可见、仅自己可见）
   onTapVisibilitySetting: function () {
     if (!this.data.isOwnProfile) return
-    const itemList = ['全部公开', '半年可见', '三个月可见', '三天可见', '仅自己可见']
-    const valueList = ['all', 'half_year', 'three_months', 'three_days', 'private']
+    const itemList = ['全部公开', '半年可见', '仅自己可见']
+    const valueList = ['all', 'half_year', 'private']
     wx.showActionSheet({
       itemList: itemList,
       success: async (res) => {
