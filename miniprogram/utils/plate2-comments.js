@@ -69,7 +69,10 @@ module.exports = {
         success: (res) => {
           const selected = groups[res.tapIndex];
           if (selected) {
-            this.btnClick({ detail: selected });
+            // 给 ActionSheet 的退出收起留出 150ms 缓冲，避免原生 dismiss 动画将后续的 wx.showModal/弹窗连带顶掉
+            setTimeout(() => {
+              this.btnClick({ detail: selected });
+            }, 150);
           }
         },
         fail: () => {
@@ -144,7 +147,9 @@ module.exports = {
   },
 
   handleMenuDelete() {
-    const { item, index0, type, index1, parentitem } = this.data.selectedComment
+    const selected = this.data.selectedComment
+    if (!selected || !selected.item) return
+    const { item, index0, type, index1, parentitem } = selected
     const isMainOrPinned = (type === 'main' || type === 'pinned' || type === 'located')
     const effectiveIndex = (type === 'pinned') ? 'pinned' : ((type === 'located') ? 'located' : index0)
     const isPinned = type === 'pinned' || Boolean(this.data.pinnedComment && (this.data.pinnedComment.commentId === (item && (item.commentId || item._id))))
