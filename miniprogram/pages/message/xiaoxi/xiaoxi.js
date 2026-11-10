@@ -339,16 +339,37 @@ Page({
       return
     }
 
-    // 1. 帖子违规/封禁/处置通知：跳转至“帖子审核详情”新页面
+    // 1. 帖子违规/下架/恢复通知：跳转至“帖子审核详情”独立界面，并携带 noticeMode 快照以精准区分下架与恢复
     if (!e.currentTarget.dataset.isorder && postType === 'ss' &&
         ['jubao', 'jubaoplus', 'post_moderation', 'reject'].includes(type)) {
-      const reason = currentMsgItem.moderationReason || currentMsgItem.plnr || ''
+      const isRestored = currentMsgItem.moderationAction === 'restored' || currentMsgItem.moderationAction === 'appeal_approved'
+      const isAppealRejected = currentMsgItem.moderationAction === 'appeal_rejected'
+      const noticeMode = isRestored ? 'restored' : isAppealRejected ? 'appeal_rejected' : 'violation'
+
+      const reason = currentMsgItem.moderationReason || currentMsgItem.plnr || (isRestored ? '经人工复核内容符合规范，已恢复展示' : '')
       const action = currentMsgItem.moderationAction || type
       const schoolId = currentMsgItem.schoolId || e.currentTarget.dataset.schoolId || ''
       const time = currentMsgItem.time || ''
       const nr = currentMsgItem.ywnr || currentMsgItem.zbtitle || ''
+
+      const contextData = {
+        postId: targetPostId,
+        noticeMode,
+        reason,
+        action,
+        schoolId,
+        time,
+        nr
+      }
+      try {
+        const appInstance = getApp()
+        if (appInstance) {
+          appInstance._currentAuditNoticeContext = contextData
+        }
+      } catch (_) {}
+
       wx.navigateTo({
-        url: `/package-post/pages/post/audit-detail/audit-detail?postId=${encodeURIComponent(targetPostId)}&reason=${encodeURIComponent(reason)}&action=${encodeURIComponent(action)}&schoolId=${encodeURIComponent(schoolId)}&time=${encodeURIComponent(time)}&nr=${encodeURIComponent(nr)}`
+        url: `/package-post/pages/post/audit-detail/audit-detail?postId=${encodeURIComponent(targetPostId)}&noticeMode=${encodeURIComponent(noticeMode)}&reason=${encodeURIComponent(reason)}&action=${encodeURIComponent(action)}&schoolId=${encodeURIComponent(schoolId)}&time=${encodeURIComponent(time)}&nr=${encodeURIComponent(nr)}`
       })
       return
     }
@@ -428,11 +449,37 @@ Page({
       return
     }
 
-    // 3. 申诉结果通知：有 postId 则定位到帖子审核详情，无 postId 则弹窗提示
+    // 3. 申诉结果通知：精准携带复核快照并跳转帖子审核详情
     if (type === 'appeal_result') {
       const targetPostId = e.currentTarget.dataset.postId || ssid
       if (targetPostId) {
-        wx.navigateTo({ url: `/package-post/pages/post/audit-detail/audit-detail?postId=${encodeURIComponent(targetPostId)}` })
+        const isApproved = currentMsgItem.status === 'approved' || currentMsgItem.moderationAction === 'appeal_approved'
+        const noticeMode = isApproved ? 'restored' : 'appeal_rejected'
+        const reason = currentMsgItem.moderationReason || currentMsgItem.plnr || currentMsgItem.content || (isApproved ? '经复核内容符合规范，已恢复展示' : '申诉未通过')
+        const action = isApproved ? 'restored' : 'rejected'
+        const schoolId = currentMsgItem.schoolId || e.currentTarget.dataset.schoolId || ''
+        const time = currentMsgItem.time || ''
+        const nr = currentMsgItem.ywnr || currentMsgItem.zbtitle || ''
+
+        const contextData = {
+          postId: targetPostId,
+          noticeMode,
+          reason,
+          action,
+          schoolId,
+          time,
+          nr
+        }
+        try {
+          const appInstance = getApp()
+          if (appInstance) {
+            appInstance._currentAuditNoticeContext = contextData
+          }
+        } catch (_) {}
+
+        wx.navigateTo({
+          url: `/package-post/pages/post/audit-detail/audit-detail?postId=${encodeURIComponent(targetPostId)}&noticeMode=${encodeURIComponent(noticeMode)}&reason=${encodeURIComponent(reason)}&action=${encodeURIComponent(action)}&schoolId=${encodeURIComponent(schoolId)}&time=${encodeURIComponent(time)}&nr=${encodeURIComponent(nr)}`
+        })
       } else {
         const msgItem = currentMsgItem.id ? currentMsgItem : ((this.data.message || []).find(m => m.id === id) || {})
         wx.showModal({

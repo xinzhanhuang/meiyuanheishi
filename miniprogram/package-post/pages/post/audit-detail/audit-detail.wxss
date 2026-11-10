@@ -571,3 +571,137 @@ page {
   display: none;
 }
 
+/* ========================================================
+ * 恢复详情与下架记录独立定制样式 (精准区分两类通知详情)
+ * ======================================================== */
+
+/* 1. 顶部警示横幅 (下架处置模式) */
+.xhs-top-banner-danger {
+  background-color: #fff1f0;
+  border-bottom: 1rpx solid #ffccc7;
+}
+
+.xhs-top-banner-danger .xhs-banner-icon {
+  background-color: #f5222d;
+}
+
+.xhs-top-banner-danger .xhs-banner-text {
+  color: #cf1322;
+}
+
+/* 2. 顶部历史记录横幅 (下架记录但当前已解封恢复) */
+.xhs-top-banner-history {
+  background-color: #f6f8fb;
+  border-bottom: 1rpx solid #e2e8f0;
+}
+
+.xhs-top-banner-history .xhs-banner-icon {
+  background-color: #64748b;
+}
+
+.xhs-top-banner-history .xhs-banner-text {
+  color: #475569;
+}
+
+/* 3. 恢复卡片专属高亮 */
+.result-card-restored {
+  border: 1rpx solid #b7eb8f;
+  background: linear-gradient(180deg, #f6ffed 0%, #ffffff 40%);
+}
+
+.restored-card-title {
+  color: #237804 !important;
+}
+
+.text-restored-big {
+  font-size: 30rpx !important;
+  font-weight: 700;
+  color: #237804 !important;
+}
+
+.restored-reason-box {
+  margin-top: 18rpx;
+  background-color: #f6ffed;
+  border-radius: 12rpx;
+  padding: 16rpx 20rpx;
+  font-size: 25rpx;
+  line-height: 38rpx;
+  border: 1rpx solid #d9f7be;
+}
+
+.restored-reason-label {
+  color: #52c41a;
+  font-weight: 600;
+}
+
+.restored-reason-val {
+  color: #389e0d;
+}
+
+.text-danger {
+  color: #cf1322 !important;
+  font-weight: 600;
+}
+
+.text-restored {
+  color: #237804 !important;
+  font-weight: 600;
+}
+
+.xhs-status-tag-restored {
+  margin-top: 12rpx;
+  display: inline-block;
+  background-color: #f6ffed;
+  color: #389e0d;
+  font-size: 22rpx;
+  font-weight: 500;
+  padding: 4rpx 14rpx;
+  border-radius: 8rpx;
+  border: 1rpx solid #b7eb8f;
+}
+
+/* 4. 恢复页面底部快捷操作栏 */
+.restored-action-card {
+  margin-top: 24rpx;
+  display: flex;
+  flex-direction: column;
+  gap: 16rpx;
+}
+
+.view-live-post-btn {
+  width: 100% !important;
+  height: var(--ui-btn-height-lg, 88rpx);
+  background: linear-gradient(135deg, #07c160 0%, #05a04e 100%);
+  color: #ffffff;
+  border-radius: var(--ui-btn-radius-lg, 16rpx);
+  font-size: 30rpx;
+  font-weight: 600;
+  display: flex !important;
+  align-items: center !important;
+  justify-content: center !important;
+  border: none;
+  box-shadow: 0 6rpx 16rpx rgba(7, 193, 96, 0.28);
+}
+
+.view-live-post-btn::after {
+  display: none;
+}
+
+.back-home-btn {
+  width: 100% !important;
+  height: var(--ui-btn-height-lg, 88rpx);
+  background-color: #f1f3f7;
+  color: #4b5563;
+  border-radius: var(--ui-btn-radius-lg, 16rpx);
+  font-size: 28rpx;
+  font-weight: 500;
+  display: flex !important;
+  align-items: center !important;
+  justify-content: center !important;
+  border: 1rpx solid #e5e7eb;
+}
+
+.back-home-btn::after {
+  display: none;
+}
+

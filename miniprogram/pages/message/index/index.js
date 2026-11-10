@@ -338,15 +338,36 @@ Page({
       return
     }
 
-    // 2. 帖子违规/封禁/处置，跳转至“帖子审核详情”新页面
-    if (targetPostId && ['jubao', 'jubaoplus', 'post_moderation', 'reject'].includes(type)) {
-      const reason = raw.moderationReason || raw.plnr || ''
+    // 2. 帖子违规/下架/恢复/申诉结果通知：跳转至“帖子审核详情”独立界面，并携带 noticeMode 快照以精准区分下架与恢复
+    if (targetPostId && ['jubao', 'jubaoplus', 'post_moderation', 'reject', 'appeal_result'].includes(type)) {
+      const isRestored = raw.moderationAction === 'restored' || raw.moderationAction === 'appeal_approved' || raw.status === 'approved'
+      const isAppealRejected = raw.moderationAction === 'appeal_rejected' || raw.status === 'rejected'
+      const noticeMode = isRestored ? 'restored' : isAppealRejected ? 'appeal_rejected' : 'violation'
+
+      const reason = raw.moderationReason || raw.plnr || (isRestored ? '经人工复核内容符合规范，已恢复展示' : '违反校园社区规范')
       const action = raw.moderationAction || type
       const schoolId = raw.schoolId || ''
       const time = raw.time || ''
       const nr = raw.ywnr || raw.zbtitle || ''
+
+      const contextData = {
+        postId: targetPostId,
+        noticeMode,
+        reason,
+        action,
+        schoolId,
+        time,
+        nr
+      }
+      try {
+        const appInstance = getApp()
+        if (appInstance) {
+          appInstance._currentAuditNoticeContext = contextData
+        }
+      } catch (_) {}
+
       wx.navigateTo({
-        url: `/package-post/pages/post/audit-detail/audit-detail?postId=${encodeURIComponent(targetPostId)}&reason=${encodeURIComponent(reason)}&action=${encodeURIComponent(action)}&schoolId=${encodeURIComponent(schoolId)}&time=${encodeURIComponent(time)}&nr=${encodeURIComponent(nr)}`
+        url: `/package-post/pages/post/audit-detail/audit-detail?postId=${encodeURIComponent(targetPostId)}&noticeMode=${encodeURIComponent(noticeMode)}&reason=${encodeURIComponent(reason)}&action=${encodeURIComponent(action)}&schoolId=${encodeURIComponent(schoolId)}&time=${encodeURIComponent(time)}&nr=${encodeURIComponent(nr)}`
       })
       return
     }

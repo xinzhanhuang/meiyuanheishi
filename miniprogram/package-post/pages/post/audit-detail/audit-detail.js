@@ -62,6 +62,8 @@ Page({
     loading: true,
     submitting: false,
     rulesHelpOpen: false,
+    noticeMode: 'violation', // 'violation' | 'restored' | 'appeal_rejected' | 'default'
+    isCurrentlyRestored: false,
 
     // 1. 顶部原帖内容信息
     post: {
@@ -108,14 +110,48 @@ Page({
     try {
       themeService.applyThemeToPage(this)
     } catch (_) {}
-    const postId = (options && options.postId) || ''
-    const reason = (options && options.reason) ? decodeURIComponent(options.reason) : ''
-    const action = (options && options.action) ? decodeURIComponent(options.action) : ''
-    const schoolId = (options && options.schoolId) ? decodeURIComponent(options.schoolId) : ''
-    const time = (options && options.time) ? decodeURIComponent(options.time) : ''
-    const nr = (options && options.nr) ? decodeURIComponent(options.nr) : ''
 
-    const actionText = action === 'restored'
+    let noticeContext = null
+    try {
+      const appInstance = getApp()
+      if (appInstance && appInstance._currentAuditNoticeContext) {
+        noticeContext = appInstance._currentAuditNoticeContext
+      }
+    } catch (_) {}
+
+    const postId = (options && options.postId) || (noticeContext && noticeContext.postId) || ''
+    const rawMode = (options && options.noticeMode) || (noticeContext && noticeContext.noticeMode) || ''
+    const reason = (options && options.reason) ? decodeURIComponent(options.reason) : ((noticeContext && noticeContext.reason) || '')
+    const action = (options && options.action) ? decodeURIComponent(options.action) : ((noticeContext && noticeContext.action) || '')
+    const schoolId = (options && options.schoolId) ? decodeURIComponent(options.schoolId) : ((noticeContext && noticeContext.schoolId) || '')
+    const time = (options && options.time) ? decodeURIComponent(options.time) : ((noticeContext && noticeContext.time) || '')
+    const nr = (options && options.nr) ? decodeURIComponent(options.nr) : ((noticeContext && noticeContext.nr) || '')
+
+    // 判定通知快照模式
+    let noticeMode = rawMode
+    if (!noticeMode) {
+      if (action === 'restored' || action === 'appeal_approved') {
+        noticeMode = 'restored'
+      } else if (action === 'appeal_rejected') {
+        noticeMode = 'appeal_rejected'
+      } else {
+        noticeMode = 'violation'
+      }
+    }
+
+    // 动态设置导航栏标题，让下架通知与恢复通知从入口到标题一目了然彻底区分
+    if (typeof wx.setNavigationBarTitle === 'function') {
+      try {
+        const titleMap = {
+          restored: '内容恢复通知详情',
+          appeal_rejected: '申诉复核反馈',
+          violation: '违规下架记录详情'
+        }
+        wx.setNavigationBarTitle({ title: titleMap[noticeMode] || '帖子审核详情' })
+      } catch (_) {}
+    }
+
+    const actionText = noticeMode === 'restored'
       ? '内容已恢复正常展示'
       : '该篇帖子已不可被他人查看'
 
@@ -125,16 +161,17 @@ Page({
     this.setData({
       postId,
       schoolId,
+      noticeMode,
       'post.nr': nr,
       'post.schoolId': schoolId,
       'post.time': time,
       'post.formattedTime': formattedPostTime,
-      'moderation.reason': reason || '违反校园规范被暂时隐藏',
-      'moderation.action': action || 'hidden',
+      'moderation.reason': reason || (noticeMode === 'restored' ? '经人工复核内容符合规范，已恢复展示' : '违反校园规范被暂时下架'),
+      'moderation.action': action || (noticeMode === 'restored' ? 'restored' : 'hidden'),
       'moderation.actionText': actionText,
       'moderation.timeText': time || '',
       'moderation.formattedTime': formattedModTime,
-      ruleClauses: getClausesByReason(reason || '违反校园规范被暂时隐藏')
+      ruleClauses: getClausesByReason(reason || '违反校园规范被暂时下架')
     })
 
     // 只要点进违规帖子审核详情，默认标已读
@@ -192,6 +229,11 @@ Page({
       const pNr = rawDetail.nr || (livePost && livePost.title) || (targetPost && targetPost.nr) || this.data.post.nr
       const pTp = rawDetail.tp || (targetPost && targetPost.tp) || this.data.post.tp || []
 
+      const currentMode = this.data.noticeMode || 'violation'
+      this.setData({
+        isCurrentlyRestored: isRestored
+      })
+
       const postUpdates = {
         'post.nr': pNr,
         'post.tp': pTp,
@@ -204,9 +246,12 @@ Page({
         'moderation.formattedTime': formatDateTime(mTime, false)
       }
 
-      if (isRestored) {
+      if (currentMode === 'restored' || isRestored) {
         postUpdates['moderation.action'] = 'restored'
         postUpdates['moderation.actionText'] = '内容已恢复正常展示'
+      } else if (currentMode === 'violation') {
+        postUpdates['moderation.action'] = 'hidden'
+        postUpdates['moderation.actionText'] = '该篇帖子已不可被他人查看'
       }
       this.setData(postUpdates)
 
@@ -364,5 +409,13 @@ Page({
   // 兼容老调用，点击直接直达社区规范
   toggleRulesHelp() {
     this.navigateToCommunityGuidelines()
+  },
+
+  navigateBack() {
+    if (getCurrentPages().length > 1) {
+      wx.navigateBack()
+    } else {
+      wx.switchTab({ url: '/pages/message/index/index' })
+    }
   }
 })

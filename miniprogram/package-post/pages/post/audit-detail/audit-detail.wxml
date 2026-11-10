@@ -1,17 +1,39 @@
 <page-meta page-style="{{themeStyle}}" />
 <view class="audit-page-wrapper {{isDark ? 'theme-dark' : ''}}" style="{{themeStyle}}">
-  <!-- 顶部通栏提示条（已恢复展示绿色通过提示；申诉中展示复核提示） -->
-  <view class="xhs-top-banner xhs-top-banner-restored" wx:if="{{moderation.action === 'restored' || appeal.status === 'approved'}}">
-    <view class="xhs-banner-icon">✓</view>
-    <text class="xhs-banner-text">经复核，该内容已恢复正常展示</text>
+
+  <!-- A. 顶部横幅 Banner (根据通知模式精准对齐，彻底区分下架与恢复) -->
+  <!-- 1. 恢复通知模式：清新绿色通栏 -->
+  <view class="xhs-top-banner xhs-top-banner-restored" wx:if="{{noticeMode === 'restored'}}">
+    <view class="xhs-banner-icon icon-success">✓</view>
+    <text class="xhs-banner-text">经人工复核，该内容已恢复正常展示</text>
   </view>
+
+  <!-- 2. 下架通知模式且当前已恢复：历史记录提示横幅 -->
+  <view class="xhs-top-banner xhs-top-banner-history" wx:elif="{{noticeMode === 'violation' && isCurrentlyRestored}}">
+    <view class="xhs-banner-icon icon-history">ℹ</view>
+    <text class="xhs-banner-text">此为历史违规下架记录（当前该帖子已撤销处置并恢复展示）</text>
+  </view>
+
+  <!-- 3. 下架通知模式且当前仍在下架中：警示红色横幅 -->
+  <view class="xhs-top-banner xhs-top-banner-danger" wx:elif="{{noticeMode === 'violation'}}">
+    <view class="xhs-banner-icon icon-danger">!</view>
+    <text class="xhs-banner-text">该内容因违反校园社区规范已被下架，此页面展示处置明细与申诉入口</text>
+  </view>
+
+  <!-- 4. 申诉复核驳回模式 -->
+  <view class="xhs-top-banner xhs-top-banner-danger" wx:elif="{{noticeMode === 'appeal_rejected'}}">
+    <view class="xhs-banner-icon icon-danger">✕</view>
+    <text class="xhs-banner-text">您的帖子申诉未通过人工复核，维持原处置措施</text>
+  </view>
+
+  <!-- 5. 兜底常规模式 -->
   <view class="xhs-top-banner" wx:elif="{{appeal.status === 'pending'}}">
     <view class="xhs-banner-icon">ℹ</view>
     <text class="xhs-banner-text">当前帖子已申诉，此页面仅展示历史违规记录</text>
   </view>
 
   <view class="audit-detail-container">
-    <!-- 1. 顶部原帖卡片（小红书同款左图右文结构，文字限3行，规范日期时间，点击跳转原帖） -->
+    <!-- 原帖内容卡片（所有模式均展示，直观呈现对应帖子） -->
     <view class="section-card xhs-post-card" hover-class="post-info-hover" bindtap="navigateToPostDetail">
       <image
         wx:if="{{post.tp && post.tp.length > 0}}"
@@ -27,108 +49,154 @@
       </view>
     </view>
 
-    <!-- 2. 处置结果卡片（小红书极简规范样式） -->
-    <view class="section-card xhs-result-card">
-      <view class="xhs-card-title">处置结果</view>
-      <view class="xhs-result-text">{{moderation.actionText}}</view>
-      <view class="xhs-time-sub" wx:if="{{moderation.formattedTime || moderation.timeText}}">
-        处置时间：{{moderation.formattedTime || moderation.timeText}}
-      </view>
-    </view>
-
-    <!-- 3. 存在问题卡片 -->
-    <view class="section-card xhs-problem-card">
-      <view class="xhs-card-title-row">
-        <text class="xhs-card-title">存在问题</text>
-        <view class="rules-wiki-link" bindtap="navigateToCommunityGuidelines">
-          <text>规则百科</text>
-          <text class="arrow">＞</text>
+    <!-- 分支一：【内容恢复通知模式（noticeMode === 'restored'）】专职展示恢复结果与安全浏览建议 -->
+    <block wx:if="{{noticeMode === 'restored'}}">
+      <!-- 恢复结果卡片 -->
+      <view class="section-card xhs-result-card result-card-restored">
+        <view class="xhs-card-title restored-card-title">恢复结果</view>
+        <view class="xhs-result-text text-restored-big">已撤销限制，内容全面恢复展示</view>
+        <view class="xhs-time-sub" wx:if="{{moderation.formattedTime || moderation.timeText}}">
+          恢复时间：{{moderation.formattedTime || moderation.timeText}}
+        </view>
+        <view class="restored-reason-box">
+          <text class="restored-reason-label">恢复说明：</text>
+          <text class="restored-reason-val">{{moderation.reason || '经管理人员人工复核，内容符合校园社区规范，现已恢复正常浏览与互动。'}}</text>
         </view>
       </view>
 
-      <view class="problem-summary-text">{{moderation.reason || '帖子存在违反校园社区规范的内容'}}</view>
-
-      <view class="problem-items-list">
-        <view class="problem-item" wx:for="{{ruleClauses}}" wx:key="ruleId">
-          <text class="item-num">{{item.num}}.</text>
-          <text class="item-text">{{item.text}}</text>
-        </view>
-      </view>
-    </view>
-
-    <!-- 4. 平台建议卡片 -->
-    <view class="section-card xhs-advice-card">
-      <view class="xhs-card-title">平台建议</view>
-      <view class="advice-item">
-        <text class="item-num">1.</text>
-        <text class="item-text">我们理解同学们的日常交流与互助需求，站外非规范引导可能会破坏校园交流体验，也容易存在交易与隐私安全风险。请及时规范发帖内容，避免在帖子、评论区等场景发布敏感或外部引流信息。</text>
-      </view>
-    </view>
-
-    <!-- 5. 申诉处理卡片 -->
-    <view class="section-card xhs-appeal-card">
-      <view class="xhs-card-title">申诉处理</view>
-
-      <!-- 状态 1：申诉复核中 -->
-      <view class="appeal-status-box status-box-pending" wx:if="{{appeal.status === 'pending'}}">
-        <view class="appeal-status-header">
-          <text class="appeal-status-tag">🕒 申诉复核中</text>
-          <text class="appeal-time" wx:if="{{appeal.formattedCreatedAt || appeal.createdAt}}">{{appeal.formattedCreatedAt || appeal.createdAt}}</text>
-        </view>
-        <view class="appeal-detail-item">
-          <text class="label">我的申诉理由：</text>
-          <text class="val">{{appeal.userReason || '无详细陈述'}}</text>
-        </view>
-        <view class="appeal-tip-sub">管理人员将在 24 小时内进行人工复核，复核通过后内容将自动恢复展示。</view>
-      </view>
-
-      <!-- 状态 2：申诉已通过 / 帖子已恢复 -->
-      <view class="appeal-status-box status-box-approved" wx:elif="{{appeal.status === 'approved' || moderation.action === 'restored'}}">
-        <view class="appeal-status-header">
-          <text class="appeal-status-tag tag-success">✅ 申诉已通过</text>
-        </view>
-        <view class="appeal-detail-item" wx:if="{{appeal.processReason}}">
-          <text class="label">复核答复：</text>
-          <text class="val">{{appeal.processReason}}</text>
-        </view>
-        <view class="appeal-tip-sub">经复核，已撤销对该内容的处置措施并恢复正常浏览。</view>
-      </view>
-
-      <!-- 状态 3：申诉未通过（已驳回） -->
-      <view class="appeal-status-box status-box-rejected" wx:elif="{{appeal.status === 'rejected'}}">
-        <view class="appeal-status-header">
-          <text class="appeal-status-tag tag-danger">❌ 申诉未通过</text>
-        </view>
-        <view class="appeal-detail-item" wx:if="{{appeal.processReason}}">
-          <text class="label">驳回原因：</text>
-          <text class="val">{{appeal.processReason}}</text>
-        </view>
-        <view class="appeal-btn-row">
-          <button class="re-appeal-btn" bindtap="reAppeal">重新修改申诉理由</button>
+      <!-- 社区建议卡片 -->
+      <view class="section-card xhs-advice-card">
+        <view class="xhs-card-title">社区温馨提示</view>
+        <view class="advice-item">
+          <text class="item-num">1.</text>
+          <text class="item-text">感谢您对校园社区规范的遵守与配合。校园黑市倡导真实、合规、互助的社区氛围，欢迎继续分享校园精彩动态。</text>
         </view>
       </view>
 
-      <!-- 状态 4：未申诉（展示申诉输入框） -->
-      <view class="appeal-form-box" wx:else>
-        <view class="appeal-form-tip">如对上述处置结果存在异议，请填写申诉理由并提交人工审核：</view>
-        <textarea
-          class="appeal-textarea"
-          placeholder="请详细说明您的申诉理由（至少 5 个字），如发帖背景、不存在违规行为的证明说明等…"
-          maxlength="300"
-          value="{{appealForm.reason}}"
-          bindinput="onReasonInput"
-        />
-        <view class="word-counter">{{appealForm.reason ? appealForm.reason.length : 0}}/300</view>
-        <button
-          class="submit-appeal-btn {{appealForm.reason.length >= 5 ? 'active' : ''}}"
-          loading="{{submitting}}"
-          disabled="{{submitting || appealForm.reason.length < 5}}"
-          bindtap="submitAppeal"
-        >
-          <text class="btn-text">提交申诉</text>
+      <!-- 操作按钮卡片 -->
+      <view class="restored-action-card">
+        <button class="view-live-post-btn" bindtap="navigateToPostDetail">
+          <text class="btn-text">前往查看原帖</text>
+        </button>
+        <button class="back-home-btn" bindtap="navigateBack">
+          <text class="btn-text">返回通知列表</text>
         </button>
       </view>
-    </view>
+    </block>
+
+    <!-- 分支二：【违规下架 / 申诉处置记录模式（noticeMode !== 'restored'）】专职展示违规问题与申诉入口 -->
+    <block wx:else>
+      <!-- 处置结果卡片 -->
+      <view class="section-card xhs-result-card">
+        <view class="xhs-card-title">处置结果</view>
+        <view class="xhs-result-text {{isCurrentlyRestored ? 'text-restored' : 'text-danger'}}">
+          {{isCurrentlyRestored ? '违规下架处置（当前已撤销并恢复）' : moderation.actionText}}
+        </view>
+        <view class="xhs-status-tag-restored" wx:if="{{isCurrentlyRestored}}">
+          ✓ 当前已通过复核，原帖已重新上架
+        </view>
+        <view class="xhs-time-sub" wx:if="{{moderation.formattedTime || moderation.timeText}}">
+          处置时间：{{moderation.formattedTime || moderation.timeText}}
+        </view>
+      </view>
+
+      <!-- 存在问题卡片 -->
+      <view class="section-card xhs-problem-card">
+        <view class="xhs-card-title-row">
+          <text class="xhs-card-title">存在问题</text>
+          <view class="rules-wiki-link" bindtap="navigateToCommunityGuidelines">
+            <text>规则百科</text>
+            <text class="arrow">＞</text>
+          </view>
+        </view>
+
+        <view class="problem-summary-text">{{moderation.reason || '帖子存在违反校园社区规范的内容'}}</view>
+
+        <view class="problem-items-list">
+          <view class="problem-item" wx:for="{{ruleClauses}}" wx:key="ruleId">
+            <text class="item-num">{{item.num}}.</text>
+            <text class="item-text">{{item.text}}</text>
+          </view>
+        </view>
+      </view>
+
+      <!-- 平台建议卡片 -->
+      <view class="section-card xhs-advice-card">
+        <view class="xhs-card-title">平台建议</view>
+        <view class="advice-item">
+          <text class="item-num">1.</text>
+          <text class="item-text">我们理解同学们的日常交流与互助需求，站外非规范引导可能会破坏校园交流体验，也容易存在交易与隐私安全风险。请及时规范发帖内容，避免在帖子、评论区等场景发布敏感或外部引流信息。</text>
+        </view>
+      </view>
+
+      <!-- 申诉处理卡片 -->
+      <view class="section-card xhs-appeal-card">
+        <view class="xhs-card-title">申诉处理</view>
+
+        <!-- 状态 1：申诉复核中 -->
+        <view class="appeal-status-box status-box-pending" wx:if="{{appeal.status === 'pending'}}">
+          <view class="appeal-status-header">
+            <text class="appeal-status-tag">🕒 申诉复核中</text>
+            <text class="appeal-time" wx:if="{{appeal.formattedCreatedAt || appeal.createdAt}}">{{appeal.formattedCreatedAt || appeal.createdAt}}</text>
+          </view>
+          <view class="appeal-detail-item">
+            <text class="label">我的申诉理由：</text>
+            <text class="val">{{appeal.userReason || '无详细陈述'}}</text>
+          </view>
+          <view class="appeal-tip-sub">管理人员将在 24 小时内进行人工复核，复核通过后内容将自动恢复展示。</view>
+        </view>
+
+        <!-- 状态 2：申诉已通过 / 帖子已恢复 -->
+        <view class="appeal-status-box status-box-approved" wx:elif="{{appeal.status === 'approved' || isCurrentlyRestored}}">
+          <view class="appeal-status-header">
+            <text class="appeal-status-tag tag-success">✅ 申诉已通过 / 限制已撤销</text>
+          </view>
+          <view class="appeal-detail-item" wx:if="{{appeal.processReason}}">
+            <text class="label">复核答复：</text>
+            <text class="val">{{appeal.processReason}}</text>
+          </view>
+          <view class="appeal-tip-sub">经复核，已撤销对该内容的处置措施并恢复正常浏览。</view>
+          <view class="appeal-btn-row">
+            <button class="re-appeal-btn" bindtap="navigateToPostDetail">查看当前帖子</button>
+          </view>
+        </view>
+
+        <!-- 状态 3：申诉未通过（已驳回） -->
+        <view class="appeal-status-box status-box-rejected" wx:elif="{{appeal.status === 'rejected' || noticeMode === 'appeal_rejected'}}">
+          <view class="appeal-status-header">
+            <text class="appeal-status-tag tag-danger">❌ 申诉未通过</text>
+          </view>
+          <view class="appeal-detail-item" wx:if="{{appeal.processReason || moderation.reason}}">
+            <text class="label">驳回原因：</text>
+            <text class="val">{{appeal.processReason || moderation.reason || '经管理员复核，原内容仍不符合社区规范，维持处置。'}}</text>
+          </view>
+          <view class="appeal-btn-row">
+            <button class="re-appeal-btn" bindtap="reAppeal">重新修改申诉理由</button>
+          </view>
+        </view>
+
+        <!-- 状态 4：未申诉（展示申诉输入框） -->
+        <view class="appeal-form-box" wx:else>
+          <view class="appeal-form-tip">如对上述处置结果存在异议，请填写申诉理由并提交人工审核：</view>
+          <textarea
+            class="appeal-textarea"
+            placeholder="请详细说明您的申诉理由（至少 5 个字），如发帖背景、不存在违规行为的证明说明等…"
+            maxlength="300"
+            value="{{appealForm.reason}}"
+            bindinput="onReasonInput"
+          ></textarea>
+          <view class="word-counter">{{appealForm.reason ? appealForm.reason.length : 0}}/300</view>
+          <button
+            class="submit-appeal-btn {{appealForm.reason.length >= 5 ? 'active' : ''}}"
+            loading="{{submitting}}"
+            disabled="{{submitting || appealForm.reason.length < 5}}"
+            bindtap="submitAppeal"
+          >
+            <text class="btn-text">提交申诉</text>
+          </button>
+        </view>
+      </view>
+    </block>
   </view>
 </view>
 
