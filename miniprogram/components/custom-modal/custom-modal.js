@@ -53,6 +53,19 @@ Component({
   methods: {
     noop() {},
 
+    _clearCloseTimer() {
+      if (this._closeTimer) {
+        clearTimeout(this._closeTimer);
+        this._closeTimer = null;
+      }
+    },
+
+    _nextSession() {
+      this._clearCloseTimer();
+      this._sessionToken = (this._sessionToken || 0) + 1;
+      return this._sessionToken;
+    },
+
     syncTheme() {
       try {
         const isDark = Boolean(themeService && typeof themeService.isDarkMode === 'function' && themeService.isDarkMode());
@@ -65,6 +78,7 @@ Component({
      */
     openModal(options = {}) {
       this.syncTheme();
+      this._nextSession();
       return new Promise((resolve, reject) => {
         const defaultConfirmColor = this.data.isDark ? '#60a5fa' : '#384f8f';
         const defaultCancelColor = this.data.isDark ? '#9ca3af' : '#6b7280';
@@ -98,6 +112,7 @@ Component({
      */
     openActionSheet(options = {}) {
       this.syncTheme();
+      this._nextSession();
       return new Promise((resolve, reject) => {
         const itemList = Array.isArray(options.itemList) ? options.itemList : [];
         this.setData({
@@ -123,6 +138,7 @@ Component({
      */
     openDrawer(options = {}) {
       this.syncTheme();
+      this._nextSession();
       return new Promise((resolve, reject) => {
         this.setData({
           visible: true,
@@ -182,13 +198,18 @@ Component({
     },
 
     close(result) {
+      const session = this._sessionToken;
       this.setData({ animateShow: false });
-      setTimeout(() => {
-        this.setData({
-          visible: false,
-          _resolve: null,
-          _reject: null
-        });
+      this._clearCloseTimer();
+      this._closeTimer = setTimeout(() => {
+        this._closeTimer = null;
+        if (this._sessionToken === session) {
+          this.setData({
+            visible: false,
+            _resolve: null,
+            _reject: null
+          });
+        }
       }, 220);
     }
   }

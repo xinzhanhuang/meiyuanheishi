@@ -721,16 +721,25 @@ Page({
     var _id = app.userInfo && app.userInfo.userId;
     // 检测评论作者
     var pdwb = e.currentTarget.dataset.id1 !== undefined ? e.currentTarget.dataset.id1 : e.currentTarget.dataset.id0;
+    var authorUserId = e.currentTarget.dataset.authorUserId;
+    var commentIdentityId = e.currentTarget.dataset.identityId;
     var post = this.data.ss_xx || {};
     var postDetail = post.ss_xx || {};
     var postOwnerId = postDetail.lzid || post.authorId || post.userId || '';
+    var masks = (app.userInfo && Array.isArray(app.userInfo.masks)) ? app.userInfo.masks : [];
 
-    var isCommentOwner = Boolean(_id && pdwb === _id);
+    var isCommentOwner = Boolean(
+      (_id && (pdwb === _id || authorUserId === _id || commentIdentityId === _id)) ||
+      (masks.length > 0 && masks.some(m => m && (
+        m.identityId === pdwb || m.maskId === pdwb ||
+        m.identityId === commentIdentityId || m.maskId === commentIdentityId ||
+        m.identityId === authorUserId || m.maskId === authorUserId
+      )))
+    );
     var isPostOwner = Boolean(_id && _id === postOwnerId);
     if (!isPostOwner && _id) {
       // 复用马甲身份反查逻辑，与 showCommentMenu 保持一致
       var postMaskId = post.identityId || postDetail.identityId || post.maskId || postDetail.maskId || (post.isMask ? postOwnerId : '');
-      var masks = (app.userInfo && Array.isArray(app.userInfo.masks)) ? app.userInfo.masks : [];
       if (postMaskId && masks.some(m => m && (m.identityId === postMaskId || m.maskId === postMaskId))) {
         isPostOwner = true;
       }

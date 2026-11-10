@@ -16,19 +16,26 @@ module.exports = {
     }
 
     const userId = app.userInfo && app.userInfo.userId
+    const masks = (app.userInfo && Array.isArray(app.userInfo.masks)) ? app.userInfo.masks : []
     const post = this.data.ss_xx || {}
     const postDetail = post.ss_xx || {}
     const postAuthorId = post.authorId || postDetail.lzid || post.userId || ''
     let isPostOwner = Boolean(userId && userId === postAuthorId)
     if (!isPostOwner) {
       const postMaskId = post.identityId || postDetail.identityId || post.maskId || postDetail.maskId || (post.isMask ? postAuthorId : '')
-      const masks = (app.userInfo && Array.isArray(app.userInfo.masks)) ? app.userInfo.masks : []
       if (postMaskId && masks.some(m => m && (m.identityId === postMaskId || m.maskId === postMaskId))) {
         isPostOwner = true
       }
     }
 
-    const isCommentOwner = item && (item.plrid === userId || (item.identityId && item.identityId === userId))
+    const isCommentOwner = Boolean(item && (
+      (userId && (item.plrid === userId || item.authorUserId === userId || (item.identityId && item.identityId === userId))) ||
+      (masks.length > 0 && masks.some(m => m && (
+        m.identityId === item.identityId || m.maskId === item.identityId ||
+        m.identityId === item.plrid || m.maskId === item.plrid ||
+        m.identityId === item.authorUserId || m.maskId === item.authorUserId
+      )))
+    ))
     const modRole = this.data.hostModerationRole || ''
     const canModerate = modRole === 'hq_admin' || modRole === 'big_host'
 
@@ -156,6 +163,8 @@ module.exports = {
     const dataset = isMainOrPinned
       ? {
           id0: item.plrid,
+          identityId: item.identityId,
+          authorUserId: item.authorUserId,
           index: effectiveIndex,
           time: item.time,
           huifunb: item.huifunb,
@@ -170,6 +179,8 @@ module.exports = {
           time: parentitem ? parentitem.time : item.time,
           index1,
           id1: item.plrid,
+          identityId: item.identityId,
+          authorUserId: item.authorUserId,
           time1: item.time,
           commentId: item.commentId || item._id,
           rootCommentId: parentitem ? (parentitem.commentId || parentitem._id) : undefined,
