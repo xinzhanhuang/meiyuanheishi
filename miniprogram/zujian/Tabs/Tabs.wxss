@@ -1,16 +1,40 @@
-.active{
-  
-  border-bottom:4px solid rgb(0, 38, 255);
-  
-}
-.title1{
-    color:#313131;
-    font-size: 26rpx;
-    font-weight: 500;
-    
-}
-.wai{
-    
-    background-color:rgb(255, 255, 255);
+.wai {
+  background-color: transparent;
   width: 170rpx;
+  height: 100%;
+  display: flex;
+  align-items: center;
+}
+
+.tabs-list {
+  display: flex;
+  align-items: center;
+  height: 100%;
+  width: 100%;
+}
+
+.tab-item {
+  flex: 1;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  height: 100%;
+  position: relative;
+  box-sizing: border-box;
+}
+
+.title1 {
+  color: rgba(255, 255, 255, 0.8);
+  font-size: 28rpx;
+  font-weight: 500;
+  transition: all 0.2s ease;
+  line-height: 1;
+}
+
+/* 选中项：纯靠高亮纯白和字重区分，无底部小条，极简纯净 */
+.tab-item.active .title1 {
+  color: #2563eb;
+  color: #ffffff;
+  font-weight: 700;
+  font-size: 30rpx;
 }

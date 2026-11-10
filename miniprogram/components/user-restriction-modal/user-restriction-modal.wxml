@@ -1,0 +1,106 @@
+<!-- 违规处罚/禁言半屏抽屉组件 (对齐 2.0 规范与朵朵视觉) -->
+<view class="restriction-mask" wx:if="{{show}}" bindtap="onClose" catchtouchmove="preventD"></view>
+<view class="restriction-panel {{show ? 'panel-show' : ''}}" catchtap="preventBubble" catchtouchmove="preventD">
+  <!-- 头部把手与标题 -->
+  <view class="restriction-drag-handle"></view>
+  <view class="restriction-header">
+    <view class="header-title-box">
+      <text class="header-title">违规管理处置</text>
+      <text class="header-subtitle">依据校园公约进行梯度治理，所有操作记录审计日志</text>
+    </view>
+    <view class="header-close-btn" bindtap="onClose">✕</view>
+  </view>
+
+  <!-- 目标用户简要名片 -->
+  <view class="target-user-card" wx:if="{{targetUser}}">
+    <image class="target-avatar" src="{{targetUser.avatar || '/images/message/touxiang1.png'}}" mode="aspectFill" />
+    <view class="target-info">
+      <view class="target-name-row">
+        <text class="target-name">{{targetUser.name || '校园同学'}}</text>
+        <text class="target-tag" wx:if="{{targetUser.schoolName || targetUser.schoolId}}">{{targetUser.schoolName || targetUser.schoolId}}</text>
+      </view>
+      <view class="target-meta">
+        <text class="meta-item">历史违规: <text class="highlight-val">{{targetUser.violationCount || 0}}</text> 次</text>
+        <text class="meta-dot">·</text>
+        <text class="meta-item" wx:if="{{currentRestrictionText}}">当前状态: <text class="warn-val">{{currentRestrictionText}}</text></text>
+        <text class="meta-item status-normal" wx:else>当前状态: 正常</text>
+      </view>
+    </view>
+  </view>
+
+  <!-- 处置措施类型选择 -->
+  <view class="section-title">选择处置措施</view>
+  <view class="action-type-grid">
+    <view 
+      class="action-type-item {{selectedType === 'comment' ? 'selected' : ''}}"
+      bindtap="onSelectType"
+      data-type="comment"
+    >
+      <text class="type-icon">🔇</text>
+      <text class="type-title">{{hasCommentRestriction ? '解除禁言' : '禁止评论'}}</text>
+      <text class="type-desc">{{hasCommentRestriction ? '恢复正常评论' : '禁止发表评论'}}</text>
+    </view>
+
+    <view 
+      class="action-type-item {{selectedType === 'post' ? 'selected' : ''}}"
+      bindtap="onSelectType"
+      data-type="post"
+    >
+      <text class="type-icon">🚫</text>
+      <text class="type-title">{{hasPostRestriction ? '解除禁发帖' : '禁止发帖'}}</text>
+      <text class="type-desc">{{hasPostRestriction ? '恢复正常发帖' : '禁止在全校发帖'}}</text>
+    </view>
+
+    <view 
+      wx:if="{{canFreeze && postId}}"
+      class="action-type-item danger-item {{selectedType === 'freeze' ? 'selected danger-selected' : ''}}"
+      bindtap="onSelectType"
+      data-type="freeze"
+    >
+      <text class="type-icon">⚡</text>
+      <text class="type-title">紧急冻结</text>
+      <text class="type-desc">针对当前违规帖冻结</text>
+    </view>
+  </view>
+
+  <!-- 快捷理由标签 -->
+  <view class="section-title">处置理由（必填）</view>
+  <view class="preset-reasons-wrap">
+    <view 
+      wx:for="{{presetReasons}}" 
+      wx:key="*this"
+      class="reason-tag {{reason === item ? 'tag-active' : ''}}"
+      bindtap="onSelectPresetReason"
+      data-reason="{{item}}"
+    >
+      {{item}}
+    </view>
+  </view>
+
+  <!-- 自定义理由输入框 -->
+  <view class="reason-input-wrap">
+    <textarea 
+      class="reason-textarea" 
+      placeholder="请输入具体违规处置理由（必填，存入审计日志）"
+      placeholder-class="placeholder-cls"
+      maxlength="200"
+      value="{{reason}}"
+      bindinput="onReasonInput"
+    />
+    <text class="char-count">{{reason.length || 0}}/200</text>
+  </view>
+
+  <!-- 底部操作按钮 -->
+  <view class="restriction-footer">
+    <button class="cancel-btn" bindtap="onClose">取消</button>
+    <button 
+      class="confirm-btn {{(!reason || isSubmitting) ? 'btn-disabled' : ''}}" 
+      bindtap="onSubmit"
+      disabled="{{!reason || isSubmitting}}"
+    >
+      {{isSubmitting ? '处理中...' : (selectedType === 'freeze' ? '确认紧急冻结' : '确认执行处置')}}
+    </button>
+  </view>
+
+  <view class="safe-area-bottom"></view>
+</view>

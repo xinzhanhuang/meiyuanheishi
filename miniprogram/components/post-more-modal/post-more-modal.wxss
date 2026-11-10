@@ -1,0 +1,208 @@
+/* 遮罩层 */
+.more-operate-mask,
+.report-dialog-mask {
+  position: fixed;
+  top: 0;
+  left: 0;
+  right: 0;
+  bottom: 0;
+  background: rgba(0, 0, 0, 0.45);
+  z-index: 3000;
+}
+
+/* 半屏抽屉容器 */
+.more-operate-panel,
+.report-dialog-panel {
+  position: fixed;
+  left: 0;
+  right: 0;
+  bottom: 0;
+  background: var(--color-card, #ffffff);
+  border-radius: 32rpx 32rpx 0 0;
+  padding: 36rpx 40rpx calc(30rpx + env(safe-area-inset-bottom));
+  z-index: 3001;
+  transform: translateY(100%);
+  transition: transform 0.25s cubic-bezier(0.25, 1, 0.5, 1);
+  display: flex;
+  flex-direction: column;
+  box-sizing: border-box;
+  box-shadow: 0 -8rpx 30rpx rgba(0, 0, 0, 0.08);
+}
+
+.more-operate-panel.panel-show,
+.report-dialog-panel.panel-show {
+  transform: translateY(0);
+}
+
+.more-operate-header {
+  display: flex;
+  justify-content: space-between;
+  align-items: center;
+  margin-bottom: 24rpx;
+}
+
+.more-operate-grid {
+  display: grid;
+  gap: 20rpx;
+  grid-template-columns: repeat(2, 1fr);
+  width: 100%;
+  box-sizing: border-box;
+  margin-bottom: 24rpx;
+}
+
+.more-operate-card {
+  display: flex;
+  align-items: center;
+  background-color: var(--color-sub-bg, #f7f8fa);
+  border-radius: 16rpx;
+  padding: 26rpx 24rpx;
+  box-sizing: border-box;
+  border: 1rpx solid var(--color-border, #edf0f5);
+  transition: background-color 0.15s;
+}
+
+.more-operate-card:active {
+  background-color: var(--color-border, #ebeef5);
+}
+
+.btn-reset {
+  margin: 0 !important;
+  font-size: inherit !important;
+  line-height: inherit !important;
+  font-weight: normal !important;
+  color: inherit !important;
+  width: 100% !important;
+}
+
+.btn-reset::after {
+  border: none;
+}
+
+.more-operate-card-icon {
+  width: 42rpx;
+  height: 42rpx;
+  margin-right: 16rpx;
+  flex-shrink: 0;
+}
+
+.more-operate-card-emoji {
+  font-size: 34rpx;
+  margin-right: 16rpx;
+  line-height: 1;
+}
+
+.more-operate-card-text {
+  font-size: 28rpx;
+  font-weight: 500;
+  color: var(--color-text-title, #333333);
+  white-space: nowrap;
+}
+
+.more-operate-card-text.danger-text {
+  color: #e54d42;
+}
+
+/* 二级弹窗：举报原因头部 */
+.report-dialog-header {
+  display: flex;
+  justify-content: space-between;
+  align-items: center;
+  margin-bottom: 24rpx;
+}
+
+.report-dialog-title-box {
+  display: flex;
+  flex-direction: column;
+  flex: 1;
+}
+
+.report-dialog-subtitle {
+  font-size: 22rpx;
+  color: var(--color-text-muted, #999999);
+  margin-top: 6rpx;
+}
+
+.report-header-submit-btn {
+  height: 54rpx;
+  line-height: 54rpx;
+  padding: 0 26rpx;
+  border-radius: 28rpx;
+  background: linear-gradient(135deg, #ff5e36 0%, #eb4132 100%);
+  color: #ffffff;
+  font-size: 26rpx;
+  font-weight: 600;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  flex-shrink: 0;
+  margin-left: 20rpx;
+  box-shadow: 0 4rpx 14rpx rgba(235, 65, 50, 0.28);
+  transition: all 0.2s;
+  cursor: pointer;
+}
+
+.report-header-submit-btn.disabled {
+  background: var(--color-sub-bg, #f0f2f5);
+  color: var(--color-text-muted, #b0b7c3);
+  box-shadow: none;
+  pointer-events: none;
+}
+
+.report-reasons-list {
+  display: flex;
+  flex-direction: column;
+  margin-top: 10rpx;
+}
+
+.report-reason-item {
+  display: flex;
+  justify-content: space-between;
+  align-items: center;
+  padding: 28rpx 0;
+  border-bottom: 1rpx solid var(--color-border, #f2f4f7);
+  cursor: pointer;
+}
+
+.report-reason-item:last-child {
+  border-bottom: none;
+}
+
+.report-reason-text {
+  font-size: 29rpx;
+  color: var(--color-text, #2c3e50);
+  font-weight: 500;
+  transition: color 0.15s;
+}
+
+.report-reason-text.selected {
+  color: #eb4d3d;
+  font-weight: 600;
+}
+
+.report-check-box {
+  width: 40rpx;
+  height: 40rpx;
+  border-radius: 50%;
+  border: 2rpx solid var(--color-text-muted, #c2c8d5);
+  box-sizing: border-box;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  transition: all 0.15s;
+}
+
+.report-check-box.checked {
+  border-color: #eb4d3d;
+  background-color: #eb4d3d;
+}
+
+.report-check-box .check-icon {
+  color: #ffffff;
+  font-size: 24rpx;
+  font-weight: bold;
+  line-height: 1;
+}
+
+.modal-safe-area {
+  height: env(safe-area-inset-bottom);
+}

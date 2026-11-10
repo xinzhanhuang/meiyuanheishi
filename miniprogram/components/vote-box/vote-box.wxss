@@ -1,10 +1,10 @@
 .vote-root-wrap {
-  --bg-2: #f7f7f7;
-  --bg-3: #ffffff;
-  --color-border: #e5e5e5;
-  --color-text-base: #222222;
-  --color-text-desc: #777777;
-  --color-text-disabled: #999999;
+  --bg-2: var(--color-sub-bg, #f7f7f7);
+  --bg-3: var(--color-card, #ffffff);
+  --color-border: var(--ui-border, #e5e5e5);
+  --color-text-base: var(--color-text-title, #222222);
+  --color-text-desc: var(--color-text-secondary, #777777);
+  --color-text-disabled: var(--color-text-muted, #999999);
   --color-text-link: #75a1ff;
   --color-text-white: #ffffff;
   --bg-color-link-pure: #576b94;

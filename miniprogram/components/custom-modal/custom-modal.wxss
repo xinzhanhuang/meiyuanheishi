@@ -1,0 +1,397 @@
+/* ========================================================
+ * custom-modal.wxss
+ * 全局统一弹窗系统样式（居中对话框 / 操作菜单 / 半屏抽屉）
+ * ======================================================== */
+
+.custom-modal-root {
+  position: fixed;
+  top: 0;
+  left: 0;
+  right: 0;
+  bottom: 0;
+  z-index: 99999;
+}
+
+/* 1. 半透明遮罩层 */
+.custom-modal-mask {
+  position: absolute;
+  top: 0;
+  left: 0;
+  right: 0;
+  bottom: 0;
+  background-color: rgba(0, 0, 0, 0.55);
+  opacity: 0;
+  transition: opacity 0.22s ease-out;
+  backdrop-filter: none;
+  -webkit-backdrop-filter: none;
+}
+
+.custom-modal-mask.mask-show {
+  opacity: 1;
+}
+
+/* 2. 形态 1：居中对话框 (Center Dialog) */
+.custom-dialog-container {
+  position: absolute;
+  top: 45%;
+  left: 50%;
+  transform: translate(-50%, -50%) scale(0.92);
+  width: 600rpx;
+  max-width: 86vw;
+  opacity: 0;
+  transition: all 0.22s cubic-bezier(0.2, 0.8, 0.25, 1);
+  box-sizing: border-box;
+}
+
+.custom-dialog-container.dialog-show {
+  transform: translate(-50%, -50%) scale(1);
+  opacity: 1;
+}
+
+.custom-dialog-card {
+  background-color: #ffffff;
+  border-radius: 28rpx;
+  overflow: hidden;
+  box-shadow: 0 16rpx 48rpx rgba(0, 0, 0, 0.16);
+  display: flex;
+  flex-direction: column;
+}
+
+.custom-dialog-header {
+  padding: 44rpx 40rpx 16rpx 40rpx;
+  text-align: center;
+}
+
+.custom-dialog-title {
+  font-size: 34rpx;
+  font-weight: 600;
+  color: #111827;
+  line-height: 48rpx;
+}
+
+.custom-dialog-body {
+  padding: 16rpx 44rpx 36rpx 44rpx;
+  text-align: center;
+}
+
+.custom-dialog-content {
+  font-size: 28rpx;
+  line-height: 44rpx;
+  color: #4b5563;
+  white-space: pre-line;
+}
+
+.custom-dialog-input-wrapper {
+  margin-top: 24rpx;
+  background-color: #f3f4f6;
+  border-radius: 14rpx;
+  padding: 16rpx 20rpx;
+}
+
+.custom-dialog-input {
+  width: 100%;
+  font-size: 28rpx;
+  color: #111827;
+  text-align: left;
+}
+
+.custom-dialog-placeholder {
+  color: #9ca3af;
+}
+
+.custom-dialog-footer {
+  display: flex;
+  border-top: 1rpx solid #e5e7eb;
+}
+
+.custom-dialog-btn {
+  flex: 1;
+  height: 96rpx;
+  line-height: 96rpx;
+  text-align: center;
+  font-size: 32rpx;
+  font-weight: 500;
+  transition: background-color 0.15s;
+}
+
+.custom-dialog-btn.cancel-btn {
+  color: #6b7280;
+  border-right: 1rpx solid #e5e7eb;
+}
+
+.custom-dialog-btn.confirm-btn {
+  color: var(--color-primary, #384f8f);
+  font-weight: 600;
+}
+
+.custom-dialog-btn.danger-btn {
+  color: #ef4444 !important;
+}
+
+.custom-btn-hover {
+  background-color: rgba(0, 0, 0, 0.05);
+}
+
+/* 3. 形态 2：底部操作菜单 (ActionSheet) */
+.custom-actionsheet-container {
+  position: absolute;
+  left: 0;
+  right: 0;
+  bottom: 0;
+  transform: translateY(100%);
+  transition: transform 0.24s cubic-bezier(0.2, 0.8, 0.25, 1);
+  box-sizing: border-box;
+}
+
+.custom-actionsheet-container.sheet-show {
+  transform: translateY(0);
+}
+
+.custom-actionsheet-panel {
+  background-color: #ffffff;
+  border-top-left-radius: 36rpx;
+  border-top-right-radius: 36rpx;
+  overflow: hidden;
+  box-shadow: 0 -8rpx 32rpx rgba(0, 0, 0, 0.08);
+}
+
+.sheet-drag-handle {
+  width: 64rpx;
+  height: 8rpx;
+  background-color: #e5e7eb;
+  border-radius: 4rpx;
+  margin: 16rpx auto 4rpx auto;
+}
+
+.custom-actionsheet-header {
+  padding: 24rpx 32rpx 16rpx 32rpx;
+  text-align: center;
+  border-bottom: 1rpx solid #f3f4f6;
+}
+
+.custom-actionsheet-title {
+  font-size: 26rpx;
+  color: #6b7280;
+}
+
+.custom-actionsheet-menu {
+  display: flex;
+  flex-direction: column;
+}
+
+.custom-actionsheet-item {
+  height: 104rpx;
+  display: flex;
+  flex-direction: column;
+  justify-content: center;
+  align-items: center;
+  border-bottom: 1rpx solid #f3f4f6;
+  transition: background-color 0.15s;
+}
+
+.custom-actionsheet-text {
+  font-size: 32rpx;
+  color: #1f2937;
+  font-weight: 500;
+}
+
+.custom-actionsheet-subtext {
+  font-size: 22rpx;
+  color: #9ca3af;
+  margin-top: 4rpx;
+}
+
+.custom-actionsheet-item.danger-item .custom-actionsheet-text {
+  color: #ef4444;
+}
+
+.custom-actionsheet-divider {
+  height: 16rpx;
+  background-color: #f3f4f6;
+}
+
+.custom-actionsheet-cancel {
+  height: 104rpx;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  transition: background-color 0.15s;
+}
+
+.custom-actionsheet-cancel-text {
+  font-size: 32rpx;
+  font-weight: 500;
+  color: #4b5563;
+}
+
+.sheet-item-hover {
+  background-color: rgba(0, 0, 0, 0.03);
+}
+
+/* 4. 形态 3：半屏内容抽屉 (Half-Screen Drawer) */
+.custom-drawer-container {
+  position: absolute;
+  left: 0;
+  right: 0;
+  bottom: 0;
+  transform: translateY(100%);
+  transition: transform 0.24s cubic-bezier(0.2, 0.8, 0.25, 1);
+}
+
+.custom-drawer-container.drawer-show {
+  transform: translateY(0);
+}
+
+.custom-drawer-panel {
+  background-color: #ffffff;
+  border-top-left-radius: 36rpx;
+  border-top-right-radius: 36rpx;
+  max-height: 80vh;
+  min-height: 380rpx;
+  display: flex;
+  flex-direction: column;
+  overflow: hidden;
+  box-shadow: 0 -8rpx 32rpx rgba(0, 0, 0, 0.08);
+}
+
+.custom-drawer-header {
+  height: 96rpx;
+  padding: 0 32rpx;
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  border-bottom: 1rpx solid #f3f4f6;
+}
+
+.custom-drawer-title {
+  font-size: 32rpx;
+  font-weight: 600;
+  color: #111827;
+}
+
+.custom-drawer-close {
+  font-size: 36rpx;
+  color: #9ca3af;
+  padding: 10rpx;
+}
+
+.custom-drawer-body {
+  flex: 1;
+  padding: 24rpx 32rpx;
+  box-sizing: border-box;
+}
+
+.custom-drawer-content {
+  font-size: 28rpx;
+  line-height: 44rpx;
+  color: #4b5563;
+}
+
+.custom-drawer-footer {
+  padding: 20rpx 32rpx;
+  display: flex;
+  gap: 20rpx;
+  border-top: 1rpx solid #f3f4f6;
+}
+
+.custom-drawer-btn {
+  flex: 1;
+  height: 84rpx;
+  line-height: 84rpx;
+  border-radius: 42rpx;
+  text-align: center;
+  font-size: 30rpx;
+  font-weight: 500;
+}
+
+.custom-drawer-btn.cancel-btn {
+  background-color: #f3f4f6;
+  color: #4b5563;
+}
+
+.custom-drawer-btn.confirm-btn {
+  color: #ffffff;
+}
+
+.safe-area-bottom {
+  padding-bottom: constant(safe-area-inset-bottom);
+  padding-bottom: env(safe-area-inset-bottom);
+}
+
+.btn-hover-opacity {
+  opacity: 0.6;
+}
+
+/* ========================================================
+ * 5. 深色模式暗黑全量适配 (Dark Mode)
+ * ======================================================== */
+.custom-modal-root.theme-dark .custom-dialog-card,
+.custom-modal-root.theme-dark .custom-actionsheet-panel,
+.custom-modal-root.theme-dark .custom-drawer-panel {
+  background-color: #1e1f24 !important;
+  color: #f3f4f6 !important;
+  border: 1rpx solid #2b2c33;
+}
+
+.custom-modal-root.theme-dark .sheet-drag-handle {
+  background-color: #3a3c46 !important;
+}
+
+.custom-modal-root.theme-dark .custom-dialog-title,
+.custom-modal-root.theme-dark .custom-drawer-title,
+.custom-modal-root.theme-dark .custom-actionsheet-text {
+  color: #f3f4f6 !important;
+}
+
+.custom-modal-root.theme-dark .custom-dialog-content,
+.custom-modal-root.theme-dark .custom-drawer-content {
+  color: #d1d5db !important;
+}
+
+.custom-modal-root.theme-dark .custom-dialog-input-wrapper {
+  background-color: #262830 !important;
+  border: 1rpx solid #333642;
+}
+
+.custom-modal-root.theme-dark .custom-dialog-input {
+  color: #f3f4f6 !important;
+}
+
+.custom-modal-root.theme-dark .custom-dialog-placeholder {
+  color: #6b7280 !important;
+}
+
+.custom-modal-root.theme-dark .custom-dialog-footer,
+.custom-modal-root.theme-dark .custom-actionsheet-header,
+.custom-modal-root.theme-dark .custom-actionsheet-item,
+.custom-modal-root.theme-dark .custom-drawer-header,
+.custom-modal-root.theme-dark .custom-drawer-footer {
+  border-color: #2b2c33 !important;
+}
+
+.custom-modal-root.theme-dark .custom-dialog-btn.cancel-btn {
+  border-right-color: #2b2c33 !important;
+  color: #9ca3af !important;
+}
+
+.custom-modal-root.theme-dark .custom-actionsheet-divider {
+  background-color: #16171a !important;
+}
+
+.custom-modal-root.theme-dark .custom-actionsheet-cancel-text {
+  color: #9ca3af !important;
+}
+
+.custom-modal-root.theme-dark .custom-actionsheet-subtext {
+  color: #6b7280 !important;
+}
+
+.custom-modal-root.theme-dark .custom-drawer-btn.cancel-btn {
+  background-color: #2b2c33 !important;
+  color: #d1d5db !important;
+}
+
+.custom-modal-root.theme-dark .custom-btn-hover,
+.custom-modal-root.theme-dark .sheet-item-hover {
+  background-color: #282a30 !important;
+}

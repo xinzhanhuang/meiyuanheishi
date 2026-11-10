@@ -1,10 +1,18 @@
 var utils = require('../../utils/util')
 
 Component({
+    options: {
+        styleIsolation: 'apply-shared'
+    },
     properties: {
         item: {
             type: Object,
-            value: {}
+            value: {},
+            observer(newVal) {
+                if (newVal && newVal.ss_xx && Array.isArray(newVal.ss_xx.tp) && !Array.isArray(newVal.ss_xx.tp2)) {
+                    newVal.ss_xx.tp2 = newVal.ss_xx.tp.map(() => ({ loaded: false }))
+                }
+            }
         },
         index: {
             type: Number,
@@ -26,6 +34,10 @@ Component({
         isPinned: {
             type: Boolean,
             value: false
+        },
+        highlightKeyword: {
+            type: String,
+            value: ''
         }
     },
 
@@ -34,17 +46,53 @@ Component({
         authorSchoolLabel: '',
         likeAnim: false,
         isExpanded: false,
-        isLongText: false
+        isLongText: false,
+        contentSegments: []
     },
 
     observers: {
         item: function (item) {
             this.updateAuthorSchool(item)
             this.checkLongText(item)
+            var nr = (item && item.ss_xx && item.ss_xx.nr) || (item && item.content) || ''
+            this.updateContentSegments(nr, this.data.highlightKeyword)
+        },
+        highlightKeyword: function (kw) {
+            var item = this.data.item
+            var nr = (item && item.ss_xx && item.ss_xx.nr) || (item && item.content) || ''
+            this.updateContentSegments(nr, kw)
         }
     },
 
     methods: {
+        updateContentSegments: function (content, rawKw) {
+            var text = (typeof content === 'string') ? content : ''
+            var kw = (typeof rawKw === 'string') ? rawKw.trim() : ''
+            if (!text || !kw) {
+                this.setData({ contentSegments: [] })
+                return
+            }
+            var tokens = kw.split(/\s+/).filter(Boolean).map(function (t) {
+                return t.replace(/[.*+?^${}()|[\]\\]/g, '\\$&')
+            })
+            if (!tokens.length) {
+                this.setData({ contentSegments: [] })
+                return
+            }
+            try {
+                var regex = new RegExp('(' + tokens.join('|') + ')', 'gi')
+                var parts = text.split(regex)
+                var segments = parts.filter(Boolean).map(function (part) {
+                    var isHit = tokens.some(function (t) {
+                        return part.toLowerCase() === t.toLowerCase()
+                    })
+                    return { text: part, highlight: isHit }
+                })
+                this.setData({ contentSegments: segments })
+            } catch (_) {
+                this.setData({ contentSegments: [] })
+            }
+        },
         checkLongText: function (item) {
             var nr = (item && item.ss_xx && item.ss_xx.nr) || ''
             var isLong = nr.length > 180 || (nr.split('\n').length > 6)
@@ -86,10 +134,12 @@ Component({
             var item = this.data.item;
             if (!item) return;
             var detail = item.ss_xx || {};
-            if (detail.niming1) {
+            var niming = detail.niming1 === true || detail.niming1 === 'true' || detail.niming1 === 1;
+            if (niming) {
                 wx.showToast({ title: '匿名同学未公开主页', icon: 'none' });
                 return;
             }
+
             if (item.isMask || item.maskId || detail.isMask) {
                 var maskId = item.maskId || detail.maskId || item.identityId || detail.identityId || 'mask';
                 wx.navigateTo({
@@ -100,6 +150,7 @@ Component({
                 });
                 return;
             }
+
             var userId = item.userId || item.authorId || detail.lzid || item._openid;
             if (userId) {
                 wx.navigateTo({

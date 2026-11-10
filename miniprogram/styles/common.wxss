@@ -141,13 +141,14 @@ button.ui-btn[disabled] {
  * 3. 遮罩层 (Mask Overlay)
  * ======================================================== */
 
-.ui-mask {
+.ui-mask,
+.ui-modal-mask {
   position: fixed;
   top: 0;
   left: 0;
   right: 0;
   bottom: 0;
-  background-color: var(--ui-mask, rgba(0, 0, 0, 0.6));
+  background-color: var(--weui-OVERLAY, rgba(0, 0, 0, 0.5));
   z-index: var(--ui-z-mask, 1000);
   display: flex;
   align-items: center;
@@ -232,43 +233,399 @@ button.ui-btn[disabled] {
 
 
 /* ========================================================
- * 5. 底部抽屉 (Bottom Action Sheet)
+ * 5. 现代半屏抽屉 (Bottom Action Sheet - Design System V1)
  * ======================================================== */
 
-.ui-sheet {
+/* 抽屉全屏遮罩 (对齐微信官方原生遮罩: 纯净 rgba(0,0,0,0.5)，零背景模糊) */
+.ui-sheet-mask {
+  position: fixed;
+  inset: 0;
+  background: var(--weui-OVERLAY, rgba(0, 0, 0, 0.5));
+  z-index: var(--ui-z-mask, 1000);
+  display: flex;
+  flex-direction: column;
+  justify-content: flex-end;
+  animation: uiSheetFadeIn 0.28s ease-out forwards;
+}
+
+.ui-sheet-mask.closing {
+  animation: uiSheetFadeOut 0.22s ease-in forwards;
+}
+
+/* 抽屉本体面板 (同时兼容 .ui-sheet 与 .ui-sheet-panel) */
+.ui-sheet,
+.ui-sheet-panel {
+  width: 100%;
   position: fixed;
   left: 0;
   right: 0;
   bottom: 0;
   background-color: var(--ui-bg-card, #ffffff);
-  border-top-left-radius: var(--ui-radius-xl, 32rpx);
-  border-top-right-radius: var(--ui-radius-xl, 32rpx);
+  border-top-left-radius: 36rpx;
+  border-top-right-radius: 36rpx;
   z-index: var(--ui-z-dialog, 1001);
   box-sizing: border-box;
   padding-bottom: constant(safe-area-inset-bottom);
   padding-bottom: env(safe-area-inset-bottom);
-  box-shadow: 0 -4rpx 20rpx rgba(0, 0, 0, 0.08);
+  box-shadow: 0 -8rpx 36rpx rgba(15, 23, 42, 0.12);
+  display: flex;
+  flex-direction: column;
+  max-height: 84vh;
+  overflow: hidden;
+  animation: uiSheetSlideIn 0.28s cubic-bezier(0.16, 1, 0.3, 1) forwards;
 }
 
+.ui-sheet.closing,
+.ui-sheet-panel.closing {
+  animation: uiSheetSlideOut 0.22s cubic-bezier(0.4, 0, 0.2, 1) forwards;
+}
+
+/* 顶部标配：居中拖拽指示把手 */
+.ui-sheet-handle {
+  width: 72rpx;
+  height: 8rpx;
+  border-radius: 4rpx;
+  background-color: #cbd5e1;
+  margin: 18rpx auto 10rpx;
+  flex-shrink: 0;
+}
+
+/* 抽屉标题栏头部 */
 .ui-sheet-header {
   display: flex;
   align-items: center;
   justify-content: space-between;
-  padding: 30rpx 32rpx 20rpx;
-  border-bottom: 1rpx solid var(--ui-border, #eeeeee);
+  padding: 12rpx 32rpx 20rpx;
+  border-bottom: 1rpx solid var(--ui-border, #f1f5f9);
+  flex-shrink: 0;
 }
 
 .ui-sheet-title {
   font-size: var(--ui-font-md, 32rpx);
-  font-weight: 600;
-  color: var(--ui-text-title, #222222);
+  font-weight: 700;
+  color: var(--ui-text-title, #0f172a);
 }
 
+.ui-sheet-close {
+  width: 52rpx;
+  height: 52rpx;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  font-size: 32rpx;
+  color: #94a3b8;
+  border-radius: 50%;
+  background: #f8fafc;
+  line-height: 1;
+}
+
+.ui-sheet-close:active {
+  background: #e2e8f0;
+  color: #64748b;
+}
+
+/* 抽屉可滚动主体内容区 (防止与 scroll-view 双滚动条重叠) */
 .ui-sheet-body {
   padding: 24rpx 32rpx;
-  max-height: 70vh;
-  overflow-y: auto;
+  flex: 1;
   box-sizing: border-box;
+}
+
+view.ui-sheet-body {
+  overflow-y: auto;
+  -webkit-overflow-scrolling: touch;
+}
+
+scroll-view.ui-sheet-body {
+  overflow: hidden;
+}
+
+.ui-sheet-body::-webkit-scrollbar {
+  display: none !important;
+  width: 0 !important;
+  height: 0 !important;
+  color: transparent !important;
+}
+
+/* 底部操作区与按钮 (强制 Flex 垂直水平居中，清除微信原生按钮上下内边距导致的不居中) */
+.ui-sheet-footer {
+  padding: 20rpx 32rpx 28rpx;
+  border-top: 1rpx solid var(--ui-border, #f1f5f9);
+  display: flex;
+  gap: 20rpx;
+  flex-shrink: 0;
+}
+
+.ui-sheet-btn-confirm {
+  flex: 1;
+  height: 84rpx;
+  line-height: 1;
+  padding: 0 !important;
+  margin: 0 !important;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  background: linear-gradient(135deg, #0f172a 0%, #1e293b 100%);
+  color: #ffffff;
+  font-size: 28rpx;
+  font-weight: 600;
+  border-radius: 42rpx;
+  border: none;
+  box-sizing: border-box;
+}
+
+.ui-sheet-btn-confirm::after {
+  border: none;
+}
+
+.ui-sheet-btn-confirm:active {
+  opacity: 0.88;
+}
+
+.ui-sheet-btn-cancel {
+  flex: 1;
+  height: 84rpx;
+  line-height: 1;
+  padding: 0 !important;
+  margin: 0 !important;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  background: #f1f5f9;
+  color: #475569;
+  font-size: 28rpx;
+  font-weight: 600;
+  border-radius: 42rpx;
+  border: none;
+  box-sizing: border-box;
+}
+
+.ui-sheet-btn-cancel::after {
+  border: none;
+}
+
+/* 核心舒适动效关键帧 (物理阻尼滑出 + 果断下沉划下) */
+@keyframes uiSheetSlideIn {
+  from {
+    transform: translateY(100%);
+  }
+  to {
+    transform: translateY(0);
+  }
+}
+
+@keyframes uiSheetSlideOut {
+  from {
+    transform: translateY(0);
+  }
+  to {
+    transform: translateY(100%);
+  }
+}
+
+@keyframes uiSheetFadeIn {
+  from {
+    opacity: 0;
+  }
+  to {
+    opacity: 1;
+  }
+}
+
+@keyframes uiSheetFadeOut {
+  from {
+    opacity: 1;
+  }
+  to {
+    opacity: 0;
+  }
+}
+
+
+/* ========================================================
+ * 6. 全局半屏抽屉统一视觉与舒适动效增强层 (Design System V1)
+ * ======================================================== */
+
+/* 1. 全系统一顶部大圆角与高级外阴影 */
+.ui-sheet,
+.ui-sheet-panel,
+.identity-sheet-dialog,
+.more-operate-panel,
+.report-dialog-panel,
+.apply-sheet-dialog,
+.duo-drawer-panel,
+.visitor-sheet-dialog,
+.rules-sheet-dialog,
+.sample-bottom-sheet,
+.sheet-modal-container,
+.weui-half-screen-dialog {
+  border-top-left-radius: 36rpx !important;
+  border-top-right-radius: 36rpx !important;
+  box-shadow: 0 -8rpx 36rpx rgba(15, 23, 42, 0.12) !important;
+  box-sizing: border-box !important;
+}
+
+/* 2. 全系统一标配：顶部居中拖拽指示条把手（通过伪元素优雅注入，零破坏原有DOM） */
+.identity-sheet-dialog::before,
+.more-operate-panel::before,
+.report-dialog-panel::before,
+.apply-sheet-dialog::before,
+.duo-drawer-panel::before,
+.rules-sheet-dialog::before,
+.visitor-sheet-dialog::before {
+  content: '';
+  display: block;
+  width: 72rpx;
+  height: 8rpx;
+  border-radius: 4rpx;
+  background-color: #cbd5e1;
+  margin: -14rpx auto 18rpx auto;
+  flex-shrink: 0;
+}
+
+/* 3. 全系统一遮罩层（像素级对齐微信原生遮罩: rgba(0,0,0,0.5)，零模糊背景） */
+.custom-modal-mask,
+.identity-sheet-mask,
+.more-operate-mask,
+.report-dialog-mask,
+.apply-sheet-mask,
+.duo-drawer-mask,
+.visitor-sheet-mask,
+.rules-sheet-mask,
+.sample-sheet-mask,
+.sheet-modal-mask,
+.ui-modal-mask,
+.ui-sheet-mask,
+.ui-mask,
+.duo-modal-mask,
+.modal-mask,
+.drawer-mask,
+.selection-mask,
+.create-mask-modal-mask,
+.weui-mask,
+.weui-mask_transparent {
+  background: var(--weui-OVERLAY, rgba(0, 0, 0, 0.5)) !important;
+  backdrop-filter: none !important;
+  -webkit-backdrop-filter: none !important;
+}
+
+/* 4. 全系统一划出弹性阻尼曲线 (0.28s cubic-bezier) */
+.identity-sheet-dialog,
+.apply-sheet-dialog,
+.rules-sheet-dialog,
+.visitor-sheet-dialog {
+  animation: uiSheetSlideIn 0.28s cubic-bezier(0.16, 1, 0.3, 1) forwards !important;
+}
+
+.more-operate-panel,
+.report-dialog-panel {
+  transition: transform 0.28s cubic-bezier(0.16, 1, 0.3, 1) !important;
+}
+
+/* 5. WeUI 历史老弹窗现代质感重塑 (派单修改与旧分类弹窗) */
+.weui-half-screen-dialog {
+  min-height: auto !important;
+  max-height: 85% !important;
+  border-top-left-radius: 36rpx !important;
+  border-top-right-radius: 36rpx !important;
+  padding: 0 32rpx 0 !important;
+  box-sizing: border-box !important;
+}
+
+.weui-half-screen-dialog .weui-half-screen-dialog__bd {
+  flex: initial !important;
+  padding-top: 24rpx !important;
+  padding-bottom: 0 !important;
+  min-height: 0 !important;
+}
+
+.weui-half-screen-dialog__slide-icon {
+  position: relative !important;
+  top: auto !important;
+  left: auto !important;
+  right: auto !important;
+  bottom: auto !important;
+  width: 72rpx !important;
+  height: 8rpx !important;
+  border-radius: 4rpx !important;
+  background-color: #cbd5e1 !important;
+  margin: 20rpx auto 28rpx !important;
+  display: block !important;
+}
+
+.weui-half-screen-dialog__hd .weui-btn_primary {
+  background: linear-gradient(135deg, #0f172a 0%, #1e293b 100%) !important;
+  color: #ffffff !important;
+  border-radius: 30rpx !important;
+  font-weight: 600 !important;
+  padding: 6rpx 26rpx !important;
+  border: none !important;
+}
+
+.weui-half-screen-dialog .weui-cell {
+  padding: 4rpx 0 0 !important;
+}
+
+.weui-half-screen-dialog .weui-cell::before {
+  display: none !important;
+}
+
+.weui-half-screen-dialog .weui-textarea {
+  background-color: #f8fafc !important;
+  border: 1rpx solid #e2e8f0 !important;
+  border-radius: 16rpx !important;
+  padding: 24rpx !important;
+  width: 100% !important;
+  box-sizing: border-box !important;
+  color: #1e293b !important;
+  font-size: 28rpx !important;
+  line-height: 1.6 !important;
+}
+
+.weui-half-screen-dialog .weui-textarea-counter {
+  color: #94a3b8 !important;
+  font-size: 24rpx !important;
+  padding-top: 8rpx !important;
+  padding-bottom: 0 !important;
+  margin-bottom: 0 !important;
+  text-align: right !important;
+}
+
+.edit-dialog-footer {
+  padding: 20rpx 0 calc(24rpx + env(safe-area-inset-bottom, 20rpx)) !important;
+  display: flex !important;
+  justify-content: center !important;
+  width: 100% !important;
+  box-sizing: border-box !important;
+}
+
+.edit-btn-submit {
+  width: 100% !important;
+  height: 88rpx !important;
+  line-height: 88rpx !important;
+  background: var(--color-primary, #384f8f) !important;
+  color: #ffffff !important;
+  font-size: 30rpx !important;
+  font-weight: 600 !important;
+  border-radius: 44rpx !important;
+  text-align: center !important;
+  margin: 0 !important;
+  padding: 0 !important;
+  border: none !important;
+  box-shadow: 0 6rpx 18rpx rgba(56, 79, 143, 0.2) !important;
+}
+
+.edit-btn-submit:active {
+  opacity: 0.88 !important;
+  transform: scale(0.99) !important;
+}
+
+.weui-animate_slide-up {
+  animation: uiSheetSlideIn 0.28s cubic-bezier(0.16, 1, 0.3, 1) forwards !important;
+}
+
+.weui-animate_slide-down {
+  animation: uiSheetSlideOut 0.22s cubic-bezier(0.4, 0, 0.2, 1) forwards !important;
 }
 
 
@@ -308,4 +665,1318 @@ button.ui-btn[disabled] {
 .ui-safe-bottom {
   padding-bottom: constant(safe-area-inset-bottom);
   padding-bottom: env(safe-area-inset-bottom);
+}
+
+/* ========================================================
+ * 8. 统一极简底部输入控制台 (朵朵 1:1 像素级复刻 - 单DOM防失焦模式)
+ * ======================================================== */
+
+/* 1. 底栏基础容器 (常驻与展开均为 #f5f6f8 柔和底色，开启 GPU 合成加速) */
+.input-panel {
+  position: fixed !important;
+  left: 0 !important;
+  bottom: 0;
+  width: 100% !important;
+  z-index: 2000 !important;
+  display: flex !important;
+  flex-direction: column !important;
+  align-items: stretch !important;
+  background: #f5f6f8 !important;
+  border-top: 1rpx solid #eceef2;
+  box-sizing: border-box !important;
+  min-height: auto !important;
+  height: auto !important;
+  padding: 16rpx 20rpx calc(16rpx + env(safe-area-inset-bottom)) 20rpx;
+  will-change: transform;
+  transform: translateZ(0);
+}
+
+.input-panel.input-panel-expanded {
+  padding: 16rpx 20rpx 0 20rpx !important;
+  background: #f5f6f8 !important;
+  border-top: 1rpx solid #e5e7eb !important;
+  box-shadow: 0 -4rpx 20rpx rgba(0, 0, 0, 0.05) !important;
+}
+
+/* 2. 第一行：主输入行 (左侧马甲头像 + 中间纯白圆角输入卡片 + 右侧发送按钮) */
+.input-main-row {
+  display: flex !important;
+  flex-direction: row !important;
+  align-items: flex-end !important;
+  width: 100% !important;
+  box-sizing: border-box;
+}
+
+.console-avatar {
+  margin-right: 20rpx !important;
+  margin-bottom: 0 !important;
+  flex-shrink: 0;
+}
+
+.input-field-wrapper {
+  flex: 1;
+  background: #ffffff !important;
+  border-radius: 12rpx !important;
+  min-height: 70rpx;
+  display: flex;
+  flex-direction: column;
+  align-items: stretch;
+  justify-content: center;
+  padding: 14rpx 20rpx;
+  box-sizing: border-box;
+}
+
+.input-field-wrapper.input-field-expanded {
+  background: #ffffff !important;
+  border: none !important;
+  border-radius: 12rpx !important;
+  min-height: 70rpx !important;
+  height: auto !important;
+  flex-direction: column !important;
+  align-items: stretch !important;
+  justify-content: center !important;
+  padding: 14rpx 20rpx !important;
+}
+
+.input-field-inner-row {
+  display: flex;
+  flex-direction: row;
+  align-items: center;
+  width: 100%;
+}
+
+.comment-real-input {
+  flex: 1 !important;
+  height: 42rpx !important;
+  min-height: 42rpx !important;
+  line-height: 42rpx !important;
+  font-size: 28rpx !important;
+  color: #1f2937 !important;
+  background: transparent !important;
+  border-radius: 0 !important;
+  padding: 0 !important;
+  margin: 0 !important;
+  box-sizing: border-box !important;
+}
+
+/* 未抬起态：输入框内部右侧并排内嵌图标组 (1:1 朵朵未抬起态：笑脸 + 图片) */
+.pill-inline-actions {
+  display: flex;
+  flex-direction: row;
+  align-items: center;
+  gap: 24rpx;
+  margin-left: 16rpx;
+  flex-shrink: 0;
+}
+
+.pill-action-img {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  width: 52rpx;
+  height: 44rpx;
+  flex-shrink: 0;
+}
+
+.pill-action-icon {
+  width: 44rpx;
+  height: 44rpx;
+  display: block;
+}
+
+/* 收起态胶囊内已选图片小预览 */
+.pill-preview-box {
+  position: relative;
+  width: 54rpx;
+  height: 54rpx;
+  margin-right: 14rpx;
+  flex-shrink: 0;
+}
+
+.pill-preview-img {
+  width: 54rpx;
+  height: 54rpx;
+  border-radius: 8rpx;
+  display: block;
+}
+
+.pill-preview-del {
+  position: absolute;
+  top: -6rpx;
+  right: -6rpx;
+  width: 24rpx;
+  height: 24rpx;
+  background: rgba(0, 0, 0, 0.7);
+  color: #ffffff;
+  border-radius: 50%;
+  font-size: 14rpx;
+  line-height: 24rpx;
+  text-align: center;
+}
+
+/* 展开态输入框内部下方图片预览 (1:1 朵朵 .duo-input-media-item 90x90rpx, padding-top: 22rpx) */
+.duo-input-media-box {
+  padding-top: 22rpx;
+  display: flex;
+  flex-direction: row;
+  align-items: center;
+}
+
+.duo-input-media-item {
+  position: relative;
+  width: 90rpx;
+  height: 90rpx;
+  border-radius: 8rpx;
+}
+
+.duo-input-media-img {
+  width: 90rpx;
+  height: 90rpx;
+  border-radius: 8rpx;
+  display: block;
+  background: #f1f5f9;
+}
+
+.duo-input-media-del {
+  position: absolute;
+  top: -8rpx;
+  right: -8rpx;
+  width: 28rpx;
+  height: 28rpx;
+  background: rgba(0, 0, 0, 0.7);
+  color: #ffffff;
+  border-radius: 50%;
+  font-size: 16rpx;
+  line-height: 28rpx;
+  text-align: center;
+  font-weight: 700;
+}
+
+/* 右侧发送按钮 (1:1 朵朵 .send-wrap 108x70rpx 圆角20rpx + ::after 中心弹性缩放动画) */
+.console-send-btn {
+  margin-left: 20rpx;
+  width: 108rpx;
+  height: 70rpx;
+  border-radius: 20rpx;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  flex-shrink: 0;
+  position: relative;
+  overflow: hidden;
+  background: rgba(0, 0, 0, 0.04);
+  color: #999999;
+}
+
+.console-send-btn::after {
+  content: "";
+  position: absolute;
+  left: 0;
+  top: 0;
+  width: 100%;
+  height: 100%;
+  border-radius: 20rpx;
+  background-color: #2b2f36;
+  transform: scale(0.0001);
+  transform-origin: center;
+  transition: transform 0.25s cubic-bezier(0.6, -0.28, 0.735, 0.045);
+  z-index: 5;
+}
+
+.console-send-btn.active {
+  color: #ffffff !important;
+}
+
+.console-send-btn.active::after {
+  transform: scale(1);
+  transition: transform 0.25s cubic-bezier(0.175, 0.885, 0.32, 1.275);
+}
+
+.console-send-btn.disabled {
+  color: #999999 !important;
+}
+
+.console-send-text {
+  color: inherit;
+  font-size: 28rpx;
+  font-weight: 700;
+  line-height: 28rpx;
+  position: relative;
+  white-space: nowrap;
+  z-index: 10;
+  transition: color 0.25s cubic-bezier(0.175, 0.885, 0.32, 1.275);
+}
+
+/* 朵朵 1:1 第二行功能栏抬起时“右往左靠”入场动效 (复刻 DuoInput.wxss .duo-input-operate 曲线 cubic-bezier(0.31, 0.8, 0.5, 1)) */
+@keyframes duoOperateSlideLeft {
+  0% {
+    -webkit-transform: translate3d(480rpx, -56rpx, 0);
+    transform: translate3d(480rpx, -56rpx, 0);
+  }
+  100% {
+    -webkit-transform: translate3d(0, 0, 0);
+    transform: translate3d(0, 0, 0);
+  }
+}
+
+@keyframes duoOperateItemExpand {
+  0% {
+    width: 62rpx;
+  }
+  100% {
+    width: 88rpx;
+  }
+}
+
+@keyframes duoToolbarSlideIn {
+  0% {
+    opacity: 0;
+    -webkit-transform: translate3d(120rpx, 0, 0);
+    transform: translate3d(120rpx, 0, 0);
+  }
+  60% {
+    opacity: 0.9;
+  }
+  100% {
+    opacity: 1;
+    -webkit-transform: translate3d(0, 0, 0);
+    transform: translate3d(0, 0, 0);
+  }
+}
+
+/* 3. 第二行：左侧功能按钮 + 右侧常用表情横滑栏 合并同行布局 (抬起时右往左靠动效) */
+.console-toolbar-row {
+  display: flex !important;
+  flex-direction: row !important;
+  align-items: center !important;
+  justify-content: space-between !important;
+  width: 100% !important;
+  height: 92rpx !important;
+  padding-left: 0 !important;
+  padding-bottom: 4rpx !important;
+  gap: 0 !important;
+  box-sizing: border-box;
+}
+
+.console-tools-left {
+  display: flex;
+  flex-direction: row;
+  align-items: center;
+  height: 88rpx;
+  flex-shrink: 0;
+  animation: duoOperateSlideLeft 0.4s cubic-bezier(0.31, 0.8, 0.5, 1) both;
+  will-change: transform;
+}
+
+.console-tool-item {
+  width: 88rpx;
+  height: 88rpx;
+  background: transparent !important;
+  border: none !important;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  box-sizing: border-box;
+  perspective: 400rpx;
+  flex-shrink: 0;
+  animation: duoOperateItemExpand 0.4s cubic-bezier(0.31, 0.8, 0.5, 1) both;
+}
+
+.console-toolbar-divider {
+  width: 2rpx;
+  height: 36rpx;
+  background-color: rgba(148, 163, 184, 0.3);
+  margin: 0 12rpx 0 6rpx;
+  border-radius: 2rpx;
+  flex-shrink: 0;
+}
+
+.duo-flip-wrap {
+  width: 44rpx;
+  height: 44rpx;
+  position: relative;
+  transform-origin: center;
+  transform-style: preserve-3d;
+  -webkit-transform-style: preserve-3d;
+  transition: transform 0.4s ease-in-out;
+}
+
+.duo-flip-wrap.flip-active {
+  transform: rotateY(180deg);
+  -webkit-transform: rotateY(180deg);
+}
+
+.duo-flip-item {
+  position: absolute;
+  left: 0;
+  top: 0;
+  width: 44rpx;
+  height: 44rpx;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  backface-visibility: hidden;
+  -webkit-backface-visibility: hidden;
+}
+
+.duo-flip-item.flip-back {
+  transform: rotateY(180deg);
+  -webkit-transform: rotateY(180deg);
+  transform-origin: center;
+}
+
+.console-tool-icon {
+  width: 44rpx;
+  height: 44rpx;
+  display: block;
+}
+
+/* 第二行右侧：常用表情包快捷横滑栏 (每页4个 + next-margin 52rpx 露出第5个半边，支持左滑展开表情板/右滑回键盘) */
+.duo-used-emoji-bar {
+  flex: 1;
+  min-width: 0;
+  height: 88rpx;
+  margin-right: -20rpx;
+  box-sizing: border-box;
+  overflow: hidden;
+  animation: duoToolbarSlideIn 0.4s cubic-bezier(0.31, 0.8, 0.5, 1) both;
+  will-change: transform, opacity;
+}
+
+.duo-used-emoji-swiper {
+  width: 100%;
+  height: 88rpx;
+}
+
+.duo-used-emoji-list {
+  display: flex;
+  flex-direction: row;
+  align-items: center;
+  justify-content: flex-start;
+  gap: 16rpx;
+  width: 100%;
+  height: 100%;
+  padding-left: 8rpx;
+  box-sizing: border-box;
+}
+
+.duo-used-emoji-item {
+  width: 98rpx;
+  height: 84rpx;
+  padding: 6rpx 10rpx;
+  border-radius: 12rpx;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  box-sizing: border-box;
+  flex-shrink: 0;
+}
+
+.duo-used-emoji-item:active {
+  background: rgba(0, 0, 0, 0.06);
+  transform: scale(1.12);
+}
+
+.duo-used-emoji-char {
+  font-size: 56rpx;
+  line-height: 72rpx;
+  width: 72rpx;
+  height: 72rpx;
+  text-align: center;
+}
+
+/* ========================================================
+ * 9. 第四部分：朵朵 1:1 底部等高占位槽 + 全部表情包大面板
+ *    (常驻 DOM + 固定底部占位高度，消除键盘与表情面板切换时的重排闪烁)
+ * ======================================================== */
+.duo-panel-bottom-slot {
+  width: calc(100% + 40rpx);
+  margin-left: -20rpx;
+  margin-right: -20rpx;
+  height: 0;
+  position: relative;
+  overflow: hidden;
+  background-color: #f5f6f8;
+  box-sizing: border-box;
+}
+
+.duo-emoji-panel {
+  width: 100%;
+  height: 100%;
+  background-color: #fafafa;
+  background-image:
+    linear-gradient(to right, rgba(0, 0, 0, 0.035) 1px, transparent 1px),
+    linear-gradient(to bottom, rgba(0, 0, 0, 0.035) 1px, transparent 1px);
+  background-size: 28rpx 28rpx;
+  border-top: 1rpx solid #e5e7eb;
+  position: absolute;
+  left: 0;
+  top: 0;
+  box-sizing: border-box;
+  transform: translateY(100%);
+  opacity: 0;
+  pointer-events: none;
+  transition: transform 0.25s ease-in-out, opacity 0.2s ease-in-out;
+  will-change: transform, opacity;
+}
+
+.duo-emoji-panel.emoji-panel-visible {
+  transform: translateY(0);
+  opacity: 1;
+  pointer-events: auto;
+}
+
+.emoji-scroll-area {
+  width: 100%;
+  height: 100%;
+  box-sizing: border-box;
+}
+
+.emoji-grid {
+  display: flex;
+  flex-direction: row;
+  flex-wrap: wrap;
+  align-content: flex-start;
+  padding: 18rpx 20rpx calc(110rpx + env(safe-area-inset-bottom)) 20rpx;
+  width: 100%;
+  box-sizing: border-box;
+}
+
+.emoji-grid-item {
+  width: 20%; /* 严格每行 5 个，对齐朵朵 faceList 142x142rpx 网格 */
+  height: 142rpx;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  border-radius: 4rpx;
+  box-sizing: border-box;
+}
+
+.emoji-grid-item:active {
+  background: rgba(0, 0, 0, 0.06);
+  transform: scale(1.15);
+}
+
+.emoji-char {
+  font-size: 66rpx;
+  line-height: 1;
+  user-select: none;
+}
+
+/* 右下角悬浮毛玻璃退格按钮 (1:1 朵朵 .btn-container / .btn-item) */
+.emoji-floating-del {
+  position: absolute;
+  right: 30rpx;
+  bottom: calc(28rpx + env(safe-area-inset-bottom));
+  padding: 17rpx 38rpx;
+  border-radius: 8rpx;
+  background: rgba(255, 255, 255, 0.88);
+  backdrop-filter: blur(15px);
+  -webkit-backdrop-filter: blur(15px);
+  border: 1rpx solid rgba(0, 0, 0, 0.08);
+  box-shadow: 0 2rpx 8rpx 0 rgba(0, 0, 0, 0.15);
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  z-index: 20;
+  transition: opacity 0.15s ease;
+}
+
+.emoji-floating-del.disabled {
+  opacity: 0.5;
+}
+
+.emoji-floating-del:active {
+  background: rgba(229, 231, 235, 0.95);
+}
+
+.emoji-del-icon {
+  font-size: 36rpx;
+  line-height: 1;
+  color: #374151;
+}
+
+/* ========================================================
+ * 10. 统一身份/马甲切换半屏抽屉与新建马甲弹窗 (跨页复用)
+ * 适配全端深浅色模式，保障高对比度纯净视觉与优雅交互
+ * ======================================================== */
+.identity-sheet-container {
+  position: fixed;
+  inset: 0;
+  z-index: 3000;
+}
+
+.identity-sheet-mask {
+  position: absolute;
+  inset: 0;
+  background: rgba(0, 0, 0, 0.52);
+  animation: uiSheetFadeIn 0.2s ease;
+}
+
+.identity-sheet-dialog {
+  position: absolute;
+  bottom: 0;
+  left: 0;
+  width: 100%;
+  background: #ffffff !important;
+  color: #1f2937 !important;
+  border-radius: 36rpx 36rpx 0 0;
+  padding: 36rpx 32rpx calc(48rpx + env(safe-area-inset-bottom)) 32rpx;
+  box-sizing: border-box;
+  max-height: 80vh;
+  box-shadow: 0 -8rpx 36rpx rgba(0, 0, 0, 0.12);
+  animation: uiSheetSlideIn 0.25s ease-out;
+}
+
+.identity-sheet-header {
+  display: flex;
+  justify-content: space-between;
+  align-items: center;
+  margin-bottom: 24rpx;
+}
+
+.identity-sheet-title {
+  font-size: 34rpx;
+  font-weight: 700;
+  color: #111827;
+}
+
+.identity-sheet-close {
+  font-size: 40rpx;
+  color: #9ca3af;
+  padding: 0 12rpx;
+  line-height: 1;
+}
+
+.identity-sheet-body {
+  max-height: 60vh;
+}
+
+.identity-cards-list {
+  margin-bottom: 24rpx;
+}
+
+.identity-card {
+  background: #f7f8fa;
+  border-radius: 20rpx;
+  padding: 24rpx;
+  display: flex;
+  align-items: center;
+  margin-bottom: 18rpx;
+  border: 2rpx solid transparent;
+  transition: all 0.2s;
+  box-sizing: border-box;
+}
+
+.identity-card-active {
+  background: #f0f5ff !important;
+  border-color: #3875f6 !important;
+}
+
+.identity-card-avatar {
+  width: 90rpx;
+  height: 90rpx;
+  border-radius: 50%;
+  margin-right: 20rpx;
+  background: #ffffff;
+  flex-shrink: 0;
+}
+
+.identity-card-info {
+  flex: 1;
+  min-width: 0;
+}
+
+.identity-card-name-row {
+  display: flex;
+  align-items: center;
+  margin-bottom: 8rpx;
+}
+
+.identity-card-name {
+  font-size: 30rpx;
+  font-weight: 600;
+  color: #1f2937;
+  max-width: 320rpx;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+.identity-tag {
+  font-size: 20rpx;
+  padding: 2rpx 12rpx;
+  border-radius: 8rpx;
+  margin-left: 12rpx;
+  font-weight: 500;
+}
+
+.identity-tag-primary {
+  background: #e8f8f0;
+  color: #1bb364;
+}
+
+.identity-tag-mask {
+  background: #fff4e8;
+  color: #f38218;
+}
+
+.identity-card-stats {
+  font-size: 22rpx;
+  color: #8c8c8c;
+  display: flex;
+  align-items: center;
+}
+
+.stats-icon {
+  margin-right: 4rpx;
+}
+
+.stats-num {
+  font-weight: 500;
+}
+
+.mask-date-text {
+  font-size: 22rpx;
+  color: #999999;
+}
+
+.identity-card-actions {
+  display: flex;
+  align-items: center;
+}
+
+/* 现代精致的删除胶囊标签，杜绝生硬发黑底块 */
+.delete-mask-btn {
+  font-size: 22rpx !important;
+  color: #ff4d4f !important;
+  background: #fff1f0 !important;
+  border: 1rpx solid #ffa39e !important;
+  border-radius: 20rpx !important;
+  padding: 6rpx 18rpx !important;
+  margin-right: 20rpx !important;
+  line-height: 1.2 !important;
+  display: inline-flex !important;
+  align-items: center !important;
+  justify-content: center !important;
+  box-sizing: border-box !important;
+  transition: opacity 0.15s, background-color 0.15s;
+}
+
+.delete-mask-btn:active {
+  opacity: 0.75;
+  background: #ffccc7 !important;
+}
+
+.check-circle {
+  width: 44rpx;
+  height: 44rpx;
+  border-radius: 50%;
+  border: 2rpx solid #c9cdd4;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  font-size: 26rpx;
+  color: #ffffff;
+  background: #ffffff;
+  box-sizing: border-box;
+}
+
+.check-circle-checked {
+  background: #3875f6;
+  border-color: #3875f6;
+}
+
+/* + 获取新马甲 按钮：现代轻质感卡片，消除发黑底色与文字后黑块阴影 */
+.create-mask-trigger-btn {
+  height: 88rpx;
+  border: 2rpx dashed #3875f6 !important;
+  border-radius: 18rpx !important;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  color: #3875f6 !important;
+  font-size: 30rpx;
+  font-weight: 600;
+  background: #f4f8ff !important;
+  box-sizing: border-box;
+  transition: opacity 0.15s, background-color 0.15s;
+}
+
+.create-mask-trigger-btn:active {
+  background: #e6f0ff !important;
+  opacity: 0.88;
+}
+
+.create-mask-trigger-plus,
+.create-mask-trigger-text {
+  background: transparent !important;
+  color: inherit !important;
+  text-shadow: none !important;
+  box-shadow: none !important;
+}
+
+.create-mask-trigger-plus {
+  font-size: 34rpx;
+  margin-right: 8rpx;
+  font-weight: bold;
+  line-height: 1;
+}
+
+.create-mask-trigger-text {
+  line-height: 1;
+}
+
+/* ========================================================
+ * 新建马甲居中弹窗 (Center Modal Dialog)
+ * ======================================================== */
+.create-mask-modal-container {
+  position: fixed;
+  inset: 0;
+  z-index: 4000;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+}
+
+.create-mask-modal-mask {
+  position: absolute;
+  inset: 0;
+  background: rgba(0, 0, 0, 0.6) !important;
+}
+
+.create-mask-modal-dialog {
+  position: relative;
+  z-index: 10;
+  width: 84%;
+  background: #ffffff !important;
+  background-color: #ffffff !important;
+  border-radius: 32rpx !important;
+  padding: 44rpx 36rpx 40rpx !important;
+  box-sizing: border-box !important;
+  text-align: center;
+  box-shadow: 0 16rpx 48rpx rgba(0, 0, 0, 0.22) !important;
+}
+
+/* 纯净防污染：确保马甲居中弹窗内部所有容器及文本节点背景完全透明，由外层卡片统一提供实体底色，彻底杜绝任何条纹灰块或色块断层 */
+.create-mask-modal-title,
+.create-mask-modal-desc,
+.create-mask-avatar-wrapper,
+.create-mask-avatar-box,
+.create-mask-avatar-tip,
+.create-mask-input-box,
+.create-mask-modal-actions {
+  background: transparent !important;
+  background-color: transparent !important;
+}
+
+.create-mask-modal-title {
+  font-size: 34rpx !important;
+  font-weight: 700 !important;
+  color: #111827 !important;
+  margin-bottom: 8rpx;
+  line-height: 1.3;
+}
+
+.create-mask-modal-desc {
+  font-size: 24rpx !important;
+  color: #6b7280 !important;
+  margin-bottom: 30rpx;
+  line-height: 1.4;
+}
+
+.create-mask-avatar-wrapper {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  margin-bottom: 28rpx;
+}
+
+.create-mask-avatar-box {
+  position: relative;
+  display: inline-block;
+}
+
+.create-mask-avatar-preview {
+  width: 140rpx;
+  height: 140rpx;
+  border-radius: 50%;
+  background: #ffffff !important;
+  border: 4rpx solid #3875f6 !important;
+}
+
+.random-dice-btn {
+  position: absolute;
+  right: -8rpx;
+  bottom: -4rpx;
+  width: 48rpx;
+  height: 48rpx;
+  background: #ffffff !important;
+  border-radius: 50%;
+  box-shadow: 0 4rpx 12rpx rgba(0, 0, 0, 0.18) !important;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+}
+
+.random-dice-icon {
+  font-size: 30rpx;
+  line-height: 1;
+}
+
+.create-mask-avatar-tip {
+  font-size: 24rpx !important;
+  color: #3875f6 !important;
+  margin-top: 14rpx;
+  font-weight: 500;
+}
+
+.emoji-picker-scroll {
+  width: 100%;
+  white-space: nowrap;
+  margin-bottom: 28rpx;
+}
+
+.emoji-picker-list {
+  display: inline-flex;
+  padding: 8rpx 4rpx;
+}
+
+.emoji-picker-item {
+  width: 72rpx;
+  height: 72rpx;
+  border-radius: 16rpx;
+  background: #f5f6f8 !important;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  margin-right: 16rpx;
+  border: 2rpx solid transparent !important;
+  transition: all 0.2s;
+  box-sizing: border-box;
+}
+
+.emoji-picker-item-active {
+  background: #eef4ff !important;
+  border-color: #3875f6 !important;
+  transform: scale(1.08);
+}
+
+.emoji-picker-item .emoji-char {
+  font-size: 40rpx;
+  line-height: 1;
+}
+
+.create-mask-input-box {
+  margin-bottom: 36rpx;
+}
+
+.create-mask-input {
+  width: 100%;
+  height: 84rpx;
+  background: #f5f6f8 !important;
+  border-radius: 16rpx;
+  padding: 0 24rpx;
+  font-size: 28rpx;
+  box-sizing: border-box;
+  text-align: left;
+  color: #111827 !important;
+  border: 1rpx solid #e5e7eb !important;
+}
+
+.create-mask-modal-actions {
+  display: flex;
+  justify-content: space-between;
+  gap: 20rpx;
+}
+
+.create-mask-btn {
+  flex: 1;
+  width: 47% !important;
+  height: 84rpx;
+  line-height: 84rpx;
+  border-radius: 18rpx;
+  font-size: 30rpx;
+  font-weight: 600;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  margin: 0 !important;
+  padding: 0 !important;
+  border: none;
+  box-sizing: border-box;
+}
+
+.create-mask-btn::after {
+  display: none;
+}
+
+.create-mask-btn.cancel-btn,
+.cancel-btn {
+  background: #f3f4f6 !important;
+  color: #4b5563 !important;
+  font-weight: 500;
+}
+
+.create-mask-btn.submit-btn,
+.submit-btn {
+  background: #3875f6 !important;
+  color: #ffffff !important;
+  font-weight: 600;
+}
+
+.create-mask-btn:active {
+  opacity: 0.86;
+}
+
+/* ========================================================
+ * 身份与马甲弹窗深色模式适配 (Dark Mode)
+ * 页面处于 .theme-dark 时确保高对比度、清晰不失真
+ * ======================================================== */
+.theme-dark .identity-sheet-dialog {
+  background: #1e1f24 !important;
+  color: #f3f4f6 !important;
+  border-top: 1rpx solid #2b2c33 !important;
+}
+
+.theme-dark .identity-sheet-title {
+  color: #f9fafb !important;
+}
+
+.theme-dark .identity-card {
+  background: #262830 !important;
+  border-color: #333642 !important;
+}
+
+.theme-dark .identity-card-active {
+  background: #1e293b !important;
+  border-color: #3875f6 !important;
+}
+
+.theme-dark .identity-card-name {
+  color: #f9fafb !important;
+}
+
+.theme-dark .delete-mask-btn {
+  color: #ff7875 !important;
+  background: rgba(255, 77, 79, 0.16) !important;
+  border-color: rgba(255, 77, 79, 0.36) !important;
+}
+
+.theme-dark .check-circle {
+  background: #2b2d35 !important;
+  border-color: #4b5563 !important;
+}
+
+.theme-dark .check-circle-checked {
+  background: #3875f6 !important;
+  border-color: #3875f6 !important;
+}
+
+.theme-dark .create-mask-trigger-btn {
+  background: rgba(56, 117, 246, 0.12) !important;
+  border-color: #3b82f6 !important;
+  color: #60a5fa !important;
+}
+
+.theme-dark .create-mask-modal-dialog {
+  background: #1e1f24 !important;
+  background-color: #1e1f24 !important;
+  border: 1rpx solid #333642 !important;
+  box-shadow: 0 16rpx 48rpx rgba(0, 0, 0, 0.6) !important;
+}
+
+.theme-dark .create-mask-modal-title,
+.theme-dark .create-mask-modal-desc,
+.theme-dark .create-mask-avatar-wrapper,
+.theme-dark .create-mask-avatar-box,
+.theme-dark .create-mask-avatar-tip,
+.theme-dark .create-mask-input-box,
+.theme-dark .create-mask-modal-actions {
+  background: transparent !important;
+  background-color: transparent !important;
+}
+
+.theme-dark .create-mask-modal-title {
+  color: #f9fafb !important;
+}
+
+.theme-dark .create-mask-modal-desc {
+  color: #9ca3af !important;
+}
+
+.theme-dark .create-mask-avatar-tip {
+  color: #60a5fa !important;
+}
+
+.theme-dark .create-mask-avatar-preview {
+  background: #2a2b32 !important;
+}
+
+.theme-dark .random-dice-btn {
+  background: #2a2b32 !important;
+  border: 1rpx solid #3a3d4a !important;
+}
+
+.theme-dark .emoji-picker-item {
+  background: #2b2d35 !important;
+}
+
+.theme-dark .emoji-picker-item-active {
+  background: #1e293b !important;
+  border-color: #3875f6 !important;
+}
+
+.theme-dark .create-mask-input {
+  background: #262830 !important;
+  color: #f9fafb !important;
+  border-color: #3a3d4a !important;
+}
+
+.theme-dark .create-mask-btn.cancel-btn,
+.theme-dark .cancel-btn {
+  background: #2b2c33 !important;
+  color: #d1d5db !important;
+}
+
+.theme-dark .create-mask-btn.submit-btn,
+.theme-dark .submit-btn {
+  background: #3875f6 !important;
+  color: #ffffff !important;
+}
+
+/* ========================================================
+ * 11. 统一更多操作与二级举报原因半屏抽屉 (跨页复用)
+ * ======================================================== */
+.more-operate-mask,
+.report-dialog-mask {
+  position: fixed;
+  top: 0;
+  left: 0;
+  right: 0;
+  bottom: 0;
+  background: rgba(0, 0, 0, 0.6);
+  z-index: 3000;
+}
+
+.more-operate-panel,
+.report-dialog-panel {
+  position: fixed;
+  left: 0;
+  right: 0;
+  bottom: 0;
+  background: #ffffff;
+  border-radius: 32rpx 32rpx 0 0;
+  padding: 36rpx 40rpx calc(30rpx + env(safe-area-inset-bottom));
+  z-index: 3001;
+  transform: translateY(100%);
+  transition: transform 0.25s cubic-bezier(0.25, 1, 0.5, 1);
+  display: flex;
+  flex-direction: column;
+  box-sizing: border-box;
+  box-shadow: 0 -8rpx 30rpx rgba(0, 0, 0, 0.08);
+}
+
+.more-operate-panel.panel-show,
+.report-dialog-panel.panel-show {
+  transform: translateY(0);
+}
+
+.more-operate-header {
+  display: flex;
+  justify-content: space-between;
+  align-items: center;
+  margin-bottom: 30rpx;
+}
+
+.more-operate-title {
+  font-size: 34rpx;
+  font-weight: 600;
+  color: #1a1a1a;
+  line-height: 48rpx;
+}
+
+.more-operate-close,
+.report-dialog-close {
+  width: 44rpx;
+  height: 44rpx;
+  opacity: 0.6;
+  padding: 6rpx;
+}
+
+.more-operate-grid {
+  display: grid;
+  gap: 20rpx;
+  grid-template-columns: repeat(2, 1fr);
+  width: 100%;
+  box-sizing: border-box;
+  margin-bottom: 24rpx;
+}
+
+.more-operate-card {
+  display: flex;
+  align-items: center;
+  background-color: #f7f8fa;
+  border-radius: 16rpx;
+  padding: 26rpx 24rpx;
+  box-sizing: border-box;
+  border: 1rpx solid #edf0f5;
+  transition: background-color 0.15s;
+}
+
+.more-operate-card:active {
+  background-color: #ebeef5;
+}
+
+.btn-reset {
+  margin: 0 !important;
+  font-size: inherit !important;
+  line-height: inherit !important;
+  font-weight: normal !important;
+  color: inherit !important;
+  width: 100% !important;
+}
+
+.btn-reset::after {
+  border: none;
+}
+
+.more-operate-card-icon {
+  width: 42rpx;
+  height: 42rpx;
+  margin-right: 16rpx;
+  flex-shrink: 0;
+}
+
+.more-operate-card-emoji {
+  font-size: 34rpx;
+  margin-right: 16rpx;
+  line-height: 1;
+}
+
+.more-operate-card-text {
+  font-size: 28rpx;
+  font-weight: 500;
+  color: #333333;
+  white-space: nowrap;
+}
+
+.more-operate-card-text.text-active {
+  color: #eb4d3d;
+  font-weight: 600;
+}
+
+.more-operate-card-text.danger-text {
+  color: #e54d42;
+}
+
+.report-dialog-header {
+  display: flex;
+  justify-content: space-between;
+  align-items: center;
+  margin-bottom: 24rpx;
+}
+
+.report-dialog-title-box {
+  display: flex;
+  flex-direction: column;
+  flex: 1;
+}
+
+.report-dialog-title {
+  font-size: 34rpx;
+  font-weight: 600;
+  color: #1a1a1a;
+  line-height: 48rpx;
+}
+
+.report-dialog-subtitle {
+  font-size: 22rpx;
+  color: #999999;
+  margin-top: 6rpx;
+}
+
+.report-header-submit-btn {
+  height: 54rpx;
+  line-height: 54rpx;
+  padding: 0 26rpx;
+  border-radius: 28rpx;
+  background: linear-gradient(135deg, #ff5e36 0%, #eb4132 100%);
+  color: #ffffff;
+  font-size: 26rpx;
+  font-weight: 600;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  flex-shrink: 0;
+  margin-left: 20rpx;
+  box-shadow: 0 4rpx 14rpx rgba(235, 65, 50, 0.28);
+  transition: all 0.2s;
+  cursor: pointer;
+}
+
+.report-header-submit-btn.disabled {
+  background: #f0f2f5;
+  color: #b0b7c3;
+  box-shadow: none;
+  pointer-events: none;
+}
+
+.report-reasons-list {
+  display: flex;
+  flex-direction: column;
+  margin-top: 10rpx;
+}
+
+.report-reason-item {
+  display: flex;
+  justify-content: space-between;
+  align-items: center;
+  padding: 28rpx 0;
+  border-bottom: 1rpx solid #f2f4f7;
+  cursor: pointer;
+}
+
+.report-reason-item:last-child {
+  border-bottom: none;
+}
+
+.report-reason-text {
+  font-size: 29rpx;
+  color: #2c3e50;
+  font-weight: 500;
+  transition: color 0.15s;
+}
+
+.report-reason-text.selected {
+  color: #eb4d3d;
+  font-weight: 600;
+}
+
+.report-check-box {
+  width: 40rpx;
+  height: 40rpx;
+  border-radius: 50%;
+  border: 2rpx solid #c2c8d5;
+  box-sizing: border-box;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  transition: all 0.15s;
+}
+
+.report-check-box.checked {
+  border-color: #eb4d3d;
+  background-color: #eb4d3d;
+}
+
+.report-check-box .check-icon {
+  color: #ffffff;
+  font-size: 24rpx;
+  font-weight: bold;
+  line-height: 1;
+}
+
+.modal-safe-area {
+  height: env(safe-area-inset-bottom);
 }

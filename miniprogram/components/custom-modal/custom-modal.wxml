@@ -1,0 +1,139 @@
+<!-- 全局统一自定义弹窗组件 (Dialog / ActionSheet / Half-Screen Drawer) -->
+<view class="custom-modal-root {{isDark ? 'theme-dark' : ''}}" wx:if="{{visible}}">
+  <!-- 半透明背景遮罩 -->
+  <view 
+    class="custom-modal-mask {{animateShow ? 'mask-show' : ''}}" 
+    bindtap="onTapMask" 
+    catchtouchmove="noop">
+  </view>
+
+  <!-- 形态 1：居中对话框 (Center Dialog) -->
+  <view 
+    class="custom-dialog-container {{animateShow ? 'dialog-show' : ''}}" 
+    wx:if="{{mode === 'modal'}}" 
+    catchtap="noop" 
+    catchtouchmove="noop">
+    <view class="custom-dialog-card">
+      <view class="custom-dialog-header" wx:if="{{title}}">
+        <text class="custom-dialog-title">{{title}}</text>
+      </view>
+
+      <view class="custom-dialog-body">
+        <text class="custom-dialog-content" wx:if="{{content}}" user-select="true">{{content}}</text>
+        <!-- 可编辑输入模式 (用于理由输入等场景) -->
+        <view class="custom-dialog-input-wrapper" wx:if="{{editable}}">
+          <input 
+            class="custom-dialog-input" 
+            placeholder="{{placeholderText || '请输入内容'}}" 
+            placeholder-class="custom-dialog-placeholder" 
+            value="{{inputValue}}" 
+            bindinput="onInput" 
+            focus="{{editable}}"
+          />
+        </view>
+      </view>
+
+      <view class="custom-dialog-footer">
+        <view 
+          class="custom-dialog-btn cancel-btn" 
+          wx:if="{{showCancel}}" 
+          bindtap="onCancel" 
+          hover-class="custom-btn-hover"
+          style="color: {{cancelColor}}">
+          {{cancelText}}
+        </view>
+        <view 
+          class="custom-dialog-btn confirm-btn {{isDanger ? 'danger-btn' : ''}}" 
+          bindtap="onConfirm" 
+          hover-class="custom-btn-hover"
+          style="color: {{confirmColor}}">
+          {{confirmText}}
+        </view>
+      </view>
+    </view>
+  </view>
+
+  <!-- 形态 2：底部操作菜单 (ActionSheet) -->
+  <view 
+    class="custom-actionsheet-container {{animateShow ? 'sheet-show' : ''}}" 
+    wx:elif="{{mode === 'actionSheet'}}" 
+    catchtap="noop">
+    <view class="custom-actionsheet-panel">
+      <!-- 顶部拉手条 -->
+      <view class="sheet-drag-handle"></view>
+
+      <view class="custom-actionsheet-header" wx:if="{{title}}">
+        <text class="custom-actionsheet-title">{{title}}</text>
+      </view>
+
+      <view class="custom-actionsheet-menu">
+        <view 
+          class="custom-actionsheet-item {{item.danger ? 'danger-item' : ''}}" 
+          wx:for="{{itemList}}" 
+          wx:key="index" 
+          bindtap="onSelectSheetItem" 
+          data-index="{{index}}"
+          hover-class="sheet-item-hover">
+          <text class="custom-actionsheet-text" style="{{itemColor ? 'color:' + itemColor : ''}}">{{item.name || item}}</text>
+          <text class="custom-actionsheet-subtext" wx:if="{{item.subText}}">{{item.subText}}</text>
+        </view>
+      </view>
+
+      <view class="custom-actionsheet-divider" wx:if="{{showCancel}}"></view>
+
+      <view 
+        class="custom-actionsheet-cancel" 
+        bindtap="onCancel" 
+        hover-class="sheet-item-hover"
+        wx:if="{{showCancel}}">
+        <text class="custom-actionsheet-cancel-text">{{cancelText || '取消'}}</text>
+      </view>
+
+      <view class="safe-area-bottom"></view>
+    </view>
+  </view>
+
+  <!-- 形态 3：半屏内容抽屉 (Half-Screen Drawer) -->
+  <view 
+    class="custom-drawer-container {{animateShow ? 'drawer-show' : ''}}" 
+    wx:elif="{{mode === 'drawer'}}" 
+    catchtap="noop">
+    <view class="custom-drawer-panel">
+      <!-- 顶部拉手条 -->
+      <view class="sheet-drag-handle"></view>
+
+      <view class="custom-drawer-header">
+        <view class="drawer-header-left">
+          <text class="custom-drawer-title">{{title}}</text>
+        </view>
+        <view class="drawer-header-right" bindtap="onCancel" hover-class="btn-hover-opacity">
+          <text class="custom-drawer-close">✕</text>
+        </view>
+      </view>
+
+      <scroll-view class="custom-drawer-body" scroll-y="true">
+        <text class="custom-drawer-content" wx:if="{{content}}">{{content}}</text>
+        <slot></slot>
+      </scroll-view>
+
+      <view class="custom-drawer-footer" wx:if="{{showDrawerFooter}}">
+        <view 
+          class="custom-drawer-btn cancel-btn" 
+          wx:if="{{showCancel}}" 
+          bindtap="onCancel" 
+          hover-class="custom-btn-hover">
+          {{cancelText}}
+        </view>
+        <view 
+          class="custom-drawer-btn confirm-btn" 
+          bindtap="onConfirm" 
+          hover-class="custom-btn-hover"
+          style="background-color: var(--color-primary, #384f8f);">
+          {{confirmText}}
+        </view>
+      </view>
+
+      <view class="safe-area-bottom"></view>
+    </view>
+  </view>
+</view>

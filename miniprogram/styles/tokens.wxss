@@ -12,6 +12,9 @@ page {
   --ui-primary: #384f8f;           /* 品牌主色 (梅院蓝) */
   --ui-primary-hover: #2e4178;     /* 主色按下态/强调态 */
   --ui-primary-light: #eef2fa;     /* 主色浅底色 (Tag/轻量高亮) */
+  --color-primary: var(--ui-primary, #384f8f);
+  --color-primary-light: var(--ui-primary-light, #eef2fa);
+  --color-primary-hover: var(--ui-primary-hover, #2e4178);
   --ui-accent: #5566A3;            /* 用户强调色/次品牌色 */
   --ui-success: #1bb364;           /* 成功状态色 (已接单/审核通过) */
   --ui-warning: #fa8c16;           /* 告警状态色 (待接单/处理中) */
@@ -29,6 +32,12 @@ page {
   --ui-mask: rgba(0, 0, 0, 0.6);   /* 模态弹窗遮罩层 */
   --ui-mask-light: rgba(0, 0, 0, 0.35); /* 抽屉/次级遮罩 */
 
+  --color-bg: var(--ui-bg-page, #EDEDED);
+  --color-background: var(--ui-bg-page, #EDEDED);
+  --color-page-soft: var(--ui-bg-page-soft, #F6F7FB);
+  --color-card: var(--ui-bg-card, #FFFFFF);
+  --color-sub-bg: var(--ui-bg-input, #F5F6FA);
+
   /* ========================================================
    * 3. 文本与边框 (Typography & Borders)
    * ======================================================== */
@@ -41,6 +50,13 @@ page {
 
   --ui-border: #EEEEEE;            /* 标准细分割线/浅边框 */
   --ui-border-dark: #DDDDDD;       /* 较深分割线/投影边 */
+
+  --color-text-title: var(--ui-text-title, #222222);
+  --color-text: var(--ui-text-main, #333333);
+  --color-text-secondary: var(--ui-text-secondary, #777777);
+  --color-text-muted: var(--ui-text-muted, #999999);
+  --color-border: var(--ui-border, #EEEEEE);
+  --color-danger: var(--ui-danger, #DD4F4F);
 
   /* ========================================================
    * 4. 标准间距 (Spacing)

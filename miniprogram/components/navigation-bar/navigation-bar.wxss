@@ -1,0 +1,144 @@
+/* 朵朵 1:1 自定义顶部导航栏样式 */
+.nav-fixed-wrap {
+  position: fixed;
+  top: 0;
+  left: 0;
+  width: 100%;
+  z-index: 999;
+  box-sizing: border-box;
+  transition: background-color 0.2s ease;
+}
+
+/* 状态栏 */
+.status-bar {
+  width: 100%;
+  box-sizing: border-box;
+}
+
+/* 导航内容主行（44px 与胶囊高度严格水平中轴对称） */
+.navigation-bar-row {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  width: 100%;
+  box-sizing: border-box;
+  position: relative;
+}
+
+/* 朵朵标志性 0.5px 极细底边分割线（静止时纯净素雅，滑动时分界清晰） */
+.division-bottom::after {
+  content: "";
+  position: absolute;
+  left: 0;
+  right: 0;
+  bottom: 0;
+  height: 1px;
+  background-color: rgba(0, 0, 0, 0.06);
+  transform: scaleY(0.5);
+  pointer-events: none;
+}
+
+/* 左侧区域（返回 / Home） */
+.nav-left-area {
+  flex-shrink: 0;
+  height: 100%;
+  display: flex;
+  align-items: center;
+  padding-left: 16rpx;
+  box-sizing: border-box;
+  z-index: 2;
+}
+
+/* 通用按键触控区 */
+.nav-btn {
+  width: 64rpx;
+  height: 64rpx;
+  border-radius: 50%;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  transition: opacity 0.15s ease;
+}
+
+.nav-btn-hover {
+  opacity: 0.55;
+  background-color: rgba(0, 0, 0, 0.05);
+}
+
+/* 朵朵经典返回箭头：纯 CSS 极简高质感折线图标 */
+.nav-icon-arrow {
+  width: 20rpx;
+  height: 20rpx;
+  border-left: 4rpx solid #111827;
+  border-bottom: 4rpx solid #111827;
+  transform: rotate(45deg);
+  margin-left: 6rpx;
+  border-radius: 2rpx;
+}
+
+/* 朵朵经典 Home 首页小房子图标 */
+.nav-icon-home {
+  width: 32rpx;
+  height: 32rpx;
+  background-image: url('data:image/svg+xml;utf8,<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24" fill="none" stroke="%23111827" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><path d="M3 9l9-7 9 7v11a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2z"/><polyline points="9 22 9 12 15 12 15 22"/></svg>');
+  background-repeat: no-repeat;
+  background-size: contain;
+  background-position: center;
+}
+
+/* 深色模式下的图标与文字适配 */
+.dark-mode .nav-icon-arrow {
+  border-left-color: #ffffff;
+  border-bottom-color: #ffffff;
+}
+
+.dark-mode .nav-icon-home {
+  background-image: url('data:image/svg+xml;utf8,<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24" fill="none" stroke="%23ffffff" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><path d="M3 9l9-7 9 7v11a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2z"/><polyline points="9 22 9 12 15 12 15 22"/></svg>');
+}
+
+/* 中间区域（屏幕绝对水平居中，与胶囊中轴像素级重合） */
+.nav-center-area {
+  position: absolute;
+  left: 0;
+  right: 0;
+  top: 0;
+  bottom: 0;
+  width: 60%;
+  margin: 0 auto;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  text-align: center;
+  pointer-events: auto;
+  z-index: 1;
+}
+
+.nav-title-text {
+  font-size: 34rpx;
+  font-weight: 700;
+  letter-spacing: 0.5rpx;
+  white-space: nowrap;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  max-width: 100%;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+}
+
+/* 右侧避让胶囊区域 */
+.nav-right-area {
+  flex-shrink: 0;
+  height: 100%;
+  display: flex;
+  align-items: center;
+  justify-content: flex-end;
+  box-sizing: border-box;
+  z-index: 2;
+}
+
+/* 文档流占位：撑起顶栏高度，杜绝页面正文被遮挡 */
+.nav-placeholder {
+  width: 100%;
+  pointer-events: none;
+}

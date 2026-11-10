@@ -1,0 +1,284 @@
+/* 遮罩层 */
+.mod-mask {
+  position: fixed;
+  top: 0;
+  left: 0;
+  right: 0;
+  bottom: 0;
+  background: rgba(0, 0, 0, 0.52);
+  z-index: 3200;
+}
+
+/* 半屏面板 */
+.mod-panel {
+  position: fixed;
+  left: 0;
+  right: 0;
+  bottom: 0;
+  background: var(--color-card, #ffffff);
+  border-radius: 36rpx 36rpx 0 0;
+  padding: 20rpx 32rpx calc(24rpx + env(safe-area-inset-bottom));
+  z-index: 3201;
+  transform: translateY(100%);
+  transition: transform 0.25s cubic-bezier(0.25, 1, 0.5, 1);
+  display: flex;
+  flex-direction: column;
+  box-sizing: border-box;
+  box-shadow: 0 -10rpx 40rpx rgba(0, 0, 0, 0.12);
+}
+
+.mod-panel.panel-show {
+  transform: translateY(0);
+}
+
+.mod-handle {
+  width: 64rpx;
+  height: 8rpx;
+  background: rgba(0, 0, 0, 0.14);
+  border-radius: 4rpx;
+  margin: 0 auto 16rpx auto;
+}
+
+/* 目标简报 */
+.mod-target-brief {
+  background: rgba(0, 0, 0, 0.03);
+  border-radius: 16rpx;
+  padding: 14rpx 20rpx;
+  margin-bottom: 20rpx;
+}
+
+.brief-user {
+  display: flex;
+  align-items: center;
+}
+
+.brief-name {
+  font-size: 24rpx;
+  font-weight: 600;
+  color: var(--color-text, #334155);
+}
+
+.brief-school-tag {
+  font-size: 20rpx;
+  background: rgba(59, 130, 246, 0.1);
+  color: #2563eb;
+  padding: 2rpx 10rpx;
+  border-radius: 8rpx;
+  margin-left: 12rpx;
+}
+
+.brief-mask-tag {
+  font-size: 20rpx;
+  background: rgba(100, 116, 139, 0.12);
+  color: #475569;
+  padding: 2rpx 10rpx;
+  border-radius: 8rpx;
+  margin-left: 12rpx;
+}
+
+.brief-snippet {
+  font-size: 22rpx;
+  color: var(--color-text-secondary, #64748b);
+  margin-top: 6rpx;
+  white-space: nowrap;
+  overflow: hidden;
+  text-overflow: ellipsis;
+}
+
+.mod-section-title {
+  font-size: 24rpx;
+  font-weight: 700;
+  color: var(--color-text, #334155);
+  margin-bottom: 12rpx;
+}
+
+/* 原因单选药丸 */
+.reason-tags-row {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 12rpx;
+  margin-bottom: 24rpx;
+}
+
+.reason-tag-pill {
+  font-size: 22rpx;
+  padding: 10rpx 18rpx;
+  border-radius: 30rpx;
+  background: rgba(0, 0, 0, 0.04);
+  color: var(--color-text, #475569);
+  transition: all 0.15s ease;
+  border: 1rpx solid transparent;
+}
+
+.reason-tag-pill.tag-selected {
+  background: rgba(239, 68, 68, 0.1);
+  color: #dc2626;
+  border-color: rgba(239, 68, 68, 0.4);
+  font-weight: 600;
+}
+
+/* 梯度处置卡片组 */
+.tier-card-group {
+  display: flex;
+  flex-direction: column;
+  gap: 14rpx;
+  margin-bottom: 28rpx;
+}
+
+.tier-card {
+  display: flex;
+  align-items: center;
+  padding: 16rpx 20rpx;
+  border-radius: 20rpx;
+  border: 2rpx solid rgba(0, 0, 0, 0.06);
+  background: var(--color-card, #ffffff);
+  transition: all 0.18s ease;
+}
+
+.tier-card.tier-active {
+  border-color: #3b82f6;
+  background: rgba(59, 130, 246, 0.04);
+}
+
+.tier-card.tier-freeze.tier-active {
+  border-color: #ef4444;
+  background: rgba(239, 68, 68, 0.04);
+}
+
+.tier-radio {
+  width: 36rpx;
+  height: 36rpx;
+  border-radius: 18rpx;
+  border: 2rpx solid #cbd5e1;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  font-size: 22rpx;
+  color: #ffffff;
+  margin-right: 16rpx;
+  flex-shrink: 0;
+}
+
+.tier-radio.radio-checked {
+  background: #3b82f6;
+  border-color: #3b82f6;
+}
+
+.tier-radio.radio-freeze.radio-checked {
+  background: #ef4444;
+  border-color: #ef4444;
+}
+
+.tier-content {
+  flex: 1;
+}
+
+.tier-headline {
+  display: flex;
+  align-items: center;
+  margin-bottom: 4rpx;
+}
+
+.tier-tag-soft {
+  font-size: 18rpx;
+  padding: 2rpx 8rpx;
+  border-radius: 6rpx;
+  margin-right: 10rpx;
+  font-weight: 600;
+}
+
+.green-tag {
+  background: rgba(16, 185, 129, 0.12);
+  color: #059669;
+}
+
+.yellow-tag {
+  background: rgba(245, 158, 11, 0.14);
+  color: #d97706;
+}
+
+.red-tag {
+  background: rgba(239, 68, 68, 0.14);
+  color: #dc2626;
+}
+
+.tier-title {
+  font-size: 26rpx;
+  font-weight: 600;
+  color: var(--color-text, #1e293b);
+}
+
+.red-title {
+  color: #dc2626;
+}
+
+.tier-desc {
+  font-size: 20rpx;
+  color: var(--color-text-secondary, #64748b);
+  display: block;
+}
+
+/* 天数微调胶囊 */
+.duration-pills {
+  display: flex;
+  gap: 8rpx;
+  margin-left: auto;
+}
+
+.dur-pill {
+  font-size: 20rpx;
+  padding: 4rpx 14rpx;
+  border-radius: 20rpx;
+  background: rgba(0, 0, 0, 0.06);
+  color: var(--color-text-secondary, #475569);
+  transition: all 0.15s ease;
+}
+
+.dur-pill.dur-active {
+  background: #3b82f6;
+  color: #ffffff;
+  font-weight: 600;
+}
+
+/* 底部按钮 */
+.mod-footer {
+  display: flex;
+  gap: 16rpx;
+}
+
+.mod-btn-cancel {
+  flex: 1;
+  height: 80rpx;
+  border-radius: 40rpx;
+  background: rgba(0, 0, 0, 0.05);
+  color: var(--color-text, #475569);
+  font-size: 28rpx;
+  font-weight: 600;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  border: none;
+}
+
+.mod-btn-confirm {
+  flex: 2;
+  height: 80rpx;
+  border-radius: 40rpx;
+  background: #ef4444;
+  color: #ffffff;
+  font-size: 28rpx;
+  font-weight: 600;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  border: none;
+  box-shadow: 0 6rpx 20rpx rgba(239, 68, 68, 0.35);
+}
+
+.mod-btn-confirm.btn-loading {
+  opacity: 0.7;
+}
+
+.safe-area-bottom {
+  height: env(safe-area-inset-bottom);
+}

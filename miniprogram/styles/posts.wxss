@@ -201,6 +201,7 @@
 
 .order-location {
   margin-top: 3rpx;
+  color: var(--color-text, #333333);
 }
 
 .order-price {
@@ -212,7 +213,7 @@
 .order-title {
   margin: 0 0 20rpx 15rpx;
   font-size: 28rpx;
-  color: darkgrey;
+  color: var(--color-text-secondary, darkgrey);
 }
 
 /* Swiper & Content */
@@ -249,8 +250,8 @@
   display: inline-flex;
   align-items: center;
   font-size: 22rpx;
-  color: var(--color-primary, #4E6EF2);
-  background: rgba(78, 110, 242, 0.08);
+  color: var(--color-primary-text, var(--color-primary, #4E6EF2));
+  background: var(--ui-primary-light, rgba(78, 110, 242, 0.08));
   padding: 4rpx 16rpx;
   border-radius: 20rpx;
   font-weight: 400;
@@ -510,19 +511,26 @@
 }
 
 .bottom-loading {
-  text-align: center;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  padding: 24rpx 0;
+  width: 100%;
+  box-sizing: border-box;
 }
 
 .bottom-loading-img {
-  width: 40rpx;
-  height: auto;
-  margin-top: 30rpx;
+  width: 36rpx;
+  height: 36rpx;
+  margin: 0;
+  display: block;
 }
 
 .zhankai {
   border-radius: 10rpx;
   width: 95%;
   background-color: rgb(235, 235, 235);
+  background-color: var(--color-sub-bg, rgb(235, 235, 235));
   margin: 10rpx 0 20rpx 0;
   font-size: 24rpx;
   color: #5566A3;
