@@ -2,8 +2,6 @@
 const app = getApp()
 const adminService = require('../../../services/admin-service')
 const themeService = require('../../../utils/theme')
-const messageService = require('../../../services/message-service')
-const { callCloudFunction } = require('../../../utils/cloud-call')
 let communityRules = {}
 try {
   communityRules = require('../../../utils/community-rules-map') || {}
@@ -15,7 +13,6 @@ const getClausesByReason = typeof communityRules.getClausesByReason === 'functio
       { num: '2', ruleId: '2', text: '存在使用侮辱性、侵犯他人隐私或蓄意引发对立的言辞' },
       { num: '3', ruleId: '3', text: '存在高风险商业广告、违规第三方引流或未经授权的营销行为' }
     ]
-const WIKI_RULES_CARDS = Array.isArray(communityRules.WIKI_RULES_CARDS) ? communityRules.WIKI_RULES_CARDS : []
 
 function formatDateTime(val) {
   if (!val) return ''
@@ -43,7 +40,6 @@ Page({
   data: {
     loading: true,
     submitting: false,
-    rulesHelpOpen: false,
 
     // 用户主体信息
     user: {
@@ -83,9 +79,8 @@ Page({
       reason: ''
     },
 
-    // 匹配的社区规范细分条款与权威百科
+    // 匹配的社区规范细分条款
     ruleClauses: [],
-    wikiRules: WIKI_RULES_CARDS,
 
     // 用户违规被管控的内容 (用于快捷分流到 audit-detail)
     moderatedPosts: [],
@@ -286,14 +281,14 @@ Page({
     }
   },
 
-  toggleRulesHelp() {
-    this.navigateToCommunityGuidelines()
-  },
-
   navigateToCommunityGuidelines() {
     wx.navigateTo({
       url: '/pages/my/community-guidelines/community-guidelines'
     })
+  },
+
+  toggleRulesHelp() {
+    this.navigateToCommunityGuidelines()
   },
 
   // 快捷分流到帖子审核详情
@@ -310,12 +305,6 @@ Page({
 
     wx.navigateTo({
       url: `/package-post/pages/post/audit-detail/audit-detail?postId=${encodeURIComponent(postId)}&reason=${encodeURIComponent(reason)}&action=${encodeURIComponent(action)}&schoolId=${encodeURIComponent(schoolId)}&time=${encodeURIComponent(time)}&nr=${encodeURIComponent(nr)}`
-    })
-  },
-
-  navigateToCommunityGuidelines() {
-    wx.navigateTo({
-      url: '/pages/my/community-guidelines/community-guidelines'
     })
   }
 })

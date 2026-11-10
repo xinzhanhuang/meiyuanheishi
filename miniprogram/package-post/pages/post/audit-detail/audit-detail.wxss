@@ -194,63 +194,6 @@ page {
   flex: 1;
 }
 
-/* 社区规范跳转链接行 */
-.guidelines-link-row {
-  margin-top: 22rpx;
-  padding: 16rpx 20rpx;
-  background-color: #f7f9fe;
-  border-radius: 12rpx;
-  display: flex;
-  align-items: center;
-  justify-content: space-between;
-  border: 1rpx solid #e7effc;
-}
-
-.guidelines-link-text {
-  font-size: 25rpx;
-  font-weight: 500;
-  color: #2b76ee;
-}
-
-.guidelines-link-arrow {
-  font-size: 22rpx;
-  color: #2b76ee;
-}
-
-.rules-sheet-link-btn {
-  background-color: #f0f4fa;
-  color: #2b76ee;
-  border-radius: var(--ui-btn-radius-md, 16rpx);
-  font-size: 26rpx;
-  font-weight: 500;
-  height: 76rpx;
-  line-height: 76rpx;
-  margin-bottom: 16rpx;
-  border: 1rpx solid #dce6f8;
-}
-
-/* 规则百科展开抽屉 */
-.rules-wiki-panel {
-  margin-top: 20rpx;
-  padding: 20rpx;
-  background-color: #f8f9fb;
-  border-radius: 12rpx;
-  border-left: 6rpx solid #2b76ee;
-}
-
-.wiki-title {
-  font-size: 26rpx;
-  font-weight: 600;
-  color: #2b76ee;
-  margin-bottom: 8rpx;
-}
-
-.wiki-desc {
-  font-size: 24rpx;
-  color: #666666;
-  line-height: 36rpx;
-}
-
 /* 4. 平台建议 */
 .xhs-advice-card .advice-item {
   margin-top: 6rpx;

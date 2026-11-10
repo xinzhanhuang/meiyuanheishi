@@ -69,7 +69,6 @@ Page({
       tp: [],
       time: '',
       formattedTime: '',
-      name: '',
       schoolId: ''
     },
 
@@ -95,8 +94,7 @@ Page({
 
     // 用户当前正在输入的申诉表单
     appealForm: {
-      reason: '',
-      images: []
+      reason: ''
     },
 
     // 匹配的社区规范条款
@@ -236,7 +234,6 @@ Page({
         'post.tp': pTp,
         'post.time': pTime,
         'post.formattedTime': formatDateTime(pTime, true),
-        'post.name': rawDetail.username || (targetPost && targetPost.name) || this.data.post.name,
         'post.schoolId': (livePost && livePost.schoolId) || (targetPost && targetPost.schoolId) || this.data.post.schoolId,
         schoolId: (livePost && livePost.schoolId) || (targetPost && targetPost.schoolId) || this.data.schoolId,
         'moderation.reason': (targetPost && targetPost.reason) || (livePost && livePost.moderationReason) || this.data.moderation.reason,
@@ -386,16 +383,7 @@ Page({
     })
   },
 
-  // 兼容老调用，点击直接直达社区规范
   toggleRulesHelp() {
     this.navigateToCommunityGuidelines()
-  },
-
-  navigateBack() {
-    if (getCurrentPages().length > 1) {
-      wx.navigateBack()
-    } else {
-      wx.switchTab({ url: '/pages/message/index/index' })
-    }
   }
 })
