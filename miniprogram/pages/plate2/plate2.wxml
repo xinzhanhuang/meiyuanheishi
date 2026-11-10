@@ -584,7 +584,6 @@
                   <view class="wai reply-row" wx:if="{{!item0.isPlaceholder}}">
                     <view class="C223">
                       <text>{{tools.timeChn.when(item0.time)}}</text>
-                      <!-- <text catchtap="huifu" data-xx="{{item0}}" data-index="{{index0}}" class="reply-action"> 回复 </text> -->
                     </view>
                   </view>
 
@@ -791,8 +790,6 @@
         </block>
 
         <!-- 描述 -->
-
-        <!-- <view class="weui-cells weui-cells_form"> -->
         <view class="weui-cell">
           <view class="weui-cell__bd">
             <textarea style="color: #474747;font-size: 28rpx; height: 400rpx; background-color: #f7f7f7; padding: 20rpx; border-radius: 10rpx; box-sizing: border-box;" class="weui-textarea" value="{{ss_xx.ss_xx.nr}}" bindinput="changewbnr" placeholder="内容" placeholder-class="weui-input__placeholder" rows="3" maxlength="599"></textarea>
@@ -814,7 +811,7 @@
 
 
   <!-- 黑市微信弹窗 -->
-  <view style="color: rgb(0, 0, 0);font-weight: 500;" catchtouchmove="ture">
+  <view style="color: rgb(0, 0, 0);font-weight: 500;" catchtouchmove="preventTouchMove">
 
     <modal title="💡" hidden="{{modalHidden111}}" confirm-text="知道了" bindconfirm="modalConfirm" no-cancel="{{cancelanniu}}">
 
@@ -945,10 +942,7 @@
 <view wx:if="{{showIdentitySheet}}" class="identity-sheet-container" catchtouchmove="preventTouchMove">
   <view class="identity-sheet-mask" bindtap="closeIdentitySheet"></view>
   <view class="identity-sheet-dialog">
-    <view class="identity-sheet-header">
-      <!-- <text class="identity-sheet-title">切换账号</text>
-      <text class="identity-sheet-close" bindtap="closeIdentitySheet">×</text> -->
-    </view>
+    <view class="identity-sheet-header"></view>
 
     <scroll-view scroll-y class="identity-sheet-body">
       <!-- 身份卡片列表 -->
@@ -1050,9 +1044,7 @@
 <!-- 朵朵原版一级弹窗：帖子操作 -->
 <view class="more-operate-mask" wx:if="{{show}}" bindtap="closeAllPopups" catchtouchmove="preventD"></view>
 <view class="more-operate-panel {{show ? 'panel-show' : ''}}" catchtap="preventBubble" catchtouchmove="preventD">
-  <view class="more-operate-header">
-    <!-- <text class="more-operate-title">帖子操作</text> -->
-  </view>
+  <view class="more-operate-header"></view>
 
   <!-- 操作卡片网格（两列布局） -->
   <view class="more-operate-grid">
@@ -1121,7 +1113,6 @@
 <view class="report-dialog-panel {{showReportDialog ? 'panel-show' : ''}}" catchtap="preventBubble" catchtouchmove="preventD">
   <view class="report-dialog-header">
     <view class="report-dialog-title-box">
-      <!-- <text class="report-dialog-title">{{reportDialogTitle || '举报原因'}}</text> -->
       <text class="report-dialog-subtitle">{{reportDialogSubtitle || '请选择举报原因（可多选），共同维护校园真实友善氛围'}}</text>
     </view>
     <!-- 标题栏右上角文字提交按钮 -->

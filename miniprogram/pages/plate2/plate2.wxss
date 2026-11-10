@@ -412,7 +412,6 @@ progress {
   width: 95%;
 }
 
-.broadcast-container,
 .detail-hot-strip-bar {
   position: fixed;
   top: 0;
@@ -1333,19 +1332,6 @@ progress {
 
 
 
-.preview-img-input {
-  width: 72rpx;
-  height: 72rpx;
-  border-radius: 12rpx;
-  overflow: hidden;
-  position: relative;
-  margin-right: 14rpx;
-  flex-shrink: 0;
-  display: block;
-}
-
-
-
 .invalid-state {
   display: flex;
   flex-direction: column;
@@ -1363,27 +1349,6 @@ progress {
   text-align: center;
   width: 100%;
 }
-
-
-
-
-
-.dialog-input-container {
-  margin-top: 25rpx;
-}
-
-.dialog-input {
-  text-align: right;
-}
-
-.dialog-input-price {
-  text-align: right;
-  color: crimson;
-}
-
-
-
-
 
 .submit-btn {
   width: 250rpx;
@@ -1477,13 +1442,6 @@ progress {
 }
 
 /* 隐藏滚动条 */
-.no-scrollbar::-webkit-scrollbar {
-  width: 0;
-  height: 0;
-  color: transparent;
-  display: none;
-}
-
 ::-webkit-scrollbar {
   width: 0;
   height: 0;

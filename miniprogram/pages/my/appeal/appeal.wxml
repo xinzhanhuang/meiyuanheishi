@@ -19,11 +19,11 @@
     </view>
     <view class="xhs-top-banner xhs-top-banner-restored" wx:elif="{{!restriction.active && restriction.hasRecord}}">
       <view class="xhs-banner-icon">✓</view>
-      <text class="xhs-banner-text">经人工复核或期限届满，该账号限制已解除，功能已恢复正常</text>
+      <text class="xhs-banner-text">经人工复核或期限届满，该账号已恢复正常</text>
     </view>
     <view class="xhs-top-banner" wx:elif="{{appeal.status === 'pending'}}">
       <view class="xhs-banner-icon">ℹ</view>
-      <text class="xhs-banner-text">申诉已提交，安全团队正在人工复核中（预计24小时内答复）</text>
+      <text class="xhs-banner-text">申诉已提交，正在人工复核中</text>
     </view>
     <view class="xhs-top-banner xhs-top-banner-warning" wx:elif="{{appeal.status === 'rejected'}}">
       <view class="xhs-banner-icon warning-icon">!</view>
@@ -31,7 +31,7 @@
     </view>
     <view class="xhs-top-banner xhs-top-banner-warning" wx:elif="{{restriction.active}}">
       <view class="xhs-banner-icon warning-icon">!</view>
-      <text class="xhs-banner-text">账号因违反社区规范受到管控，部分互动功能已受限</text>
+      <text class="xhs-banner-text">账号因违反社区规范受到管控，部分功能已受限</text>
     </view>
     <view class="xhs-top-banner xhs-top-banner-restored" wx:else>
       <view class="xhs-banner-icon">✓</view>

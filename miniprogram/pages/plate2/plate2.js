@@ -55,13 +55,11 @@ Page({
     activeIdentity: null,
     primaryIdentity: null,
     maskList: [],
-    identityList: [],
     showIdentitySheet: false,
     showCreateMaskModal: false,
     newMaskNickname: '',
     newMaskAvatar: '',
     selectedEmoji: '😄',
-    selectedEmojiBg: '#FFEDD5',
     emojiPickerList: identityService.EMOJI_LIST || [],
     createMaskLoading: false,
     loadingHidden: false,
@@ -112,14 +110,11 @@ Page({
     sortMethod: true,
 
     // 键盘与表情面板
-    headHeight: 40,
-    chatListHeight: 0,
     keyboardHeight: 0,
     lastKeyboardHeight: 280,
     currentCursor: -1,
     showKeyboardMask: false,
     showEmojiPanel: false,
-    isKeyboardLifting: false,
     usedEmojiCurrent: 0,
     usedEmojiList: getUsedEmojis(),
     usedEmojiGroups: getUsedEmojiGroups(),
@@ -1955,11 +1950,6 @@ Page({
     }
   },
 
-  //失去焦点，收起键盘
-  //键盘收起
-  setChatListHeight() {
-    // 性能优化：chatListHeight 未在当前 WXML 中绑定，空实现避免触控/键盘升起时的多余 setData
-  },
   /**
    * 点击确认
    */
