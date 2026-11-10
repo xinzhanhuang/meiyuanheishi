@@ -128,6 +128,27 @@ var sub = function(str, start, end) {
 
 var isLouzhu = function(item, post) {
   if (!item) return false;
+  if (!post) {
+    if (item.louzhu === true || item.louzhu === 'true' || item.louzhu === 1 || item.louzhu === '1') {
+      return true;
+    }
+    var name = item.name || '';
+    if (name === '楼主' || name.indexOf('楼主 回复 ') === 0 || name.indexOf('楼主:') === 0 || name.indexOf('楼主：') === 0) {
+      return true;
+    }
+    return false;
+  }
+
+  var postDetail = post.ss_xx || {};
+  var postIsMask = post.isMask === true || postDetail.isMask === true;
+  var itemIsMask = item.isMask === true;
+
+  // 严格隔离核心守则：马甲贴下主号绝不认楼主；主号贴下马甲绝不认楼主（类型不匹配直接一票否决！）
+  if (postIsMask !== itemIsMask) {
+    return false;
+  }
+
+  // 类型匹配时，若评论已携带权威 louzhu 标记，直接识别为楼主
   if (item.louzhu === true || item.louzhu === 'true' || item.louzhu === 1 || item.louzhu === '1') {
     return true;
   }
@@ -135,19 +156,16 @@ var isLouzhu = function(item, post) {
   if (name === '楼主' || name.indexOf('楼主 回复 ') === 0 || name.indexOf('楼主:') === 0 || name.indexOf('楼主：') === 0) {
     return true;
   }
-  if (!post) return false;
-  var postDetail = post.ss_xx || {};
-  var postIsMask = post.isMask === true || postDetail.isMask === true;
-  var postAuthorId = postIsMask 
-    ? (post.maskId || postDetail.maskId || post.userId) 
-    : (postDetail.lzid || post.authorId || post.userId);
-  
-  var itemIsMask = item.isMask === true;
-  var itemAuthorId = itemIsMask 
-    ? (item.identityId || item.maskId || item.plrid) 
-    : (item.plrid || item.authorId || item.userId);
 
-  if (postIsMask === itemIsMask && postAuthorId && itemAuthorId && ('' + postAuthorId === '' + itemAuthorId)) {
+  var postAuthorId = postIsMask 
+    ? (post.identityId || postDetail.identityId || post.maskId || postDetail.maskId || '') 
+    : (postDetail.lzid || post.authorId || post.userId || '');
+  
+  var itemAuthorId = itemIsMask 
+    ? (item.identityId || item.maskId || item.plrid || '') 
+    : (item.plrid || item.authorId || item.userId || '');
+
+  if (postAuthorId && itemAuthorId && ('' + postAuthorId === '' + itemAuthorId)) {
     return true;
   }
 

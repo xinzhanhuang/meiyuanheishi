@@ -57,6 +57,16 @@ test('1. filter.wxs isLouzhu correctly identifies post owner under primary and m
   assert.equal(isLouzhu({ plrid: 'user-100', isMask: false }, maskPost), false, '马甲发帖主号回帖绝不认作楼主')
   assert.equal(isLouzhu({ identityId: 'mask-999', isMask: true }, normalPost), false, '主号发帖马甲回帖绝不认作楼主')
 
+  // 强化防护：马甲帖（使用 identityId 而无 maskId），且主号回帖即使误带 louzhu=true，也坚决一票否决认作 false
+  const realMaskPost = {
+    userId: 'user-100', // 底层归属真实主号
+    identityId: 'mask-999',
+    ss_xx: { identityId: 'mask-999', lzid: 'user-100' },
+    isMask: true
+  }
+  assert.equal(isLouzhu({ identityId: 'mask-999', isMask: true }, realMaskPost), true, '真实马甲帖同马甲识别为楼主')
+  assert.equal(isLouzhu({ plrid: 'user-100', isMask: false, louzhu: true }, realMaskPost), false, '真实马甲帖主号回帖即使带louzhu=true也绝不认作楼主')
+
   // 存量兼容：旧数据名字直接包含 "楼主"
   assert.equal(isLouzhu({ name: '楼主' }, null), true, '名字为楼主直接识别')
   assert.equal(isLouzhu({ name: '楼主 回复 张三' }, null), true, '楼主回复他人识别')

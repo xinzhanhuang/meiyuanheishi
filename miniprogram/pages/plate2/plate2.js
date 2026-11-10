@@ -1408,20 +1408,27 @@ Page({
       }
 
       const that = this;
-      const postDetail = this.data.ss_xx && this.data.ss_xx.ss_xx || {};
-      const postIsMask = Boolean(postDetail.isMask);
-      const postIdentityId = postDetail.identityId || '';
-      const isPostOwner = Boolean(app.userInfo && app.userInfo.userId && app.userInfo.userId === postDetail.lzid);
+      const postObj = this.data.ss_xx || {};
+      const postDetail = (postObj && postObj.ss_xx) || {};
+      const postIsMask = Boolean(postObj.isMask || postDetail.isMask);
+      const postIdentityId = postObj.identityId || postDetail.identityId || postObj.maskId || postDetail.maskId || '';
+      const postOwnerUserId = postObj.authorId || postObj.userId || postDetail.lzid || '';
+      const currentUserId = (app.userInfo && (app.userInfo.userId || app.userInfo._id)) || '';
+      const isPostOwner = Boolean(currentUserId && currentUserId === postOwnerUserId);
 
       const currentActiveIdentity = this.data.activeIdentity || (typeof identityService !== 'undefined' && identityService.getActiveIdentity && identityService.getActiveIdentity());
-      const isMask = Boolean(currentActiveIdentity && !currentActiveIdentity.isPrimary && currentActiveIdentity.identityId && currentActiveIdentity.identityId !== (app.userInfo && app.userInfo.userId));
+      const isMask = Boolean(currentActiveIdentity && !currentActiveIdentity.isPrimary && currentActiveIdentity.identityId && currentActiveIdentity.identityId !== currentUserId);
+      const commentIdentityId = isMask ? (currentActiveIdentity && currentActiveIdentity.identityId) : currentUserId;
 
       let louzhu = false;
       let niming = false;
-      if (isPostOwner) {
-        if (postIsMask && isMask && currentActiveIdentity.identityId === postIdentityId) {
+      // 严格公开身份一致性判定：马甲对马甲，主号对主号；绝不跨身份认主
+      if (postIsMask) {
+        if (isMask && commentIdentityId && commentIdentityId === postIdentityId) {
           louzhu = true;
-        } else if (!postIsMask && !isMask) {
+        }
+      } else {
+        if (!isMask && isPostOwner && commentIdentityId && commentIdentityId === postOwnerUserId) {
           louzhu = true;
           niming = Boolean(postDetail.niming1);
         }

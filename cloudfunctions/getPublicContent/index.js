@@ -218,6 +218,8 @@ function publicPost(row, actorId, scope, postCommentsMap, voteResultMap) {
       'dianzannb', 'huifunb', 'sharenb', 'lzid'
     ])
     result.ss_xx.lzid = publicUserId
+    result.ss_xx.isMask = isMask
+    result.ss_xx.identityId = isMask ? maskId : ''
 
     // 首页评论预览唯一数据源为 Comments V2 (post_comments)，仅展示 status=normal、level=1 的一级评论，每帖最多 3 条
     // 彻底取消对旧版 detail.huifunr 的 fallback 逻辑，旧版评论不再重新出现
