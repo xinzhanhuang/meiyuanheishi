@@ -140,12 +140,10 @@ Page({
     activeIdentity: null,
     primaryIdentity: null,
     maskList: [],
-    identityList: [],
     showCreateMaskModal: false,
     newMaskNickname: '',
     newMaskAvatar: '',
     selectedEmoji: '',
-    selectedEmojiBg: '',
     emojiPickerList: [],
     createMaskLoading: false
   },
@@ -518,7 +516,6 @@ Page({
     this.setData({
       primaryIdentity: primary,
       maskList: masks,
-      identityList: all,
       activeIdentity: active
     })
   },

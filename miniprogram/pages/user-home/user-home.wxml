@@ -207,8 +207,7 @@
     <view class="identity-sheet-mask" bindtap="closeIdentitySheet"></view>
     <view class="identity-sheet-dialog">
       <view class="identity-sheet-header">
-        <!-- <text class="identity-sheet-title">切换账号</text> -->
-        <!-- <text class="identity-sheet-close" bindtap="closeIdentitySheet">×</text> -->
+        <text class="identity-sheet-title" style="display: none;">切换账号</text>
       </view>
 
       <scroll-view scroll-y class="identity-sheet-body">

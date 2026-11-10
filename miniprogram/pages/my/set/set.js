@@ -1,7 +1,5 @@
 var app = getApp()
 var utils = require('../../../utils/util.js')
-// let rewardedVideoAd = null
-// var caozuo=0
 const defaultAvatarUrl = 'https://mmbiz.qpic.cn/mmbiz/icTdbqWNOwNRna42FI242Lcia07jQodd2FJGIYQfG0LAJGFxM4FbnQP6yfMxBgJ0F3YRqJCJ1aPAK2dQagdusBZg/0'
 const schoolSelector = require('../../../services/school-selector-service')
 const userService = require('../../../services/user-service')
@@ -717,10 +715,6 @@ Page({
       })
   },
 
-  validateFirstRegistrationQuiz() {
-    return true
-  },
-
   getSelectedMajor() {
     const { multiArray, multiIndex } = this.data
     if (!Array.isArray(multiArray) || !Array.isArray(multiIndex)) return []
@@ -809,19 +803,8 @@ Page({
     this.setData({ showEditDetailModal: false })
   },
 
-  openThemeModal() {
-    this.setData({
-      showThemeModal: true,
-      currentTheme: getSafeTheme()
-    })
-  },
-
-  closeThemeModal() {
-    this.setData({ showThemeModal: false })
-  },
-
   selectTheme(e) {
-    const id = e.currentTarget && e.currentTarget.dataset ? e.currentTarget.dataset.id : null
+    const id = e && e.currentTarget && e.currentTarget.dataset ? e.currentTarget.dataset.id : null
     if (!id) return
     const newTheme = (themeService && typeof themeService.setTheme === 'function')
       ? themeService.setTheme(id)
@@ -831,18 +814,7 @@ Page({
       : '--color-primary: #384f8f;'
     this.setData({
       currentTheme: newTheme,
-      themeStyle: newStyle,
-      showThemeModal: false
-    })
-    try {
-      if (themeService && typeof themeService.applyNavigationBarColor === 'function') {
-        themeService.applyNavigationBarColor(newTheme)
-      }
-    } catch (err) {}
-    wx.showToast({
-      title: `已切换为${newTheme.name || '新主题'}`,
-      icon: 'success',
-      duration: 1500
+      themeStyle: newStyle
     })
   },
 
