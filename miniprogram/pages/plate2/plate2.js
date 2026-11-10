@@ -1382,11 +1382,17 @@ Page({
       this._isClearingWbnr = true;
       this._lastSentText = text;
       this._lastSentTime = Date.now();
-      // 优先即时清空输入框与失焦收起
+      // 显式彻底收起微信系统软键盘与自定义输入面板
+      if (typeof wx !== 'undefined' && typeof wx.hideKeyboard === 'function') {
+        try { wx.hideKeyboard(); } catch (_) {}
+      }
       this.setData({
         wbnr: "",
         currentCursor: 0,
-        focus: false
+        focus: false,
+        keyboardHeight: 0,
+        showEmojiPanel: false,
+        showKeyboardMask: false
       });
       setTimeout(() => {
         if (this.data.wbnr !== "") {
@@ -1408,7 +1414,7 @@ Page({
       }
 
       if (typeof wx !== 'undefined' && typeof wx.showLoading === 'function') {
-        wx.showLoading({ title: '发送中...', mask: true });
+        wx.showLoading({ title: '正在审核内容...', mask: true });
       }
 
       const that = this;
@@ -1558,6 +1564,9 @@ Page({
       // 阶段二：上传图片（如有）
       let fileID = [];
       if (rawUploadImgs.length > 0) {
+        if (typeof wx !== 'undefined' && typeof wx.showLoading === 'function') {
+          wx.showLoading({ title: '正在上传图片...', mask: true });
+        }
         const uploadTime = Date.now();
         const uploadPromises = rawUploadImgs.map((filePath, i) => {
           return new Promise((resolve, reject) => {
@@ -1583,6 +1592,9 @@ Page({
       }
 
       // 阶段三：云函数安全入库
+      if (typeof wx !== 'undefined' && typeof wx.showLoading === 'function') {
+        wx.showLoading({ title: '正在发布中...', mask: true });
+      }
       const publishResult = await that.fbpl(pinglunnr, pd);
       try { if (typeof wx !== 'undefined' && typeof wx.hideLoading === 'function') wx.hideLoading(); } catch (_) {}
       if (!publishResult) {
@@ -1697,7 +1709,7 @@ Page({
       that._handleOptimisticCommentSuccess(pendingCommentId, publishResult, isReply, targetPinned, targetParentIdx);
       wx.showModal({
         title: '提示',
-        content: '已发布，审核中',
+        content: '内容已发布', // 已发布，审核中
         showCancel: false,
         confirmText: '确定',
         confirmColor: '#FF4D49',

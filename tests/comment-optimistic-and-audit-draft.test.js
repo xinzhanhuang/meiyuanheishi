@@ -89,9 +89,9 @@ test('2. plate2Lifecycle onLoad restores draftText to input and focuses cursor',
   assert.equal(draftSetData.input, '修改草稿后发送...')
 })
 
-test('3. plate2.js fasong triggers modal "已发布，审核中" immediately and invokes allowup on confirm', () => {
+test('3. plate2.js fasong triggers modal "内容已发布" and invokes allowup on confirm', () => {
   const plate2Source = fs.readFileSync(path.join(__dirname, '../miniprogram/pages/plate2/plate2.js'), 'utf8')
-  assert.ok(plate2Source.includes('content: \'已发布，审核中\''), 'Must show modal "已发布，审核中"')
+  assert.ok(plate2Source.includes("content: '内容已发布'"), 'Must show modal "内容已发布"')
   assert.ok(plate2Source.includes('that.allowup()'), 'Must call allowup on modal confirm')
   assert.ok(plate2Source.includes('_handleOptimisticCommentFailure'), 'Must handle async failure')
   assert.ok(plate2Source.includes('_handleOptimisticCommentSuccess'), 'Must handle async success')
