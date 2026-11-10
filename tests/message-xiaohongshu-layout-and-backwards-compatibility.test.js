@@ -114,20 +114,20 @@ test('3. Xiaoxi detail page operates as dedicated category page without top tabs
   assert.equal(page.data.message.length, 1)
   assert.equal(page.data.message[0].id, '1')
 
-  // 2. 切换到 赞和收藏
-  page.switchTab({ currentTarget: { dataset: { tab: 'like_fav' } } })
+  // 2. 从 赞和收藏 入口进入
+  page.onLoad({ tab: 'like_fav' })
   assert.equal(page.data.activeTab, 'like_fav')
   assert.equal(page.data.message.length, 1)
   assert.equal(page.data.message[0].id, '2')
 
-  // 3. 切换到 评论回复
-  page.switchTab({ currentTarget: { dataset: { tab: 'comment_reply' } } })
+  // 3. 从 评论回复 入口进入
+  page.onLoad({ tab: 'comment_reply' })
   assert.equal(page.data.activeTab, 'comment_reply')
   assert.equal(page.data.message.length, 1)
   assert.equal(page.data.message[0].id, '3')
 
-  // 4. 切换到 系统通知
-  page.switchTab({ currentTarget: { dataset: { tab: 'system' } } })
+  // 4. 从 系统通知 入口进入
+  page.onLoad({ tab: 'system' })
   assert.equal(page.data.activeTab, 'system')
   assert.equal(page.data.message.length, 1)
   assert.equal(page.data.message[0].id, '4')

@@ -79,8 +79,8 @@ test('xiaoxi page loads messages, updates tab counts, and filters list by active
   assert.equal(page.data.message.length, 1)
   assert.equal(page.data.message[0].id, '2')
 
-  // 切换到 interactive
-  page.switchTab({ currentTarget: { dataset: { tab: 'interactive' } } })
+  // 从 interactive 入口进入
+  page.onLoad({ tab: 'interactive' })
   assert.equal(page.data.activeTab, 'interactive')
   assert.equal(page.data.message.length, 1)
   assert.equal(page.data.message[0].id, '1')

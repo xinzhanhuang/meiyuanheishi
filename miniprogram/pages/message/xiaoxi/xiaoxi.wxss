@@ -24,11 +24,6 @@ page {
   color: var(--color-text-muted, #999);
 }
 
-.danger-text {
-  color: #d63031 !important;
-  font-weight: 500;
-}
-
 .success-text {
   color: #27ae60 !important;
   font-weight: 500;
@@ -148,8 +143,12 @@ page {
   background-color: var(--color-border, #eeeeee);
   border-radius: 10rpx;
   padding: 5rpx 10rpx;
-  /* margin-left: 3rpx; */
- 
+}
+
+.is-order-box {
+  background-color: #f2f8ff;
+  border-radius: 15rpx;
+  padding: 10rpx;
 }
 
 .del {
@@ -434,5 +433,9 @@ page {
 
 .theme-dark .violation-penalty-text {
   color: #ffa94d !important;
+}
+
+.theme-dark .is-order-box {
+  background-color: #1a2233 !important;
 }
 

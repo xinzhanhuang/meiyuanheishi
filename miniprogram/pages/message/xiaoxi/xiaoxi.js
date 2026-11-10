@@ -10,7 +10,6 @@ Page({
   data: {
     activeTab: 'interactive', // 'interactive' | 'order' | 'system'
     counts: { interactive: 0, order: 0, system: 0 },
-    categorized: { interactive: [], order: [], system: [] },
     message: [],
     slideButtons: [{
       text: '删除',
@@ -65,17 +64,6 @@ Page({
         if (p && typeof p.catch === 'function') p.catch(() => {})
       } catch (e) {}
     }
-  },
-
-  switchTab(e) {
-    const tab = e.currentTarget.dataset.tab
-    if (!tab || tab === this.data.activeTab) return
-    const messages = (this.data.categorized && this.data.categorized[tab]) || []
-    this.setData({
-      activeTab: tab,
-      message: messages
-    })
-    this.updateTitle(tab)
   },
 
   loadMessages() {
@@ -184,7 +172,6 @@ Page({
     else activeList = interactive
 
     this.setData({
-      categorized: { order, like_fav, comment_reply, system, interactive },
       counts,
       message: activeList
     })

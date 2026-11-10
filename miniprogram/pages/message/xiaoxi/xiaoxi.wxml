@@ -8,7 +8,7 @@
 </view>
 
 <view wx:if="{{message.length>0}}">
-  <view wx:for="{{message}}" wx:key="idex" wx:for-item="item0" wx:for-index="index0">
+  <view wx:for="{{message}}" wx:key="id" wx:for-item="item0" wx:for-index="index0">
     <mp-slideview buttons="{{slideButtons}}" bindbuttontap="slideButtonTap" data-ssid="{{item0.ssid}}" data-id="{{item0.id}}" data-index="{{index0}}">
       <view class="content {{item0.read ? 'msg-read' : 'msg-unread'}} {{item0.type==='user_restriction'||item0.type==='post_moderation'||item0.type==='jubao'||item0.type==='jubaoplus'||item0.type==='reject'||item0.type==='post_audit_fail'||item0.type==='comment_audit_fail'||item0.type==='post_network_retry' ? 'content-violation-card' : ''}}" bindtap="chakan" data-ssid="{{item0.ssid}}" data-id="{{item0.id}}" data-type="{{item0.type}}" data-liuyan="{{item0.liuyan}}" data-post-id="{{item0.postId}}" data-post-type="{{item0.postType}}" data-isorder="{{item0.isorder}}" data-comment-id="{{item0.commentId}}" data-reply-id="{{item0.replyId}}" data-school-id="{{item0.schoolId}}">
         
@@ -111,43 +111,43 @@
             </view>
             
 
-            <view style="{{item0.isorder?'background-color:#f2f8ff;border-radius: 15rpx;padding: 10rpx;':''}}">
-            <view class="action-row">
-              <view class="wbnr" wx:if="{{item0.type==='dianzan'}}">👍 点赞了你的{{item0.isorder?'订单':'帖子'}}</view>
-              <view class="wbnr" wx:if="{{item0.type==='pldianzan'}}">👍 点赞了你的评论</view>
-              <view class="wbnr" wx:if="{{item0.type==='shoucang'}}">⭐ 收藏了你的{{item0.isorder?'订单':'帖子'}}</view>
-              <view class="wbnr" wx:if="{{item0.type==='pinglun'}}">{{item0.isorder?'订单':'帖子'}} 新评论</view>
-              <view class="wbnr" wx:if="{{item0.type==='huifu'}}">{{item0.isorder?'订单':'帖子'}} 回复了你的评论</view>
-              <view class="wbnr" wx:if="{{item0.type==='zhoubiantype'}}">{{tools.getZileiName(item0.zilei)}} {{item0.bhfpl?'回复了你的评论':'有条新评论'}}</view>
-              <view class="wbnr" wx:if="{{item0.type==='appeal_result'}}">帖子申诉结果通知</view>
-              <view class="wbnr" wx:if="{{item0.type==='announcement'}}">校园公告通知</view>
-              <view class="wbnr" wx:if="{{item0.type==='host_grant'}}">主持人权限变动通知</view>
-              <view class="wbnr" wx:if="{{item0.type==='host_assessment'}}">小主持人月度考核通知</view>
-              <view class="wbnr" wx:if="{{item0.type==='Mazhupinglun'}}">马住{{item0.isorder?'订单':'帖子'}}新评论</view>
-              <view class="wbnr" wx:if="{{item0.type==='takeorder'}}">{{item0.isTaker ? '你已成功接单' : '有人接了你的派单'}}</view>
-              <view class="wbnr" wx:if="{{item0.type==='order_reopened'}}">订单已重新开放接单</view>
-              <view class="wbnr success-text" wx:if="{{item0.type==='order_completed'}}">订单已确认完成</view>
-              <view class="wbnr" wx:if="{{item0.type==='order_canceled'}}">订单已取消</view>
-            </view>
+            <view class="msg-content-wrapper {{item0.isorder ? 'is-order-box' : ''}}">
+              <view class="action-row">
+                <view class="wbnr" wx:if="{{item0.type==='dianzan'}}">👍 点赞了你的{{item0.isorder?'订单':'帖子'}}</view>
+                <view class="wbnr" wx:if="{{item0.type==='pldianzan'}}">👍 点赞了你的评论</view>
+                <view class="wbnr" wx:if="{{item0.type==='shoucang'}}">⭐ 收藏了你的{{item0.isorder?'订单':'帖子'}}</view>
+                <view class="wbnr" wx:if="{{item0.type==='pinglun'}}">{{item0.isorder?'订单':'帖子'}} 新评论</view>
+                <view class="wbnr" wx:if="{{item0.type==='huifu'}}">{{item0.isorder?'订单':'帖子'}} 回复了你的评论</view>
+                <view class="wbnr" wx:if="{{item0.type==='zhoubiantype'}}">{{tools.getZileiName(item0.zilei)}} {{item0.bhfpl?'回复了你的评论':'有条新评论'}}</view>
+                <view class="wbnr" wx:if="{{item0.type==='appeal_result'}}">帖子申诉结果通知</view>
+                <view class="wbnr" wx:if="{{item0.type==='announcement'}}">校园公告通知</view>
+                <view class="wbnr" wx:if="{{item0.type==='host_grant'}}">主持人权限变动通知</view>
+                <view class="wbnr" wx:if="{{item0.type==='host_assessment'}}">小主持人月度考核通知</view>
+                <view class="wbnr" wx:if="{{item0.type==='Mazhupinglun'}}">马住{{item0.isorder?'订单':'帖子'}}新评论</view>
+                <view class="wbnr" wx:if="{{item0.type==='takeorder'}}">{{item0.isTaker ? '你已成功接单' : '有人接了你的派单'}}</view>
+                <view class="wbnr" wx:if="{{item0.type==='order_reopened'}}">订单已重新开放接单</view>
+                <view class="wbnr success-text" wx:if="{{item0.type==='order_completed'}}">订单已确认完成</view>
+                <view class="wbnr" wx:if="{{item0.type==='order_canceled'}}">订单已取消</view>
+              </view>
 
-            <view class="title" wx:if="{{item0.type==='dianzan'||item0.type==='shoucang'}}">{{item0.ywnr || item0.zbtitle || '原帖内容'}}</view>
-            <view class="title" wx:elif="{{item0.type==='pldianzan'}}">{{item0.bhfpl || item0.plnr || item0.ywnr || '原评论内容'}}</view>
-            <view class="title" wx:elif="{{item0.plnr}}">{{item0.plnr}}</view>
+              <view class="title" wx:if="{{item0.type==='dianzan'||item0.type==='shoucang'}}">{{item0.ywnr || item0.zbtitle || '原帖内容'}}</view>
+              <view class="title" wx:elif="{{item0.type==='pldianzan'}}">{{item0.bhfpl || item0.plnr || item0.ywnr || '原评论内容'}}</view>
+              <view class="title" wx:elif="{{item0.plnr}}">{{item0.plnr}}</view>
 
-            <view class="sub-title" wx:if="{{item0.type==='pinglun'}}">帖子：{{item0.ywnr}}</view>
-            <view class="sub-title" wx:if="{{item0.type==='huifu'}}">内容：{{item0.bhfpl}}</view>
-            <view class="sub-title" wx:if="{{item0.type==='zhoubiantype'}}">{{item0.bhfpl?'内容：'+item0.bhfpl:tools.getZileiName(item0.zilei)+'：'+item0.zbtitle}}</view>
-            <view class="sub-title" wx:if="{{item0.type==='Mazhupinglun'}}">帖子:{{item0.ywnr}}</view>
-            <view class="sub-title" wx:if="{{item0.type==='takeorder'||item0.type==='order_reopened'||item0.type==='order_completed'}}">订单:{{item0.ywnr}}</view>
+              <view class="sub-title" wx:if="{{item0.type==='pinglun'}}">帖子：{{item0.ywnr}}</view>
+              <view class="sub-title" wx:if="{{item0.type==='huifu'}}">内容：{{item0.bhfpl}}</view>
+              <view class="sub-title" wx:if="{{item0.type==='zhoubiantype'}}">{{item0.bhfpl?'内容：'+item0.bhfpl:tools.getZileiName(item0.zilei)+'：'+item0.zbtitle}}</view>
+              <view class="sub-title" wx:if="{{item0.type==='Mazhupinglun'}}">帖子:{{item0.ywnr}}</view>
+              <view class="sub-title" wx:if="{{item0.type==='takeorder'||item0.type==='order_reopened'||item0.type==='order_completed'}}">订单:{{item0.ywnr}}</view>
 
-            <!-- 朵朵同款：马住/追踪帖子的【取消追踪/继续追踪】操作条 -->
-            <view class="track-action-bar" wx:if="{{item0.type === 'Mazhupinglun'}}">
-              <view class="cancel-track-btn {{untrackedPostMap[item0.postId || item0.ssid] ? 'is-untracked' : ''}}" catchtap="onCancelTrack" data-post-id="{{item0.postId || item0.ssid}}" data-school-id="{{item0.schoolId}}" data-id="{{item0.id}}">
-                <image class="cancel-track-icon" src="{{untrackedPostMap[item0.postId || item0.ssid] ? '/images/icon/track.svg' : '/images/icon/untrack.svg'}}" mode="aspectFit" />
-                <text class="cancel-track-text">{{untrackedPostMap[item0.postId || item0.ssid] ? '继续追踪' : '取消追踪'}}</text>
+              <!-- 朵朵同款：马住/追踪帖子的【取消追踪/继续追踪】操作条 -->
+              <view class="track-action-bar" wx:if="{{item0.type === 'Mazhupinglun'}}">
+                <view class="cancel-track-btn {{untrackedPostMap[item0.postId || item0.ssid] ? 'is-untracked' : ''}}" catchtap="onCancelTrack" data-post-id="{{item0.postId || item0.ssid}}" data-school-id="{{item0.schoolId}}" data-id="{{item0.id}}">
+                  <image class="cancel-track-icon" src="{{untrackedPostMap[item0.postId || item0.ssid] ? '/images/icon/track.svg' : '/images/icon/untrack.svg'}}" mode="aspectFit" />
+                  <text class="cancel-track-text">{{untrackedPostMap[item0.postId || item0.ssid] ? '继续追踪' : '取消追踪'}}</text>
+                </view>
               </view>
             </view>
-          </view>
           </view>
         </view>
       </view>
