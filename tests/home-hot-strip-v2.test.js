@@ -7,7 +7,7 @@ const indexWxml = fs.readFileSync(path.join(__dirname, '../miniprogram/pages/ind
 const indexWxss = fs.readFileSync(path.join(__dirname, '../miniprogram/pages/index/index.wxss'), 'utf8')
 const rankImgDir = path.join(__dirname, '../miniprogram/images/rank')
 
-test('1. Duoduo 1:1 original hot card structure and swiper properties', () => {
+test('1. Duoduo original hot card structure and slow smooth swiper properties', () => {
   assert.ok(indexWxml.includes('class="top-hot-card-wrap'), 'Should define top-hot-card-wrap class')
   assert.ok(indexWxml.includes('wx:if="{{ss_xx1 && ss_xx1.length > 0}}"'), 'Should conditionally render only when hot posts exist')
   assert.ok(indexWxml.includes('class="hot-list-wrap"'), 'Should define hot-list-wrap container')
@@ -16,32 +16,38 @@ test('1. Duoduo 1:1 original hot card structure and swiper properties', () => {
   assert.ok(indexWxml.includes('autoplay="{{ss_xx1.length > 1}}"'), 'Autoplay should activate only when more than 1 post')
   assert.ok(indexWxml.includes('circular="{{ss_xx1.length > 1}}"'), 'Circular loop should activate only when more than 1 post')
   assert.ok(indexWxml.includes('interval="3000"'), 'Swiper interval should be 3000ms')
+  assert.ok(indexWxml.includes('duration="1000"'), 'Swiper duration should be 1000ms for slow smooth vertical scrolling')
 })
 
-test('2. Duoduo original left prominent orange-red badge with circular arrow', () => {
+test('2. Duoduo original left prominent orange-red badge with circular arrow and full card zuiretiezi navigation', () => {
   assert.ok(indexWxml.includes('class="top-hot-left-badge'), 'Should render prominent left badge')
   assert.ok(indexWxml.includes('全校热帖'), 'Should display 全校热帖 title')
   assert.ok(indexWxml.includes('top-hot-badge-arrow'), 'Should render circular arrow badge')
   assert.ok(indexWxml.includes('bindtap="zuiretiezi"'), 'Left badge must navigate to full hot list via zuiretiezi')
+  assert.ok(indexWxml.includes('top-hot-card-wrap hot-strip-container" hidden="{{search}}" wx:if="{{ss_xx1 && ss_xx1.length > 0}}" bindtap="zuiretiezi"'), 'Whole hot card container should navigate to hot list')
 })
 
-test('3. Duoduo item ranking, content truncation and interaction', () => {
-  assert.ok(indexWxml.includes('catchtap="xiangqing"'), 'Should bind detail click handler catchtap xiangqing')
+test('3. Duoduo item ranking, 2-line content display and hot list interaction', () => {
+  assert.ok(indexWxml.includes('catchtap="zuiretiezi"'), 'Clicking anywhere in items should navigate to zuiretiezi hot rank')
   assert.ok(indexWxml.includes('data-id="{{item0._id}}"'), 'Must pass post id')
   assert.ok(indexWxml.includes('item-hot-index'), 'Must format ranking numbers')
   assert.ok(indexWxml.includes('hot-item-content'), 'Must render post title')
   assert.ok(indexWxml.includes('hot-item-reading'), 'Must render reading/viewer count')
+  assert.ok(indexWxml.includes('人阅读'), 'Must display 人阅读 matching screenshot')
+  assert.ok(indexWxml.includes('hot-content-flow'), 'Must wrap title and ranking in continuous text flow')
+  assert.ok(indexWxml.includes('formatHotPostTitle') || indexWxml.includes('getHotPostLine1'), 'Must use formatHotPostTitle or getHotPostLine1 to prevent text overlapping with reading count')
 })
 
-test('4. Duoduo 1:1 original WXSS styling specifications', () => {
+test('4. Duoduo WXSS styling specifications: red outline border, inline ranking and 2-line truncation', () => {
   assert.ok(indexWxss.includes('.top-hot-card-wrap'), 'Should style .top-hot-card-wrap')
+  assert.ok(indexWxss.includes('border: 2rpx solid rgba(235, 65, 50,'), 'Card should have soft red outline border')
   assert.ok(indexWxss.includes('height: 120rpx'), 'Container height should be 120rpx matching duoduo')
   assert.ok(indexWxss.includes('width: 146rpx'), 'Left badge width should be 146rpx')
   assert.ok(indexWxss.includes('linear-gradient(135deg, #ff643b 0%, #eb4132 100%)'), 'Left badge must use duoduo warm orange-red gradient')
   assert.ok(indexWxss.includes('top-hot-badge-arrow'), 'Should style circular arrow badge')
   assert.ok(indexWxss.includes('item-hot-index'), 'Should style ranking numbers')
   assert.ok(indexWxss.includes('text-overflow: ellipsis'), 'Title should truncate with ellipsis')
-  assert.ok(indexWxss.includes('white-space: nowrap'), 'Title should stay single line')
+  assert.ok(indexWxss.includes('-webkit-line-clamp: 2'), 'Title should display 2 lines')
   assert.ok(indexWxss.includes('.hot-item-reading'), 'Should style reading count')
 })
 

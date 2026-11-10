@@ -39,7 +39,8 @@ const records = {
   moderation_suggestions: [{ schoolId: 'A', status: 'pending' }, { schoolId: 'A', status: 'resolved' }],
   host_applications: [{ schoolId: 'A', status: 'pending', createdAt: now },
     { _id: 'lock_1', schoolId: 'A', status: 'pending' }],
-  host_assessments: []
+  host_assessments: [],
+  appeals: []
 }
 const command = {
   in: value => ({ $in: value }), gt: value => ({ $gt: value }),

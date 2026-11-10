@@ -62,7 +62,17 @@ test('4. set.js methods handle switch toggles, custom nickname and modal lifecyc
     require: name => {
       if (name.includes('util')) return {}
       if (name.includes('school-selector')) return { getActiveSchools: () => [] }
-      if (name.includes('user-service')) return { ensureUser: async () => ({}) }
+      if (name.includes('user-service')) return {
+        ensureUser: async () => ({}),
+        updateProfile: async (patch) => {
+          cloudCalls.push({ name: 'login', data: { action: 'updateProfile', profile: patch } })
+          return { success: true }
+        },
+        runUserAction: async (action, data) => {
+          cloudCalls.push({ name: 'login', data: { action, ...data } })
+          return { success: true }
+        }
+      }
       if (name.includes('referral-service')) return {}
       if (name.includes('config-service')) return { getClientConfig: async () => ({ system: { about: {} } }) }
       return {}
@@ -265,7 +275,15 @@ test('6. set.js tijiao seamlessly saves without blocking on school or major sele
       }
       if (name.includes('user-service')) return {
         ensureUser: async () => ({ _id: 'u-1', schoolId: 'tjarts', registrationCompleted: true }),
-        setCachedSelfContact: () => {}
+        setCachedSelfContact: () => {},
+        updateProfile: async (patch) => {
+          cloudCalls.push({ name: 'login', data: { action: 'updateProfile', profile: patch } })
+          return { success: true }
+        },
+        runUserAction: async (action, data) => {
+          cloudCalls.push({ name: 'login', data: { action, ...data } })
+          return { success: true }
+        }
       }
       if (name.includes('referral-service')) return { pending: () => ({}) }
       if (name.includes('config-service')) return { getClientConfig: async () => ({ system: { about: {} } }) }
@@ -327,4 +345,206 @@ test('6. set.js tijiao seamlessly saves without blocking on school or major sele
   const errorToast = toastCalls.find(t => t.title && t.title.includes('请选择学院'))
   assert.equal(errorToast, undefined, '绝不应弹出请选择学院拦截')
 })
+
+test('7. profile detail modal contains pure English MBTI, hometown and auto-saves on change without save button', async () => {
+  const wxml = fs.readFileSync(setWxmlPath, 'utf8')
+  const setJs = fs.readFileSync(setJsPath, 'utf8')
+
+  // 1. 验证 WXML：弹窗内包含 性别、MBTI、家乡
+  assert.ok(wxml.includes('性别'))
+  assert.ok(wxml.includes('MBTI'))
+  assert.ok(wxml.includes('家乡'))
+  assert.ok(wxml.includes('bindchange="onMbtiChange"'))
+  assert.ok(wxml.includes('bindchange="onRegionChange"'))
+  assert.ok(wxml.includes('profileCardSummary'))
+
+  // 验证 WXML：彻底去除 学院 和 年级 在资料弹窗中的选择调用
+  assert.equal(wxml.includes('openDepartmentOptions'), false, '弹窗内不应再有学院选择事件')
+  assert.equal(wxml.includes('openGradeOptions'), false, '弹窗内不应再有年级选择事件')
+
+  // 验证 WXML：底部具备“提交保存”二次确认按钮
+  assert.equal(wxml.includes('提交保存'), true, '页面底部应包含提交保存按钮')
+  assert.equal(wxml.includes('duo-primary-save-btn'), true, '页面应渲染保存按钮元素')
+
+  // 2. 验证 JS 逻辑：MBTI 选项不含中文，且每一项改动立即自动保存
+  let pageDef
+  const cloudCalls = []
+  vm.runInNewContext(setJs, {
+    Page: def => { pageDef = def },
+    getApp: () => ({
+      userInfo: {
+        schoolId: 'tjarts',
+        userinfo: { username: '新同学' }
+      },
+      consumePendingPostTarget: () => null
+    }),
+    require: name => {
+      if (name.includes('util')) return {}
+      if (name.includes('school-selector')) return { getActiveSchools: () => [] }
+      if (name.includes('user-service')) return {
+        ensureUser: async () => ({}),
+        updateProfile: async (patch) => {
+          cloudCalls.push({ name: 'login', data: { action: 'updateProfile', profile: patch } })
+          return { success: true }
+        },
+        runUserAction: async (action, data) => {
+          cloudCalls.push({ name: 'login', data: { action, ...data } })
+          return { success: true }
+        }
+      }
+      if (name.includes('referral-service')) return {}
+      if (name.includes('config-service')) return { getClientConfig: async () => ({ system: { about: {} } }) }
+      return {}
+    },
+    wx: {
+      cloud: {
+        callFunction: opt => {
+          cloudCalls.push(opt)
+          return Promise.resolve({ result: { success: true } })
+        }
+      },
+      showLoading: () => {},
+      hideLoading: () => {},
+      showToast: () => {},
+      navigateTo: () => {}
+    },
+    console: { log() {}, warn() {}, error() {} }
+  })
+
+  const ctx = {
+    data: { ...pageDef.data, gender: '女生♀' },
+    setData(patch) { Object.assign(this.data, patch) },
+    autoSaveProfile: pageDef.autoSaveProfile,
+    getSelectedMajor: pageDef.getSelectedMajor
+  }
+
+  // 验证 MBTI 选项纯英文（绝无中文）
+  assert.ok(ctx.data.mbtiOptions.length === 16)
+  assert.ok(ctx.data.mbtiOptions.every(opt => /^[A-Z]{4}$/.test(opt)), 'MBTI选项必须为4位纯大写英文，不得写中文')
+
+  // 选 MBTI (例如第 5 个: INFP) -> 直接自动保存！无需点击保存按钮
+  pageDef.onMbtiChange.call(ctx, { detail: { value: 5 } })
+  assert.equal(ctx.data.mbti, 'INFP')
+  assert.ok(ctx.data.mbtiBadgeStyle.includes('rgba(51, 164, 116'))
+  assert.ok(ctx.data.profileCardSummary.includes('INFP'))
+  assert.equal(cloudCalls.length, 1)
+  assert.equal(cloudCalls[0].data.action, 'updateProfile')
+  assert.equal(cloudCalls[0].data.profile.mbti, 'INFP')
+
+  // 选 家乡 (例如 广东 深圳) -> 直接自动保存！无需点击保存按钮
+  pageDef.onRegionChange.call(ctx, { detail: { value: ['广东省', '深圳市', '南山区'] } })
+  assert.equal(ctx.data.hometown, '广东省 深圳市')
+  assert.ok(ctx.data.profileCardSummary.includes('广东'))
+  assert.equal(cloudCalls.length, 2)
+  assert.equal(cloudCalls[1].data.action, 'updateProfile')
+  assert.equal(cloudCalls[1].data.profile.hometown, '广东省 深圳市')
+
+  // 选 性别 -> 直接自动保存！无需点击保存按钮
+  pageDef.btnClick.call(ctx, { detail: { value: '男生♂' } })
+  assert.equal(ctx.data.gender, '男生♂')
+  assert.equal(cloudCalls.length, 3)
+  assert.equal(cloudCalls[2].data.action, 'updateProfile')
+  assert.equal(cloudCalls[2].data.profile.gender, '男生♂')
+
+  // 改 昵称失去焦点 -> 直接自动保存！无需点击保存按钮
+  pageDef.onNicknameBlur.call(ctx, { detail: { value: '梅院学长' } })
+  assert.equal(ctx.data.nickname, '梅院学长')
+  assert.equal(cloudCalls.length, 4)
+  assert.equal(cloudCalls[3].data.action, 'updateProfile')
+  assert.equal(cloudCalls[3].data.profile.username, '梅院学长')
+})
+
+test('8. set.js correctly loads showPersonalInfo & showIdOnProfile according to user actual settings', async () => {
+  const setJs = fs.readFileSync(setJsPath, 'utf8')
+  let pageDef
+  const storage = {
+    USER_PRIVACY_SHOW_PERSONAL_INFO: false,
+    USER_PRIVACY_SHOW_ID: false
+  }
+
+  const mockApp = {
+    userInfo: {
+      userId: 'u_1001',
+      showPersonalInfo: false,
+      showIdOnProfile: false,
+      userinfo: {
+        username: '真实用户',
+        showPersonalInfo: false,
+        showIdOnProfile: false
+      }
+    },
+    homeSchoolId: 'tjarts'
+  }
+
+  vm.runInNewContext(setJs, {
+    Page: def => { pageDef = def },
+    getApp: () => mockApp,
+    require: name => {
+      if (name.includes('util')) return {}
+      if (name.includes('school-selector')) return { getActiveSchools: () => [] }
+      if (name.includes('user-service')) return {
+        ensureUser: async () => ({
+          _id: 'doc_1',
+          userId: 'u_1001',
+          showPersonalInfo: false,
+          showIdOnProfile: false,
+          userinfo: { username: '真实用户', showPersonalInfo: false, showIdOnProfile: false }
+        }),
+        getSelfContact: async () => '13800000000',
+        updateProfile: async () => ({ success: true }),
+        runUserAction: async () => ({ success: true })
+      }
+      if (name.includes('referral-service')) return {}
+      if (name.includes('config-service')) return { getClientConfig: async () => ({ system: { about: {} } }) }
+      return {}
+    },
+    wx: {
+      getStorageSync: k => storage[k],
+      setStorageSync: (k, v) => { storage[k] = v },
+      showToast: () => {}
+    },
+    console: { log() {}, warn() {}, error() {} }
+  })
+
+  const ctx = {
+    data: { ...pageDef.data },
+    setData(patch) { Object.assign(this.data, patch) },
+    syncSelectedSchool() {},
+    checkRegistrationStatus: pageDef.checkRegistrationStatus,
+    loadSchools() {},
+    autoSaveProfile: pageDef.autoSaveProfile
+  }
+
+  // 1. 验证 onLoad 立即按用户设置（false）秒开填充，不再写死 true
+  pageDef.onLoad.call(ctx, {})
+  assert.equal(ctx.data.showPersonalInfo, false)
+  assert.equal(ctx.data.showIdOnProfile, false)
+
+  // 2. 验证 checkRegistrationStatus 云端返回并正确设置 false
+  await ctx.checkRegistrationStatus()
+  assert.equal(ctx.data.showPersonalInfo, false)
+  assert.equal(ctx.data.showIdOnProfile, false)
+
+  // 3. 验证拨动开关保存至 true 并更新 storage
+  pageDef.onTogglePersonalInfo.call(ctx, { detail: { value: true } })
+  assert.equal(ctx.data.showPersonalInfo, true)
+  assert.equal(storage.USER_PRIVACY_SHOW_PERSONAL_INFO, true)
+  assert.equal(mockApp.userInfo.showPersonalInfo, true)
+})
+
+test('9. set page edit detail drawer header and handle styling', () => {
+  const wxml = fs.readFileSync(setWxmlPath, 'utf8')
+  const wxss = fs.readFileSync(setWxssPath, 'utf8')
+
+  // 1. 验证弹窗内已去掉标题“修改个人资料卡片”与“✕”关闭按钮
+  assert.doesNotMatch(wxml, /class="duo-drawer-title"/, '弹窗内不得包含 duo-drawer-title')
+  assert.doesNotMatch(wxml, /class="duo-drawer-close"/, '弹窗内不得包含 duo-drawer-close 关闭按钮')
+
+  // 2. 验证短横杆已通过 ::before 优雅归位在面板顶部内部（margin 归位，不再有负外边距）
+  assert.match(wxss, /\.duo-drawer-panel::before\s*\{[^}]*margin:\s*0\s+auto/s, '短横杆必须正向居中对齐在顶部，严禁负外边距')
+  assert.match(wxss, /\.duo-drawer-panel\s*\{[^}]*padding-top:\s*18rpx/s, '面板顶部必须保留合理的顶部内边距')
+})
+
+
+
 

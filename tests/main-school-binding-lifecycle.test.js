@@ -179,3 +179,198 @@ test('主学校绑定链路 4：非法或无效学校 ID 绑定被拒绝', () =>
     schoolSelector.selectMainSchool(app, 'invalid_school_id_xyz')
   }, /学校不存在或未启用/)
 })
+
+test('主学校绑定链路 5：小程序冷启动打开首页时，若用户已绑定学校则自动切换至该校并加载对应内容，不跳选校页', async () => {
+  storage.clear()
+  schools.setSchoolCatalog(catalog)
+
+  const relaunchedUrls = []
+  let indexPageDef = null
+  const originalPage = global.Page
+  const originalGetApp = global.getApp
+  const originalWx = global.wx
+
+  const app = {
+    schools: schools.getSchools(),
+    schoolConfigReady: true,
+    homeSchoolId: '',
+    mainSchoolId: '',
+    currentSchoolId: '',
+    currentSchool: null,
+    system1: { system: { ADcheck: false } },
+    userInfo: { _id: '', userId: '', homeSchoolId: '', schoolId: '', userinfo: {} },
+    getCurrentSchoolId() { return this.currentSchoolId },
+    getMainSchoolId() { return this.homeSchoolId },
+    setCurrentSchoolId(schoolId, options) {
+      return schoolContext.set(this, schoolId, options)
+    },
+    refreshSchoolConfig() {
+      return Promise.resolve({ schools: this.schools, currentSchoolId: this.currentSchoolId })
+    },
+    ensureCurrentUser() {
+      // 模拟云端返回已绑定北航的用户（本地原本无缓存）
+      this.homeSchoolId = 'buaa'
+      this.mainSchoolId = 'buaa'
+      this.userInfo = { _id: 'u_bound', userId: 'user_bound', homeSchoolId: 'buaa', schoolId: 'buaa', userinfo: { homeSchoolId: 'buaa' } }
+      return Promise.resolve(this.userInfo)
+    }
+  }
+
+  global.getApp = () => app
+  global.wx = Object.assign({}, originalWx, {
+    getStorageSync: key => storage.get(key),
+    setStorageSync: (key, value) => storage.set(key, value),
+    removeStorageSync: key => storage.delete(key),
+    reLaunch: ({ url }) => relaunchedUrls.push(url),
+    getWindowInfo: () => ({ windowHeight: 800, statusBarHeight: 20 }),
+    getMenuButtonBoundingClientRect: () => ({ top: 24, width: 87, height: 32, right: 365 }),
+    cloud: {
+      database: () => ({ command: {}, collection: () => ({}) })
+    }
+  })
+  global.Page = (def) => { indexPageDef = def }
+
+  try {
+    delete require.cache[require.resolve('../miniprogram/pages/index/index.js')]
+    require('../miniprogram/pages/index/index.js')
+  } finally {
+    global.Page = originalPage
+    global.getApp = originalGetApp
+    global.wx = originalWx
+  }
+
+  const loadedSchools = []
+  const instance = Object.assign({}, indexPageDef, {
+    data: JSON.parse(JSON.stringify(indexPageDef.data)),
+    setData(patch) { Object.assign(this.data, patch) },
+    currentOnlineNum() {},
+    hotsearckeys() {},
+    updateSchoolSelectorState() {},
+    getBannerList() {},
+    loadHomePin() {},
+    bindUserWatcher() {},
+    logintime() {},
+    checkred() {},
+    preloadHostAccess() {},
+    jiazai() {
+      loadedSchools.push(app.getCurrentSchoolId())
+    }
+  })
+
+  global.wx = Object.assign({}, originalWx, {
+    getStorageSync: key => storage.get(key),
+    setStorageSync: (key, value) => storage.set(key, value),
+    removeStorageSync: key => storage.delete(key),
+    reLaunch: ({ url }) => relaunchedUrls.push(url),
+    getWindowInfo: () => ({ windowHeight: 800, statusBarHeight: 20 }),
+    getMenuButtonBoundingClientRect: () => ({ top: 24, width: 87, height: 32, right: 365 }),
+    cloud: {
+      database: () => ({ command: {}, collection: () => ({}) })
+    }
+  })
+
+  try {
+    instance.onLoad({})
+    await new Promise(resolve => setImmediate(resolve))
+    assert.equal(relaunchedUrls.length, 0, '已绑定学校的用户不应跳转到选校页')
+    assert.equal(app.getCurrentSchoolId(), 'buaa', '当前浏览学校应自动对齐为用户绑定的学校 buaa')
+    assert.deepEqual(loadedSchools, ['buaa'], '应直接加载绑定学校 buaa 的首页内容')
+  } finally {
+    global.wx = originalWx
+  }
+})
+
+test('主学校绑定链路 6：小程序冷启动打开首页时，若用户未绑定学校则自动跳出选择学校页面', async () => {
+  storage.clear()
+  schools.setSchoolCatalog(catalog)
+
+  const relaunchedUrls = []
+  let indexPageDef = null
+  const originalPage = global.Page
+  const originalGetApp = global.getApp
+  const originalWx = global.wx
+
+  const app = {
+    schools: schools.getSchools(),
+    schoolConfigReady: true,
+    homeSchoolId: '',
+    mainSchoolId: '',
+    currentSchoolId: '',
+    currentSchool: null,
+    system1: { system: { ADcheck: false } },
+    userInfo: { _id: 'u_unbound', userId: 'user_unbound', homeSchoolId: '', schoolId: '', userinfo: {} },
+    getCurrentSchoolId() { return this.currentSchoolId },
+    getMainSchoolId() { return this.homeSchoolId },
+    setCurrentSchoolId(schoolId, options) {
+      return schoolContext.set(this, schoolId, options)
+    },
+    refreshSchoolConfig() {
+      return Promise.resolve({ schools: this.schools, currentSchoolId: '' })
+    },
+    ensureCurrentUser() {
+      return Promise.resolve(this.userInfo)
+    }
+  }
+
+  global.getApp = () => app
+  global.wx = Object.assign({}, originalWx, {
+    getStorageSync: key => storage.get(key),
+    setStorageSync: (key, value) => storage.set(key, value),
+    removeStorageSync: key => storage.delete(key),
+    reLaunch: ({ url }) => relaunchedUrls.push(url),
+    getWindowInfo: () => ({ windowHeight: 800, statusBarHeight: 20 }),
+    getMenuButtonBoundingClientRect: () => ({ top: 24, width: 87, height: 32, right: 365 }),
+    cloud: {
+      database: () => ({ command: {}, collection: () => ({}) })
+    }
+  })
+  global.Page = (def) => { indexPageDef = def }
+
+  try {
+    delete require.cache[require.resolve('../miniprogram/pages/index/index.js')]
+    require('../miniprogram/pages/index/index.js')
+  } finally {
+    global.Page = originalPage
+    global.getApp = originalGetApp
+    global.wx = originalWx
+  }
+
+  const loadedSchools = []
+  const instance = Object.assign({}, indexPageDef, {
+    data: JSON.parse(JSON.stringify(indexPageDef.data)),
+    setData(patch) { Object.assign(this.data, patch) },
+    currentOnlineNum() {},
+    hotsearckeys() {},
+    updateSchoolSelectorState() {},
+    getBannerList() {},
+    loadHomePin() {},
+    bindUserWatcher() {},
+    logintime() {},
+    checkred() {},
+    preloadHostAccess() {},
+    jiazai() {
+      loadedSchools.push(app.getCurrentSchoolId())
+    }
+  })
+
+  global.wx = Object.assign({}, originalWx, {
+    getStorageSync: key => storage.get(key),
+    setStorageSync: (key, value) => storage.set(key, value),
+    removeStorageSync: key => storage.delete(key),
+    reLaunch: ({ url }) => relaunchedUrls.push(url),
+    getWindowInfo: () => ({ windowHeight: 800, statusBarHeight: 20 }),
+    getMenuButtonBoundingClientRect: () => ({ top: 24, width: 87, height: 32, right: 365 }),
+    cloud: {
+      database: () => ({ command: {}, collection: () => ({}) })
+    }
+  })
+
+  try {
+    instance.onLoad({})
+    await new Promise(resolve => setImmediate(resolve))
+    assert.deepEqual(relaunchedUrls, ['/pages/school-selector/school-selector'], '未绑定学校的用户冷启动应跳出选择学校页面')
+    assert.equal(loadedSchools.length, 0, '未绑定学校时不应拉取空学校帖子列表')
+  } finally {
+    global.wx = originalWx
+  }
+})

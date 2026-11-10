@@ -178,8 +178,8 @@ test('post.openIdentitySheet: instant popup response, perf logging and order mod
   let capturedPost = null
   const originalPage = global.Page
   global.Page = (cfg) => { capturedPost = cfg }
-  delete require.cache[require.resolve('../miniprogram/pages/post/post.js')]
-  require('../miniprogram/pages/post/post.js')
+  delete require.cache[require.resolve('../miniprogram/package-post/pages/post/post.js')]
+  require('../miniprogram/package-post/pages/post/post.js')
   global.Page = originalPage
 
   const logs = []

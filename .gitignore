@@ -32,6 +32,10 @@ yarn-error.log*
 *.key
 *.mobileprovision
 
-# Reference materials
+# Reference materials and local tools
 reference/
+tools/
+.legacy-archive/
+legacy-data/
+research/
 

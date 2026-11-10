@@ -219,3 +219,11 @@ test('3. plate2-management popup logic: multi-select, combine string, failure re
   assert.equal(page.data.reportTargetType, 'post', 'Target type should reset after comment report')
 })
 
+test('5. plate2 post action bar aligns left with post content (look counter alignment)', () => {
+  // Check grid-container does not have 95rpx left padding causing misalignment with post content
+  assert.ok(!plate2Wxss.includes('padding-left: 95rpx'), 'grid-container must not have legacy padding-left: 95rpx')
+  assert.match(plate2Wxss, /\.grid-container\s*\{[^}]*padding-left:\s*0/, 'grid-container should have padding-left: 0 to align with post content')
+  assert.match(plate2Wxss, /\.grid-item-look\s*\{[^}]*justify-content:\s*flex-start/, 'look item must align start')
+})
+
+

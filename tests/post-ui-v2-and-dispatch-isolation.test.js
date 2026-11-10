@@ -4,8 +4,8 @@ const fs = require('node:fs')
 const path = require('node:path')
 
 test('Post 发帖页面 UI 2.0 优化与派单隔离专项测试', async (t) => {
-  const wxmlPath = path.resolve(__dirname, '../miniprogram/pages/post/post.wxml')
-  const wxssPath = path.resolve(__dirname, '../miniprogram/pages/post/post.wxss')
+  const wxmlPath = path.resolve(__dirname, '../miniprogram/package-post/pages/post/post.wxml')
+  const wxssPath = path.resolve(__dirname, '../miniprogram/package-post/pages/post/post.wxss')
 
   const wxml = fs.readFileSync(wxmlPath, 'utf8')
   const wxss = fs.readFileSync(wxssPath, 'utf8')
@@ -53,7 +53,7 @@ test('Post 发帖页面 UI 2.0 优化与派单隔离专项测试', async (t) => 
     assert.match(wxml, /submitsend-post/, '发布按钮发帖专有类必须存在')
 
     // 发布到xxx学院提示已移至发布确认弹窗中
-    const jsPath = path.resolve(__dirname, '../miniprogram/pages/post/post.js')
+    const jsPath = path.resolve(__dirname, '../miniprogram/package-post/pages/post/post.js')
     const jsContent = fs.readFileSync(jsPath, 'utf8')
     assert.match(jsContent, /publishSchoolName/, '发布确认弹窗中必须读取 publishSchoolName')
     assert.match(jsContent, /schoolTip \+ '版块：“' \+ choosetitle/, '发布确认弹窗中必须包含发布到目标学校提示')
@@ -170,5 +170,20 @@ test('Post 发帖页面 UI 2.0 优化与派单隔离专项测试', async (t) => 
 
     // 6. 右侧工具栏垂直严格同轴对齐
     assert.match(wxss, /\.duo-post-aside-col\s*\.duo-capsule-item[^}]*margin:\s*0/s, '胶囊子项必须清除任何外边距干扰保证居中')
+  })
+
+  await t.test('6. 派单底部栏图标与类型字体大小调整', () => {
+    // 检查派单发图图标已替换为 duo_icon_image.png
+    assert.match(wxml, /src="\/images\/icon\/duo_icon_image\.png"/, '派单发图图标必须使用 /images/icon/duo_icon_image.png')
+    assert.doesNotMatch(wxml, /src="\/images\/上传图\.png"/, '旧的 上传图.png 必须被替换')
+
+    // 检查派单类型文字大小对齐其他标题
+    assert.match(wxss, /\.type-value\s*\{[^}]*font-size:\s*28rpx/, '请选择派单类型的字体必须调整为 28rpx 与其他标题一致')
+    assert.match(wxss, /\.type-label\s*\{[^}]*font-size:\s*28rpx/, '类型标签的字体必须为 28rpx')
+
+    // 检查派单底部栏样式升级与安全区适配
+    assert.match(wxss, /\.input-panel\.input-panel-bottom\s*\{[^}]*safe-area-inset-bottom/, '派单底部栏必须适配安全区')
+    assert.match(wxss, /\.input-panel\.input-panel-bottom\s*\{[^}]*flex-direction:\s*row\s*!important/, '派单底部栏必须强制为 row 防止被全局评论输入框样式覆盖')
+    assert.match(wxss, /\.submit-btn-wrapper-new\s+\.submitsend/, '派单发布按钮必须具备现代胶囊样式')
   })
 })

@@ -338,13 +338,24 @@ test('UserHome V2: mask management entry is placed in user-home and post-feed wi
   assert.match(userHomeWxss, /\.post-feed\s*\{[\s\S]*?padding:\s*4rpx\s+0\s+16rpx;[\s\S]*?width:\s*100%;/, '.post-feed 必须移除水平内边距以对齐首页帖子宽度')
 })
 
-test('UserHome V2: profile action button navigates to /pages/my/set/set', () => {
+test('UserHome V2: 个人主页昵称旁去除性格标签，展示学院及在读状态，并恢复“个人资料”按钮', () => {
   const userHomeWxml = fs.readFileSync(path.resolve(__dirname, '../miniprogram/pages/user-home/user-home.wxml'), 'utf8')
   const userHomeJs = fs.readFileSync(path.resolve(__dirname, '../miniprogram/pages/user-home/user-home.js'), 'utf8')
+  const wdWxml = fs.readFileSync(path.resolve(__dirname, '../miniprogram/pages/my/wd/wd.wxml'), 'utf8')
 
-  assert.ok(userHomeWxml.includes('设置个人信息'), 'user-home.wxml 必须显示“设置个人信息”大按钮')
-  assert.ok(userHomeWxml.includes('bindtap="toUserSettings"'), '大按钮必须绑定 toUserSettings')
+  // 1. 昵称行旁去除性格标签，昵称下方展示学院与在读/毕业胶囊
+  assert.ok(!userHomeWxml.includes('name-mbti-badge'), 'user-home.wxml 必须去除昵称旁的性格标签')
+  assert.ok(userHomeWxml.includes('school-capsule'), 'user-home.wxml 必须包含学院与学籍状态胶囊 school-capsule')
 
+  // 2. 恢复“个人资料”按钮
+  assert.ok(userHomeWxml.includes('个人资料'), 'user-home.wxml 必须恢复“个人资料”按钮')
+  assert.ok(userHomeWxml.includes('toUserSettings'), 'user-home.wxml 必须绑定 toUserSettings 导航至个人资料')
+
+  // 3. “我的”主页面按最新需求移除列表内冗余菜单项，学籍认证收敛至顶部状态胶囊直达
+  assert.ok(!wdWxml.includes('个人资料与设置'), 'wd.wxml 列表已去除“个人资料与设置”冗余项')
+  assert.ok(wdWxml.includes('toCampusAuth'), 'wd.wxml 顶部保留直达学籍认证胶囊入口')
+
+  // 4. user-home.js 导航至 /pages/my/set/set
   let pageDef
   const navigations = []
   const vm = require('node:vm')
@@ -362,4 +373,234 @@ test('UserHome V2: profile action button navigates to /pages/my/set/set', () => 
   assert.equal(navigations.length, 1)
   assert.equal(navigations[0].url, '/pages/my/set/set')
 })
+
+test('UserHome V2: mask management sheet and create mask modal match post page spec', () => {
+  const userHomeWxml = fs.readFileSync(path.resolve(__dirname, '../miniprogram/pages/user-home/user-home.wxml'), 'utf8')
+  const userHomeWxss = fs.readFileSync(path.resolve(__dirname, '../miniprogram/pages/user-home/user-home.wxss'), 'utf8')
+  const userHomeJs = fs.readFileSync(path.resolve(__dirname, '../miniprogram/pages/user-home/user-home.js'), 'utf8')
+
+  // 1. WXML 包含与发帖页完全一致的切换账号抽屉结构
+  assert.ok(userHomeWxml.includes('identity-sheet-container'), '必须包含 identity-sheet-container')
+  assert.ok(userHomeWxml.includes('identity-sheet-title'), '必须包含 identity-sheet-title')
+  assert.ok(userHomeWxml.includes('切换账号'), '抽屉标题必须为“切换账号”')
+  assert.ok(userHomeWxml.includes('create-mask-trigger-btn'), '必须包含 + 获取新马甲 按钮')
+  assert.ok(userHomeWxml.includes('delete-mask-btn'), '马甲卡片必须包含删除按钮')
+
+  // 2. WXML 包含创建新马甲弹窗
+  assert.ok(userHomeWxml.includes('create-mask-modal-container'), '必须包含 create-mask-modal-container')
+  assert.ok(userHomeWxml.includes('create-mask-avatar-preview'), '必须包含头像预览')
+  assert.ok(userHomeWxml.includes('random-dice-btn'), '必须包含 🎲 随机表情骰子')
+  assert.ok(userHomeWxml.includes('emoji-picker-scroll'), '必须包含表情横向滚动选择条')
+
+  // 3. WXSS 包含对应类名样式
+  assert.ok(userHomeWxss.includes('.identity-sheet-dialog'), 'wxss 必须定义 .identity-sheet-dialog')
+  assert.ok(userHomeWxss.includes('.create-mask-modal-dialog'), 'wxss 必须定义 .create-mask-modal-dialog')
+  assert.ok(userHomeWxss.includes('.random-dice-btn'), 'wxss 必须定义 .random-dice-btn')
+
+  // 4. JS 包含完整的切换与创建方法
+  assert.ok(userHomeJs.includes('openCreateMaskModal'), 'JS 必须包含 openCreateMaskModal')
+  assert.ok(userHomeJs.includes('submitCreateMask'), 'JS 必须包含 submitCreateMask')
+  assert.ok(userHomeJs.includes('randomizeMaskEmoji'), 'JS 必须包含 randomizeMaskEmoji')
+  assert.ok(userHomeJs.includes('deleteMaskItem'), 'JS 必须包含 deleteMaskItem')
+})
+
+test('UserHome V2 & Login: AI role public profile resolution and bio card display', async () => {
+  const userHomeWxml = fs.readFileSync(path.resolve(__dirname, '../miniprogram/pages/user-home/user-home.wxml'), 'utf8')
+  const userHomeWxss = fs.readFileSync(path.resolve(__dirname, '../miniprogram/pages/user-home/user-home.wxss'), 'utf8')
+  const loginJs = fs.readFileSync(path.resolve(__dirname, '../cloudfunctions/login/index.js'), 'utf8')
+
+  // 1. WXML & WXSS 包含个性签名展示
+  assert.ok(userHomeWxml.includes('profile-bio-box'), 'user-home.wxml 必须支持 profile-bio-box 签名区域')
+  assert.ok(userHomeWxss.includes('.profile-bio-box'), 'user-home.wxss 必须定义 .profile-bio-box 样式')
+
+  // 2. 验证 login/index.js 源码中包含 ai: 路由与 fallbackRoles 兜底
+  assert.ok(loginJs.includes("targetUserId.startsWith('ai:')"), 'login 云函数必须支持识别 ai: 开头的虚拟角色')
+  assert.ok(loginJs.includes('fallbackRoles'), 'login 云函数必须包含 AI 角色离线安全兜底')
+
+  // 3. 运行 login 云函数的 getPublicProfile 逻辑验证
+  let exportedMain
+  const mockDb = {
+    command: {
+      or: (arr) => ({ _type: 'or', arr }),
+      and: (arr) => ({ _type: 'and', arr }),
+      neq: (val) => ({ _type: 'neq', val }),
+      nin: (arr) => ({ _type: 'nin', arr }),
+      in: (arr) => ({ _type: 'in', arr }),
+      inc: (n) => n
+    },
+    collection: (name) => ({
+      doc: (id) => ({
+        get: async () => {
+          if (name === 'schools' && id === 'xiamen_arts') {
+            return {
+              data: {
+                _id: 'xiamen_arts',
+                name: '福州大学厦门工艺美术学院',
+                aiAutoPost: {
+                  roles: {
+                    ahao: {
+                      id: 'ahao',
+                      name: '阿豪',
+                      gender: '男',
+                      major: '漆艺',
+                      grade: '大三',
+                      avatar: 'cloud://xiamen-arts-bucket/avatars/ahao.png',
+                      bio: '手磨破了也是漆艺人的勋章'
+                    }
+                  }
+                }
+              }
+            }
+          }
+          return null
+        }
+      }),
+      where: () => ({
+        limit: () => ({
+          get: async () => ({
+            data: [{
+              _id: 'user_visitor_123',
+              userId: 'user_visitor_123',
+              _openid: 'user_visitor_123',
+              role: 'user',
+              userinfo: { username: '测试访客', userphoto: '/images/message/touxiang1.png' }
+            }]
+          })
+        })
+      }),
+      add: async () => ({ _id: 'new_id' })
+    })
+  }
+
+  const vm = require('node:vm')
+  const context = {
+    module: {},
+    exports: {},
+    require: (mod) => {
+      if (mod === 'wx-server-sdk') {
+        return {
+          init: () => {},
+          DYNAMIC_CURRENT_ENV: 'mock_env',
+          database: () => mockDb,
+          getWXContext: () => ({ OPENID: 'user_visitor_123', APPID: 'wx_test' })
+        }
+      }
+      if (mod.startsWith('.')) {
+        return require(path.resolve(__dirname, '../cloudfunctions/login', mod))
+      }
+      return require(mod)
+    },
+    console: { log() {}, warn() {}, error() {} }
+  }
+  vm.runInNewContext(loginJs, context)
+  exportedMain = context.exports.main
+
+  const res = await exportedMain({
+    action: 'getPublicProfile',
+    targetUserId: 'ai:xiamen_arts:ahao'
+  }, {})
+
+  assert.equal(res.success, true)
+  assert.equal(res.profile.username, '阿豪')
+  assert.equal(res.profile.isAi, true)
+  assert.equal(res.profile.postVisibility, 'private')
+  assert.equal(res.profile.userphoto, 'cloud://xiamen-arts-bucket/avatars/ahao.png')
+  assert.equal(JSON.stringify(res.profile.zhuanye), JSON.stringify(['漆艺', '大三']))
+  assert.equal(res.profile.bio, '手磨破了也是漆艺人的勋章')
+
+  // 4. 验证他人获取 AI 用户帖子时，服务端强制返回空列表并标记 private 隐私保护
+  const aiPostsRes = await exportedMain({
+    action: 'getUserPublicPosts',
+    targetUserId: 'ai:xiamen_arts:ahao'
+  }, {})
+  assert.equal(aiPostsRes.success, true)
+  assert.equal(aiPostsRes.list.length, 0)
+  assert.equal(aiPostsRes.postVisibility, 'private')
+
+  // 5. 验证 recordProfileVisit 对 AI 用户静默放行
+  const visitRes = await exportedMain({
+    action: 'recordProfileVisit',
+    targetUserId: 'ai:xiamen_arts:ahao'
+  }, {})
+  assert.equal(visitRes.success, true)
+  assert.equal(visitRes.visitorCount, 0)
+})
+
+// 12. 验证真实用户动态可见范围（朋友圈同款：三天可见、半年可见、仅自己可见）
+test('UserHome V2: post visibility scopes and quick switch on user home', async () => {
+  const userHomeJsPath = path.resolve(__dirname, '../miniprogram/pages/user-home/user-home.js')
+  const userHomeWxmlPath = path.resolve(__dirname, '../miniprogram/pages/user-home/user-home.wxml')
+  const jsContent = fs.readFileSync(userHomeJsPath, 'utf8')
+  const wxmlContent = fs.readFileSync(userHomeWxmlPath, 'utf8')
+
+  // 1. 验证个人主页内存在快捷设置动态可见范围入口
+  assert.ok(jsContent.includes('onTapVisibilitySetting'), 'user-home.js must have onTapVisibilitySetting')
+  assert.ok(wxmlContent.includes('visibility-entry'), 'user-home.wxml must include visibility-entry')
+  assert.ok(wxmlContent.includes('private-guard-state'), 'user-home.wxml must include private-guard-state')
+
+  // 2. 验证朋友圈底线提示（三天可见、半年可见提示）
+  assert.ok(wxmlContent.includes('仅展示最近三天的动态'), 'user-home.wxml must have three-day divider text')
+  assert.ok(wxmlContent.includes('该用户开启了隐私保护'), 'user-home.wxml must have privacy lock text')
+})
+
+// 13. 验证人格（MBTI）与家乡在个人公开主页和“我的”页面正确呈现
+test('UserHome V2 & WD: MBTI and hometown presentation on profile and my page', async () => {
+  const userHomeWxml = fs.readFileSync(path.resolve(__dirname, '../miniprogram/pages/user-home/user-home.wxml'), 'utf8')
+  const wdWxml = fs.readFileSync(path.resolve(__dirname, '../miniprogram/pages/my/wd/wd.wxml'), 'utf8')
+  const wdUserJs = require('../miniprogram/utils/wd-user.js')
+  const utils = require('../miniprogram/utils/util.js')
+
+  // 1. 验证 user-home.wxml 中昵称旁无性格标签，中间标签群保留 MBTI 与家乡胶囊展示
+  assert.ok(!userHomeWxml.includes('name-mbti-badge'), 'user-home must not have name-mbti-badge')
+  assert.ok(userHomeWxml.includes('profile-mbti-pill'), 'user-home must have profile-mbti-pill')
+  assert.ok(userHomeWxml.includes('profile-hometown-pill'), 'user-home must have profile-hometown-pill')
+
+  // 2. 验证 wd.wxml 中不展示 MBTI 与家乡胶囊（性格、家乡显示在个人主页，而非“我的”页面）
+  assert.ok(!wdWxml.includes('wd-mbti-pill'), 'wd page must not have wd-mbti-pill')
+  assert.ok(!wdWxml.includes('wd-hometown-pill'), 'wd page must not have wd-hometown-pill')
+
+  // 3. 验证 util.getMbtiBadgeStyle 对 4 大气质家族的配色
+  assert.ok(utils.getMbtiBadgeStyle('INFP').includes('rgba(51, 164, 116')) // 绿色系
+  assert.ok(utils.getMbtiBadgeStyle('INTJ').includes('rgba(136, 97, 154')) // 紫色系
+  assert.ok(utils.getMbtiBadgeStyle('ESTJ').includes('rgba(66, 152, 180')) // 蓝色系
+  assert.ok(utils.getMbtiBadgeStyle('ESTP').includes('rgba(228, 174, 58')) // 黄色系
+
+  // 4. 验证 wd-user.js 正确提取用户的 mbti 与 hometown
+  let appliedData = null
+  const mockContext = {
+    setData(patch) { appliedData = patch }
+  }
+  wdUserJs.applyUserState.call(mockContext, {
+    mbti: 'INFP',
+    hometown: '广东省 深圳市',
+    userinfo: { username: '测试小明', login: true }
+  })
+  assert.equal(appliedData.mbti, 'INFP')
+  assert.equal(appliedData.hometown, '广东省 深圳市')
+  assert.ok(appliedData.mbtiBadgeStyle.includes('rgba(51, 164, 116'))
+})
+
+test('10. user-home gender display supports all four identity options without fallback to 保密', () => {
+  const userHomeWxml = fs.readFileSync(path.resolve(__dirname, '../miniprogram/pages/user-home/user-home.wxml'), 'utf8')
+  // 必须支持 男生⚣ 和 女生⚢
+  assert.ok(userHomeWxml.includes("profile.gender === '男生⚣'"), 'user-home must support 男生⚣')
+  assert.ok(userHomeWxml.includes("profile.gender === '女生⚢'"), 'user-home must support 女生⚢')
+})
+
+test('11. user-home respects showPersonalInfo toggle: hides gender, mbti and hometown when showPersonalInfo is false', () => {
+  const userHomeWxml = fs.readFileSync(path.resolve(__dirname, '../miniprogram/pages/user-home/user-home.wxml'), 'utf8')
+  const userHomeJs = fs.readFileSync(path.resolve(__dirname, '../miniprogram/pages/user-home/user-home.js'), 'utf8')
+  
+  // wxml 模板必须在展示 gender, mbti, hometown 时检查 showPersonalInfo !== false
+  assert.match(userHomeWxml, /showPersonalInfo\s*!==\s*false[\s\S]*?gender/, '性别方块必须判断 showPersonalInfo')
+  assert.match(userHomeWxml, /showPersonalInfo\s*!==\s*false[\s\S]*?mbti/, 'mbti 必须判断 showPersonalInfo')
+  assert.match(userHomeWxml, /showPersonalInfo\s*!==\s*false[\s\S]*?hometown/, 'hometown 必须判断 showPersonalInfo')
+
+  // js 必须支持从 本地 Storage 或 app.userInfo 实时继承 showPersonalInfo
+  assert.match(userHomeJs, /storedShowPersonal/, 'user-home.js 必须在 onShow/load 中同步本地最新的 showPersonalInfo 设置')
+})
+
+
+
+
 

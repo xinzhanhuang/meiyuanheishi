@@ -136,10 +136,7 @@ test('Mazhu notification recipients come from server post and exclude duplicates
 test('detail and edit client paths no longer read complete content collections', () => {
   const root = path.resolve(__dirname, '../miniprogram')
   const service = fs.readFileSync(path.join(root, 'services/post-service.js'), 'utf8')
-  const editPage = fs.readFileSync(path.join(root, 'pages/post-zhoubian/post-zhoubian.js'), 'utf8')
   assert.match(service, /action: 'detail'/)
   assert.match(service, /action: 'edit'/)
-  assert.match(editPage, /getEditablePost\('tianmeizhoubian'/)
   assert.doesNotMatch(service, /db\.collection\(/)
-  assert.doesNotMatch(editPage, /db\.collection\('tianmeizhoubian'\)/)
 })

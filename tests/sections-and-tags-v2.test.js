@@ -112,8 +112,8 @@ test('Section & Tag 2.0: 选择板块返回发帖页的提示弹窗机制 (朵�
 
   let postConfig = null
   global.Page = (cfg) => { postConfig = cfg }
-  delete require.cache[require.resolve('../miniprogram/pages/post/post.js')]
-  require('../miniprogram/pages/post/post.js')
+  delete require.cache[require.resolve('../miniprogram/package-post/pages/post/post.js')]
+  require('../miniprogram/package-post/pages/post/post.js')
 
   const instance = Object.assign({}, postConfig)
 
@@ -162,4 +162,47 @@ test('Section & Tag 2.0: 选择板块返回发帖页的提示弹窗机制 (朵�
   assert.ok(modalOptions.content.includes('为了维护良好的市场秩序,请在发帖前知悉:'))
   assert.ok(modalOptions.content.includes('禁止标价高于商品原购入价以牟利'))
 })
+
+test('Section & Tag 2.0: 从 plate1 跳转 post/post 时正确解码 URL 编码板块名称并匹配 selectedSection', async () => {
+  global.getApp = () => ({
+    globalData: {
+      currentSchoolId: 'school_demo',
+      choosetitle: []
+    },
+    getCurrentSchoolId: () => 'school_demo',
+    getSchools: () => ({ school_demo: { name: '天津美术学院' } }),
+    userInfo: { userinfo: { username: '测试用户' } }
+  })
+  global.wx = global.wx || {}
+  global.wx.getStorageSync = () => null
+  global.wx.setStorageSync = () => {}
+  global.wx.removeStorageSync = () => {}
+  global.wx.getSystemInfoSync = () => ({ statusBarHeight: 44, windowWidth: 375 })
+  global.wx.getMenuButtonBoundingClientRect = () => ({ top: 48, height: 32 })
+
+  let postConfig = null
+  global.Page = (cfg) => { postConfig = cfg }
+  delete require.cache[require.resolve('../miniprogram/package-post/pages/post/post.js')]
+  require('../miniprogram/package-post/pages/post/post.js')
+
+  const instance = Object.assign({}, postConfig, {
+    data: JSON.parse(JSON.stringify(postConfig.data)),
+    setData(patch) {
+      Object.assign(this.data, patch)
+    }
+  })
+
+  const encodedTopic = encodeURIComponent('身边趣事') // %E8%BA%AB%E8%BE%B9%E8%B6%A3%E4%BA%8B
+  await instance.onLoad({
+    choosetitle111: encodedTopic,
+    posttitle: encodeURIComponent('1'),
+    tctitle: encodeURIComponent('在这里分享身边的趣事~')
+  })
+
+  assert.equal(instance.data.choosetitle111, '身边趣事', 'choosetitle111 应解码为中文板块名而非百分号乱码')
+  assert.ok(instance.data.selectedSection, '应匹配到对应的 selectedSection')
+  assert.equal(instance.data.selectedSection.name, '身边趣事')
+  assert.ok(instance.data.selectedSection.desc, 'selectedSection 包含板块说明 desc')
+})
+
 

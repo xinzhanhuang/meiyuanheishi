@@ -43,8 +43,6 @@ test('retired management endpoints reject direct callers without writes', async 
     const endpoint = loadLegacy('jubaoplus', user, ['hq-doc'])
     const result = await endpoint.main({ id: 'post', type: 'ss', schoolId: 'A' })
     assert.equal(result.errCode, 'FEATURE_NOT_AVAILABLE')
-    const oldNotice = loadLegacy('checknotice', user, ['hq-doc'])
-    assert.equal((await oldNotice.main({ action: 'setUserBan', userId: 'target', ban: true, schoolId: 'A' })).errCode, 'FEATURE_NOT_AVAILABLE')
   }
 })
 

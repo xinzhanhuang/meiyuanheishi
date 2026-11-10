@@ -24,8 +24,8 @@ test('1. Message index page matches Duoduo layout structure with full dynamic st
   assert.ok(commentReplyIdx < likeFavIdx, 'Comment must precede like_fav')
   assert.ok(indexWxmlSource.includes('system-entry-card'), 'Must have system-entry-card in list area')
 
-  // 检查中间包含“最新动态”与“全部已读”
-  assert.ok(indexWxmlSource.includes('最新动态'), 'Must have latest dynamic stream title')
+  // 检查中间包含“追踪动态”与“全部已读”
+  assert.ok(indexWxmlSource.includes('追踪动态') || indexWxmlSource.includes('最新动态'), 'Must have dynamic stream title')
   assert.ok(indexWxmlSource.includes('全部已读'), 'Must have all-read button')
 
   // 检查下方包含消息流及长按删除事件
@@ -161,7 +161,8 @@ test('5. Message index page isolates banned/system notifications into system row
       { id: '1', schoolId: 'S1', type: 'pinglun', time: 1000 },
       { id: '2', schoolId: 'S1', type: 'takeorder', time: 2000 },
       { id: '3', schoolId: 'S1', type: 'post_moderation', moderationReason: '涉嫌违规', time: 3000 },
-      { id: '4', schoolId: 'S1', type: 'user_restriction', time: 4000 }
+      { id: '4', schoolId: 'S1', type: 'user_restriction', time: 4000 },
+      { id: '6', schoolId: 'S1', type: 'Mazhupinglun', time: 3500 }
     ],
     dzmessage: [
       { id: '5', schoolId: 'S1', type: 'dianzan', time: 2500 }
@@ -198,13 +199,11 @@ test('5. Message index page isolates banned/system notifications into system row
   assert.ok(indexPage.data.latestMessages.system, 'system latest item exists')
   assert.equal(indexPage.data.latestMessages.system.raw.id, '4')
 
-  // 2. 下方的动态列表中不包含任何封禁/系统通知
-  assert.equal(indexPage.data.recentMessages.length, 3, 'only business messages in stream')
+  // 2. 朵朵职责分离模式：下方的追踪动态列表中不包含任何封禁/系统通知，专属展示追踪动态
+  assert.equal(indexPage.data.recentMessages.length, 1, 'only track messages in stream')
   const streamTypes = indexPage.data.recentMessages.map(m => m.type)
   assert.ok(!streamTypes.includes('post_moderation'), 'no moderation ban message in stream')
   assert.ok(!streamTypes.includes('user_restriction'), 'no restriction ban message in stream')
-  assert.ok(streamTypes.includes('pinglun'), 'includes comment')
-  assert.ok(streamTypes.includes('takeorder'), 'includes order')
-  assert.ok(streamTypes.includes('dianzan'), 'includes like')
+  assert.ok(streamTypes.includes('Mazhupinglun'), 'includes track message')
 })
 

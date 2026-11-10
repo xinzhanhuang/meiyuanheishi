@@ -81,11 +81,16 @@ test('page only navigates; opening, browsing, and switching never change homeSch
 })
 
 test('home entry and selector remain separate routes', () => {
-  const source = fs.readFileSync(path.join(__dirname, '../miniprogram/pages/index/index.wxml'), 'utf8')
-  assert.match(source, /bindtap="openSchoolHome"/)
-  assert.match(source, /catchtap="openSchoolSelector"/)
+  const wdJs = fs.readFileSync(path.join(__dirname, '../miniprogram/pages/my/wd/wd.js'), 'utf8')
+  assert.match(wdJs, /toSchoolHome\(\)/)
+  // 首页顶栏单行极简，去除切换按钮与院校入口，统一在院校主页提供切换能力
+  const indexSource = fs.readFileSync(path.join(__dirname, '../miniprogram/pages/index/index.wxml'), 'utf8')
+  assert.doesNotMatch(indexSource, /catchtap="openSchoolSelector"/)
+  const schoolHomeSource = fs.readFileSync(path.join(__dirname, '../miniprogram/pages/school-home/school-home.wxml'), 'utf8')
+  assert.match(schoolHomeSource, /bindtap="chooseSchool"/)
   const routes = require('../miniprogram/app.json').pages
   assert.ok(routes.includes('pages/school-home/school-home'))
+  assert.ok(routes.includes('pages/school-selector/school-selector'))
 })
 
 test('preparing school uses only its own public contact and group; active school has no preparation area', async () => {

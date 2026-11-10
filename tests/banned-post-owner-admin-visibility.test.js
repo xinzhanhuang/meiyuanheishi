@@ -5,7 +5,7 @@ const path = require('node:path')
 const vm = require('node:vm')
 
 const getPublicContentSource = fs.readFileSync(path.join(__dirname, '../cloudfunctions/getPublicContent/index.js'), 'utf8')
-const auditDetailJsSource = fs.readFileSync(path.join(__dirname, '../miniprogram/pages/post/audit-detail/audit-detail.js'), 'utf8')
+const auditDetailJsSource = fs.readFileSync(path.join(__dirname, '../miniprogram/package-post/pages/post/audit-detail/audit-detail.js'), 'utf8')
 
 function createCloudSandbox(dbData, openid) {
   const db = {

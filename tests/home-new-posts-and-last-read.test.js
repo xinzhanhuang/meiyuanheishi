@@ -66,13 +66,13 @@ test('index.wxml 去除蓝色气泡，并保留上次看到这里分水岭卡片
   assert.ok(!content.includes('class="new-post-pill"'), 'index.wxml 必须去除 new-post-pill 气泡容器')
   assert.ok(!content.includes('bindtap="refreshNewPosts"'), 'index.wxml 必须去除 refreshNewPosts 点击')
 
-  // 验证保留“上次看到这里”卡片
+  // 验证保留朵朵同款“上次看到这里”卡片
   assert.ok(content.includes('class="last-read-card"'), 'index.wxml 必须保留 last-read-card 卡片')
   assert.ok(content.includes('item0._id === lastReadPostId && index0 > 0'), 'index.wxml 必须保留分水岭判断条件')
   assert.ok(content.includes('上次看到这里'), 'index.wxml 必须保留“上次看到这里”文案')
   assert.ok(content.includes('想看更多错过的精彩内容？'), 'index.wxml 必须保留副标题文案')
-  assert.ok(content.includes('bindtap="scrollToTop"'), 'index.wxml 必须保留回到最新内容点击事件')
-  assert.ok(content.includes('/images/home/icon_time_machine.png'), 'index.wxml 必须保留时光机时钟图标')
+  assert.ok(content.includes('bindtap="toHotTopic"'), 'index.wxml 必须包含查看各版热门内容点击事件')
+  assert.ok(content.includes('/images/icon/icon_last_read.png'), 'index.wxml 必须引用朵朵同款阅读标记图标')
 })
 
 test('index.wxss 去除蓝色气泡样式，并保留分水岭卡片样式', () => {

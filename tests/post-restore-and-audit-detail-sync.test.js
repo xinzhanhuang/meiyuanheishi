@@ -4,7 +4,7 @@ const fs = require('node:fs')
 const path = require('node:path')
 const vm = require('node:vm')
 
-const auditDetailSource = fs.readFileSync(path.join(__dirname, '../miniprogram/pages/post/audit-detail/audit-detail.js'), 'utf8')
+const auditDetailSource = fs.readFileSync(path.join(__dirname, '../miniprogram/package-post/pages/post/audit-detail/audit-detail.js'), 'utf8')
 
 test('audit-detail page detects restored live post and reflects restored state even when entering from hidden notification', async () => {
   let pageInstance

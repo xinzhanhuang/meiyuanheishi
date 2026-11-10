@@ -315,3 +315,34 @@ test('6. xiaoxi page reads options.tab and recovers when alldelete fails', async
   assert.equal(refreshedServer, true, 'Should re-fetch server state upon alldelete failure')
   assert.ok(toasts.some(t => t.title && t.title.includes('同步失败')))
 })
+
+test('9. utils.toQueryString and reply notification navigation resolution', () => {
+  const utils = require('../miniprogram/utils/util')
+  assert.equal(typeof utils.toQueryString, 'function')
+  assert.equal(utils.toQueryString({ id: 'post123', schoolId: 'sc1', query: 'foo bar' }), 'id=post123&schoolId=sc1&query=foo%20bar')
+  assert.equal(utils.toQueryString(null), '')
+  assert.equal(utils.toQueryString({}), '')
+
+  const raw = {
+    postId: 'post_abc',
+    schoolId: 'tianmei',
+    commentId: 'comment_xyz',
+    postType: 'ss'
+  }
+  const target = utils.getPostTarget({
+    postId: raw.postId,
+    postType: raw.postType,
+    source: 'message',
+    schoolId: raw.schoolId,
+    commentId: raw.commentId
+  }, raw.postType)
+  const targetUrl = utils.getPostTargetUrl(target)
+
+  assert.ok(targetUrl.includes('/pages/plate2/plate2'))
+  assert.ok(targetUrl.includes('id=post_abc'))
+  assert.ok(targetUrl.includes('postId=post_abc'))
+  assert.ok(targetUrl.includes('source=message'))
+  assert.ok(targetUrl.includes('commentId=comment_xyz'))
+  assert.ok(targetUrl.includes('schoolId=tianmei'))
+})
+

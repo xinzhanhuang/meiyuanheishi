@@ -96,11 +96,11 @@ test('retired jubaoplus rejects all direct callers without opening the database'
   assert.equal(writes.length, 0)
 })
 
-test('retired checknotice cannot change users.ban', async () => {
-  const checknotice = require('../cloudfunctions/checknotice/index')
-  const result = await checknotice.main({ action: 'setUserBan', userId: 'target', ban: true })
-  assert.equal(result.code, 'FEATURE_NOT_AVAILABLE')
-  assert.equal(writes.length, 0)
+test('retired checknotice has been completely removed', async () => {
+  const fs = require('fs')
+  const path = require('path')
+  const exists = fs.existsSync(path.resolve(__dirname, '../cloudfunctions/checknotice'))
+  assert.equal(exists, false, '废弃云函数 checknotice 目录已被物理彻底剔除')
 })
 
 test('P2-5 大主持人工作台展示本校帖子申诉待办卡片，且 listAppeals 携带本校 schoolId', async () => {

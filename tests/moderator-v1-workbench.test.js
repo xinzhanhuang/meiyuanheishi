@@ -42,36 +42,9 @@ test('我的页面仅为有效新版管理身份显示入口，撤权后隐藏',
   await instance.getgl(); assert.equal(instance.data.isgl, false)
 })
 
-test('多校工作台按选中学校展示主持人权限，切换不改变普通浏览学校', async () => {
-  const app = { getSchools: () => catalog, getCurrentSchoolId: () => 'A', setCurrentSchoolId() { throw Error('must not change browsing school') } }
-  const calls = []
-  const service = {
-    getAdminContext: schoolId => { calls.push(schoolId); return Promise.resolve({ role: 'big_host', schoolIds: ['A', 'B'], permissions: [], v2: { schools: [{ schoolId: 'A', role: 'big_host' }, { schoolId: 'B', role: 'small_host' }] } }) },
-    getDashboard() { throw Error('新版主持人不得读取旧管理看板') },
-    hasPermission: () => false
-  }
-  const { instance, navigations } = page('Bgd_control/Bgd_control.js', app, service)
-  await instance.loadContext()
-  assert.equal(instance.data.roleLabel, '大主持人')
-  assert.equal(instance.data.showStats, false)
-  assert.equal(instance.data.cards.find(card => card.key === 'host-content').desc.includes('隐藏'), true)
-  instance.selectSchool({ detail: { value: 1 } })
-  await tick()
-  assert.equal(instance.data.currentSchoolId, 'B')
-  assert.equal(instance.data.roleLabel, '小主持人')
-  assert.equal(instance.data.cards.find(card => card.key === 'host-content').desc, '查看本校已隐藏帖子')
-  instance.cardTap({ currentTarget: { dataset: { key: 'host-content' } } })
-  assert.match(navigations[0], /schoolId=B/)
-  assert.deepEqual(calls, [undefined, 'B'])
-})
-
-test('新版总部可见统一治理入口及主持人管理', async () => {
-  const app = { getSchools: () => catalog, getCurrentSchoolId: () => 'A' }
-  const service = { getAdminContext: async () => ({ role: 'hq_admin', schoolIds: [], permissions: [], v2: { isHqAdmin: true, schools: [] } }),
-    hasPermission: () => false, getDashboard: async () => ({ stats: {} }) }
-  const { instance } = page('Bgd_control/Bgd_control.js', app, service)
-  await instance.loadContext()
-  assert.deepEqual(Array.from(instance.data.cards, card => card.key), ['governance', 'hosts', 'host-content'])
+test('旧版主持人工作台 Bgd_control 已彻底废弃移除，统一由 admin-governance 替代', () => {
+  const bgdPath = path.join(__dirname, '..', 'miniprogram', 'package-admin', 'pages', 'Bgd_control')
+  assert.equal(fs.existsSync(bgdPath), false, '旧版 Bgd_control 目录已被完全清理')
 })
 
 test('总部任命和撤职后刷新名单，撤权后重新进入拒绝', async () => {

@@ -120,7 +120,7 @@ test('pre-change snapshot: A-school pinned response excludes dispatch, media and
   const projection = calls.find(call => call[0] === 'field' && call[1] === 'ss')
   assert.ok(projection, '置顶查询应使用数据库字段投影')
   assert.deepEqual(Object.keys(projection[2]).sort(), [
-    '_id', 'schoolId', 'postType', 'time', 'authorSchoolId', 'voteOption', 'votepeopleNumber', 'isEnd',
+    '_id', 'schoolId', 'postType', 'time', 'authorSchoolId', 'authorType', 'voteOption', 'votepeopleNumber', 'isEnd',
     'ss_xx.nr', 'ss_xx.look', 'ss_xx.dianzanid', 'ss_xx.Mazhu'
   ].sort())
   assert.deepEqual(calls.filter(call => call[0] === 'orderBy' && call[1] === 'ss').map(call => [call[2], call[3]]),

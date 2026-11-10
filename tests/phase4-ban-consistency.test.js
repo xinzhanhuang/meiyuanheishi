@@ -2,6 +2,7 @@ const test = require('node:test')
 const assert = require('node:assert/strict')
 const Module = require('node:module')
 const path = require('node:path')
+const fs = require('node:fs')
 
 function createCloudFixture(initialRows = {}) {
   const rows = {
@@ -298,7 +299,11 @@ function createCloudFixture(initialRows = {}) {
 // -------------------------------------------------------------
 // 一、fbzbpj 测试用例
 // -------------------------------------------------------------
-test('fbzbpj: 旧版 ban: true 用户打分或发表评价被拦截', async () => {
+test('fbzbpj: 旧版 ban: true 用户打分或发表评价被拦截', async (t) => {
+  if (!fs.existsSync(path.resolve(__dirname, '../cloudfunctions/fbzbpj/index.js'))) {
+    t.skip('周边专属云函数 fbzbpj 已按指令彻底剥离');
+    return;
+  }
   const fixture = createCloudFixture()
   fixture.setOpenid('banned-actor-openid')
   const fbzbpj = fixture.loadFunction('cloudfunctions/fbzbpj/index.js')
@@ -328,7 +333,11 @@ test('fbzbpj: 旧版 ban: true 用户打分或发表评价被拦截', async () =
   assert.equal(commentRes.errCode, 'ACCOUNT_BANNED')
 })
 
-test('fbzbpj: 新版 global_ban 与 emergency_freeze 全局拦截', async () => {
+test('fbzbpj: 新版 global_ban 与 emergency_freeze 全局拦截', async (t) => {
+  if (!fs.existsSync(path.resolve(__dirname, '../cloudfunctions/fbzbpj/index.js'))) {
+    t.skip('周边专属云函数 fbzbpj 已按指令彻底剥离');
+    return;
+  }
   const fixture = createCloudFixture()
   fixture.setOpenid('restricted-actor-openid')
   const fbzbpj = fixture.loadFunction('cloudfunctions/fbzbpj/index.js')
@@ -365,7 +374,11 @@ test('fbzbpj: 新版 global_ban 与 emergency_freeze 全局拦截', async () => 
   assert.equal(res.errCode, 'ACCOUNT_RESTRICTED')
 })
 
-test('fbzbpj: 校级 mute 的正确作用范围 (本校禁言拦截，跨校不受影响)', async () => {
+test('fbzbpj: 校级 mute 的正确作用范围 (本校禁言拦截，跨校不受影响)', async (t) => {
+  if (!fs.existsSync(path.resolve(__dirname, '../cloudfunctions/fbzbpj/index.js'))) {
+    t.skip('周边专属云函数 fbzbpj 已按指令彻底剥离');
+    return;
+  }
   const fixture = createCloudFixture()
   fixture.setOpenid('restricted-actor-openid')
   const fbzbpj = fixture.loadFunction('cloudfunctions/fbzbpj/index.js')
@@ -408,7 +421,11 @@ test('fbzbpj: 校级 mute 的正确作用范围 (本校禁言拦截，跨校不�
   assert.equal(fixture.rows.tianmeizhoubian.zb_post_b.ss_xx.huifunr.length, 1)
 })
 
-test('fbzbpj: actor._id 与 actor.userId 不相同时按 userId 准确拦截', async () => {
+test('fbzbpj: actor._id 与 actor.userId 不相同时按 userId 准确拦截', async (t) => {
+  if (!fs.existsSync(path.resolve(__dirname, '../cloudfunctions/fbzbpj/index.js'))) {
+    t.skip('周边专属云函数 fbzbpj 已按指令彻底剥离');
+    return;
+  }
   const fixture = createCloudFixture()
   // actor 的 _id 为 'doc-actor-1'，userId 为 'user-actor-1'
   assert.notEqual(fixture.rows.users['doc-actor-1']._id, fixture.rows.users['doc-actor-1'].userId)
@@ -432,7 +449,11 @@ test('fbzbpj: actor._id 与 actor.userId 不相同时按 userId 准确拦截', a
   assert.equal(res.errCode, 'ACCOUNT_RESTRICTED')
 })
 
-test('fbzbpj: 正常用户操作不受影响，评分计算与二级回复保持一致', async () => {
+test('fbzbpj: 正常用户操作不受影响，评分计算与二级回复保持一致', async (t) => {
+  if (!fs.existsSync(path.resolve(__dirname, '../cloudfunctions/fbzbpj/index.js'))) {
+    t.skip('周边专属云函数 fbzbpj 已按指令彻底剥离');
+    return;
+  }
   const fixture = createCloudFixture()
   fixture.setOpenid('actor-openid')
   const fbzbpj = fixture.loadFunction('cloudfunctions/fbzbpj/index.js')

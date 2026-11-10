@@ -5,11 +5,15 @@ const path = require('node:path')
 const vm = require('node:vm')
 
 const appJson = JSON.parse(fs.readFileSync(path.join(__dirname, '../miniprogram/app.json'), 'utf8'))
-const pageJsSource = fs.readFileSync(path.join(__dirname, '../miniprogram/pages/post/audit-detail/audit-detail.js'), 'utf8')
-const pageWxmlSource = fs.readFileSync(path.join(__dirname, '../miniprogram/pages/post/audit-detail/audit-detail.wxml'), 'utf8')
+const pageJsSource = fs.readFileSync(path.join(__dirname, '../miniprogram/package-post/pages/post/audit-detail/audit-detail.js'), 'utf8')
+const pageWxmlSource = fs.readFileSync(path.join(__dirname, '../miniprogram/package-post/pages/post/audit-detail/audit-detail.wxml'), 'utf8')
 
 test('1. Post audit detail page is properly registered in app.json and has Xiaohongshu structure', () => {
-  assert.ok(appJson.pages.includes('pages/post/audit-detail/audit-detail'), 'Page must be in app.json pages')
+  const allRegisteredPages = [...appJson.pages];
+  if (appJson.subpackages) {
+    appJson.subpackages.forEach(sub => sub.pages.forEach(p => allRegisteredPages.push(sub.root + '/' + p)));
+  }
+  assert.ok(allRegisteredPages.includes('package-post/pages/post/audit-detail/audit-detail'), 'Page must be registered in app.json subpackages');
 
   // 1. 顶部提示条（小红书同款浅蓝通栏，已申诉时展示）
   assert.ok(pageWxmlSource.includes('xhs-top-banner'), 'Must contain xhs-top-banner')
@@ -125,36 +129,31 @@ test('2. Post audit detail page loads initial params instantly and fetches moder
   assert.ok(toasts.some(t => t.title === '申诉已提交'))
 })
 
-test('3. Rules wiki click triggers half-screen bottom sheet with detailed community guidelines', () => {
-  assert.ok(pageWxmlSource.includes('rules-sheet-container'), 'WXML must contain rules-sheet-container')
-  assert.ok(pageWxmlSource.includes('rules-sheet-mask'), 'WXML must contain rules-sheet-mask')
-  assert.ok(pageWxmlSource.includes('rules-sheet-dialog'), 'WXML must contain rules-sheet-dialog')
-  assert.ok(pageWxmlSource.includes('社区规则指引百科'), 'WXML must render title')
-  assert.ok(pageWxmlSource.includes('禁止非规范引流与私下交易'), 'WXML must render guideline 1')
-  assert.ok(pageWxmlSource.includes('真实互助与当面交付准则'), 'WXML must render guideline 2')
-  assert.ok(pageWxmlSource.includes('友善交流与个人隐私保护'), 'WXML must render guideline 3')
-  assert.ok(pageWxmlSource.includes('申诉与快速人工复核'), 'WXML must render guideline 4')
-  assert.ok(pageWxmlSource.includes('closeRulesHelp'), 'WXML must bind closeRulesHelp')
+test('3. Rules wiki click navigates directly to community guidelines without redundant modal', () => {
+  assert.ok(pageWxmlSource.includes('rules-wiki-link'), 'WXML must contain rules-wiki-link')
+  assert.ok(pageWxmlSource.includes('规则百科'), 'WXML must render 规则百科 button')
 
   let page
+  const navigations = []
   vm.runInNewContext(pageJsSource, {
     Page: def => { page = def },
     getApp: () => ({ getCurrentSchoolId: () => 'S1' }),
     require: () => ({}),
-    wx: {}
+    wx: {
+      navigateTo: opt => navigations.push(opt.url)
+    }
   })
 
   page.data = { ...page.data }
   page.setData = update => Object.assign(page.data, update)
 
-  // 初始状态弹窗关闭
-  assert.equal(page.data.rulesHelpOpen, false)
+  // 点击规则百科直接跳转社区规范
+  page.navigateToCommunityGuidelines()
+  assert.equal(navigations.length, 1)
+  assert.equal(navigations[0], '/pages/my/community-guidelines/community-guidelines')
 
-  // 点击规则百科打开半屏弹窗
+  // 兼容调用 toggleRulesHelp 也是直达
   page.toggleRulesHelp()
-  assert.equal(page.data.rulesHelpOpen, true)
-
-  // 点击遮罩或关闭按钮关闭弹窗
-  page.closeRulesHelp()
-  assert.equal(page.data.rulesHelpOpen, false)
+  assert.equal(navigations.length, 2)
+  assert.equal(navigations[1], '/pages/my/community-guidelines/community-guidelines')
 })

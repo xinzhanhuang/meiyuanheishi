@@ -99,9 +99,8 @@ Module._load = function (request, parent, isMain) {
   if (request === 'wx-server-sdk') return cloud
   return originalLoad.call(this, request, parent, isMain)
 }
-let publicReview, publish, internalReview, workerReview, retryWorker
+let publish, internalReview, workerReview, retryWorker
 try {
-  publicReview = require('../cloudfunctions/aiContentReview/index.js')
   publish = require('../cloudfunctions/publishPost/index.js')
   internalReview = require('../cloudfunctions/publishPost/ai-review.js')
   workerReview = require('../cloudfunctions/aiReviewRetry/ai-review.js')
@@ -120,19 +119,15 @@ const publishPost = (text, extras = {}) => publish.main({ ...extras, schoolId: e
 const unsafe = '兼职刷单，日入300元'
 const runWorker = (now = Date.now()) => retryWorker._private.runBatch(db, now)
 
-test('公开 aiContentReview 直接调用及伪造参数不会初始化数据库或写入', async () => {
-  state.posts.push({ _id: 'another-post', schoolId: 'B', status: 'active', ss_xx: { nr: '正常内容' } })
-  const result = await publicReview.main({ postId: 'another-post', schoolId: 'B', text: unsafe,
-    samplesOverride: [{ content: '任意内容', action: 'block' }], role: 'hq_admin' })
-  assert.equal(result.code, 'DIRECT_INVOKE_DISABLED')
-  assert.equal(state.dbCalls, 0)
-  assert.equal(state.posts[0].status, 'active')
-  assert.equal(state.suggestions.length, 0)
+test('公开 aiContentReview 已彻底移除退役，统一收敛至 aiReviewRetry', async () => {
+  const fs = require('fs')
+  const path = require('path')
+  assert.equal(fs.existsSync(path.resolve(__dirname, '../cloudfunctions/aiContentReview')), false, '已完全移除废弃云函数目录')
 })
 
 test('纯评估器保留原风险分级', () => {
-  assert.equal(publicReview._private.evaluateContent(unsafe).suggestion, 'block')
-  assert.equal(publicReview._private.evaluateContent('图书馆几点开门').suggestion, 'pass')
+  assert.equal(workerReview._private.evaluateContent(unsafe).suggestion, 'block')
+  assert.equal(workerReview._private.evaluateContent('图书馆几点开门').suggestion, 'pass')
   assert.equal(internalReview._private.evaluateContent(unsafe).suggestion, 'block')
   assert.deepEqual(workerReview._private.evaluateContent(unsafe), internalReview._private.evaluateContent(unsafe))
 })

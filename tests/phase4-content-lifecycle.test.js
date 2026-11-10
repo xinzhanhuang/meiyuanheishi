@@ -2,6 +2,7 @@ const test = require('node:test')
 const assert = require('node:assert/strict')
 const Module = require('node:module')
 const path = require('node:path')
+const fs = require('node:fs')
 
 function createFixture(initialRows = {}) {
   const rows = {
@@ -823,7 +824,11 @@ test('举报恢复一致性: 恢复帖子正常查询、评论、点赞，达阈
   assert.equal(likeBannedAgainRes.errCode, 'POST_UNAVAILABLE')
 })
 
-test('fbzbpj 身份回退安全收口: 缺少 userId 的账号统一拒绝，杜绝绕过限制', async () => {
+test('fbzbpj 身份回退安全收口: 缺少 userId 的账号统一拒绝，杜绝绕过限制', async (t) => {
+  if (!fs.existsSync(path.resolve(__dirname, '../cloudfunctions/fbzbpj/index.js'))) {
+    t.skip('周边专属云函数 fbzbpj 已按指令彻底剥离');
+    return;
+  }
   const fixture = createFixture()
   const fbzbpj = fixture.loadFunction('cloudfunctions/fbzbpj/index.js')
 

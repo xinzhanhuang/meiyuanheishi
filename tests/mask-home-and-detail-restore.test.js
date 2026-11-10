@@ -139,7 +139,7 @@ test('Plate2 Management: checkuser ensures mask isolation and prevents leaking r
   assert.equal(toastMsg, '匿名同学未公开主页')
   assert.equal(navigatedUrl, '', 'Anonymous click must not navigate')
 
-  // 场景 C: 普通实名用户点击（管理员展示 ActionSheet）
+  // 场景 C: 普通实名用户点击（纯粹直接跳转个人主页，不弹 ActionSheet）
   navigatedUrl = ''
   actionSheetShown = false
   instance.checkuser({
@@ -151,7 +151,8 @@ test('Plate2 Management: checkuser ensures mask isolation and prevents leaking r
       }
     }
   })
-  assert.equal(actionSheetShown, true, 'Real user with admin context triggers action sheet')
+  assert.equal(navigatedUrl, '/pages/user-home/user-home?userId=user_real_888', 'Real user click directly navigates to user-home')
+  assert.equal(actionSheetShown, false, 'Avatar click must not pop ActionSheet')
 })
 
 // ==========================================

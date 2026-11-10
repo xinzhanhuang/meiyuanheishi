@@ -69,7 +69,7 @@ test('5. post-item renders tag text inside post-sub-tag without empty container'
 
 test('6. action-bar and floating button use brand primary color with refined spacing', () => {
   assert.ok(postsWxss.includes('gap: 6rpx'), 'action-bar should have comfortable gap')
-  assert.ok(indexWxss.includes('background: linear-gradient(135deg, #384f8f 0%, #263866 100%)'), 'Floating button should use brand blue gradient')
+  assert.ok(indexWxss.includes('background: var(--color-primary, #384f8f);'), 'Floating button should use flat brand blue')
 })
 
 test('7. post-item header order (name, gender, school tag, and time below nickname without dot) and favorite at former time position', () => {
@@ -181,10 +181,10 @@ test('11. double-tap home tab scrolls to top, and floating button shows only + w
   assert.equal(page.data.showSearchFab, false, '再次往下滑时变成单个加号')
 
   // 双击首页图标回到顶部验证（回顶后同时恢复展开）
-  global.wx = {
+  global.wx = Object.assign({}, origWx, {
     vibrateShort: () => {},
     pageScrollTo: ({ scrollTop }) => { if (scrollTop === 0) scrolledToTopCount++ }
-  }
+  })
   try {
     page.onTabItemTap({})
     assert.equal(scrolledToTopCount, 0, '单击首页图标不触发回到顶部')

@@ -1,0 +1,83 @@
+const test = require('node:test')
+const assert = require('node:assert/strict')
+const fs = require('node:fs')
+const path = require('node:path')
+
+test('管理后台性能与运营大盘优化验证', async (t) => {
+  const wxmlPath = path.resolve(__dirname, '../miniprogram/package-admin/pages/admin-governance/admin-governance.wxml')
+  const jsPath = path.resolve(__dirname, '../miniprogram/package-admin/pages/admin-governance/admin-governance.js')
+  const wxml = fs.readFileSync(wxmlPath, 'utf8')
+  const js = fs.readFileSync(jsPath, 'utf8')
+
+  await t.test('1. 彻底移除全屏阻断白屏：tab-pane 上不再有 !loading && currentTab', () => {
+    assert.strictEqual(wxml.includes('!loading && currentTab'), false, '所有 tab-pane 必须移除 !loading 阻断白屏条件，实现瞬时秒开')
+  })
+
+  await t.test('2. 彻底移除小蓝条：hq-drilled-banner 结构已删除', () => {
+    assert.strictEqual(wxml.includes('hq-drilled-banner'), false, '已完全删除旧下钻小蓝条')
+    assert.strictEqual(wxml.includes('总部特权治理'), false, '已完全删除总部特权治理提示文案')
+  })
+
+  await t.test('3. 运营大盘支持单校下钻视角，消除超管查看单校空白或不匹配的问题', () => {
+    assert.ok(wxml.includes('operationsDashboard.schoolOpsReady') || wxml.includes('isHqDrilled'), 'WXML 运营大盘必须支持下钻单校视角')
+    assert.ok(wxml.includes('ops-view-container'), '存在运营大盘容器')
+    assert.ok(js.includes('dash.selectedSchool'), 'JS 中必须有将 selectedSchool 专属单校指标平铺至 operationsDashboard 的逻辑')
+  })
+
+  await t.test('4. 团队与公告板块请求必须并发执行', () => {
+    assert.ok(js.includes('Promise.all(tasks)'), 'Tab 3 必须使用 Promise.all 并发拉取人事与公告，消除串行瀑布流耗时')
+  })
+
+  await t.test('5. 总部管理员点进院校运营大盘不展示个人专属转发与拉新卡片', () => {
+    assert.ok(wxml.includes('myGrowth && !isHq'), '个人转发拉新卡片必须对总部管理员隐藏 (!isHq)')
+  })
+
+  await t.test('6. 平台总览具备风格统一、元素对齐的 2x2 待办网格与 4 格底座工具箱', () => {
+    assert.ok(wxml.includes('overview-todo-grid'), '具备 2x2 待办聚合网格')
+    assert.ok(wxml.includes('hq-tools-grid'), '具备 4 格全局控制中枢工具箱')
+    assert.ok(wxml.includes('hq-overview-card-v2'), '具备精细对齐的院校健康卡片')
+    assert.ok(js.includes('handleTodoCategoryTap'), 'JS 具备待办分类直达跳转方法')
+    assert.ok(js.includes('_getTabCache'), 'JS 具备轻量内存缓存 _getTabCache')
+  })
+
+  await t.test('7. 存为样本/恢复显示按钮对齐与违规样本半屏抽屉弹窗支持', () => {
+    const wxssPath = path.resolve(__dirname, '../miniprogram/package-admin/pages/admin-governance/admin-governance.wxss')
+    const wxss = fs.readFileSync(wxssPath, 'utf8')
+
+    // 按钮对齐与样式统一
+    assert.ok(wxss.includes('.action-right') && wxss.includes('display: inline-flex'), '操作按钮栏必须采用 inline-flex 水平居中对齐')
+    assert.ok(wxss.includes('.btn-sample-v2') && wxss.includes('.btn-restore-v2'), '存为样本与恢复显示采用统一尺寸规范')
+
+    // 半屏抽屉弹窗 (Bottom Sheet) 结构
+    assert.ok(wxml.includes('sample-bottom-sheet'), '必须存在样本半屏抽屉组件 sample-bottom-sheet')
+    assert.ok(wxml.includes('category-chip-grid'), '必须提供违规类型分类选择')
+    assert.ok(wxml.includes('selectSampleCategory'), '支持点击选择违规类型')
+    assert.ok(wxml.includes('submitSampleModal'), '支持半屏抽屉表单提交')
+
+    // JS 状态与处理逻辑
+    assert.ok(js.includes('showSampleModal'), 'JS 维护 showSampleModal 弹窗显隐状态')
+    assert.ok(js.includes('handleMakeSpamSample'), 'JS 提供从帖子存为样本事件')
+    assert.ok(js.includes('handleManualCreateSample'), 'JS 提供录入新样本事件')
+    assert.ok(js.includes('selectSampleCategory'), 'JS 提供违规分类切换')
+  })
+
+  await t.test('8. 半屏抽屉按钮文字居中与学校未处理待办红点规则', () => {
+    const wxssPath = path.resolve(__dirname, '../miniprogram/package-admin/pages/admin-governance/admin-governance.wxss')
+    const wxss = fs.readFileSync(wxssPath, 'utf8')
+
+    // 抽屉底部按钮文字 flex 垂直水平精确居中
+    assert.ok(wxss.includes('.sheet-btn-cancel') && wxss.includes('align-items: center !important') && wxss.includes('justify-content: center !important'), '取消按钮必须 flex 居中')
+    assert.ok(wxss.includes('.sheet-btn-confirm') && wxss.includes('align-items: center !important') && wxss.includes('justify-content: center !important'), '确认存库按钮必须 flex 居中')
+
+    // 严格未处理待办口径：仅统计真正需要管理员人工处理的未决待办（吹哨建议 + 申诉复议 + 招募申请）
+    // 严禁将内容整治(已下架历史帖子 hiddenPostsCount)计入学校红点数字！
+    assert.ok(js.includes('s.unhandledCount = pSuggestions + pAppeals + pApplications'), '学校待办总数严格由真正需要处理的工单相加')
+    assert.ok(wxml.includes('wx:if="{{item.unhandledCount > 0}}"'), 'WXML 仅当存在未处理工单时才展示 scope-badge 红点')
+
+    // 二级业务子板块待办红点规则：内容治理不亮红点；待办板块有数据才亮，空数据绝不虚假亮红点
+    assert.ok(!wxml.includes('hiddenPostsCount > 0') || !wxml.includes('hiddenPosts.length > 0'), '内容治理已下架历史库不显示待办红点')
+    assert.ok(wxml.includes('aiSuggestions.length > 0'), '举报待办小板块红点严格与真实待办数据绑定，杜绝空待办假红点')
+    assert.ok(wxml.includes('appeals.length > 0'), '申诉复议小板块支持红点展示')
+    assert.ok(wxml.includes('hostApplications.length > 0'), '团队公告小板块支持红点展示')
+  })
+})

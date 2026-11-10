@@ -63,12 +63,20 @@ test('3. school-petition 众筹页面生命周期、助力计算与微信分享�
     getSchools: () => [{ id: 'cfa', name: '中央美术学院', city: '北京市', status: 'preparing' }]
   }
 
+  const mockRequire = id => {
+    if (id.includes('theme')) {
+      return require('../miniprogram/utils/theme')
+    }
+    return {}
+  }
+
   const jsSource = fs.readFileSync(path.join(__dirname, '../miniprogram/pages/school-petition/school-petition.js'), 'utf8')
   vm.runInNewContext(jsSource, {
     Page(def) { pageDef = def },
     getApp() { return app },
     wx,
     console,
+    require: mockRequire,
     setTimeout() {},
     Promise
   })

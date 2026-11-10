@@ -104,7 +104,7 @@ test('xiaoxi page chakan navigates to plate3 with precise postId for moderation 
   })
   assert.equal(navigations.length, 1)
   assert.match(navigations[0], /\/pages\/post\/audit-detail\/audit-detail\?postId=post-xyz/)
-  // 2. 账号处罚通知：直接弹窗提示处罚原因，不绕路复杂页面
+  // 2. 账号处罚通知：点击直接跳转至专属【账号处罚与申诉详情】界面
   page.data.message = [{ id: 'm2', type: 'user_restriction', plnr: '账号被限制发帖3天' }]
   page.chakan({
     currentTarget: {
@@ -115,8 +115,8 @@ test('xiaoxi page chakan navigates to plate3 with precise postId for moderation 
       }
     }
   })
-  assert.equal(modals.length, 1)
-  assert.ok(modals[0].content.includes('账号被限制发帖3天') || modals[0].title.includes('账号状态'))
+  assert.equal(navigations.length, 2)
+  assert.equal(navigations[1], '/pages/my/appeal/appeal')
 
   // 3. 系统公告弹窗展示
   page.data.message = [{ id: 'm3', type: 'announcement', name: '维护公告', plnr: '今晚22点系统维护' }]
@@ -129,9 +129,9 @@ test('xiaoxi page chakan navigates to plate3 with precise postId for moderation 
       }
     }
   })
-  assert.equal(modals.length, 2)
-  assert.equal(modals[1].title, '维护公告')
-  assert.equal(modals[1].content, '今晚22点系统维护')
+  assert.equal(modals.length, 1)
+  assert.equal(modals[0].title, '维护公告')
+  assert.equal(modals[0].content, '今晚22点系统维护')
 })
 
 test('pldianzan and shoucang notifications preserve their types, render proper texts in xiaoxi.wxml, and locate comment on tap', () => {

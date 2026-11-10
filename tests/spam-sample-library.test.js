@@ -19,7 +19,7 @@ Module._load = function (request, parent, isMain) {
 
 let aiReview
 try {
-  aiReview = require('../cloudfunctions/aiContentReview/index.js')
+  aiReview = require('../cloudfunctions/aiReviewRetry/ai-review.js')
 } finally {
   Module._load = originalLoad
 }

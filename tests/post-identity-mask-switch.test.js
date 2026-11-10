@@ -55,8 +55,8 @@ global.wx.cloud = {
 let postPageDef = null
 const originalPage = global.Page
 global.Page = (cfg) => { postPageDef = cfg }
-delete require.cache[require.resolve('../miniprogram/pages/post/post.js')]
-require('../miniprogram/pages/post/post.js')
+delete require.cache[require.resolve('../miniprogram/package-post/pages/post/post.js')]
+require('../miniprogram/package-post/pages/post/post.js')
 global.Page = originalPage
 
 const identityService = require('../miniprogram/services/identity-service.js')
