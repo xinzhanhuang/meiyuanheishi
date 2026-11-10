@@ -64,7 +64,6 @@
   </view>
 
   <view wx:if="{{!detailMode}}" class="vote-bottom-container color-text-desc">
-    <!-- <text class="color-text-link">投票（{{voteDetailRes.type === 2 ? '多选' : '单选'}}） ·</text> -->
     <text>{{bottomText}}</text>
   </view>
 </view>

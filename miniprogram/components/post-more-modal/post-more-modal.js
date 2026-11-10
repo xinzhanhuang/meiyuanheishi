@@ -159,24 +159,6 @@ Component({
 
     onSubmitReport() {
       this.triggerEvent('submitreport', { post: this.data.post, index: this.data.index })
-    },
-
-    onCloseEdit() {
-      this.triggerEvent('closeedit')
-    },
-
-    onContentInput(e) {
-      this.triggerEvent('editinput', { field: 'content', value: (e && e.detail && e.detail.value) || '' })
-    },
-
-    onFieldInput(e) {
-      const field = e.currentTarget.dataset.field
-      const value = (e && e.detail && e.detail.value) || ''
-      this.triggerEvent('editinput', { field, value })
-    },
-
-    onSubmitEdit() {
-      this.triggerEvent('submitedit', { post: this.data.post, index: this.data.index })
     }
   }
 })
