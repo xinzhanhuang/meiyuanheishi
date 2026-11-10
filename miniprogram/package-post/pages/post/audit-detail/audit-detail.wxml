@@ -11,19 +11,19 @@
   <!-- 2. 下架通知模式且当前已恢复：历史记录提示横幅 -->
   <view class="xhs-top-banner xhs-top-banner-history" wx:elif="{{noticeMode === 'violation' && isCurrentlyRestored}}">
     <view class="xhs-banner-icon icon-history">ℹ</view>
-    <text class="xhs-banner-text">此为历史违规下架记录（当前该帖子已撤销处置并恢复展示）</text>
+    <text class="xhs-banner-text">此为历史违规下架记录（当前该帖子已恢复展示）</text>
   </view>
 
   <!-- 3. 下架通知模式且当前仍在下架中：警示红色横幅 -->
   <view class="xhs-top-banner xhs-top-banner-danger" wx:elif="{{noticeMode === 'violation'}}">
     <view class="xhs-banner-icon icon-danger">!</view>
-    <text class="xhs-banner-text">该内容因违反校园社区规范已被下架，此页面展示处置明细与申诉入口</text>
+    <text class="xhs-banner-text">内容违反校园社区规范已下架，页面展示处置与申诉入口</text>
   </view>
 
   <!-- 4. 申诉复核驳回模式 -->
   <view class="xhs-top-banner xhs-top-banner-danger" wx:elif="{{noticeMode === 'appeal_rejected'}}">
     <view class="xhs-banner-icon icon-danger">✕</view>
-    <text class="xhs-banner-text">您的帖子申诉未通过人工复核，维持原处置措施</text>
+    <text class="xhs-banner-text">帖子申诉未通过，维持原处置措施</text>
   </view>
 
   <!-- 5. 兜底常规模式 -->
@@ -33,7 +33,7 @@
   </view>
 
   <view class="audit-detail-container">
-    <!-- 原帖内容卡片（所有模式均展示，直观呈现对应帖子） -->
+    <!-- 原帖内容卡片（点击可直达原帖浏览） -->
     <view class="section-card xhs-post-card" hover-class="post-info-hover" bindtap="navigateToPostDetail">
       <image
         wx:if="{{post.tp && post.tp.length > 0}}"
@@ -45,42 +45,25 @@
       />
       <view class="post-content-col">
         <view class="post-title-text">{{post.nr || '原帖文字内容加载中…'}}</view>
-        <view class="post-publish-time">发布于 {{post.formattedTime || post.time}}</view>
+        <view class="post-card-bottom-row">
+          <text class="post-publish-time">发布于 {{post.formattedTime || post.time}}</text>
+          <text class="post-card-arrow">查看原帖 ›</text>
+        </view>
       </view>
     </view>
 
-    <!-- 分支一：【内容恢复通知模式（noticeMode === 'restored'）】专职展示恢复结果与安全浏览建议 -->
+    <!-- 分支一：【内容恢复通知模式（noticeMode === 'restored'）】纯净极简通知单，绝无多余冗余 -->
     <block wx:if="{{noticeMode === 'restored'}}">
-      <!-- 恢复结果卡片 -->
       <view class="section-card xhs-result-card result-card-restored">
-        <view class="xhs-card-title restored-card-title">恢复结果</view>
-        <view class="xhs-result-text text-restored-big">已撤销限制，内容全面恢复展示</view>
+        <view class="restored-header-row">
+          <text class="restored-status-title">✓ 限制已解除，已恢复正常展示</text>
+        </view>
+        <view class="restored-desc-text">
+          {{moderation.reason || '经管理人员人工复核，内容符合校园社区规范，现已恢复正常浏览与互动。'}}
+        </view>
         <view class="xhs-time-sub" wx:if="{{moderation.formattedTime || moderation.timeText}}">
           恢复时间：{{moderation.formattedTime || moderation.timeText}}
         </view>
-        <view class="restored-reason-box">
-          <text class="restored-reason-label">恢复说明：</text>
-          <text class="restored-reason-val">{{moderation.reason || '经管理人员人工复核，内容符合校园社区规范，现已恢复正常浏览与互动。'}}</text>
-        </view>
-      </view>
-
-      <!-- 社区建议卡片 -->
-      <view class="section-card xhs-advice-card">
-        <view class="xhs-card-title">社区温馨提示</view>
-        <view class="advice-item">
-          <text class="item-num">1.</text>
-          <text class="item-text">感谢您对校园社区规范的遵守与配合。校园黑市倡导真实、合规、互助的社区氛围，欢迎继续分享校园精彩动态。</text>
-        </view>
-      </view>
-
-      <!-- 操作按钮卡片 -->
-      <view class="restored-action-card">
-        <button class="view-live-post-btn" bindtap="navigateToPostDetail">
-          <text class="btn-text">前往查看原帖</text>
-        </button>
-        <button class="back-home-btn" bindtap="navigateBack">
-          <text class="btn-text">返回通知列表</text>
-        </button>
       </view>
     </block>
 
@@ -200,5 +183,5 @@
   </view>
 </view>
 
-<!-- 全局统一自定义弹窗与操作菜单 -->
+<!-- 全局统一自定义弹窗与操作菜单基座 -->
 <custom-modal id="custom-modal" />

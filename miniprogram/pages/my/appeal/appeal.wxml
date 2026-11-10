@@ -15,7 +15,7 @@
     </view>
     <view class="xhs-top-banner xhs-top-banner-warning" wx:elif="{{noticeSnapshot && noticeSnapshot.mode === 'ban'}}">
       <view class="xhs-banner-icon warning-icon">!</view>
-      <text class="xhs-banner-text">账号违规处置记录明细{{noticeSnapshot.isCurrentRestored ? '（该限制已于后续解除，账号当前已恢复正常）' : '（当前正处于生效管控中）'}}</text>
+      <text class="xhs-banner-text">账号违规处置记录历史{{noticeSnapshot.isCurrentRestored ? '（账号当前已恢复正常）' : '（当前正处于生效管控中）'}}</text>
     </view>
     <view class="xhs-top-banner xhs-top-banner-restored" wx:elif="{{!restriction.active && restriction.hasRecord}}">
       <view class="xhs-banner-icon">✓</view>

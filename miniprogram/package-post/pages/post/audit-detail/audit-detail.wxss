@@ -407,168 +407,18 @@ page {
   display: none;
 }
 
-/* 规则百科半屏弹窗 (Half-screen bottom sheet) */
-.rules-sheet-container {
-  position: fixed;
-  inset: 0;
-  z-index: 3000;
-}
-
-.rules-sheet-mask {
-  position: absolute;
-  inset: 0;
-  background: rgba(0, 0, 0, 0.55);
-  animation: rulesFadeIn 0.2s ease;
-}
-
-.rules-sheet-dialog {
-  position: absolute;
-  bottom: 0;
-  left: 0;
-  width: 100%;
-  max-height: 78vh;
-  background: #ffffff;
-  border-radius: 36rpx 36rpx 0 0;
-  display: flex;
-  flex-direction: column;
-  box-shadow: 0 -8rpx 32rpx rgba(0, 0, 0, 0.15);
-  animation: rulesSlideUp 0.25s cubic-bezier(0.25, 1, 0.5, 1);
-  box-sizing: border-box;
-}
-
-@keyframes rulesFadeIn {
-  from { opacity: 0; }
-  to { opacity: 1; }
-}
-
-@keyframes rulesSlideUp {
-  from { transform: translateY(100%); }
-  to { transform: translateY(0); }
-}
-
-.rules-sheet-header {
+/* 原帖卡片底部操作条 */
+.post-card-bottom-row {
   display: flex;
   justify-content: space-between;
   align-items: center;
-  padding: 32rpx 36rpx 20rpx;
-  border-bottom: 1rpx solid #f0f2f5;
+  margin-top: 14rpx;
 }
 
-.rules-sheet-title {
-  font-size: 32rpx;
-  font-weight: 700;
-  color: #1a1a1a;
-}
-
-.rules-sheet-close-btn {
-  padding: 8rpx 12rpx;
-  display: flex;
-  align-items: center;
-  justify-content: center;
-}
-
-.close-icon {
-  font-size: 36rpx;
-  color: #999999;
-  line-height: 1;
-}
-
-.rules-sheet-content {
-  flex: 1;
-  max-height: calc(78vh - 220rpx);
-  padding: 24rpx 36rpx;
-  box-sizing: border-box;
-}
-
-.rules-intro-box {
-  background-color: #f7f9fc;
-  border-radius: 16rpx;
-  padding: 22rpx 24rpx;
-  margin-bottom: 24rpx;
-  border-left: 6rpx solid #2f6bf4;
-}
-
-.intro-title {
-  display: block;
-  font-size: 28rpx;
-  font-weight: 600;
-  color: #2f6bf4;
-  margin-bottom: 8rpx;
-}
-
-.intro-desc {
-  display: block;
+.post-card-arrow {
   font-size: 24rpx;
-  color: #666666;
-  line-height: 36rpx;
-}
-
-.rules-list {
-  display: flex;
-  flex-direction: column;
-  gap: 20rpx;
-  padding-bottom: 20rpx;
-}
-
-.rule-card {
-  background-color: #fafbfc;
-  border: 1rpx solid #edf0f5;
-  border-radius: 16rpx;
-  padding: 22rpx 24rpx;
-}
-
-.rule-card-header {
-  display: flex;
-  align-items: center;
-  margin-bottom: 10rpx;
-}
-
-.rule-badge {
-  background: #eef4ff;
-  color: #2f6bf4;
-  font-size: 20rpx;
-  font-weight: 600;
-  padding: 4rpx 12rpx;
-  border-radius: 8rpx;
-  margin-right: 14rpx;
-  flex-shrink: 0;
-}
-
-.rule-card-title {
-  font-size: 27rpx;
-  font-weight: 600;
-  color: #222222;
-}
-
-.rule-card-body {
-  font-size: 24rpx;
-  color: #666666;
-  line-height: 36rpx;
-}
-
-.rules-sheet-footer {
-  padding: 20rpx 36rpx env(safe-area-inset-bottom, 32rpx);
-  border-top: 1rpx solid #f0f2f5;
-  background-color: #ffffff;
-}
-
-.rules-sheet-confirm-btn {
-  width: 100% !important;
-  height: 84rpx;
-  background: linear-gradient(135deg, #4f80ff 0%, #2f6bf4 100%);
-  color: #ffffff;
-  border-radius: var(--ui-btn-radius-md, 16rpx);
-  font-size: 28rpx;
-  font-weight: 600;
-  display: flex !important;
-  align-items: center !important;
-  justify-content: center !important;
-  border: none;
-  box-shadow: 0 6rpx 16rpx rgba(47, 107, 244, 0.28);
-}
-
-.rules-sheet-confirm-btn::after {
-  display: none;
+  color: #3875f6;
+  font-weight: 500;
 }
 
 /* ========================================================
@@ -603,39 +453,31 @@ page {
   color: #475569;
 }
 
-/* 3. 恢复卡片专属高亮 */
+/* 3. 恢复卡片极简样式 */
 .result-card-restored {
   border: 1rpx solid #b7eb8f;
   background: linear-gradient(180deg, #f6ffed 0%, #ffffff 40%);
+  padding: 24rpx 28rpx;
 }
 
-.restored-card-title {
-  color: #237804 !important;
+.restored-header-row {
+  display: flex;
+  justify-content: space-between;
+  align-items: center;
+  margin-bottom: 12rpx;
 }
 
-.text-restored-big {
-  font-size: 30rpx !important;
+.restored-status-title {
+  font-size: 29rpx;
   font-weight: 700;
-  color: #237804 !important;
+  color: #237804;
 }
 
-.restored-reason-box {
-  margin-top: 18rpx;
-  background-color: #f6ffed;
-  border-radius: 12rpx;
-  padding: 16rpx 20rpx;
-  font-size: 25rpx;
-  line-height: 38rpx;
-  border: 1rpx solid #d9f7be;
-}
-
-.restored-reason-label {
-  color: #52c41a;
-  font-weight: 600;
-}
-
-.restored-reason-val {
+.restored-desc-text {
+  font-size: 26rpx;
   color: #389e0d;
+  line-height: 38rpx;
+  margin-bottom: 10rpx;
 }
 
 .text-danger {
@@ -658,50 +500,5 @@ page {
   padding: 4rpx 14rpx;
   border-radius: 8rpx;
   border: 1rpx solid #b7eb8f;
-}
-
-/* 4. 恢复页面底部快捷操作栏 */
-.restored-action-card {
-  margin-top: 24rpx;
-  display: flex;
-  flex-direction: column;
-  gap: 16rpx;
-}
-
-.view-live-post-btn {
-  width: 100% !important;
-  height: var(--ui-btn-height-lg, 88rpx);
-  background: linear-gradient(135deg, #07c160 0%, #05a04e 100%);
-  color: #ffffff;
-  border-radius: var(--ui-btn-radius-lg, 16rpx);
-  font-size: 30rpx;
-  font-weight: 600;
-  display: flex !important;
-  align-items: center !important;
-  justify-content: center !important;
-  border: none;
-  box-shadow: 0 6rpx 16rpx rgba(7, 193, 96, 0.28);
-}
-
-.view-live-post-btn::after {
-  display: none;
-}
-
-.back-home-btn {
-  width: 100% !important;
-  height: var(--ui-btn-height-lg, 88rpx);
-  background-color: #f1f3f7;
-  color: #4b5563;
-  border-radius: var(--ui-btn-radius-lg, 16rpx);
-  font-size: 28rpx;
-  font-weight: 500;
-  display: flex !important;
-  align-items: center !important;
-  justify-content: center !important;
-  border: 1rpx solid #e5e7eb;
-}
-
-.back-home-btn::after {
-  display: none;
 }
 

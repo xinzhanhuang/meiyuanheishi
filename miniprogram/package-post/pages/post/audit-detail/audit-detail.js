@@ -16,7 +16,6 @@ const getClausesByReason = typeof communityRules.getClausesByReason === 'functio
       { num: '2', ruleId: '2', text: '存在尝试引导他人前往外部私域进行私下交易的行为' },
       { num: '3', ruleId: '3', text: '存在传播不当言论或侵犯他人合法权益的行为' }
     ]
-const WIKI_RULES_CARDS = Array.isArray(communityRules.WIKI_RULES_CARDS) ? communityRules.WIKI_RULES_CARDS : []
 
 function formatDateTime(val, withSeconds = true) {
   if (!val) return ''
@@ -61,7 +60,6 @@ Page({
     schoolId: '',
     loading: true,
     submitting: false,
-    rulesHelpOpen: false,
     noticeMode: 'violation', // 'violation' | 'restored' | 'appeal_rejected' | 'default'
     isCurrentlyRestored: false,
 
@@ -101,9 +99,8 @@ Page({
       images: []
     },
 
-    // 匹配的社区规范条款与百科
-    ruleClauses: [],
-    wikiRules: WIKI_RULES_CARDS
+    // 匹配的社区规范条款
+    ruleClauses: []
   },
 
   async onLoad(options) {
@@ -294,23 +291,6 @@ Page({
       this.setData({ loading: false })
     }
   },
-
-  // 规则百科半屏弹窗显隐控制
-  toggleRulesHelp() {
-    this.setData({
-      rulesHelpOpen: !this.data.rulesHelpOpen
-    })
-  },
-
-  openRulesHelp() {
-    this.setData({ rulesHelpOpen: true })
-  },
-
-  closeRulesHelp() {
-    this.setData({ rulesHelpOpen: false })
-  },
-
-  preventTouchMove() {},
 
   // 监听申诉理由输入
   onReasonInput(e) {

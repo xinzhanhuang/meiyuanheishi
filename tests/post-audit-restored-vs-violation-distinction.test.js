@@ -35,15 +35,16 @@ test('post-audit-restored-vs-violation-distinction: 帖子下架通知与恢复�
   assert.ok(auditJsCode.includes("currentMode === 'restored'"), 'loadDetail 须判断 restored 模式')
   assert.ok(auditJsCode.includes("currentMode === 'violation'"), 'loadDetail 须判断 violation 模式，不能强制覆盖为 restored')
 
-  // 4. audit-detail.wxml 恢复模式与下架模式结构彻底分离
+  // 4. audit-detail.wxml 恢复模式与下架模式结构彻底分离，且遵循极简规范
   assert.ok(auditWxmlCode.includes("noticeMode === 'restored'"), 'audit-detail.wxml 须有 restored 独立渲染分支')
-  assert.ok(auditWxmlCode.includes("已撤销限制，内容全面恢复展示"), '恢复模式须展示全面恢复文案')
-  assert.ok(auditWxmlCode.includes("前往查看原帖"), '恢复模式须提供快捷查看原帖按钮')
+  assert.ok(auditWxmlCode.includes("限制已解除，已恢复正常展示"), '恢复模式须展示恢复文案')
+  assert.ok(auditWxmlCode.includes("查看原帖"), '原帖卡片须提供查看原帖入口')
   assert.ok(auditWxmlCode.includes("违规下架处置"), '下架模式须展示下架处置文案')
   assert.ok(auditWxmlCode.includes("存在问题"), '下架模式须展示存在问题及社区条款')
+  assert.ok(auditWxmlCode.includes("custom-modal"), '页面须挂载全局 custom-modal 基座')
 
   // 5. audit-detail.wxss 包含高亮专属样式
   assert.ok(auditWxssCode.includes('.result-card-restored'), 'audit-detail.wxss 须包含 .result-card-restored 样式')
   assert.ok(auditWxssCode.includes('.xhs-top-banner-danger'), 'audit-detail.wxss 须包含 .xhs-top-banner-danger 警示横幅')
-  assert.ok(auditWxssCode.includes('.view-live-post-btn'), 'audit-detail.wxss 须包含 .view-live-post-btn 查看原帖按钮')
+  assert.ok(auditWxssCode.includes('.restored-status-title'), 'audit-detail.wxss 须包含 .restored-status-title 样式')
 })
