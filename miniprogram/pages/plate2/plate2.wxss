@@ -429,7 +429,6 @@ progress {
   align-items: center;
 }
 
-.detail-hot-strip-bar .broadcastList,
 .broadcastList {
   width: 100%;
   height: 80rpx !important;
@@ -1126,7 +1125,6 @@ progress {
   margin-left: 2rpx;
 }
 
-.dianzan.like-btn,
 .like-btn {
   flex: none !important;
   width: auto !important;
@@ -1193,13 +1191,6 @@ progress {
   justify-content: space-between;
   font-size: 22rpx;
   color: #999999;
-}
-
-.reply-action {
-  color: #777777;
-  font-weight: 500;
-  font-size: 24rpx;
-  text-align: justify;
 }
 
 .sub-reply-container {

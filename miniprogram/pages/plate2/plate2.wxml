@@ -1042,8 +1042,8 @@
 </view>
 
 <!-- 朵朵原版一级弹窗：帖子操作 -->
-<view class="more-operate-mask" wx:if="{{show}}" bindtap="closeAllPopups" catchtouchmove="preventD"></view>
-<view class="more-operate-panel {{show ? 'panel-show' : ''}}" catchtap="preventBubble" catchtouchmove="preventD">
+<view class="more-operate-mask" wx:if="{{show}}" bindtap="closeAllPopups" catchtouchmove="preventTouchMove"></view>
+<view class="more-operate-panel {{show ? 'panel-show' : ''}}" catchtap="preventBubble" catchtouchmove="preventTouchMove">
   <view class="more-operate-header"></view>
 
   <!-- 操作卡片网格（两列布局） -->
@@ -1109,8 +1109,8 @@
 </view>
 
 <!-- 朵朵原版二级弹窗：举报/建议封禁/封禁原因（统一支持多选勾选） -->
-<view class="report-dialog-mask" wx:if="{{showReportDialog}}" bindtap="closeReportDialog" catchtouchmove="preventD"></view>
-<view class="report-dialog-panel {{showReportDialog ? 'panel-show' : ''}}" catchtap="preventBubble" catchtouchmove="preventD">
+<view class="report-dialog-mask" wx:if="{{showReportDialog}}" bindtap="closeReportDialog" catchtouchmove="preventTouchMove"></view>
+<view class="report-dialog-panel {{showReportDialog ? 'panel-show' : ''}}" catchtap="preventBubble" catchtouchmove="preventTouchMove">
   <view class="report-dialog-header">
     <view class="report-dialog-title-box">
       <text class="report-dialog-subtitle">{{reportDialogSubtitle || '请选择举报原因（可多选），共同维护校园真实友善氛围'}}</text>

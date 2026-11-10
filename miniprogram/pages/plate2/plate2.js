@@ -12,30 +12,25 @@ const commentService = require('../../services/comment-service');
 const postService = require('../../services/post-service');
 const userService = require('../../services/user-service');
 const identityService = require('../../services/identity-service');
-const identityMaskSheet = require('../../utils/identity-mask-sheet');
-const createIdentityMaskMethods = (identityMaskSheet && typeof identityMaskSheet.createIdentityMaskMethods === 'function')
-  ? identityMaskSheet.createIdentityMaskMethods
-  : () => ({});
+const { createIdentityMaskMethods = () => ({}) } = require('../../utils/identity-mask-sheet') || {};
 const adminService = require('../../services/admin-service');
 const emojiData = require('../../utils/emoji-data.js') || {};
 const EMOJI_LIST = emojiData.EMOJI_LIST || [];
-const DEFAULT_USED_EMOJIS = emojiData.DEFAULT_USED_EMOJIS || ['😂', '🥺', '😭', '🤣', '😍', '👍', '🔥', '❤️', '🙏', '🥳'];
-const getUsedEmojis = typeof emojiData.getUsedEmojis === 'function' ? emojiData.getUsedEmojis : () => DEFAULT_USED_EMOJIS;
+const getUsedEmojis = typeof emojiData.getUsedEmojis === 'function' ? emojiData.getUsedEmojis : () => ['😂', '🥺', '😭', '🤣', '😍', '👍', '🔥', '❤️', '🙏', '🥳'];
 const getUsedEmojiGroups = typeof emojiData.getUsedEmojiGroups === 'function'
   ? emojiData.getUsedEmojiGroups
   : (list) => {
-      const src = Array.isArray(list) && list.length >= 10 ? list.slice(0, 10) : DEFAULT_USED_EMOJIS.slice(0, 10);
+      const src = Array.isArray(list) && list.length >= 10 ? list.slice(0, 10) : ['😂', '🥺', '😭', '🤣', '😍', '👍', '🔥', '❤️', '🙏', '🥳'];
       return [src.slice(0, 5), src.slice(5, 10)];
     };
-const recordUsedEmoji = typeof emojiData.recordUsedEmoji === 'function' ? emojiData.recordUsedEmoji : () => DEFAULT_USED_EMOJIS;
-const deleteLastCharOrEmoji = typeof emojiData.deleteLastCharOrEmoji === 'function' ? emojiData.deleteLastCharOrEmoji : (s) => (s ? s.slice(0, -1) : '');
+const recordUsedEmoji = typeof emojiData.recordUsedEmoji === 'function' ? emojiData.recordUsedEmoji : () => [];
 const insertEmojiAtCursor = typeof emojiData.insertEmojiAtCursor === 'function'
   ? emojiData.insertEmojiAtCursor
   : (text, emoji) => ({ text: (text || '') + (emoji || ''), cursor: ((text || '') + (emoji || '')).length });
 const deleteAtCursor = typeof emojiData.deleteAtCursor === 'function'
   ? emojiData.deleteAtCursor
   : (text) => {
-      const next = deleteLastCharOrEmoji(text || '');
+      const next = (text || '').slice(0, -1);
       return { text: next, cursor: next.length };
     };
 
