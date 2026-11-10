@@ -32,16 +32,36 @@
 
 .empty-container {
   display: flex;
+  flex-direction: column;
+  align-items: center;
   justify-content: center;
-  padding-top: 200rpx;
+  padding-top: 240rpx;
+  box-sizing: border-box;
+  width: 100%;
 }
 
 .empty-image {
-  opacity: 0.6;
-  width: 180rpx;
-  height: 213rpx;
+  opacity: 0.65;
+  width: 140rpx;
+  height: 166rpx;
   display: block;
-  margin: 0 auto;
+  margin: 0 auto 24rpx;
+}
+
+.empty-text {
+  text-align: center;
+  color: var(--color-text-muted, #999999);
+  font-size: 28rpx;
+  line-height: 1.5;
+  letter-spacing: 0.5rpx;
+}
+
+.theme-dark .empty-image {
+  opacity: 0.45;
+}
+
+.theme-dark .empty-text {
+  color: #6b7280;
 }
 
 .list-container {
