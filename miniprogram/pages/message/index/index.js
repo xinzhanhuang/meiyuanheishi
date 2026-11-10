@@ -9,7 +9,7 @@ const themeService = require('../../../utils/theme')
 const SYSTEM_TYPES = new Set([
   'jubao', 'jubaoplus', 'post_moderation', 'appeal_result',
   'user_restriction', 'announcement', 'host_grant', 'host_assessment', 'reject',
-  'comment_audit_fail', 'post_audit_fail', 'post_network_retry'
+  'comment_audit_fail', 'comment_moderation', 'post_audit_fail', 'post_network_retry'
 ])
 
 function formatTime(val) {
@@ -105,6 +105,8 @@ function formatSummary(msg) {
       return '校园主持人权限变动通知'
     case 'comment_audit_fail':
       return '评论含有敏感内容未通过（点击去修改）'
+    case 'comment_moderation':
+      return msg.name ? `${msg.name}（点击查看详情与申诉）` : '评论违规下架通知（点击查看详情与申诉）'
     case 'post_audit_fail':
       return `${isOrder ? '派单' : '发帖'}审核未通过（点击重新编辑）`
     case 'post_network_retry':
@@ -338,20 +340,26 @@ Page({
       return
     }
 
-    // 2. 帖子违规/下架/恢复/申诉结果通知：跳转至“帖子审核详情”独立界面，并携带 noticeMode 快照以精准区分下架与恢复
-    if (targetPostId && ['jubao', 'jubaoplus', 'post_moderation', 'reject', 'appeal_result'].includes(type)) {
+    // 2. 帖子/评论违规/下架/恢复/申诉结果通知：跳转至“审核详情”独立界面，并携带 noticeMode 快照以精准区分下架与恢复
+    if (targetPostId && ['jubao', 'jubaoplus', 'post_moderation', 'reject', 'appeal_result', 'comment_moderation'].includes(type)) {
       const isRestored = raw.moderationAction === 'restored' || raw.moderationAction === 'appeal_approved' || raw.status === 'approved'
       const isAppealRejected = raw.moderationAction === 'appeal_rejected' || raw.status === 'rejected'
       const noticeMode = isRestored ? 'restored' : isAppealRejected ? 'appeal_rejected' : 'violation'
 
-      const reason = raw.moderationReason || raw.plnr || (isRestored ? '经人工复核内容符合规范，已恢复展示' : '违反校园社区规范')
+      const reason = raw.moderationReason || raw.reason || raw.plnr || (isRestored ? '经人工复核内容符合规范，已恢复展示' : '违反校园社区规范')
       const action = raw.moderationAction || type
       const schoolId = raw.schoolId || ''
       const time = raw.time || ''
-      const nr = raw.ywnr || raw.zbtitle || ''
+      const nr = type === 'comment_moderation' ? (raw.plnr || raw.content || '') : (raw.ywnr || raw.zbtitle || '')
+      const targetType = type === 'comment_moderation' ? 'comment' : 'post'
+      const commentId = raw.commentId || ''
+      const postTitle = raw.postTitle || raw.ywnr || ''
 
       const contextData = {
         postId: targetPostId,
+        targetType,
+        commentId,
+        postTitle,
         noticeMode,
         reason,
         action,
@@ -367,7 +375,7 @@ Page({
       } catch (_) {}
 
       wx.navigateTo({
-        url: `/package-post/pages/post/audit-detail/audit-detail?postId=${encodeURIComponent(targetPostId)}&noticeMode=${encodeURIComponent(noticeMode)}&reason=${encodeURIComponent(reason)}&action=${encodeURIComponent(action)}&schoolId=${encodeURIComponent(schoolId)}&time=${encodeURIComponent(time)}&nr=${encodeURIComponent(nr)}`
+        url: `/package-post/pages/post/audit-detail/audit-detail?postId=${encodeURIComponent(targetPostId)}&targetType=${encodeURIComponent(targetType)}&commentId=${encodeURIComponent(commentId)}&postTitle=${encodeURIComponent(postTitle)}&noticeMode=${encodeURIComponent(noticeMode)}&reason=${encodeURIComponent(reason)}&action=${encodeURIComponent(action)}&schoolId=${encodeURIComponent(schoolId)}&time=${encodeURIComponent(time)}&nr=${encodeURIComponent(nr)}`
       })
       return
     }

@@ -23,17 +23,17 @@
   <!-- 4. 申诉复核驳回模式 -->
   <view class="xhs-top-banner xhs-top-banner-danger" wx:elif="{{noticeMode === 'appeal_rejected'}}">
     <view class="xhs-banner-icon icon-danger">✕</view>
-    <text class="xhs-banner-text">帖子申诉未通过，维持原处置措施</text>
+    <text class="xhs-banner-text">{{targetType === 'comment' ? '评论申诉未通过，维持原处置措施' : '帖子申诉未通过，维持原处置措施'}}</text>
   </view>
 
   <!-- 5. 兜底常规模式 -->
   <view class="xhs-top-banner" wx:elif="{{appeal.status === 'pending'}}">
     <view class="xhs-banner-icon">ℹ</view>
-    <text class="xhs-banner-text">当前帖子已申诉，此页面仅展示历史违规记录</text>
+    <text class="xhs-banner-text">{{targetType === 'comment' ? '当前评论已申诉，此页面展示处置记录' : '当前帖子已申诉，此页面仅展示历史违规记录'}}</text>
   </view>
 
   <view class="audit-detail-container">
-    <!-- 原帖内容卡片（点击可直达原帖浏览） -->
+    <!-- 内容卡片（点击可直达原帖浏览） -->
     <view class="section-card xhs-post-card" hover-class="post-info-hover" bindtap="navigateToPostDetail">
       <image
         wx:if="{{post.tp && post.tp.length > 0}}"
@@ -44,9 +44,12 @@
         data-src="{{post.tp[0]}}"
       />
       <view class="post-content-col">
-        <view class="post-title-text">{{post.nr || '原帖文字内容加载中…'}}</view>
+        <view class="post-title-text">{{targetType === 'comment' ? '【评论】' + (post.nr || '评论内容加载中…') : (post.nr || '原帖文字内容加载中…')}}</view>
+        <view class="post-sub-meta-row" wx:if="{{targetType === 'comment' && postTitle}}">
+          <text class="post-sub-meta-text">原帖：{{postTitle}}</text>
+        </view>
         <view class="post-card-bottom-row">
-          <text class="post-publish-time">发布于 {{post.formattedTime || post.time}}</text>
+          <text class="post-publish-time">{{post.formattedTime ? ('发布于 ' + post.formattedTime) : (post.time ? ('发布于 ' + post.time) : '')}}</text>
           <text class="post-card-arrow">查看原帖 ›</text>
         </view>
       </view>

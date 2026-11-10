@@ -57,6 +57,9 @@ function formatDateTime(val, withSeconds = true) {
 Page({
   data: {
     postId: '',
+    commentId: '',
+    targetType: 'post', // 'post' | 'comment'
+    postTitle: '',
     schoolId: '',
     loading: true,
     submitting: false,
@@ -115,6 +118,9 @@ Page({
     } catch (_) {}
 
     const postId = (options && options.postId) || (noticeContext && noticeContext.postId) || ''
+    const targetType = (options && options.targetType) || (noticeContext && noticeContext.targetType) || (options && options.commentId ? 'comment' : 'post')
+    const commentId = (options && options.commentId) || (noticeContext && noticeContext.commentId) || ''
+    const postTitle = (options && options.postTitle) ? decodeURIComponent(options.postTitle) : ((noticeContext && noticeContext.postTitle) || '')
     const rawMode = (options && options.noticeMode) || (noticeContext && noticeContext.noticeMode) || ''
     const reason = (options && options.reason) ? decodeURIComponent(options.reason) : ((noticeContext && noticeContext.reason) || '')
     const action = (options && options.action) ? decodeURIComponent(options.action) : ((noticeContext && noticeContext.action) || '')
@@ -142,31 +148,39 @@ Page({
           appeal_rejected: '申诉复核反馈',
           violation: '违规下架记录详情'
         }
-        wx.setNavigationBarTitle({ title: titleMap[noticeMode] || '帖子审核详情' })
+        if (targetType === 'comment') {
+          titleMap.restored = '评论恢复详情'
+          titleMap.appeal_rejected = '评论申诉反馈'
+          titleMap.violation = '评论违规下架详情'
+        }
+        wx.setNavigationBarTitle({ title: titleMap[noticeMode] || (targetType === 'comment' ? '评论审核详情' : '帖子审核详情') })
       } catch (_) {}
     }
 
     const actionText = noticeMode === 'restored'
-      ? '内容已恢复正常展示'
-      : '该篇帖子已不可被他人查看'
+      ? (targetType === 'comment' ? '评论已恢复正常展示' : '内容已恢复正常展示')
+      : (targetType === 'comment' ? '该条评论已不可被他人查看' : '该篇帖子已不可被他人查看')
 
     const formattedPostTime = formatDateTime(time, true)
     const formattedModTime = formatDateTime(time || Date.now(), false)
 
     this.setData({
       postId,
+      commentId,
+      targetType,
+      postTitle,
       schoolId,
       noticeMode,
       'post.nr': nr,
       'post.schoolId': schoolId,
       'post.time': time,
       'post.formattedTime': formattedPostTime,
-      'moderation.reason': reason || (noticeMode === 'restored' ? '经人工复核内容符合规范，已恢复展示' : '违反校园规范被暂时下架'),
+      'moderation.reason': reason || (noticeMode === 'restored' ? '经人工复核内容符合规范，已恢复展示' : (targetType === 'comment' ? '评论违反校园规范被暂时下架' : '违反校园规范被暂时下架')),
       'moderation.action': action || (noticeMode === 'restored' ? 'restored' : 'hidden'),
       'moderation.actionText': actionText,
       'moderation.timeText': time || '',
       'moderation.formattedTime': formattedModTime,
-      ruleClauses: getClausesByReason(reason || '违反校园规范被暂时下架')
+      ruleClauses: getClausesByReason(reason || (targetType === 'comment' ? '评论违反校园规范被暂时下架' : '违反校园规范被暂时下架'))
     })
 
     // 只要点进违规帖子审核详情，默认标已读
@@ -210,9 +224,16 @@ Page({
         (postService && typeof postService.getPost === 'function' && currentSchoolId ? postService.getPost('ss', postId, currentSchoolId) : Promise.resolve(null)).catch(() => null)
       ])
 
-      // 1. 匹配当前被处置的帖子内容与实时在线状态
-      const targetPost = (moderatedList || []).find(p => p && (p.postId === postId || p._id === postId))
-      const targetAppeal = (appealsList || []).find(a => a && (a.postId === postId || a.targetId === postId))
+      // 1. 匹配当前被处置的内容与实时在线状态
+      const isComment = this.data.targetType === 'comment'
+      const commentId = this.data.commentId
+      const targetPost = !isComment ? (moderatedList || []).find(p => p && (p.postId === postId || p._id === postId)) : null
+      let targetAppeal = null
+      if (isComment && commentId) {
+        targetAppeal = (appealsList || []).find(a => a && (a.commentId === commentId || a.targetId === commentId))
+      } else {
+        targetAppeal = (appealsList || []).find(a => a && (a.postId === postId || a.targetId === postId))
+      }
 
       const isLiveActive = livePost && !livePost.isModeratedHidden && (livePost.status === 'active' || livePost.moderationStatus === 'active' || livePost.status === undefined)
       const isAppealApproved = targetAppeal && targetAppeal.status === 'approved'
@@ -335,7 +356,14 @@ Page({
 
     this.setData({ submitting: true })
     try {
-      const res = await adminService.createPostAppeal(postId, reason, schoolId)
+      const isComment = this.data.targetType === 'comment'
+      const commentId = this.data.commentId
+      let res = null
+      if (isComment && commentId) {
+        res = await adminService.createCommentAppeal(commentId, postId, reason, schoolId)
+      } else {
+        res = await adminService.createPostAppeal(postId, reason, schoolId)
+      }
       if (res && res.success === false) {
         throw new Error(res.errMsg || res.message || '申诉提交失败')
       }

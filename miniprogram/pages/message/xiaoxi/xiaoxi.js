@@ -326,21 +326,27 @@ Page({
       return
     }
 
-    // 1. 帖子违规/下架/恢复通知：跳转至“帖子审核详情”独立界面，并携带 noticeMode 快照以精准区分下架与恢复
-    if (!e.currentTarget.dataset.isorder && postType === 'ss' &&
-        ['jubao', 'jubaoplus', 'post_moderation', 'reject'].includes(type)) {
+    // 1. 帖子/评论违规/下架/恢复通知：跳转至“审核详情”独立界面，并携带 noticeMode 快照以精准区分下架与恢复
+    if ((!e.currentTarget.dataset.isorder && postType === 'ss' &&
+        ['jubao', 'jubaoplus', 'post_moderation', 'reject'].includes(type)) || type === 'comment_moderation') {
       const isRestored = currentMsgItem.moderationAction === 'restored' || currentMsgItem.moderationAction === 'appeal_approved'
       const isAppealRejected = currentMsgItem.moderationAction === 'appeal_rejected'
       const noticeMode = isRestored ? 'restored' : isAppealRejected ? 'appeal_rejected' : 'violation'
 
-      const reason = currentMsgItem.moderationReason || currentMsgItem.plnr || (isRestored ? '经人工复核内容符合规范，已恢复展示' : '')
+      const reason = currentMsgItem.moderationReason || currentMsgItem.reason || currentMsgItem.plnr || (isRestored ? '经人工复核内容符合规范，已恢复展示' : '')
       const action = currentMsgItem.moderationAction || type
       const schoolId = currentMsgItem.schoolId || e.currentTarget.dataset.schoolId || ''
       const time = currentMsgItem.time || ''
-      const nr = currentMsgItem.ywnr || currentMsgItem.zbtitle || ''
+      const nr = type === 'comment_moderation' ? (currentMsgItem.plnr || currentMsgItem.content || '') : (currentMsgItem.ywnr || currentMsgItem.zbtitle || '')
+      const targetType = type === 'comment_moderation' ? 'comment' : 'post'
+      const commentId = currentMsgItem.commentId || e.currentTarget.dataset.commentId || ''
+      const postTitle = currentMsgItem.postTitle || currentMsgItem.ywnr || ''
 
       const contextData = {
         postId: targetPostId,
+        targetType,
+        commentId,
+        postTitle,
         noticeMode,
         reason,
         action,
@@ -356,7 +362,7 @@ Page({
       } catch (_) {}
 
       wx.navigateTo({
-        url: `/package-post/pages/post/audit-detail/audit-detail?postId=${encodeURIComponent(targetPostId)}&noticeMode=${encodeURIComponent(noticeMode)}&reason=${encodeURIComponent(reason)}&action=${encodeURIComponent(action)}&schoolId=${encodeURIComponent(schoolId)}&time=${encodeURIComponent(time)}&nr=${encodeURIComponent(nr)}`
+        url: `/package-post/pages/post/audit-detail/audit-detail?postId=${encodeURIComponent(targetPostId)}&targetType=${encodeURIComponent(targetType)}&commentId=${encodeURIComponent(commentId)}&postTitle=${encodeURIComponent(postTitle)}&noticeMode=${encodeURIComponent(noticeMode)}&reason=${encodeURIComponent(reason)}&action=${encodeURIComponent(action)}&schoolId=${encodeURIComponent(schoolId)}&time=${encodeURIComponent(time)}&nr=${encodeURIComponent(nr)}`
       })
       return
     }

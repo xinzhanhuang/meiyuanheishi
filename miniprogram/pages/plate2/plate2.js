@@ -1310,12 +1310,21 @@ Page({
       this.setData({ ss_xx: postData });
     }
 
+    // 原地秒级恢复草稿至输入框，自动调起软键盘重新聚焦
+    this.setData({
+      wbnr: text || '',
+      tp: (imgs && Array.isArray(imgs)) ? imgs : (this.data.tp || []),
+      currentCursor: (text || '').length,
+      focus: true
+    });
+
     wx.showToast({
-      title: `评论${reason}`,
+      title: `内容${reason}，已保留草稿`,
       icon: 'none',
       duration: 3000
     });
 
+    // type: 'comment_audit_fail' - 同步发评即时拦截原地闭环，由页面输入框直接承载草稿，无需向系统通知推送冗余假消息
     const postTitle = (this.data.ss_xx && (this.data.ss_xx.title || (this.data.ss_xx.ss_xx && this.data.ss_xx.ss_xx.nr))) || '原帖内容';
     const targetName = (replyContext && replyContext.targetName) || '';
     const notice = {
@@ -1340,9 +1349,10 @@ Page({
       replyToCommentId: (replyContext && replyContext.replyToCommentId) || '',
       replyContext: replyContext || null
     };
-    if (app && typeof app.addAuditFailNotice === 'function') {
-      app.addAuditFailNotice(notice);
-    }
+    // 同步拦截已当场还原草稿至输入框，无需向消息中心推送未读通知
+    // if (app && typeof app.addAuditFailNotice === 'function') {
+    //   app.addAuditFailNotice(notice);
+    // }
   },
 
   async fasong() {
@@ -1414,7 +1424,7 @@ Page({
       }
 
       if (typeof wx !== 'undefined' && typeof wx.showLoading === 'function') {
-        wx.showLoading({ title: '正在审核内容...', mask: true });
+        wx.showLoading({ title: '正在审核', mask: true });
       }
 
       const that = this;
@@ -1593,7 +1603,7 @@ Page({
 
       // 阶段三：云函数安全入库
       if (typeof wx !== 'undefined' && typeof wx.showLoading === 'function') {
-        wx.showLoading({ title: '正在发布中...', mask: true });
+        wx.showLoading({ title: '发布中..', mask: true });
       }
       const publishResult = await that.fbpl(pinglunnr, pd);
       try { if (typeof wx !== 'undefined' && typeof wx.hideLoading === 'function') wx.hideLoading(); } catch (_) {}

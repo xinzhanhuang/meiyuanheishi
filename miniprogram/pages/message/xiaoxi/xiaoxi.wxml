@@ -10,10 +10,10 @@
 <view wx:if="{{message.length>0}}">
   <view wx:for="{{message}}" wx:key="id" wx:for-item="item0" wx:for-index="index0">
     <mp-slideview buttons="{{slideButtons}}" bindbuttontap="slideButtonTap" data-ssid="{{item0.ssid}}" data-id="{{item0.id}}" data-index="{{index0}}">
-      <view class="content {{item0.read ? 'msg-read' : 'msg-unread'}} {{item0.type==='user_restriction'||item0.type==='post_moderation'||item0.type==='jubao'||item0.type==='jubaoplus'||item0.type==='reject'||item0.type==='post_audit_fail'||item0.type==='comment_audit_fail'||item0.type==='post_network_retry' ? 'content-violation-card' : ''}}" bindtap="chakan" data-ssid="{{item0.ssid}}" data-id="{{item0.id}}" data-type="{{item0.type}}" data-liuyan="{{item0.liuyan}}" data-post-id="{{item0.postId}}" data-post-type="{{item0.postType}}" data-isorder="{{item0.isorder}}" data-comment-id="{{item0.commentId}}" data-reply-id="{{item0.replyId}}" data-school-id="{{item0.schoolId}}">
+      <view class="content {{item0.read ? 'msg-read' : 'msg-unread'}} {{item0.type==='user_restriction'||item0.type==='post_moderation'||item0.type==='jubao'||item0.type==='jubaoplus'||item0.type==='reject'||item0.type==='post_audit_fail'||item0.type==='comment_audit_fail'||item0.type==='comment_moderation'||item0.type==='post_network_retry' ? 'content-violation-card' : ''}}" bindtap="chakan" data-ssid="{{item0.ssid}}" data-id="{{item0.id}}" data-type="{{item0.type}}" data-liuyan="{{item0.liuyan}}" data-post-id="{{item0.postId}}" data-post-type="{{item0.postType}}" data-isorder="{{item0.isorder}}" data-comment-id="{{item0.commentId}}" data-reply-id="{{item0.replyId}}" data-school-id="{{item0.schoolId}}">
         
         <!-- A. 违规、处罚、申诉与审核通知：极简通栏卡片（无头像、无铃铛硬占位，简洁大方） -->
-        <view class="post-violation-card {{(item0.moderationAction==='restored'||item0.moderationAction==='appeal_approved'||item0.subType==='appeal_approved'||item0.subType==='unban') ? 'card-restored' : ''}}" wx:if="{{item0.type==='user_restriction'||item0.type==='post_moderation'||item0.type==='jubao'||item0.type==='jubaoplus'||item0.type==='reject'||item0.type==='post_audit_fail'||item0.type==='comment_audit_fail'||item0.type==='post_network_retry'}}">
+        <view class="post-violation-card {{(item0.moderationAction==='restored'||item0.moderationAction==='appeal_approved'||item0.subType==='appeal_approved'||item0.subType==='unban') ? 'card-restored' : ''}}" wx:if="{{item0.type==='user_restriction'||item0.type==='post_moderation'||item0.type==='jubao'||item0.type==='jubaoplus'||item0.type==='reject'||item0.type==='post_audit_fail'||item0.type==='comment_audit_fail'||item0.type==='comment_moderation'||item0.type==='post_network_retry'}}">
           <view class="violation-header">
             <view class="violation-title-wrap">
               <text class="violation-title">{{
@@ -24,6 +24,7 @@
                   : (item0.moderationAction === 'appeal_approved' ? '帖子申诉已通过' :
                      item0.moderationAction === 'appeal_rejected' ? '帖子申诉未通过' :
                      item0.moderationAction === 'restored' ? '帖子已恢复' :
+                     item0.type === 'comment_moderation' ? (item0.name || '评论违规下架') :
                      item0.type === 'comment_audit_fail' ? '评论审核未通过' :
                      item0.type === 'post_audit_fail' ? (item0.isorder ? '派单发布未通过' : '发帖审核未通过') :
                      item0.type === 'post_network_retry' ? (item0.isorder ? '派单未完成提示' : '发帖未完成提示') :
@@ -57,9 +58,9 @@
                   <text class="violation-label">处罚说明：</text>
                   <text class="violation-text violation-penalty-text">{{item0.displayDuration}}</text>
                 </view>
-                <!-- 评论/发帖草稿类审核未通过通知：展示保存的草稿正文 -->
-                <view class="violation-content-row" wx:elif="{{item0.type==='post_audit_fail'||item0.type==='comment_audit_fail'||item0.type==='post_network_retry'}}">
-                  <text class="violation-label">草稿内容：</text>
+                <!-- 评论/发帖草稿类审核未通过或违规下架通知：展示正文 -->
+                <view class="violation-content-row" wx:elif="{{item0.type==='post_audit_fail'||item0.type==='comment_audit_fail'||item0.type==='comment_moderation'||item0.type==='post_network_retry'}}">
+                  <text class="violation-label">{{item0.type==='comment_moderation' ? '评论内容：' : '草稿内容：'}}</text>
                   <text class="violation-text">{{item0.draftText || item0.plnr || item0.content || '未记录草稿'}}</text>
                 </view>
                 <!-- 帖子恢复/下架类笔记内容：专职展示笔记原文，避免与恢复说明重复 -->
@@ -68,14 +69,14 @@
                   <text class="violation-text">{{item0.displayContent || item0.ywnr || item0.nr || item0.zbtitle || ((item0.imgs && item0.imgs.length > 0) || (item0.tp && item0.tp.length > 0) ? '[配图分享]' : '原笔记内容')}}</text>
                 </view>
 
-                <!-- 评论/回复审核未通过专属：展示回复对象（若是回复二级评论） -->
-                <view class="violation-sub-row" wx:if="{{item0.type==='comment_audit_fail' && (item0.isReply || item0.replyTargetName)}}">
+                <!-- 评论/回复专属：展示回复对象（若是回复二级评论） -->
+                <view class="violation-sub-row" wx:if="{{(item0.type==='comment_audit_fail' && (item0.isReply || item0.replyTargetName)) || (item0.type==='comment_moderation' && (item0.isReply || item0.replyTargetName))}}">
                   <text class="violation-sub-label">回复：</text>
                   <text class="violation-sub-text">@{{item0.replyTargetName || '校园用户'}}</text>
                 </view>
 
-                <!-- 评论审核未通过专属：展示对应原帖标题 -->
-                <view class="violation-sub-row" wx:if="{{item0.type==='comment_audit_fail'}}">
+                <!-- 评论专属：展示对应原帖标题 -->
+                <view class="violation-sub-row" wx:if="{{item0.type==='comment_audit_fail'||item0.type==='comment_moderation'}}">
                   <text class="violation-sub-label">原帖：</text>
                   <text class="violation-sub-text">{{item0.postTitle || item0.ywnr || '原帖内容'}}</text>
                 </view>

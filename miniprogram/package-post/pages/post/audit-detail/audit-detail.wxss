@@ -111,6 +111,16 @@ page {
   word-break: break-all;
 }
 
+.post-sub-meta-row {
+  margin-top: 8rpx;
+}
+
+.post-sub-meta-text {
+  font-size: 23rpx;
+  color: #646a73;
+  line-height: 32rpx;
+}
+
 .post-publish-time {
   font-size: 24rpx;
   color: #8e95a0;

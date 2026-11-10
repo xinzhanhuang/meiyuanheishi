@@ -388,6 +388,119 @@ async function notifyUserAppealResult(db, _, { targetUserId, appealId, decision,
   }
 }
 
+async function notifyUserCommentAppealResult(db, _, { targetUserId, commentId, postId, appealId, decision, reason, schoolId, now }) {
+  if (!targetUserId) return
+  try {
+    const userRes = await db.collection('users').where({ userId: targetUserId }).limit(1).get()
+    const owner = userRes.data && userRes.data[0]
+    if (!owner) return
+
+    const messages = Array.isArray(owner.message) ? owner.message.slice() : []
+    const eventId = `comment_appeal:${appealId}:${decision}`
+    const existingIdx = messages.findIndex(m => m && m.id === eventId)
+
+    const isApprove = decision === 'approved'
+    const notification = {
+      id: eventId,
+      type: 'comment_moderation',
+      subType: isApprove ? 'appeal_approved' : 'appeal_rejected',
+      moderationAction: isApprove ? 'restored' : 'appeal_rejected',
+      appealDecision: decision,
+      appealId,
+      commentId: commentId || '',
+      postId: postId || '',
+      schoolId: schoolId || (owner.homeSchoolId || owner.schoolId || ''),
+      name: isApprove ? '评论申诉已通过' : '评论申诉未通过',
+      reason: reason || (isApprove ? '经复核符合规范，已恢复展示' : '未符合解除条件，维持原有处置决定'),
+      moderationReason: reason || (isApprove ? '经复核符合规范，已恢复展示' : '未符合解除条件，维持原有处置决定'),
+      plnr: isApprove ? `您的评论申诉已通过：${reason || '管理员已恢复正常权限'}` : `您的评论申诉未通过：${reason || '维持原有处置决定'}`,
+      content: isApprove ? '评论已恢复正常展示' : '维持原有处置决定',
+      time: now || Date.now(),
+      read: false
+    }
+
+    if (existingIdx !== -1) {
+      messages[existingIdx] = notification
+    } else {
+      messages.push(notification)
+    }
+
+    await db.collection('users').doc(owner._id).update({
+      data: { message: messages }
+    })
+
+    try {
+      await db.collection('user_notification_signals').doc(owner.userId).update({
+        data: { version: _.inc(1), updatedAt: Date.now() }
+      })
+    } catch (_) {}
+
+    if (typeof bumpForDocumentId === 'function') {
+      bumpForDocumentId(db, owner._id).catch(() => {})
+    }
+  } catch (err) {
+    console.warn('评论申诉结果通知写入已容错降级:', err && err.message || err)
+  }
+}
+
+async function notifyCommentAuthorModerated(db, _, { authorUserId, commentId, postId, postTitle, commentContent, reason, isReply, targetName, imgs, schoolId, now }) {
+  if (!authorUserId) return
+  try {
+    const userRes = await db.collection('users').where({ userId: authorUserId }).limit(1).get()
+    const owner = userRes.data && userRes.data[0]
+    if (!owner) return
+
+    const messages = Array.isArray(owner.message) ? owner.message.slice() : []
+    const eventId = `comment_mod:${commentId}:banned`
+    const existingIdx = messages.findIndex(m => m && m.id === eventId)
+
+    const notification = {
+      id: eventId,
+      type: 'comment_moderation',
+      subType: 'comment_banned',
+      commentId,
+      postId,
+      schoolId: schoolId || (owner.homeSchoolId || owner.schoolId || ''),
+      name: isReply ? '回复违规下架' : '评论违规下架',
+      moderationAction: 'hidden',
+      reason: reason || '经审核含有违规内容，已下架处理',
+      moderationReason: reason || '经审核含有违规内容，已下架处理',
+      content: commentContent || '',
+      plnr: commentContent || '',
+      draftText: commentContent || '',
+      postTitle: postTitle || '原帖内容',
+      ywnr: postTitle || '原帖内容',
+      isReply: Boolean(isReply),
+      replyTargetName: targetName || '',
+      imgs: Array.isArray(imgs) ? imgs : [],
+      time: now || Date.now(),
+      read: false
+    }
+
+    if (existingIdx !== -1) {
+      messages[existingIdx] = notification
+    } else {
+      messages.push(notification)
+    }
+
+    await db.collection('users').doc(owner._id).update({
+      data: { message: messages }
+    })
+
+    try {
+      await db.collection('user_notification_signals').doc(owner.userId).update({
+        data: { version: _.inc(1), updatedAt: Date.now() }
+      })
+    } catch (_) {}
+
+    if (typeof bumpForDocumentId === 'function') {
+      bumpForDocumentId(db, owner._id).catch(() => {})
+    }
+  } catch (err) {
+    console.warn('评论作者违规下架通知写入已容错降级:', err && err.message || err)
+  }
+}
+
 async function schoolForPin(schoolId) {
   const collection = db.collection('schools')
   const direct = await collection.doc(schoolId).get().catch(error => {
@@ -1499,11 +1612,80 @@ async function createAppeal(event, actor, role, requestId) {
   const duplicate = await alreadyDone(requestId, actor.userId)
   if (duplicate) return ok(Object.assign({}, duplicate, { duplicate: true }), requestId)
 
+  const commentId = text(event.commentId, 128)
   const postId = text(event.postId, 128)
   let appealSchoolId = text(event.schoolId, 64)
   let originalModeratorUserId = null
   let postCollection = null
   let postDecision = null
+
+  if (commentId) {
+    const cRes = await db.collection('post_comments').doc(commentId).get().catch(() => ({ data: null }))
+    const commentData = cRes.data
+    if (!commentData) return fail('COMMENT_NOT_FOUND', '评论不存在', requestId)
+
+    const isCommentAuthor = (
+      (commentData.authorUserId && (targetId === commentData.authorUserId || actor.userId === commentData.authorUserId)) ||
+      (commentData.identityId && (targetId === commentData.identityId || actor.userId === commentData.identityId)) ||
+      (actor._openid && (actor._openid === commentData._openid || actor._openid === commentData.openid))
+    )
+    if (!isCommentAuthor && (!role || role.role !== 'hq_admin')) {
+      return fail('PERMISSION_DENIED', '只能为自己的评论申诉', requestId)
+    }
+
+    if (commentData.status !== 'banned_by_admin' && commentData.status !== 'hidden') {
+      return fail('INVALID_STATE', '该评论未被封禁或隐藏，无需申诉', requestId)
+    }
+
+    const actualPostId = commentData.postId || postId
+    let postDoc = null
+    if (actualPostId) {
+      const pRes = await db.collection('ss').doc(actualPostId).get().catch(() => ({ data: null }))
+      postDoc = pRes.data
+    }
+    appealSchoolId = commentData.schoolId || (postDoc && postSchoolId(postDoc)) || appealSchoolId
+    if (!appealSchoolId) return fail('SCHOOL_SCOPE_DENIED', '缺少可信学校归属', requestId)
+
+    const existingAppeal = await db.collection('appeals').where({
+      targetUserId: actor.userId,
+      commentId: commentId,
+      status: 'pending'
+    }).limit(1).get()
+    if (existingAppeal.data && existingAppeal.data.length > 0) {
+      return fail('APPEAL_ALREADY_PENDING', '该评论已有申诉正在处理中', requestId)
+    }
+
+    const appeal = {
+      targetUserId: targetId,
+      targetType: 'comment',
+      commentId,
+      postId: actualPostId || null,
+      schoolId: appealSchoolId || null,
+      commentContent: commentData.content || commentData.text || '',
+      reason,
+      evidence: safe(event.evidence || null),
+      status: 'pending',
+      createdBy: actor.userId,
+      createdAt: Date.now(),
+      requestId
+    }
+
+    let addedId = ''
+    const actorRole = role || { role: 'user', schoolIds: [] }
+    try {
+      await db.runTransaction(async transaction => {
+        const added = await transaction.collection('appeals').add({ data: appeal })
+        addedId = added._id
+        await appendLog(transaction, logData(actor, actorRole, 'createAppeal', requestId, { appealId: added._id, commentId }, null, { status: 'pending' }, '', { appealId: added._id, status: 'pending' }))
+      })
+    } catch (txErr) {
+      const directRes = await db.collection('appeals').add({ data: appeal })
+      addedId = directRes._id
+      await db.collection('admin_logs').add({ data: logData(actor, actorRole, 'createAppeal', requestId, { appealId: addedId, commentId }, null, { status: 'pending' }, '', { appealId: addedId, status: 'pending' }) }).catch(() => {})
+    }
+    return ok({ appealId: addedId, status: 'pending', commentId }, requestId)
+  }
+
   if (postId) {
     const target = await readAppealPost(postId, text(event.postCollection, 32))
     if (target.ambiguous) return fail('POST_TARGET_AMBIGUOUS', '帖子归属不明确', requestId)
@@ -1622,7 +1804,7 @@ async function handleAppealsAction(event, actor, role, roleRecords, requestId, a
         return fail('SCHOOL_SCOPE_DENIED', '无该校申诉查看权限', requestId)
       }
       where.schoolId = requestedSchoolId
-      where.targetType = 'post'
+      where.targetType = _.in(['post', 'comment'])
     } else {
       if (requestedSchoolId && requestedSchoolId !== '*') {
         where.schoolId = requestedSchoolId
@@ -1716,6 +1898,106 @@ async function handleAppealsAction(event, actor, role, roleRecords, requestId, a
   const appealResult = await db.collection('appeals').doc(appealId).get().catch(() => ({ data: null }))
   const appealData = appealResult.data
   if (!appealData) return fail('APPEAL_NOT_FOUND', '申诉不存在', requestId)
+
+  const isCommentAppeal = appealData.targetType === 'comment' || (!appealData.postId && !!appealData.commentId) || (appealData.targetType === 'comment' && !!appealData.commentId)
+
+  if (isCommentAppeal) {
+    const appealSchoolId = appealData.schoolId || ''
+    if (!isHqAdmin) {
+      if (!appealSchoolId || !hostGrants.some(g => g.schoolId === appealSchoolId)) {
+        return fail('SCHOOL_SCOPE_DENIED', '无权处理该校评论申诉', requestId)
+      }
+    }
+
+    if (appealData.status !== 'pending') {
+      if (appealData.status === decision) return ok({ appealId, status: decision, duplicate: true }, requestId)
+      return fail('ALREADY_RESOLVED', '该申诉已被处理', requestId)
+    }
+
+    const reason = text(event.reason, 500)
+    const now = Date.now()
+    const commentId = appealData.commentId
+
+    if (decision === 'approved') {
+      await db.runTransaction(async transaction => {
+        const cRes = await transaction.collection('post_comments').doc(commentId).get().catch(() => ({ data: null }))
+        const curComment = cRes && cRes.data
+        if (!curComment) throw new Error('COMMENT_NOT_FOUND')
+
+        if (curComment.status === 'banned_by_admin' || curComment.status === 'hidden') {
+          await transaction.collection('post_comments').doc(commentId).update({
+            data: {
+              status: 'normal',
+              userDeleted: false,
+              restoredAt: now,
+              restoredBy: actor.userId,
+              updatedAt: now
+            }
+          })
+
+          if (curComment.postId) {
+            await transaction.collection('ss').doc(curComment.postId).update({
+              data: { 'ss_xx.huifunb': _.inc(1), updatedAt: now }
+            }).catch(() => {})
+          }
+          if (curComment.level === 2 && curComment.rootCommentId) {
+            await transaction.collection('post_comments').doc(curComment.rootCommentId).update({
+              data: { replyCount: _.inc(1), updatedAt: now }
+            }).catch(() => {})
+          }
+        }
+
+        await transaction.collection('appeals').doc(appealId).update({
+          data: {
+            status: 'approved',
+            processReason: reason || '申诉通过，已恢复展示',
+            resolvedAt: now,
+            resolvedBy: actor.userId
+          }
+        })
+
+        await appendLog(transaction, logData(actor, { role: isHqAdmin ? 'hq_admin' : 'big_host' }, 'processAppeal', requestId, { appealId, commentId, targetType: 'comment' }, { status: 'pending' }, { status: 'approved' }, appealSchoolId, { success: true }))
+      })
+
+      notifyUserCommentAppealResult(db, _, {
+        targetUserId: appealData.targetUserId || appealData.createdBy,
+        commentId,
+        postId: appealData.postId,
+        appealId,
+        decision: 'approved',
+        reason: reason || '经复核符合规范，已恢复展示',
+        schoolId: appealSchoolId,
+        now
+      }).catch(() => {})
+
+      return ok({ appealId, status: 'approved', commentId }, requestId)
+    } else {
+      await db.collection('appeals').doc(appealId).update({
+        data: {
+          status: 'rejected',
+          processReason: reason || '未符合解除条件，维持原有下架决定',
+          resolvedAt: now,
+          resolvedBy: actor.userId
+        }
+      })
+      await db.collection('admin_logs').add({
+        data: logData(actor, { role: isHqAdmin ? 'hq_admin' : 'big_host' }, 'processAppeal', requestId, { appealId, commentId, targetType: 'comment' }, { status: 'pending' }, { status: 'rejected' }, appealSchoolId, { success: true })
+      }).catch(() => {})
+
+      notifyUserCommentAppealResult(db, _, {
+        targetUserId: appealData.targetUserId || appealData.createdBy,
+        commentId,
+        postId: appealData.postId,
+        appealId,
+        decision: 'rejected',
+        reason: reason || '未符合解除条件，维持原有下架决定',
+        schoolId: appealSchoolId,
+        now
+      }).catch(() => {})
+
+      return ok({ appealId, status: 'rejected', commentId }, requestId)
+    }
+  }
 
   const isPostAppeal = appealData.targetType === 'post' || !!appealData.postId
   if (isPostAppeal && !appealData.postId) return fail('POST_NOT_FOUND', '申诉缺少目标帖子', requestId)
@@ -3740,6 +4022,7 @@ async function main(event = {}, context) {
       const actorRole = isHqAdmin ? { role: 'hq_admin' } : (roleForSchool(role, realSchoolId) || { role: 'big_host' })
 
       let result = null
+      let commentNoticePayload = null
       try {
         await db.runTransaction(async transaction => {
           const curReportRes = await transaction.collection('comment_reports').doc(report._id).get()
@@ -3762,6 +4045,21 @@ async function main(event = {}, context) {
               const curPostRes = await transaction.collection(collectionName).doc(curReport.postId).get()
               const curPost = curPostRes.data
               if (!curPost) throw new Error('POST_NOT_FOUND')
+
+              const postTitle = (curPost && (curPost.title || (curPost.ss_xx && (curPost.ss_xx.title || curPost.ss_xx.nr)))) || '原帖内容'
+              commentNoticePayload = {
+                authorUserId: curComment.authorUserId || '',
+                commentId: curReport.commentId,
+                postId: curReport.postId,
+                postTitle,
+                commentContent: curComment.content || curComment.text || '',
+                reason: reasonText,
+                isReply: curComment.level === 2,
+                targetName: curComment.replyTargetName || '',
+                imgs: curComment.imgs || [],
+                schoolId: realSchoolId,
+                now
+              }
 
               const curHuifunb = Number(curPost.ss_xx && curPost.ss_xx.huifunb || 0)
               let removedCount = 0
@@ -3867,6 +4165,10 @@ async function main(event = {}, context) {
             result
           ))
         })
+
+        if (commentNoticePayload && commentNoticePayload.authorUserId) {
+          notifyCommentAuthorModerated(db, _, commentNoticePayload).catch(() => {})
+        }
 
         return ok(result, requestId)
       } catch (txErr) {
