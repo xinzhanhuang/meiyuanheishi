@@ -1,5 +1,11 @@
 /* miniprogram/pages/plate3/plate3.wxss */
 
+.plate3-page {
+  min-height: 100vh;
+  box-sizing: border-box;
+  background-color: var(--color-background, #ededed);
+}
+
 .pl {
   width: 120rpx;
   height: 120rpx;
@@ -131,7 +137,7 @@
   font-size: 22rpx !important;
   background-color: #384f8f !important;
   color: #fff !important;
-  border-radius: 22rpx !important;
+  border-radius: var(--ui-btn-radius-sm, 12rpx) !important;
 }
 
 .appeal-status-tag {
