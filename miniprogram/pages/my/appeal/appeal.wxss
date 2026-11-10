@@ -10,6 +10,29 @@ page {
   min-height: 100vh;
 }
 
+/* 页面统一优雅加载动图状态 (项目自带 loading2.gif) */
+.loading-state {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  justify-content: center;
+  padding-top: 240rpx;
+  box-sizing: border-box;
+  width: 100%;
+}
+
+.loading-img {
+  width: 48rpx;
+  height: 48rpx;
+  margin-bottom: 20rpx;
+}
+
+.loading-text {
+  font-size: 26rpx;
+  color: var(--color-text-muted, #999999);
+  line-height: 1.5;
+}
+
 /* 顶部通栏提示条（小红书同款浅蓝/警示浅黄/恢复浅绿横幅） */
 .xhs-top-banner {
   background-color: #eef5fe;

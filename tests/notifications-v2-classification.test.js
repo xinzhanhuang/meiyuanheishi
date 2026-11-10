@@ -116,7 +116,7 @@ test('xiaoxi page chakan navigates to plate3 with precise postId for moderation 
     }
   })
   assert.equal(navigations.length, 2)
-  assert.equal(navigations[1], '/pages/my/appeal/appeal')
+  assert.ok(navigations[1].startsWith('/pages/my/appeal/appeal'))
 
   // 3. 系统公告弹窗展示
   page.data.message = [{ id: 'm3', type: 'announcement', name: '维护公告', plnr: '今晚22点系统维护' }]

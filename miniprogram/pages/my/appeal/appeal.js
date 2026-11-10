@@ -88,14 +88,49 @@ Page({
     wikiRules: WIKI_RULES_CARDS,
 
     // 用户违规被管控的内容 (用于快捷分流到 audit-detail)
-    moderatedPosts: []
+    moderatedPosts: [],
+
+    // 从通知点击跳转进入时的精准快照上下文
+    noticeSnapshot: null
   },
 
   async onLoad(options) {
+    this._options = options || {}
     try {
       themeService.applyThemeToPage(this)
     } catch (_) {}
     this.initUserInfo()
+
+    // 读取跳转携带的通知快照上下文（优先 URL query，保底 app 缓存）
+    let snapshot = null
+    const mode = options && options.noticeMode
+    if (mode) {
+      snapshot = {
+        mode,
+        reason: options.noticeReason ? decodeURIComponent(options.noticeReason) : '',
+        scopeText: options.noticeScope ? decodeURIComponent(options.noticeScope) : '',
+        durationText: options.noticeDuration ? decodeURIComponent(options.noticeDuration) : '',
+        time: options.noticeTime ? Number(options.noticeTime) : null,
+        formattedTime: options.noticeTime ? formatDateTime(Number(options.noticeTime)) : ''
+      }
+    } else {
+      const appInstance = getApp()
+      const ctx = appInstance && appInstance._currentAppealNoticeContext
+      if (ctx && ctx.mode) {
+        snapshot = {
+          mode: ctx.mode,
+          reason: ctx.reason || '',
+          scopeText: ctx.scopeText || '',
+          durationText: ctx.durationText || '',
+          time: ctx.time ? Number(ctx.time) : null,
+          formattedTime: ctx.time ? formatDateTime(Number(ctx.time)) : ''
+        }
+      }
+    }
+    if (snapshot) {
+      this.setData({ noticeSnapshot: snapshot })
+    }
+
     await this.loadData()
   },
 
@@ -180,11 +215,19 @@ Page({
         formattedCreatedAt: matchedAppeal ? formatDateTime(matchedAppeal.createdAt) : ''
       }
 
+      // 检查当前账号是否处于解限/正常状态，更新快照的恢复标记
+      if (this.data.noticeSnapshot) {
+        const snap = Object.assign({}, this.data.noticeSnapshot, {
+          isCurrentRestored: !activeRest
+        })
+        this.setData({ noticeSnapshot: snap })
+      }
+
       this.setData({
         restriction: resData,
         appeal: appealData,
         moderatedPosts: pList,
-        ruleClauses: getClausesByReason(resData.reason || '因违反校园社区规范被采取限制'),
+        ruleClauses: getClausesByReason((this.data.noticeSnapshot && this.data.noticeSnapshot.reason) || resData.reason || '因违反校园社区规范被采取限制'),
         loading: false
       })
     } catch (err) {

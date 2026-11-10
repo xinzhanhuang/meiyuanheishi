@@ -47,7 +47,7 @@ test('账号处罚通知点击直达专属申诉详情页面与申诉闭环测�
     })
 
     assert.equal(navigations.length, 1, '点击账号处罚通知必须触发页面导航')
-    assert.equal(navigations[0], '/pages/my/appeal/appeal', '必须直达专属账号处罚与申诉详情界面')
+    assert.ok(navigations[0].startsWith('/pages/my/appeal/appeal'), '必须直达专属账号处罚与申诉详情界面')
   })
 
   await t.test('2. message/index 页面点击单条 user_restriction 同样直接跳转 /pages/my/appeal/appeal', () => {
