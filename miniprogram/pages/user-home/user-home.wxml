@@ -350,6 +350,7 @@
     userId="{{restrictionTargetUserId || userId}}"
     targetUser="{{restrictionTargetUser}}"
     schoolId="{{profile.schoolId || profile.homeSchoolId || ''}}"
+    canFreeze="{{canFreezeUser || canFreezeAuthor}}"
     bind:close="closeUserRestrictionModal"
     bind:success="onUserRestrictionSuccess"
   />

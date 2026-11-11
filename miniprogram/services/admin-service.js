@@ -165,6 +165,7 @@ async function moderatePostAndAuthor({ postId, schoolId, userId, reason, tier, d
     const days = Number(durationDays) || 7
     restrictionRes = await adminAction('restrictUser', {
       userId,
+      ...(schoolId ? { schoolId } : {}),
       restrictionType: 'both',
       durationDays: days,
       reason: `【内容违规关联处罚】${effectiveReason}`

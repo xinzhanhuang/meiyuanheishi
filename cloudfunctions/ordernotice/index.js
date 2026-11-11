@@ -18,6 +18,23 @@ function matchesSchoolContext(event, schoolId) {
   return !!schoolId && (!requested || requested === schoolId)
 }
 
+async function activeRestriction(userId, schoolId, type) {
+  let result
+  try {
+    result = await db.collection('user_restrictions').where({ userId, active: true }).limit(100).get()
+  } catch (error) {
+    return null
+  }
+  const now = Date.now()
+  return (result.data || []).find(item => {
+    const expiresAt = Number(item.expiresAt)
+    if (expiresAt && expiresAt <= now) return false
+    const inSchool = item.scopeSchoolId === '*' || !item.scopeSchoolId || (schoolId && item.scopeSchoolId === schoolId)
+    const inType = !type || item.type === type || item.type === 'both' || item.type === 'global_ban' || item.type === 'emergency_freeze'
+    return inSchool && inType
+  }) || null
+}
+
 async function activeGlobalRestriction(userId) {
   let result
   try {
@@ -44,13 +61,16 @@ exports.main = async (event = {}) => {
     : (event.postType === 'zhoubian' ? 'tianmeizhoubian' : 'ss')
   if (collectionName === 'ss' && !actor.userId) return { success: false, errCode: 'USER_ID_MISSING' }
   const actorId = collectionName === 'ss' ? actor.userId : actor._id
-  if (await activeGlobalRestriction(actorId)) return { success: false, code: 'ACCOUNT_RESTRICTED', errCode: 'ACCOUNT_RESTRICTED', errMsg: 'Account restricted' }
+  if (await activeGlobalRestriction(actorId)) return { success: false, code: 'ACCOUNT_RESTRICTED', errCode: 'ACCOUNT_RESTRICTED', errMsg: '当前账号暂时受到限制' }
   const postResult = await db.collection(collectionName).doc(event.orderid).get()
   if (!postResult.data) return { success: false, errCode: 'POST_NOT_FOUND' }
   const post = postResult.data
   const detail = post.ss_xx || {}
   const schoolId = getPostSchoolId(post)
   if (!matchesSchoolContext(event, schoolId)) return { success: false, errCode: 'SCHOOL_MISMATCH' }
+  if (await activeRestriction(actorId, schoolId, 'post')) {
+    return { success: false, code: 'ACCOUNT_RESTRICTED', errCode: 'ACCOUNT_RESTRICTED', errMsg: '当前账号暂时禁止发布或接单' }
+  }
 
   // 校验学校状态：仅 active 状态允许接单，preparing 与 paused / closed 均拦截
   let schoolDoc = null

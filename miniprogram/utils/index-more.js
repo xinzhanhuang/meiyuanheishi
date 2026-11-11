@@ -19,7 +19,8 @@ function resolveHostMenuState(ctx, item, schoolId, homePinPost) {
       hostModerationRole: '',
       hostCanPin: false,
       hostPinMenuMode: 'unknown',
-      canRestrictAuthor: false
+      canRestrictAuthor: false,
+      canFreezeAuthor: false
     }
   }
 
@@ -47,6 +48,7 @@ function resolveHostMenuState(ctx, item, schoolId, homePinPost) {
 
   const isMaskPost = Boolean(item && (item.isMask || (item.ss_xx && item.ss_xx.isMask) || item.identityId || (item.ss_xx && item.ss_xx.identityId)))
   const canRestrictAuthor = (isHqAdmin || isBigHost) && !isMaskPost && adminService.hasPermission(ctx.permissions, 'restrictUser')
+  const canFreezeAuthor = (isHqAdmin || isBigHost) && adminService.hasPermission(ctx.permissions, 'emergencyFreeze')
 
   return {
     moreIsAdmin: isAdmin,
@@ -54,7 +56,8 @@ function resolveHostMenuState(ctx, item, schoolId, homePinPost) {
     hostModerationRole: role,
     hostCanPin,
     hostPinMenuMode,
-    canRestrictAuthor
+    canRestrictAuthor,
+    canFreezeAuthor
   }
 }
 
@@ -94,7 +97,8 @@ module.exports = {
           hostModerationRole: '',
           hostCanPin: false,
           hostPinMenuMode: 'pin',
-          canRestrictAuthor: false
+          canRestrictAuthor: false,
+          canFreezeAuthor: false
         }
 
     this.setData({
@@ -109,6 +113,7 @@ module.exports = {
       hostCanPin: initialHostState.hostCanPin,
       hostPinMenuMode: initialHostState.hostPinMenuMode,
       canRestrictAuthor: initialHostState.canRestrictAuthor,
+      canFreezeAuthor: initialHostState.canFreezeAuthor,
       checkedReportIndex: -1,
       selectedReportIndices: [],
       checkedReportMap: {},
@@ -125,7 +130,7 @@ module.exports = {
       this.setData(nextHostState)
     }).catch(() => {
       if (this._indexMoreMenuVersion === menuVersion) {
-        this.setData({ moreIsAdmin: false, hostMenuAction: '', hostModerationRole: '', hostCanPin: false, hostPinMenuMode: 'unknown', canRestrictAuthor: false })
+        this.setData({ moreIsAdmin: false, hostMenuAction: '', hostModerationRole: '', hostCanPin: false, hostPinMenuMode: 'unknown', canRestrictAuthor: false, canFreezeAuthor: false })
       }
     })
   },

@@ -187,7 +187,7 @@ exports.main = async (event = {}) => {
   if (event.action === 'getVoteState') return getVoteState(event)
   const openid = cloud.getWXContext().OPENID
   const actor = await currentUser(openid)
-  if (actor && await activeGlobalRestriction(actor.userId)) return { success: false, code: 'ACCOUNT_RESTRICTED', errCode: 'ACCOUNT_RESTRICTED', errMsg: 'Account restricted' }
+  if (actor && await activeGlobalRestriction(actor.userId)) return { success: false, code: 'ACCOUNT_RESTRICTED', errCode: 'ACCOUNT_RESTRICTED', errMsg: '当前账号暂时受到限制' }
   // 当前小程序统一使用事务投票协议；旧直写计数入口无法保证用户唯一性。
   if (event.actionVersion !== 2) return { success: false, errCode: 'VOTE_CLIENT_UPGRADE_REQUIRED', errMsg: '请更新小程序后投票' }
   if (event.action === 'castVote' || Array.isArray(event.voteValue)) {

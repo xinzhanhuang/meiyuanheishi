@@ -66,6 +66,8 @@ Page({
     hostModerationRole: '',
     hostCanPin: false,
     hostPinMenuMode: 'loading',
+    canRestrictAuthor: false,
+    canFreezeAuthor: false,
     reportReasons: [
       '违反法律或校规',
       '低俗、色情或暴力',

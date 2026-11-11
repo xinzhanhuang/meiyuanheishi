@@ -599,7 +599,7 @@ module.exports = {
             await adminService.adminAction('restrictUser', {
               userId: restrictUserId,
               restrictionType: 'both',
-              days: restrictDays,
+              durationDays: restrictDays,
               schoolId: this.data.schoolId,
               reason,
               postId: ssid

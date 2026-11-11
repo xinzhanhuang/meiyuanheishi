@@ -20,6 +20,7 @@ function getFeedInitialData() {
     hostCanPin: false,
     hostPinMenuMode: 'loading',
     canRestrictAuthor: false,
+    canFreezeAuthor: false,
     showRestrictionModal: false,
     showPostModerationModal: false,
     moderationActivePost: null,
@@ -58,7 +59,8 @@ function resolveHostMenuState(ctx, item, schoolId, pinPost) {
       hostModerationRole: '',
       hostCanPin: false,
       hostPinMenuMode: 'unknown',
-      canRestrictAuthor: false
+      canRestrictAuthor: false,
+      canFreezeAuthor: false
     }
   }
 
@@ -86,6 +88,7 @@ function resolveHostMenuState(ctx, item, schoolId, pinPost) {
 
   const isMaskPost = Boolean(item && (item.isMask || (item.ss_xx && item.ss_xx.isMask) || item.identityId || (item.ss_xx && item.ss_xx.identityId)))
   const canRestrictAuthor = (isHqAdmin || isBigHost) && !isMaskPost && adminService.hasPermission(ctx.permissions, 'restrictUser')
+  const canFreezeAuthor = (isHqAdmin || isBigHost) && adminService.hasPermission(ctx.permissions, 'emergencyFreeze')
 
   return {
     moreIsAdmin: isAdmin,
@@ -93,7 +96,8 @@ function resolveHostMenuState(ctx, item, schoolId, pinPost) {
     hostModerationRole: role,
     hostCanPin,
     hostPinMenuMode,
-    canRestrictAuthor
+    canRestrictAuthor,
+    canFreezeAuthor
   }
 }
 
@@ -469,8 +473,9 @@ function createFeedInteraction(options = {}) {
             hostMenuAction: '',
             hostModerationRole: '',
             hostCanPin: false,
-            hostPinMenuMode: 'pin',
-            canRestrictAuthor: false
+            hostPinMenuMode: 'unknown',
+            canRestrictAuthor: false,
+            canFreezeAuthor: false
           }
 
       this.setData({
@@ -484,7 +489,8 @@ function createFeedInteraction(options = {}) {
         hostModerationRole: initialHostState.hostModerationRole,
         hostCanPin: initialHostState.hostCanPin,
         hostPinMenuMode: initialHostState.hostPinMenuMode,
-        canRestrictAuthor: initialHostState.canRestrictAuthor
+        canRestrictAuthor: initialHostState.canRestrictAuthor,
+        canFreezeAuthor: initialHostState.canFreezeAuthor
       })
 
       // 异步刷新权限以确保精准
@@ -498,7 +504,8 @@ function createFeedInteraction(options = {}) {
             hostModerationRole: updated.hostModerationRole,
             hostCanPin: updated.hostCanPin,
             hostPinMenuMode: updated.hostPinMenuMode,
-            canRestrictAuthor: updated.canRestrictAuthor
+            canRestrictAuthor: updated.canRestrictAuthor,
+            canFreezeAuthor: updated.canFreezeAuthor
           })
         }).catch(() => {})
       }

@@ -586,7 +586,7 @@ exports.main = async (event = {}) => {
   const collectionName = event.type === 'tianmeizhoubian' || (event.type === 'sspinglun' && event.collection === 'tianmeizhoubian') ? 'tianmeizhoubian' : 'ss'
   if (collectionName === 'ss' && !actor.userId) return { success: false, errCode: 'USER_ID_MISSING' }
   const actorId = collectionName === 'ss' ? actor.userId : actor._id
-  if (await activeGlobalRestriction(actorId)) return { success: false, code: 'ACCOUNT_RESTRICTED', errCode: 'ACCOUNT_RESTRICTED', errMsg: 'Account restricted' }
+  if (await activeGlobalRestriction(actorId)) return { success: false, code: 'ACCOUNT_RESTRICTED', errCode: 'ACCOUNT_RESTRICTED', errMsg: '当前账号暂时受到限制' }
   const trustedEvent = collectionName === 'ss'
     ? Object.assign({}, event, {
       name: actor.userinfo && actor.userinfo.username || '校园用户',

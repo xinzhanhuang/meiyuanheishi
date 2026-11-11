@@ -131,6 +131,7 @@ Page({
     popularity: 7,
     showVisitorSheet: false,
     canRestrictUser: false,
+    canFreezeUser: false,
     showUserRestrictionModal: false,
     restrictionTargetUserId: '',
     restrictionTargetUser: null,
@@ -410,7 +411,8 @@ Page({
               const isHqAdmin = v2.isHqAdmin === true
               const isBigHost = !isHqAdmin && Boolean(grant && grant.role === 'big_host')
               const canRestrict = (isHqAdmin || isBigHost) && adminService.hasPermission(ctx && ctx.permissions, 'restrictUser')
-              this.setData({ canRestrictUser: Boolean(canRestrict) })
+              const canFreeze = (isHqAdmin || isBigHost) && adminService.hasPermission(ctx && ctx.permissions, 'emergencyFreeze')
+              this.setData({ canRestrictUser: Boolean(canRestrict), canFreezeUser: Boolean(canFreeze) })
             }).catch(() => {})
           }
         }

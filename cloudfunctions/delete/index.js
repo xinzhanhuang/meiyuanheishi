@@ -386,7 +386,7 @@ exports.main = async (event = {}) => {
   const actor = await getActor(openid)
   if (!actor) return { success: false, errCode: 'USER_NOT_FOUND' }
   if (!actor.userId) return { success: false, errCode: 'USER_ID_MISSING' }
-  if (await activeGlobalRestriction(actor.userId)) return { success: false, code: 'ACCOUNT_RESTRICTED', errCode: 'ACCOUNT_RESTRICTED', errMsg: 'Account restricted' }
+  if (await activeGlobalRestriction(actor.userId)) return { success: false, code: 'ACCOUNT_RESTRICTED', errCode: 'ACCOUNT_RESTRICTED', errMsg: '当前账号暂时受到限制' }
 
   if (['editPost', 'toggleActivity', 'toggleOrder', 'deletePost'].includes(event.action)) {
     return managePost(event, actor)

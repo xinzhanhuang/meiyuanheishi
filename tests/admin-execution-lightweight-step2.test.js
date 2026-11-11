@@ -128,7 +128,7 @@ test('3. plate2 评论违规删除弹窗支持管理员可选“顺手禁言禁�
     assert.equal(adminCalls[0].action, 'restrictUser')
     assert.equal(adminCalls[0].payload.userId, 'comment_author_2')
     assert.equal(adminCalls[0].payload.restrictionType, 'both')
-    assert.equal(adminCalls[0].payload.days, 3)
+    assert.equal(adminCalls[0].payload.durationDays, 3)
 
     // 3.2 删评失败时（返回 false）绝不调用 restrictUser
     adminCalls.length = 0

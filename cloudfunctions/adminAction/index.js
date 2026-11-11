@@ -30,7 +30,12 @@ const ROLE_PERMISSIONS = {
     'restoreRestriction', 'emergencyFreeze', 'createGlobalBanRequest',
     'approveGlobalBan', 'rejectGlobalBan', 'listGlobalBanRequests',
     'listUserRestrictions', 'listAppeals', 'processAppeal', 'listLogs', 'deleteComment'
-  ]
+  ],
+  big_host: [
+    'restrictUser', 'restoreRestriction', 'emergencyFreeze',
+    'listUserRestrictions', 'createGlobalBanRequest'
+  ],
+  small_host: []
 }
 const POST_COLLECTIONS = ['ss', 'tianmeizhoubian']
 
@@ -148,7 +153,11 @@ function permission(role, action) {
 }
 
 function roleForSchool(roleRecord, schoolId) {
-  return roleRecord && roleRecord.role === 'hq_admin' ? roleRecord : null
+  if (!roleRecord) return null
+  if (roleRecord.role === 'hq_admin') return roleRecord
+  const list = Array.isArray(roleRecord.schoolRoles) ? roleRecord.schoolRoles : []
+  const matched = list.find(item => item && item.schoolId === schoolId)
+  return matched ? { userId: roleRecord.userId, role: matched.role, schoolId: matched.schoolId, active: true } : null
 }
 
 async function readActor(openid) {
@@ -1358,8 +1367,22 @@ async function changeHostGrant(event, actor, roleRecords, requestId, action) {
 async function readRole(actor, roleRecords) {
   if (!actor || !actor.userId) return null
   const records = roleRecords || await readActiveRoleRecords(actor.userId)
-  const context = v2Context(records, actor.userId, '')
-  return context.isHqAdmin ? { userId: actor.userId, role: 'hq_admin', schoolIds: ['*'], active: true } : null
+  const hasSchoolGrant = records.some(item => item && item.schemaVersion === 2 && item.role !== 'hq_admin')
+  const allowedSchools = hasSchoolGrant ? await readAllowedSchools().catch(() => new Set()) : new Set()
+  const context = v2Context(records.filter(item => item && item.schemaVersion === 2 &&
+    (item.role === 'hq_admin' || allowedSchools.has(item.schoolId))), actor.userId, '')
+  if (context.isHqAdmin) return { userId: actor.userId, role: 'hq_admin', schoolIds: ['*'], active: true }
+  if (context.schools.length > 0) {
+    const primary = context.schools.find(item => item.role === 'big_host') || context.schools[0]
+    return {
+      userId: actor.userId,
+      role: primary.role,
+      schoolRoles: context.schools,
+      schoolIds: context.schools.map(item => item.schoolId),
+      active: true
+    }
+  }
+  return null
 }
 
 function actionSchool(event) {
@@ -3725,7 +3748,7 @@ async function main(event = {}, context) {
   const ALLOW_RESTRICTED_ADMIN_IN_TEST = !isRunningUnitTests
 
   let roleRecords = null
-  const needRoleCheck = action === 'getContext' || action === 'getHqHome' || action === 'getOperationsDashboard' || action === 'listHostGrants' || action === 'appointHost' || action === 'revokeHost' || action === 'listAppeals' || action === 'processAppeal' || action === 'getMyHostKpi' || action === 'listSchoolHostKpis' || action === 'settleHostMonthlyAssessment' || action === 'recordHostAssessment' || action === 'listHostAssessments' || action === 'getSmallHostMonthlyProgress' || action === 'listSmallHostMonthlyResults' || action === 'getBigHostMonthlyProgress' || action === 'listBigHostMonthlyResults' || action === 'createHostElection' || action === 'resolveHostElection' || action === 'listSpamSamples' || action === 'createSpamSample' || action === 'toggleSpamSampleStatus' || action === 'deleteComment' || action === 'hideComment' || action === 'restoreComment' || action === 'listCampusAuthTodos' || action === 'reviewCampusAuth' || ['listSchoolsAdmin', 'createSchool', 'updateSchoolConfig', 'setSchoolStatus', 'listSchoolAnnouncementsAdmin', 'createSchoolAnnouncement', 'updateSchoolAnnouncement', 'setSchoolAnnouncementStatus', 'listHostApplicationsAdmin', 'resolveHostApplication'].includes(action) || V2_CONTENT_ACTIONS.includes(action)
+  const needRoleCheck = action === 'getContext' || action === 'getHqHome' || action === 'getOperationsDashboard' || action === 'listHostGrants' || action === 'appointHost' || action === 'revokeHost' || action === 'listAppeals' || action === 'processAppeal' || action === 'getMyHostKpi' || action === 'listSchoolHostKpis' || action === 'settleHostMonthlyAssessment' || action === 'recordHostAssessment' || action === 'listHostAssessments' || action === 'getSmallHostMonthlyProgress' || action === 'listSmallHostMonthlyResults' || action === 'getBigHostMonthlyProgress' || action === 'listBigHostMonthlyResults' || action === 'createHostElection' || action === 'resolveHostElection' || action === 'listSpamSamples' || action === 'createSpamSample' || action === 'toggleSpamSampleStatus' || action === 'deleteComment' || action === 'hideComment' || action === 'restoreComment' || action === 'listCampusAuthTodos' || action === 'reviewCampusAuth' || ['restrictUser', 'restoreRestriction', 'emergencyFreeze', 'createGlobalBanRequest', 'listUserRestrictions', 'listSchoolsAdmin', 'createSchool', 'updateSchoolConfig', 'setSchoolStatus', 'listSchoolAnnouncementsAdmin', 'createSchoolAnnouncement', 'updateSchoolAnnouncement', 'setSchoolAnnouncementStatus', 'listHostApplicationsAdmin', 'resolveHostApplication'].includes(action) || V2_CONTENT_ACTIONS.includes(action)
 
   if (needRoleCheck || ALLOW_RESTRICTED_ADMIN_IN_TEST) {
     roleRecords = await readActiveRoleRecords(actor.userId)
@@ -3792,12 +3815,26 @@ async function main(event = {}, context) {
     if (!v2.isHqAdmin && !v2.schools.length) return fail('PERMISSION_DENIED', '无管理权限', requestId)
     if (!v2.isHqAdmin && requestedSchoolId && !v2Permission(v2, V2_CONTEXT_PERMISSION, requestedSchoolId))
       return fail('SCHOOL_SCOPE_DENIED', '无该校管理权限', requestId)
-    const selected = v2.schools.find(item => item.schoolId === requestedSchoolId) || v2.schools[0]
+    const selected = v2.schools.find(item => item.schoolId === requestedSchoolId) ||
+      (!requestedSchoolId && v2.schools.find(item => item.role === 'big_host')) ||
+      v2.schools[0]
+    const topPermissions = v2.isHqAdmin
+      ? ROLE_PERMISSIONS.hq_admin
+      : ((selected && selected.role && ROLE_PERMISSIONS[selected.role]) || [])
     return ok({ role: v2.isHqAdmin ? 'hq_admin' : selected.role,
       schoolIds: v2.isHqAdmin ? ['*'] : v2.schools.map(item => item.schoolId),
-      permissions: v2.isHqAdmin ? ROLE_PERMISSIONS.hq_admin : [], v2 }, requestId)
+      permissions: topPermissions, v2 }, requestId)
   }
   if (!role || role.active === false) return fail('PERMISSION_DENIED', '无管理权限', requestId)
+  const hasBigHostRole = role.role === 'hq_admin' ||
+    (Array.isArray(role.schoolRoles) && role.schoolRoles.some(item => item && item.role === 'big_host'))
+  const BIG_HOST_ALLOWED_LEGACY_ACTIONS = [
+    'restrictUser', 'restoreRestriction', 'emergencyFreeze',
+    'createGlobalBanRequest', 'listUserRestrictions'
+  ]
+  if (role.role !== 'hq_admin' && (!hasBigHostRole || !BIG_HOST_ALLOWED_LEGACY_ACTIONS.includes(action))) {
+    return fail('PERMISSION_DENIED', '无管理权限', requestId)
+  }
 
   if (action === 'dashboard') return dashboard(event, role, requestId)
   if (action === 'listUsers') return listUsers(event, role, requestId)
@@ -4252,13 +4289,18 @@ async function main(event = {}, context) {
     if (duplicate) return ok(Object.assign({}, duplicate, { duplicate: true }), requestId)
     const now = Date.now()
     const restrictionId = text(event.restrictionId, 128)
+    const rawDurationDays = event.durationDays !== undefined ? event.durationDays : event.days
     const effectiveDuration = action === 'emergencyFreeze'
       ? 24 * 60 * 60 * 1000
-      : (event.expiresAt ? (Number(event.expiresAt) - now) : duration(event.durationMs || (event.durationDays ? Number(event.durationDays) * 24 * 60 * 60 * 1000 : null), 7 * 24 * 60 * 60 * 1000))
+      : (event.expiresAt ? (Number(event.expiresAt) - now) : duration(event.durationMs || (rawDurationDays ? Number(rawDurationDays) * 24 * 60 * 60 * 1000 : null), 7 * 24 * 60 * 60 * 1000))
+    const requestedType = text(event.restrictionType || event.type, 32) || 'both'
+    const normalizedType = action === 'emergencyFreeze'
+      ? 'emergency_freeze'
+      : (['post', 'comment', 'both'].includes(requestedType) ? requestedType : 'both')
     const restriction = {
       userId: target.userId,
       scopeSchoolId: action === 'emergencyFreeze' ? '*' : schoolId,
-      type: action === 'emergencyFreeze' ? 'emergency_freeze' : (text(event.restrictionType || event.type, 32) || 'both'),
+      type: normalizedType,
       reason: text(event.reason, 500),
       active: action !== 'restoreRestriction',
       startsAt: now,
@@ -4282,7 +4324,37 @@ async function main(event = {}, context) {
       }
     }
 
-    const result = { restrictionId: restrictionId || null, userId: target.userId, scopeSchoolId: restriction.scopeSchoolId, type: restriction.type, active: restriction.active, expiresAt: restriction.expiresAt, durationText: banDurationText }
+    const scopeDesc = (() => {
+      if (restriction.type === 'emergency_freeze') return '全平台发帖、派单与互动权限紧急冻结24小时，已提交总部复核'
+      const scopePrefix = restriction.scopeSchoolId === '*' ? '全平台' : '本校区'
+      if (restriction.type === 'comment') return `${scopePrefix}评论与回复权限受限中（发帖与浏览不受影响）`
+      if (restriction.type === 'post') return `${scopePrefix}发帖、派单及接单权限受限中（浏览不受影响）`
+      return `${scopePrefix}发帖、派单、接单及评论权限受限中`
+    })()
+
+    let existingPendingGlobalBanId = ''
+    if (action === 'emergencyFreeze') {
+      await ensureCollection(db, 'moderation_requests')
+      try {
+        const existingReqRes = await db.collection('moderation_requests')
+          .where({ type: 'global_ban', targetUserId: target.userId, status: 'pending' })
+          .limit(1)
+          .get()
+        if (existingReqRes && existingReqRes.data && existingReqRes.data[0]) {
+          existingPendingGlobalBanId = existingReqRes.data[0]._id || ''
+        }
+      } catch (_) {}
+    }
+
+    const result = {
+      restrictionId: restrictionId || null,
+      userId: target.userId,
+      scopeSchoolId: restriction.scopeSchoolId,
+      type: restriction.type,
+      active: restriction.active,
+      expiresAt: restriction.expiresAt,
+      durationText: banDurationText
+    }
     await db.runTransaction(async transaction => {
       if (action === 'restoreRestriction' && restrictionId) {
         await transaction.collection('user_restrictions').doc(restrictionId).update({ data: { active: false, endedAt: now, endedBy: actor.userId, updatedAt: now } })
@@ -4293,6 +4365,8 @@ async function main(event = {}, context) {
             id: `${now}_unban`,
             type: 'user_restriction',
             subType: 'unban',
+            restrictionId,
+            restrictionType: existingRestriction ? (existingRestriction.type || '') : '',
             schoolId: restriction.scopeSchoolId === '*' ? (target.homeSchoolId || target.schoolId || 'all') : restriction.scopeSchoolId,
             name: '账号限制已解除',
             reason: event.reason || '管理员已恢复正常权限',
@@ -4307,22 +4381,46 @@ async function main(event = {}, context) {
       } else {
         const added = await transaction.collection('user_restrictions').add({ data: restriction })
         result.restrictionId = added._id
+        if (action === 'emergencyFreeze') {
+          if (existingPendingGlobalBanId) {
+            result.moderationRequestId = existingPendingGlobalBanId
+          } else {
+            const evidenceId = text(event.postId || event.id, 128)
+            const freezeReq = {
+              type: 'global_ban',
+              targetUserId: target.userId,
+              sourceSchoolId: schoolId,
+              evidencePostIds: evidenceId ? [evidenceId] : [],
+              reason: text(event.reason, 500),
+              sourceAction: 'emergencyFreeze',
+              sourceRestrictionId: added._id || '',
+              status: 'pending',
+              createdBy: actor.userId,
+              createdAt: now,
+              requestId
+            }
+            const addedReq = await transaction.collection('moderation_requests').add({ data: freezeReq })
+            result.moderationRequestId = addedReq && addedReq._id ? addedReq._id : null
+          }
+        }
         const targetUserDoc = await transaction.collection('users').doc(target._id).get().catch(() => ({ data: null }))
         if (targetUserDoc && targetUserDoc.data) {
           const userMsgs = Array.isArray(targetUserDoc.data.message) ? targetUserDoc.data.message : []
           const banNotice = {
             id: `${now}_ban`,
             type: 'user_restriction',
+            restrictionId: added._id || '',
+            restrictionType: restriction.type,
             schoolId: restriction.scopeSchoolId === '*' ? (target.homeSchoolId || target.schoolId || 'all') : restriction.scopeSchoolId,
             name: '账号处罚通知',
             reason: restriction.reason || '违反社区规范',
-            scopeDesc: restriction.scopeSchoolId === '*' ? '全平台互动与发帖权限受限中' : '本校区互动与发帖权限受限中',
+            scopeDesc,
             durationText: banDurationText,
             durationMs: Math.max(0, restriction.expiresAt - restriction.startsAt),
             startsAt: restriction.startsAt,
             expiresAt: restriction.expiresAt,
             plnr: `账号受到限制：${restriction.reason || '违反社区规范'}（${banDurationText}）`,
-            content: restriction.scopeSchoolId === '*' ? '全平台互动与发帖权限受限中' : '本校区互动与发帖权限受限中',
+            content: scopeDesc,
             time: now,
             read: false
           }
@@ -4428,7 +4526,7 @@ async function main(event = {}, context) {
     const targetUserId = text(event.userId || event.targetUserId, 128)
     const requestedSchoolId = text(event.schoolId, 64)
     if (requestedSchoolId) {
-      const denied = scopeError(role, 'getUser', requestedSchoolId)
+      const denied = scopeError(role, 'listUserRestrictions', requestedSchoolId)
       if (denied) return fail(denied, '无权查看该学校用户限制', requestId)
     } else if (role.role !== 'hq_admin' && !targetUserId) {
       return fail('INVALID_ARGUMENT', '请指定用户或学校', requestId)
@@ -4440,7 +4538,7 @@ async function main(event = {}, context) {
       if (!target) return fail('USER_NOT_FOUND', '用户不存在', requestId)
       targetSchoolId = schoolIdOf(target.schoolId)
       if (role.role !== 'hq_admin') {
-        const denied = scopeError(role, 'getUser', requestedSchoolId || schoolIdOf(target.schoolId))
+        const denied = scopeError(role, 'listUserRestrictions', requestedSchoolId || schoolIdOf(target.schoolId))
         if (denied) return fail(denied, '无权查看该用户限制', requestId)
       }
       where.userId = target.userId
@@ -4451,7 +4549,7 @@ async function main(event = {}, context) {
     const visibleScope = requestedSchoolId || (targetUserId && role.role !== 'hq_admin' ? targetSchoolId : '')
     const visible = role.role === 'hq_admin' || !visibleScope
       ? (result.data || [])
-      : (result.data || []).filter(item => item.scopeSchoolId === visibleScope)
+      : (result.data || []).filter(item => item.scopeSchoolId === visibleScope || item.scopeSchoolId === '*')
     return ok({ restrictions: visible.map(safe) }, requestId)
   }
 
