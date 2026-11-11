@@ -54,9 +54,14 @@ module.exports = {
 
       const hostCanPin = !isHidden && !(post.ss_xx && post.ss_xx.sstype === true) &&
         (isHqAdmin || isBigHost || isSmallHost)
-      const isMaskPost = Boolean(post.isMask || (post.ss_xx && post.ss_xx.isMask) || (post.ss_xx && post.ss_xx.niming1))
-      const canRestrict = (isHqAdmin || isBigHost) && !isMaskPost && (typeof adminService.hasPermission === 'function' ? adminService.hasPermission(ctx && ctx.permissions, 'restrictUser') : true)
-      const canFreeze = (isHqAdmin || isBigHost) && (typeof adminService.hasPermission === 'function' ? adminService.hasPermission(ctx && ctx.permissions, 'emergencyFreeze') : true)
+      const isMaskPost = typeof adminService.isMaskPostRecord === 'function'
+        ? adminService.isMaskPostRecord(post)
+        : Boolean(post && (post.isMask || post.identityId || post.maskId || (post.ss_xx && (post.ss_xx.isMask || post.ss_xx.identityId || post.ss_xx.maskId || post.ss_xx.niming1))))
+      const hasPerm = (perm) => typeof adminService.hasSchoolPermission === 'function'
+        ? adminService.hasSchoolPermission(ctx, schoolId, perm)
+        : (typeof adminService.hasPermission === 'function' ? adminService.hasPermission(ctx && ctx.permissions, perm) : true)
+      const canRestrict = (isHqAdmin || isBigHost) && !isMaskPost && hasPerm('restrictUser')
+      const canFreeze = (isHqAdmin || isBigHost) && hasPerm('emergencyFreeze')
       this.setData({
         hostMenuAction: action,
         hostModerationRole: role,

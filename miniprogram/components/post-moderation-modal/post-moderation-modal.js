@@ -24,9 +24,19 @@ Component({
       type: String,
       value: ''
     },
+    canRestrict: {
+      type: Boolean,
+      value: false,
+      observer() {
+        this.syncDefaultTier()
+      }
+    },
     canFreeze: {
       type: Boolean,
-      value: true
+      value: false,
+      observer() {
+        this.syncDefaultTier()
+      }
     }
   },
 
@@ -54,10 +64,23 @@ Component({
     preventD() {},
     preventBubble() {},
 
+    resolveDefaultTier(isMaskPost = this.data.isMaskPost, canRestrict = this.data.canRestrict) {
+      return (canRestrict && !isMaskPost) ? 'hide_and_restrict' : 'hide_only'
+    },
+
+    syncDefaultTier() {
+      const current = this.data.selectedTier
+      if (current === 'hide_and_restrict' && (!this.data.canRestrict || this.data.isMaskPost)) {
+        this.setData({ selectedTier: 'hide_only' })
+      } else if (current === 'hide_and_freeze' && !this.data.canFreeze) {
+        this.setData({ selectedTier: this.resolveDefaultTier() })
+      }
+    },
+
     initModalState() {
       this.setData({
         selectedReason: '广告兼职引流',
-        selectedTier: 'hide_and_restrict',
+        selectedTier: this.resolveDefaultTier(),
         durationDays: 7,
         isSubmitting: false
       })
@@ -66,7 +89,9 @@ Component({
     parsePostDetails(post) {
       if (!post) return
       const detail = post.ss_xx || {}
-      const isMask = Boolean(post.isMask || detail.isMask || post.identityId || detail.identityId || detail.niming1)
+      const isMask = typeof adminService.isMaskPostRecord === 'function'
+        ? adminService.isMaskPostRecord(post)
+        : Boolean(post.isMask || detail.isMask || post.identityId || detail.identityId || post.maskId || detail.maskId || detail.niming1)
       const author = detail.username || post.username || '校园同学'
       const snippet = (detail.nr || detail.content || post.content || '').slice(0, 40)
       const targetUserId = post.userId || post.authorId || detail.lzid || post._openid || ''
@@ -78,7 +103,7 @@ Component({
         postSnippet: snippet ? `“${snippet}...”` : '',
         isMaskPost: isMask,
         targetUserId,
-        selectedTier: 'hide_and_restrict'
+        selectedTier: this.resolveDefaultTier(isMask, this.data.canRestrict)
       })
     },
 
@@ -110,6 +135,14 @@ Component({
       const post = this.data.post
       if (!post || !post._id) {
         wx.showToast({ title: '帖子信息丢失', icon: 'none' })
+        return
+      }
+      if (this.data.selectedTier === 'hide_and_restrict' && (!this.data.canRestrict || this.data.isMaskPost)) {
+        wx.showToast({ title: this.data.isMaskPost ? '马甲帖不支持直接禁言作者' : '无作者禁言权限', icon: 'none' })
+        return
+      }
+      if (this.data.selectedTier === 'hide_and_freeze' && !this.data.canFreeze) {
+        wx.showToast({ title: '无紧急冻结权限', icon: 'none' })
         return
       }
 

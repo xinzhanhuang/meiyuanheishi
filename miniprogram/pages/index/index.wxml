@@ -385,6 +385,7 @@
   show="{{showPostModerationModal}}"
   post="{{moderationActivePost || moreActivePost}}"
   schoolId="{{schoolId}}"
+  canRestrict="{{canRestrictAuthor}}"
   canFreeze="{{canFreezeAuthor}}"
   bind:close="closePostModerationModal"
   bind:success="onPostModerationSuccess"

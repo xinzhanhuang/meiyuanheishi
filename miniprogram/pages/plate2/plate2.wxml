@@ -1177,6 +1177,7 @@
   show="{{showPostModerationModal}}"
   post="{{ss_xx}}"
   schoolId="{{schoolId}}"
+  canRestrict="{{canRestrictAuthor}}"
   canFreeze="{{canFreezeAuthor}}"
   bind:close="closePostModerationModal"
   bind:success="onPostModerationSuccess"

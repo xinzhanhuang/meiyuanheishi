@@ -410,8 +410,11 @@ Page({
               const grant = (v2.schools || []).find(s => s.schoolId === targetSchoolId)
               const isHqAdmin = v2.isHqAdmin === true
               const isBigHost = !isHqAdmin && Boolean(grant && grant.role === 'big_host')
-              const canRestrict = (isHqAdmin || isBigHost) && adminService.hasPermission(ctx && ctx.permissions, 'restrictUser')
-              const canFreeze = (isHqAdmin || isBigHost) && adminService.hasPermission(ctx && ctx.permissions, 'emergencyFreeze')
+              const hasPerm = (perm) => typeof adminService.hasSchoolPermission === 'function'
+                ? adminService.hasSchoolPermission(ctx, targetSchoolId, perm)
+                : adminService.hasPermission(ctx && ctx.permissions, perm)
+              const canRestrict = (isHqAdmin || isBigHost) && hasPerm('restrictUser')
+              const canFreeze = (isHqAdmin || isBigHost) && hasPerm('emergencyFreeze')
               this.setData({ canRestrictUser: Boolean(canRestrict), canFreezeUser: Boolean(canFreeze) })
             }).catch(() => {})
           }

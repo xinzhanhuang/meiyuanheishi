@@ -86,9 +86,14 @@ function resolveHostMenuState(ctx, item, schoolId, pinPost) {
   const isCurrentPinned = Boolean(pinPost && pinPost._id && pinPost._id === item._id)
   const hostPinMenuMode = hostCanPin ? (isCurrentPinned ? 'cancel' : 'pin') : 'unknown'
 
-  const isMaskPost = Boolean(item && (item.isMask || (item.ss_xx && item.ss_xx.isMask) || item.identityId || (item.ss_xx && item.ss_xx.identityId)))
-  const canRestrictAuthor = (isHqAdmin || isBigHost) && !isMaskPost && adminService.hasPermission(ctx.permissions, 'restrictUser')
-  const canFreezeAuthor = (isHqAdmin || isBigHost) && adminService.hasPermission(ctx.permissions, 'emergencyFreeze')
+  const isMaskPost = typeof adminService.isMaskPostRecord === 'function'
+    ? adminService.isMaskPostRecord(item)
+    : Boolean(item && (item.isMask || item.identityId || item.maskId || (item.ss_xx && (item.ss_xx.isMask || item.ss_xx.identityId || item.ss_xx.maskId || item.ss_xx.niming1))))
+  const hasPerm = (perm) => typeof adminService.hasSchoolPermission === 'function'
+    ? adminService.hasSchoolPermission(ctx, schoolId, perm)
+    : adminService.hasPermission(ctx && ctx.permissions, perm)
+  const canRestrictAuthor = (isHqAdmin || isBigHost) && !isMaskPost && hasPerm('restrictUser')
+  const canFreezeAuthor = (isHqAdmin || isBigHost) && hasPerm('emergencyFreeze')
 
   return {
     moreIsAdmin: isAdmin,

@@ -262,13 +262,12 @@ Page({
    */
   deleteistrue: function () {
     var _id = (app.userInfo && (app.userInfo.userId || app.userInfo._id)) || '';
-    // 检测是否是自己的或具备主持/管理权限
-    var mine = this.data.isAdmin === true || Boolean(this.data.hostModerationRole) || Boolean(this.data.hostMenuAction);
+    // 仅允许发帖人本人或总部管理员修改状态/删除；大小主持人不可借此入口修改他人原帖状态
+    var isHq = this.data.isAdmin === true || this.data.hostModerationRole === 'hq_admin';
     var postLzid = this.data.ss_xx && this.data.ss_xx.ss_xx ? this.data.ss_xx.ss_xx.lzid : '';
     var isOwner = Boolean(this.data.isOwner || (this.data.ss_xx && (this.data.ss_xx.isOwner || this.data.ss_xx.isMine)) || (_id && postLzid && _id == postLzid));
 
-    // 删除条件：2.自己的帖子。3.自己是管理员/主持人
-    if (mine == true || isOwner) {
+    if (isHq || isOwner) {
       let groups = [];
       // 判断是 跑腿/订单 还是 普通帖子/活动
       const openlocationtitle = this.data.ss_xx.ss_xx.orderdetail.openlocationtitle;
@@ -472,8 +471,8 @@ Page({
    */
   async openchangeinformation() {
     var _id = (app.userInfo && (app.userInfo.userId || app.userInfo._id)) || '';
-    // 检测是否是自己的或具备主持/管理权限
-    var mine = this.data.isAdmin === true || Boolean(this.data.hostModerationRole) || Boolean(this.data.hostMenuAction);
+    // 仅允许发帖人本人或总部管理员唤起原帖编辑弹窗；大小主持人走违规处置而不改写原帖
+    var mine = this.data.isAdmin === true || this.data.hostModerationRole === 'hq_admin';
 
     // 条件：2.自己的帖子。3.自己是管理员/主持人
     var postLzid = this.data.ss_xx && this.data.ss_xx.ss_xx ? this.data.ss_xx.ss_xx.lzid : '';
@@ -956,6 +955,8 @@ Page({
           const syncCtx = typeof adminService.getContextSync === 'function' ? adminService.getContextSync() : null;
           if (syncCtx && syncCtx.v2 && syncCtx.v2.isHqAdmin === true) {
             canRestrictUser = true;
+          } else if (syncCtx && typeof adminService.hasSchoolPermission === 'function') {
+            canRestrictUser = Boolean(adminService.hasSchoolPermission(syncCtx, this.data.schoolId, 'restrictUser'));
           } else if (syncCtx && typeof adminService.hasPermission === 'function') {
             canRestrictUser = Boolean(adminService.hasPermission(syncCtx.permissions, 'restrictUser'));
           }
