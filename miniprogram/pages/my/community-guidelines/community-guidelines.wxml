@@ -152,41 +152,41 @@
       <view class="section-heading">用户违反社区规范后的处理</view>
       
       <view class="prose-paragraph">
-        视危害大小与违规次数的不同，用户违规后被暂停的用户权限和时长也不同。
+        视危害大小与违规次数的不同，集美Hi市团队会对违规内容与对应账号采取不同梯度的管控措施，受限权限与时长也随之不同。
       </view>
       <view class="prose-paragraph">
-        当用户被一定数量的用户举报，会被临时封禁 1 天，集美Hi市团队会根据用户行为选择解封或者进行正式的封禁操作。
+        收到普通用户举报或校园小主持巡查反馈后，系统仅对达到核查阈值的异常内容作暂时隐藏处理；账号处罚均由校园大主持或总部管理团队人工核实后作出，不会仅因多人举报自动封禁账号。
       </view>
       <view class="prose-paragraph">
-        一般除违反发帖要求以外的违规行为，起始封禁时长为 7 或 30 天，高度政治敏感和恶劣商业行为 360 天起。所有同类违规行为累犯时，封禁时长增加一级，封禁时长共 5 档：<text class="duration-highlight">1 天</text>，<text class="duration-highlight">7 天</text>，<text class="duration-highlight">30 天</text>，<text class="duration-highlight">360 天</text>，<text class="duration-highlight">永久封禁</text>，依次递增。
+        除仅下架违规内容及 24 小时全平台紧急冻结外，限制发帖或评论权限的常见时长为 <text class="duration-highlight">3 天</text>、<text class="duration-highlight">7 天</text>、<text class="duration-highlight">30 天</text>；情节特别恶劣或屡次违规则由总部复核后执行 <text class="duration-highlight">永久封禁</text>。
       </view>
 
-      <!-- 封禁等级列表 (如朵朵般简洁整齐) -->
+      <!-- 封禁等级列表 (如朵朵般简洁整齐，严格对齐现有实际管控能力) -->
       <view class="penalty-ranks">
-        <view class="penalty-rank-title">封禁的等级目前分为 4 个级别：</view>
+        <view class="penalty-rank-title">违规处置目前分为 4 个级别：</view>
         <view class="penalty-rank-row">
-          <text class="rank-name warm-1">1 级封禁：</text>
-          <text class="rank-desc">禁止发帖、派单</text>
+          <text class="rank-name warm-1">1 级管控：</text>
+          <text class="rank-desc">仅下架或隐藏违规帖子、评论，账号其他功能不受影响</text>
         </view>
         <view class="penalty-rank-row">
-          <text class="rank-name warm-2">2 级封禁：</text>
-          <text class="rank-desc">禁止发帖、派单、评论</text>
+          <text class="rank-name warm-2">2 级管控：</text>
+          <text class="rank-desc">当前校区内禁止发表评论与回复，或禁止发布帖子与派单（保留浏览、点赞、收藏及申诉）</text>
         </view>
         <view class="penalty-rank-row">
-          <text class="rank-name warm-3">3 级封禁：</text>
-          <text class="rank-desc">禁止修改头像、昵称、学校，禁止评论、发帖、派单</text>
+          <text class="rank-name warm-3">3 级管控：</text>
+          <text class="rank-desc">当前校区内同时限制发帖、派单与评论回复；恶意违规可触发 24 小时全平台紧急冻结</text>
         </view>
         <view class="penalty-rank-row">
-          <text class="rank-name warm-5">5 级封禁：</text>
-          <text class="rank-desc">无法使用小程序（账号封禁）</text>
+          <text class="rank-name warm-5">4 级管控：</text>
+          <text class="rank-desc">全平台封禁（经总部复核生效），全面限制发帖、评论、点赞、收藏、投票、接单与举报（仍可查看通知与申诉）</text>
         </view>
       </view>
 
       <view class="prose-paragraph">
-        大部分违规行为后的起始封禁等级集中在 2 级和 3 级，政治敏感和色情信息及其他恶性行为的起始封禁等级为 5 级。
+        日常内容违规处置主要集中在 1 至 3 级管控；涉及违法违规、色情低俗、诈骗引流或恶意刷屏等严重行为，将直接触发紧急冻结或 4 级全平台封禁。
       </view>
       <view class="prose-paragraph">
-        当用户被封禁后，会被告知处理原因，并有权利提出申诉，集美Hi市团队将通过后台于工作日时进行沟通。
+        当用户内容被下架或账号受到限制后，系统通知会告知处理原因与管控范围，用户仍有权进入申诉页面提交申诉，集美Hi市团队将于工作日及时人工复核并同步处理结果。
       </view>
       <view class="prose-paragraph warm-note">
         集美Hi市还在发展，受人力所限，对于社区的管理无法做到尽善尽美。我们十分欢迎每一位同学的监督，善用举报功能，共同建设和谐友善的社区氛围。

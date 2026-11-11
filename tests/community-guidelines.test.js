@@ -61,14 +61,15 @@ test('社区规范: 页面完整性与核心条款适配检查', () => {
   assert.match(content, /对应分类或活动板块/, '必须适配活动板块，不可遗留未定义的攒局板块');
   assert.match(content, /频繁骚扰他人/, '必须适配骚扰他人，不可遗留未定义的私聊');
 
-  // 4. 处罚机制与封禁等级检查
+  // 4. 处罚机制与封禁等级检查（严格对齐现有 4 级实际管控功能）
   assert.match(content, /用户违反社区规范后的处理/, '必须包含违规后的处理流程');
-  assert.match(content, /1 级封禁/, '必须包含1级封禁');
-  assert.match(content, /2 级封禁/, '必须包含2级封禁');
-  assert.match(content, /3 级封禁/, '必须包含3级封禁');
-  assert.match(content, /5 级封禁/, '必须包含5级封禁');
-  assert.match(content, /禁止发帖、派单/, '必须包含禁止发帖派单');
-  assert.match(content, /无法使用小程序（账号封禁）/, '必须包含封号说明');
+  assert.match(content, /1 级管控/, '必须包含1级管控');
+  assert.match(content, /2 级管控/, '必须包含2级管控');
+  assert.match(content, /3 级管控/, '必须包含3级管控');
+  assert.match(content, /4 级管控/, '必须包含4级管控');
+  assert.match(content, /禁止发布帖子与派单/, '必须包含禁止发帖派单');
+  assert.match(content, /全平台封禁/, '必须包含全平台封禁说明');
+  assert.match(content, /不会仅因多人举报自动封禁账号/, '必须明确不因多人举报自动封号');
   assert.match(content, /永久封禁/, '必须包含永久封禁时长档位');
   assert.match(content, /申诉/, '必须包含用户申诉权利说明');
   assert.match(content, /最终解释权/, '必须包含保留最终解释权声明');

@@ -157,16 +157,12 @@
         <text class="shortcut-arrow">＞</text>
       </view>
 
-      <!-- 5. 平台建议与合规指引卡片 -->
+      <!-- 5. 平台建议与合规指引卡片（融合受限范围、保留权利与申诉建议） -->
       <view class="section-card xhs-advice-card">
         <view class="xhs-card-title">平台建议</view>
-        <view class="advice-item">
-          <text class="item-num">1.</text>
-          <text class="item-text">梅院黑市倡导真实、诚信、友善与安全的校园互助文化。账号处罚是基于对所有同学负责的严肃举措。</text>
-        </view>
-        <view class="advice-item">
-          <text class="item-num">2.</text>
-          <text class="item-text">如账号因一时疏忽或误判受到限制，请如实说明情况发起申诉；复核团队核实后将第一时间为您恢复权限。</text>
+        <view class="advice-item" wx:for="{{platformAdviceList}}" wx:key="num">
+          <text class="item-num">{{item.num}}.</text>
+          <text class="item-text">{{item.text}}</text>
         </view>
       </view>
 
