@@ -1204,7 +1204,7 @@
 
               <view class="card-actions" wx:if="{{item.status === 'pending'}}">
                 <button class="btn-danger" size="mini" data-id="{{item._id}}" bindtap="handleApproveBan">批准封禁</button>
-                <button class="btn-sub" size="mini" data-id="{{item._id}}" bindtap="handleRejectBan">驳回</button>
+                <button class="btn-sub" size="mini" data-id="{{item._id}}" data-source="{{item.sourceAction || ''}}" bindtap="handleRejectBan">{{item.sourceAction === 'emergencyFreeze' ? '驳回并解冻' : '驳回'}}</button>
               </view>
             </view>
           </view>

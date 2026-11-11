@@ -415,3 +415,82 @@ test('3. 前端各信息流 canFreeze 不再硬编码 true，并向 restrictUser
     cloudCallMod.callCloudFunction = origCallCloudFunction
   }
 })
+
+test('4. 总部驳回紧急冻结工单时同步解除关联冻结并发送解限通知；批准封禁时收敛过渡冻结', async () => {
+  const fx = createStep3Fixture()
+  const adminAction = fx.loadCloudFn('cloudfunctions/adminAction/index.js')
+
+  // 1) A校大主持触发紧急冻结
+  fx.setOpenid('openid-bighost-a')
+  const freezeRes = await adminAction.main({
+    action: 'emergencyFreeze',
+    userId: 'u_target',
+    postId: 'post_a',
+    schoolId: 'A',
+    reason: '广告兼职引流',
+    requestId: 'req_reject_freeze_1'
+  })
+  assert.equal(freezeRes.success, true)
+  const freezeRestrictionId = freezeRes.data.restrictionId
+  const moderationRequestId = freezeRes.data.moderationRequestId
+  assert.ok(freezeRestrictionId)
+  assert.ok(moderationRequestId)
+  assert.equal(fx.dbState.user_restrictions[freezeRestrictionId].active, true)
+
+  // 给该用户另挂一条独立校级禁言（用于验证驳回冻结不误解其他普通禁言）
+  fx.dbState.user_restrictions.other_restrict = {
+    _id: 'other_restrict',
+    userId: 'u_target',
+    scopeSchoolId: 'A',
+    type: 'comment',
+    active: true
+  }
+
+  // 2) 总部管理员驳回冻结申请
+  fx.setOpenid('openid-hq')
+  const rejectRes = await adminAction.main({
+    action: 'rejectGlobalBan',
+    moderationRequestId,
+    reason: '证据不足不予冻结',
+    requestId: 'req_reject_freeze_2'
+  })
+  assert.equal(rejectRes.success, true)
+  assert.equal(rejectRes.data.status, 'rejected')
+  assert.deepEqual(rejectRes.data.unfrozenRestrictionIds, [freezeRestrictionId])
+  assert.equal(fx.dbState.moderation_requests[moderationRequestId].status, 'rejected')
+  assert.equal(fx.dbState.user_restrictions[freezeRestrictionId].active, false)
+  assert.equal(fx.dbState.user_restrictions[freezeRestrictionId].endReason, '证据不足不予冻结')
+  assert.equal(fx.dbState.user_restrictions.other_restrict.active, true)
+
+  const targetMsgs = fx.dbState.users.doc_target.message
+  const unbanNotice = targetMsgs[targetMsgs.length - 1]
+  assert.equal(unbanNotice.type, 'user_restriction')
+  assert.equal(unbanNotice.subType, 'unban')
+  assert.equal(unbanNotice.restrictionType, 'emergency_freeze')
+  assert.equal(unbanNotice.reason, '证据不足不予冻结')
+
+  // 3) 再次触发紧急冻结并由总部批准升级为全平台封禁 -> 原过渡 emergency_freeze 应收敛关闭
+  fx.setOpenid('openid-bighost-a')
+  const freeze2 = await adminAction.main({
+    action: 'emergencyFreeze',
+    userId: 'u_target',
+    postId: 'post_a',
+    schoolId: 'A',
+    reason: '再次恶意引流',
+    requestId: 'req_approve_freeze_1'
+  })
+  assert.equal(freeze2.success, true)
+  fx.setOpenid('openid-hq')
+  const approveRes = await adminAction.main({
+    action: 'approveGlobalBan',
+    moderationRequestId: freeze2.data.moderationRequestId,
+    reason: '核实确认全平台封禁',
+    requestId: 'req_approve_freeze_2'
+  })
+  assert.equal(approveRes.success, true)
+  assert.equal(fx.dbState.user_restrictions[freeze2.data.restrictionId].active, false)
+  const activeGlobalBans = Object.values(fx.dbState.user_restrictions).filter(
+    r => r.userId === 'u_target' && r.type === 'global_ban' && r.active === true
+  )
+  assert.equal(activeGlobalBans.length, 1)
+})

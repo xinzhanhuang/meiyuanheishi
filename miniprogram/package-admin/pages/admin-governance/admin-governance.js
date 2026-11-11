@@ -2041,12 +2041,17 @@ Page({
    * 超管：驳回封禁
    */
   handleRejectBan(e) {
-    const id = e.currentTarget.dataset.id
-    this.promptAction('驳回封禁申请', '请输入驳回说明', async (reason) => {
-      await adminService.rejectGlobalBan(id, reason)
-      wx.showToast({ title: '已驳回', icon: 'success' })
-      this.loadCurrentTabData()
-    })
+    const { id, source } = (e && e.currentTarget && e.currentTarget.dataset) || {}
+    const isFreeze = source === 'emergencyFreeze'
+    this.promptAction(
+      isFreeze ? '驳回并解除冻结' : '驳回封禁申请',
+      isFreeze ? '驳回后将同步解除该用户的紧急冻结状态，请输入驳回说明' : '请输入驳回说明',
+      async (reason) => {
+        await adminService.rejectGlobalBan(id, reason)
+        wx.showToast({ title: isFreeze ? '已驳回并解冻' : '已驳回', icon: 'success' })
+        this.loadCurrentTabData()
+      }
+    )
   },
 
   /**

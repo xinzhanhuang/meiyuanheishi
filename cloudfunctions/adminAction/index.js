@@ -4469,33 +4469,95 @@ async function main(event = {}, context) {
     const request = reqResult.data
     if (!request) return fail('REQUEST_NOT_FOUND', '申请不存在', requestId)
     if (request.status !== 'pending') return fail('REQUEST_ALREADY_PROCESSED', '申请已处理', requestId)
-    const result = { moderationRequestId, status: decision, targetUserId: request.targetUserId }
+    const isFreezeRequest = request.sourceAction === 'emergencyFreeze' || Boolean(request.sourceRestrictionId)
+    const freezeIdsSet = new Set()
+    if (decision === 'approved' || isFreezeRequest) {
+      if (request.sourceRestrictionId) {
+        const srcDoc = await db.collection('user_restrictions').doc(request.sourceRestrictionId).get().catch(() => ({ data: null }))
+        if (srcDoc && srcDoc.data && srcDoc.data.active === true && srcDoc.data.type === 'emergency_freeze') {
+          freezeIdsSet.add(srcDoc.data._id)
+        }
+      }
+      const activeFreezes = await db.collection('user_restrictions')
+        .where({ userId: request.targetUserId, type: 'emergency_freeze', active: true })
+        .limit(50)
+        .get()
+        .catch(() => ({ data: [] }))
+      ;(activeFreezes.data || []).forEach(r => {
+        if (r && r._id) freezeIdsSet.add(r._id)
+      })
+    }
+    const freezeIdsToClose = Array.from(freezeIdsSet)
+    const now = Date.now()
+    const processReasonText = text(event.reason, 500)
+    const result = {
+      moderationRequestId,
+      status: decision,
+      targetUserId: request.targetUserId,
+      unfrozenRestrictionIds: decision === 'rejected' && isFreezeRequest ? freezeIdsToClose : []
+    }
     await db.runTransaction(async transaction => {
-      await transaction.collection('moderation_requests').doc(moderationRequestId).update({ data: { status: decision, processedBy: actor.userId, processedAt: Date.now(), processReason: text(event.reason, 500) } })
+      await transaction.collection('moderation_requests').doc(moderationRequestId).update({ data: { status: decision, processedBy: actor.userId, processedAt: now, processReason: processReasonText } })
       if (decision === 'approved') {
-        await transaction.collection('user_restrictions').add({ data: { userId: request.targetUserId, scopeSchoolId: '*', type: 'global_ban', active: true, startsAt: Date.now(), expiresAt: event.expiresAt ? Number(event.expiresAt) : null, reason: request.reason, sourceRequestId: moderationRequestId, createdBy: actor.userId, createdAt: Date.now(), requestId } })
+        await transaction.collection('user_restrictions').add({ data: { userId: request.targetUserId, scopeSchoolId: '*', type: 'global_ban', active: true, startsAt: now, expiresAt: event.expiresAt ? Number(event.expiresAt) : null, reason: request.reason, sourceRequestId: moderationRequestId, createdBy: actor.userId, createdAt: now, requestId } })
+        for (const rid of freezeIdsToClose) {
+          await transaction.collection('user_restrictions').doc(rid).update({ data: { active: false, endedAt: now, endedBy: actor.userId, endReason: '已升级为全平台封禁', updatedAt: now } })
+        }
         const targetUser = await getUser(request.targetUserId)
         if (targetUser && targetUser._id) {
           const targetDoc = await transaction.collection('users').doc(targetUser._id).get().catch(() => ({ data: null }))
           if (targetDoc && targetDoc.data) {
             const userMsgs = Array.isArray(targetDoc.data.message) ? targetDoc.data.message : []
             const banNotice = {
-              id: `${Date.now()}_global_ban`,
+              id: `${now}_global_ban`,
               type: 'user_restriction',
+              restrictionType: 'global_ban',
               schoolId: targetUser.homeSchoolId || targetUser.schoolId || 'all',
               name: '系统安全中心',
+              reason: request.reason || '违反社区规范',
+              scopeDesc: '全平台所有学校发帖、评论、接单与互动功能均已永久限制',
+              durationText: '永久封禁',
               plnr: `账号已被全平台封禁：${request.reason || '违反社区规范'}`,
               content: `账号已被全平台封禁：${request.reason || '违反社区规范'}`,
-              time: Date.now(),
+              time: now,
               read: false
             }
             await transaction.collection('users').doc(targetUser._id).update({ data: { message: [...userMsgs, banNotice] } })
           }
         }
+      } else if (isFreezeRequest && freezeIdsToClose.length > 0) {
+        for (const rid of freezeIdsToClose) {
+          await transaction.collection('user_restrictions').doc(rid).update({ data: { active: false, endedAt: now, endedBy: actor.userId, endReason: processReasonText || '总部审核驳回冻结', updatedAt: now } })
+        }
+        const targetUser = await getUser(request.targetUserId)
+        if (targetUser && targetUser._id) {
+          const targetDoc = await transaction.collection('users').doc(targetUser._id).get().catch(() => ({ data: null }))
+          if (targetDoc && targetDoc.data) {
+            const userMsgs = Array.isArray(targetDoc.data.message) ? targetDoc.data.message : []
+            const restoreReason = processReasonText || '经总部审核驳回本次冻结，账号权限已恢复'
+            const unbanNotice = {
+              id: `${now}_unban_freeze`,
+              type: 'user_restriction',
+              subType: 'unban',
+              action: 'restoreRestriction',
+              restrictionId: freezeIdsToClose[0],
+              restrictionType: 'emergency_freeze',
+              schoolId: targetUser.homeSchoolId || targetUser.schoolId || 'all',
+              name: '账号限制已解除',
+              reason: restoreReason,
+              scopeDesc: '全部发帖与互动功能已恢复正常',
+              plnr: `您的账号限制已解除：${restoreReason}`,
+              content: '全部发帖与互动功能已恢复正常',
+              time: now,
+              read: false
+            }
+            await transaction.collection('users').doc(targetUser._id).update({ data: { message: [...userMsgs, unbanNotice] } })
+          }
+        }
       }
       await appendLog(transaction, logData(actor, role, action, requestId, { moderationRequestId }, { status: 'pending' }, { status: decision }, '', result))
     })
-    if (decision === 'approved' && typeof bumpForDocumentId === 'function') {
+    if ((decision === 'approved' || (isFreezeRequest && freezeIdsToClose.length > 0)) && typeof bumpForDocumentId === 'function') {
       getUser(request.targetUserId).then(u => u && bumpForDocumentId(db, u._id)).catch(() => {})
     }
     return ok(result, requestId)
