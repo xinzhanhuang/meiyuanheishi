@@ -112,16 +112,6 @@ App({
     this._messageSource = { message: [], dzmessage: [] }
     schoolContext.subscribe(this, () => this.refreshVisibleMessages())
     this.ensureCurrentUser({ create: true }).catch(err => console.warn('静默建立用户身份失败', err))
-
-
-    //   {
-    //     "pagePath": "pages/tools/tools",
-    //     "text": "周边点评",
-    //     "iconPath": "images/tabBar/tools0.png",
-    //     "selectedIconPath": "images/tabBar/tools1.png"
-    // },
-
-
   },
   onShow() {
     this.ensureCurrentUser({ create: true, refresh: true }).catch(err => console.warn('刷新当前用户失败', err))

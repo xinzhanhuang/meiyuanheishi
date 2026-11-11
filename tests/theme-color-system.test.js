@@ -5,7 +5,6 @@ const path = require('node:path');
 
 const ROOT_DIR = path.resolve(__dirname, '..');
 const THEME_JS_PATH = path.join(ROOT_DIR, 'miniprogram/utils/theme.js');
-const THEME_BEHAVIOR_PATH = path.join(ROOT_DIR, 'miniprogram/utils/theme-behavior.js');
 const SET_WXML_PATH = path.join(ROOT_DIR, 'miniprogram/pages/my/set/set.wxml');
 const SET_JS_PATH = path.join(ROOT_DIR, 'miniprogram/pages/my/set/set.js');
 const PLATE2_WXSS_PATH = path.join(ROOT_DIR, 'miniprogram/pages/plate2/plate2.wxss');

@@ -168,10 +168,10 @@ async function moderatePostAndAuthor({ postId, schoolId, userId, reason, tier, d
       ...(schoolId ? { schoolId } : {}),
       restrictionType: 'both',
       durationDays: days,
-      reason: `【内容违规关联处罚】${effectiveReason}`
+      reason: effectiveReason
     })
   } else if (tier === 'hide_and_freeze') {
-    restrictionRes = await emergencyFreeze(userId, `【严重违规关联冻结】${effectiveReason}`, postId)
+    restrictionRes = await emergencyFreeze(userId, effectiveReason, postId)
   }
 
   return { success: true, hideRes, restrictionRes }

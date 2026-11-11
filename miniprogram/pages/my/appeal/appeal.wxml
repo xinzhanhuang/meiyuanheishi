@@ -78,9 +78,7 @@
       <!-- 分支 B：从处罚通知进入 (展示清晰的违规处置决定，并标注后续是否已解除) -->
       <view class="section-card xhs-result-card" wx:elif="{{noticeSnapshot && noticeSnapshot.mode === 'ban'}}">
         <view class="xhs-card-title">违规处置通知明细</view>
-        <view class="xhs-result-text text-danger">
-          {{noticeSnapshot.durationText || restriction.typeText || '全平台账号封禁'}}
-        </view>
+        <view class="xhs-result-text text-danger">{{noticeSnapshot.durationText || restriction.typeText || '全平台账号封禁'}}</view>
         <view class="xhs-info-row">
           <text class="info-label">违规原因：</text>
           <text class="info-val" style="color:#d93025;font-weight:600;">{{noticeSnapshot.reason || restriction.reason || '违反社区规范'}}</text>
@@ -99,9 +97,7 @@
         </view>
         <view class="xhs-info-row">
           <text class="info-label">限制状态：</text>
-          <text class="info-val" style="{{noticeSnapshot.isCurrentRestored ? 'color:#16a34a;font-weight:600;' : 'color:#dc2626;font-weight:600;'}}">
-            {{noticeSnapshot.isCurrentRestored ? '已撤销解除（当前已恢复正常）' : '正在管控生效中'}}
-          </text>
+          <text class="info-val" style="{{noticeSnapshot.isCurrentRestored ? 'color:#16a34a;font-weight:600;' : 'color:#dc2626;font-weight:600;'}}">{{noticeSnapshot.isCurrentRestored ? '已撤销解除（当前已恢复正常）' : '正在管控生效中'}}</text>
         </view>
       </view>
 

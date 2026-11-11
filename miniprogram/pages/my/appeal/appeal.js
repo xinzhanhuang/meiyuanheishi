@@ -14,6 +14,14 @@ const getClausesByReason = typeof communityRules.getClausesByReason === 'functio
       { num: '3', ruleId: '3', text: '存在高风险商业广告、违规第三方引流或未经授权的营销行为' }
     ]
 
+function cleanViolationReason(rawReason) {
+  const cleaned = String(rawReason || '')
+    .trim()
+    .replace(/^(?:【(?:严重违规关联冻结|内容违规关联处罚|违规关联冻结|违规关联禁言|校园管控|系统处罚)】\s*)+/g, '')
+    .trim()
+  return cleaned
+}
+
 function formatDateTime(val) {
   if (!val) return ''
   let d = null
@@ -170,7 +178,7 @@ Page({
     if (mode) {
       snapshot = {
         mode,
-        reason: options.noticeReason ? decodeURIComponent(options.noticeReason) : '',
+        reason: cleanViolationReason(options.noticeReason ? decodeURIComponent(options.noticeReason) : ''),
         scopeText: options.noticeScope ? decodeURIComponent(options.noticeScope) : '',
         durationText: options.noticeDuration ? decodeURIComponent(options.noticeDuration) : '',
         time: options.noticeTime ? Number(options.noticeTime) : null,
@@ -182,7 +190,7 @@ Page({
       if (ctx && ctx.mode) {
         snapshot = {
           mode: ctx.mode,
-          reason: ctx.reason || '',
+          reason: cleanViolationReason(ctx.reason || ''),
           scopeText: ctx.scopeText || '',
           durationText: ctx.durationText || '',
           time: ctx.time ? Number(ctx.time) : null,
@@ -254,7 +262,7 @@ Page({
         typeText: '正常',
         scopeSchoolId: latestRest ? (latestRest.scopeSchoolId || '*') : '*',
         scopeText: (latestRest && latestRest.scopeSchoolId === '*') ? '全平台所有校园' : `${(latestRest && latestRest.scopeSchoolId) || '本校'}校区`,
-        reason: latestRest ? (latestRest.reason || '因违反校园社区规范被采取限制') : '',
+        reason: latestRest ? (cleanViolationReason(latestRest.reason) || '因违反校园社区规范被采取限制') : '',
         startsAt: latestRest ? latestRest.startsAt : null,
         expiresAt: latestRest ? latestRest.expiresAt : null,
         formattedStartsAt: latestRest ? formatDateTime(latestRest.startsAt || latestRest.createdAt) : '',

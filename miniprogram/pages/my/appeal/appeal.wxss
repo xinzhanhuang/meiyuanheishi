@@ -196,6 +196,7 @@ page {
 
 .xhs-info-row {
   display: flex;
+  align-items: flex-start;
   margin-bottom: 10rpx;
   font-size: 26rpx;
   line-height: 38rpx;
