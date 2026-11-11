@@ -237,13 +237,7 @@ page {
   font-size: 20rpx;
 }
 
-.problem-summary-text {
-  font-size: 28rpx;
-  color: #e05353;
-  font-weight: 500;
-  margin-bottom: 20rpx;
-  line-height: 40rpx;
-}
+
 
 .problem-items-list {
   display: flex;
@@ -305,26 +299,7 @@ page {
   color: #2b76ee;
 }
 
-/* 5. 平台建议卡片 */
-.xhs-advice-card {
-  margin-bottom: 20rpx;
-}
-
-.advice-item {
-  display: flex;
-  align-items: flex-start;
-  font-size: 25rpx;
-  line-height: 38rpx;
-  color: #666666;
-  margin-bottom: 12rpx;
-}
-
-.advice-item .item-num {
-  margin-right: 10rpx;
-  color: #999999;
-}
-
-/* 6. 申诉处理卡片 */
+/* 5. 申诉处理卡片 */
 .appeal-status-box {
   padding: 24rpx;
   border-radius: 14rpx;
@@ -512,7 +487,6 @@ page {
   color: #e0e0e0 !important;
 }
 
-.theme-dark .problem-item,
-.theme-dark .advice-item {
+.theme-dark .problem-item {
   color: #a0a0a0 !important;
 }

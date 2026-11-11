@@ -169,14 +169,6 @@ page {
   margin-top: 12rpx;
 }
 
-/* 3. 存在问题 */
-.problem-summary-text {
-  font-size: 28rpx;
-  font-weight: 600;
-  color: #222222;
-  margin-bottom: 16rpx;
-  line-height: 40rpx;
-}
 
 .problem-items-list {
   display: flex;
@@ -184,8 +176,7 @@ page {
   gap: 12rpx;
 }
 
-.problem-item,
-.advice-item {
+.problem-item {
   display: flex;
   flex-direction: row;
   align-items: flex-start;
@@ -204,12 +195,7 @@ page {
   flex: 1;
 }
 
-/* 4. 平台建议 */
-.xhs-advice-card .advice-item {
-  margin-top: 6rpx;
-}
-
-/* 5. 申诉处理卡片 */
+/* 4. 申诉处理卡片 */
 .appeal-status-box {
   border-radius: 14rpx;
   padding: 24rpx;

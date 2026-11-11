@@ -5,6 +5,16 @@ const postService = require('../../../services/post-service')
 const { callCloudFunction } = require('../../../utils/cloud-call')
 const utils = require('../../../utils/util.js')
 const themeService = require('../../../utils/theme')
+let cleanViolationReason = (rawReason) => String(rawReason || '')
+  .trim()
+  .replace(/^(?:【(?:严重违规关联冻结|内容违规关联处罚|违规关联冻结|违规关联禁言|校园管控|系统处罚)】\s*)+/g, '')
+  .trim()
+try {
+  const rulesMap = require('../../../utils/community-rules-map')
+  if (rulesMap && typeof rulesMap.cleanViolationReason === 'function') {
+    cleanViolationReason = rulesMap.cleanViolationReason
+  }
+} catch (_) {}
 
 const SYSTEM_TYPES = new Set([
   'jubao', 'jubaoplus', 'post_moderation', 'appeal_result',
@@ -310,7 +320,7 @@ Page({
       const isAppealApproved = raw.subType === 'appeal_approved' || raw.appealDecision === 'approved'
 
       const noticeMode = isUnban ? 'unban' : isAppealRejected ? 'appeal_rejected' : isAppealApproved ? 'appeal_approved' : 'ban'
-      const noticeReason = raw.displayReason || raw.reason || (isUnban ? '管理员已恢复正常权限' : '违反校园社区规范')
+      const noticeReason = cleanViolationReason(raw.displayReason || raw.reason) || (isUnban ? '管理员已恢复正常权限' : '违反校园社区规范')
       const noticeScope = raw.displayScope || raw.scopeDesc || (isUnban ? '全部发帖与互动功能已恢复正常' : '校园社区互动与发帖功能受限中')
       const noticeDuration = raw.displayDuration || raw.durationText || ''
       const noticeTime = raw.time || ''

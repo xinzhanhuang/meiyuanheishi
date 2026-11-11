@@ -129,3 +129,82 @@ test('adminService.moderatePostAndAuthor passes clean reason without duplicated 
     Module._load = originalLoad
   }
 })
+
+test('platform advice cards and problem-summary-text dead code are removed across appeal and audit-detail', () => {
+  const files = [
+    'miniprogram/pages/my/appeal/appeal.wxml',
+    'miniprogram/pages/my/appeal/appeal.js',
+    'miniprogram/pages/my/appeal/appeal.wxss',
+    'miniprogram/package-post/pages/post/audit-detail/audit-detail.wxml',
+    'miniprogram/package-post/pages/post/audit-detail/audit-detail.wxss'
+  ]
+  for (const rel of files) {
+    const content = fs.readFileSync(path.join(ROOT, rel), 'utf8')
+    assert.equal(content.includes('xhs-advice-card'), false, `${rel} 不应再包含 xhs-advice-card`)
+    assert.equal(content.includes('platformAdviceList'), false, `${rel} 不应再包含 platformAdviceList`)
+    assert.equal(content.includes('buildPlatformAdvice'), false, `${rel} 不应再包含 buildPlatformAdvice`)
+    assert.equal(content.includes('problem-summary-text'), false, `${rel} 不应再包含 problem-summary-text`)
+    assert.equal(content.includes('advice-item'), false, `${rel} 不应再包含 advice-item`)
+  }
+})
+
+test('xiaoxi.js cleans duplicated bracket prefix and formats 24h emergency freeze account notices', () => {
+  const originalLoad = Module._load
+  const originalPage = global.Page
+  const originalGetApp = global.getApp
+  const originalWx = global.wx
+  let pageDef = null
+  const mockNotice = {
+    id: 'msg_1',
+    type: 'user_restriction',
+    restrictionType: 'emergency_freeze',
+    reason: '【严重违规关联冻结】 广告兼职引流',
+    plnr: '账号已被紧急冻结（24小时）：【严重违规关联冻结】 广告兼职引流',
+    startsAt: 1700000000000,
+    expiresAt: 1700000000000 + 24 * 3600 * 1000,
+    time: 1700000000000,
+    read: false
+  }
+
+  global.Page = (def) => { pageDef = def }
+  global.getApp = () => ({ userInfo: { userId: 'u_1', message: [mockNotice] } })
+  global.wx = { setNavigationBarTitle() {} }
+
+  Module._load = function (request, parent, isMain) {
+    if (request.endsWith('message-service')) {
+      return {
+        getVisibleUserMessages: () => ({
+          message: [mockNotice],
+          dzmessage: [],
+          categorized: { system: [mockNotice], order: [], like_fav: [], comment_reply: [], interactive: [] }
+        }),
+        categorizeMessages: () => ({ system: [mockNotice], order: [], like_fav: [], comment_reply: [], interactive: [] })
+      }
+    }
+    if (request.endsWith('post-service') || request.endsWith('cloud-call') || request.endsWith('util.js') || request.endsWith('theme')) {
+      return { applyThemeToPage() {} }
+    }
+    return originalLoad.call(this, request, parent, isMain)
+  }
+
+  try {
+    const xiaoxiJs = path.join(ROOT, 'miniprogram/pages/message/xiaoxi/xiaoxi.js')
+    delete require.cache[xiaoxiJs]
+    require(xiaoxiJs)
+    const page = {
+      ...pageDef,
+      data: JSON.parse(JSON.stringify(pageDef.data)),
+      setData(patch) { Object.assign(this.data, patch) }
+    }
+    page.data.activeTab = 'system'
+    page.loadMessages()
+    assert.equal(page.data.message.length, 1)
+    assert.equal(page.data.message[0].displayReason, '广告兼职引流')
+    assert.equal(page.data.message[0].displayDuration, '紧急冻结24小时')
+  } finally {
+    Module._load = originalLoad
+    global.Page = originalPage
+    global.getApp = originalGetApp
+    global.wx = originalWx
+  }
+})

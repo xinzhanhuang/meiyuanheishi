@@ -34,11 +34,7 @@ test('1. Post audit detail page is properly registered in app.json and has Xiaoh
   assert.ok(pageWxmlSource.includes('xhs-problem-card'), 'Must contain xhs-problem-card')
   assert.ok(pageWxmlSource.includes('规则百科'), 'Must contain rules wiki link')
 
-  // 5. 平台建议
-  assert.ok(pageWxmlSource.includes('xhs-advice-card'), 'Must contain xhs-advice-card')
-  assert.ok(pageWxmlSource.includes('平台建议'), 'Must contain advice title')
-
-  // 6. 用户申诉区域
+  // 5. 用户申诉区域
   assert.ok(pageWxmlSource.includes('xhs-appeal-card'), 'Must contain xhs-appeal-card')
   assert.ok(pageWxmlSource.includes('appeal-textarea'), 'Must contain appeal-textarea')
   assert.ok(pageWxmlSource.includes('submitAppeal'), 'Must bind submitAppeal')

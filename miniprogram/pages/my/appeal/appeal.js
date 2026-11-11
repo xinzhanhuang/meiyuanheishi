@@ -14,13 +14,12 @@ const getClausesByReason = typeof communityRules.getClausesByReason === 'functio
       { num: '3', ruleId: '3', text: '存在高风险商业广告、违规第三方引流或未经授权的营销行为' }
     ]
 
-function cleanViolationReason(rawReason) {
-  const cleaned = String(rawReason || '')
-    .trim()
-    .replace(/^(?:【(?:严重违规关联冻结|内容违规关联处罚|违规关联冻结|违规关联禁言|校园管控|系统处罚)】\s*)+/g, '')
-    .trim()
-  return cleaned
-}
+const cleanViolationReason = typeof communityRules.cleanViolationReason === 'function'
+  ? communityRules.cleanViolationReason
+  : (rawReason) => String(rawReason || '')
+      .trim()
+      .replace(/^(?:【(?:严重违规关联冻结|内容违规关联处罚|违规关联冻结|违规关联禁言|校园管控|系统处罚)】\s*)+/g, '')
+      .trim()
 
 function formatDateTime(val) {
   if (!val) return ''
@@ -42,71 +41,6 @@ function formatDateTime(val) {
   if (!d || isNaN(d.getTime())) return String(val)
   const pad = n => String(n).padStart(2, '0')
   return `${d.getFullYear()}-${pad(d.getMonth() + 1)}-${pad(d.getDate())} ${pad(d.getHours())}:${pad(d.getMinutes())}`
-}
-
-function buildPlatformAdvice(resData, noticeSnapshot) {
-  const isRestored = Boolean(
-    (noticeSnapshot && noticeSnapshot.mode === 'unban') ||
-    (noticeSnapshot && noticeSnapshot.isCurrentRestored) ||
-    !resData ||
-    !resData.active
-  )
-
-  if (isRestored) {
-    return [
-      {
-        num: '1',
-        text: '权限状态：当前账号发帖、派单、评论及互动功能均可正常使用。'
-      },
-      {
-        num: '2',
-        text: '社区倡议：集美Hi市倡导真实、友善、可信的校园互助文化，请继续遵守校园社区规范。'
-      }
-    ]
-  }
-
-  const type = resData.type || ''
-  if (type === 'comment') {
-    return [
-      { num: '1', text: '受限范围：当前校区内暂禁止发表评论与回复。' },
-      { num: '2', text: '保留权利：您仍可正常浏览广场、点赞、收藏、发布帖子/派单及发起申诉。' },
-      { num: '3', text: '申诉建议：如存在误判或已自查整改，请在下方如实填写申诉理由，复核通过后将立即恢复权限。' }
-    ]
-  }
-  if (type === 'post') {
-    return [
-      { num: '1', text: '受限范围：当前校区内暂禁止发布新帖子与新派单。' },
-      { num: '2', text: '保留权利：您仍可正常浏览内容、发表评论、点赞、收藏、接单及发起申诉。' },
-      { num: '3', text: '申诉建议：如存在误判或已自查整改，请在下方如实填写申诉理由，复核通过后将立即恢复权限。' }
-    ]
-  }
-  if (type === 'both') {
-    return [
-      { num: '1', text: '受限范围：当前校区内暂禁止发布帖子/派单及发表评论回复。' },
-      { num: '2', text: '保留权利：您仍可正常浏览内容、点赞、收藏、投票、接单及发起申诉。' },
-      { num: '3', text: '申诉建议：如存在误判或已自查整改，请在下方如实填写申诉理由，复核通过后将恢复正常使用。' }
-    ]
-  }
-  if (type === 'emergency_freeze') {
-    return [
-      { num: '1', text: '受限范围：账号当前处于全平台紧急冻结期，已暂停发帖、评论、接单、点赞、收藏、投票与举报功能。' },
-      { num: '2', text: '保留权利：冻结期间仍可正常查看本页违规明细、规则百科并提交人工申诉。' },
-      { num: '3', text: '申诉建议：紧急冻结默认持续 24 小时，如有异议请在下方提交详细说明以便管理员核查。' }
-    ]
-  }
-  if (type === 'global_ban') {
-    return [
-      { num: '1', text: '受限范围：账号当前处于全平台封禁状态，已全面限制发帖、评论、接单、点赞、收藏、投票与举报功能。' },
-      { num: '2', text: '保留权利：您仍可进入本页面查看处置详情与历史记录，并提交账号申诉。' },
-      { num: '3', text: '申诉建议：如认为判定有误或存在账号异常，请在下方如实陈述后提交总部人工复核。' }
-    ]
-  }
-
-  return [
-    { num: '1', text: '受限范围：当前账号存在生效中的社区管控限制，具体限制请以上方处置详情为准。' },
-    { num: '2', text: '保留权利：受限期间您仍可正常查看处置明细、规则百科并提交人工申诉。' },
-    { num: '3', text: '申诉建议：如因一时疏忽或误判受限，请在下方如实说明情况发起申诉，核实后将尽快恢复。' }
-  ]
 }
 
 Page({
@@ -159,10 +93,7 @@ Page({
     moderatedPosts: [],
 
     // 从通知点击跳转进入时的精准快照上下文
-    noticeSnapshot: null,
-
-    // 平台建议（动态融合受限范围、保留权利与申诉提示）
-    platformAdviceList: buildPlatformAdvice(null, null)
+    noticeSnapshot: null
   },
 
   async onLoad(options) {
@@ -308,7 +239,6 @@ Page({
         appeal: appealData,
         moderatedPosts: pList,
         ruleClauses: getClausesByReason((latestSnapshot && latestSnapshot.reason) || resData.reason || '因违反校园社区规范被采取限制'),
-        platformAdviceList: buildPlatformAdvice(resData, latestSnapshot),
         loading: false
       })
     } catch (err) {

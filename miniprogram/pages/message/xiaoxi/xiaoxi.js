@@ -4,6 +4,16 @@ const utils = require('../../../utils/util.js')
 const messageService = require('../../../services/message-service')
 const postService = require('../../../services/post-service')
 const themeService = require('../../../utils/theme')
+let cleanViolationReason = (rawReason) => String(rawReason || '')
+  .trim()
+  .replace(/^(?:【(?:严重违规关联冻结|内容违规关联处罚|违规关联冻结|违规关联禁言|校园管控|系统处罚)】\s*)+/g, '')
+  .trim()
+try {
+  const rulesMap = require('../../../utils/community-rules-map')
+  if (rulesMap && typeof rulesMap.cleanViolationReason === 'function') {
+    cleanViolationReason = rulesMap.cleanViolationReason
+  }
+} catch (_) {}
 
 Page({
 
@@ -77,7 +87,11 @@ Page({
       // 1. 账号处罚/解限/申诉结果通知：彻底拆解“处理原因”、“处罚说明”与“管控范围”，防止内容重复
       if (item.type === 'user_restriction') {
         const isApprove = item.subType === 'appeal_approved' || item.appealDecision === 'approved' || item.subType === 'unban'
-        let rawReason = item.moderationReason || item.reason || (typeof item.plnr === 'string' ? item.plnr.replace(/^账号受到限制：|^您的账号申诉未通过：|^您的账号限制已解除：/, '') : '') || (isApprove ? '管理员已恢复正常权限' : '违反校园社区规范')
+        let rawReason = item.moderationReason || item.reason || (typeof item.plnr === 'string' ? item.plnr.replace(/^账号受到限制：|^账号已被紧急冻结[^：:]*[：:]|^您的账号申诉未通过[：:]|^您的账号限制已解除[：:]/, '') : '') || (isApprove ? '管理员已恢复正常权限' : '违反校园社区规范')
+
+        const isEmergencyFreeze = item.restrictionType === 'emergency_freeze' ||
+          (typeof item.plnr === 'string' && item.plnr.includes('紧急冻结')) ||
+          (typeof item.reason === 'string' && item.reason.includes('紧急冻结'))
 
         let penaltyDuration = item.durationText || ''
         // 若无显式 durationText，尝试从 expiresAt 计算或从 plnr / reason 中提取
@@ -88,27 +102,31 @@ Page({
             } else {
               const start = item.startsAt || item.time || (item.createdAt ? new Date(item.createdAt).getTime() : 0)
               const diff = Math.max(0, item.expiresAt - (start || Date.now()))
-              const days = Math.round(diff / (24 * 60 * 60 * 1000))
-              if (days >= 1) {
-                penaltyDuration = `封禁${days}天`
+              const hours = Math.max(1, Math.round(diff / (3600 * 1000)))
+              if (isEmergencyFreeze && hours <= 48) {
+                penaltyDuration = `紧急冻结${hours}小时`
               } else {
-                const hours = Math.max(1, Math.round(diff / (3600 * 1000)))
-                penaltyDuration = `封禁${hours}小时`
+                const days = Math.round(diff / (24 * 60 * 60 * 1000))
+                if (days >= 1) {
+                  penaltyDuration = `封禁${days}天`
+                } else {
+                  penaltyDuration = `封禁${hours}小时`
+                }
               }
             }
           } else {
-            const match = (rawReason + ' ' + (item.plnr || '')).match(/(?:维持)?(?:封禁|冻结)(\d+天|\d+小时|永久)/)
+            const match = (rawReason + ' ' + (item.plnr || '')).match(/(?:维持)?(?:紧急冻结|封禁|冻结)(?:[\(（])?(\d+天|\d+小时|永久)(?:[\)）])?/)
             if (match) {
-              penaltyDuration = match[0]
+              penaltyDuration = match[0].replace(/[\(（\)）]/g, '')
             } else {
-              penaltyDuration = '封禁管控中'
+              penaltyDuration = isEmergencyFreeze ? '紧急冻结24小时' : '封禁管控中'
             }
           }
         }
 
-        // 清理 rawReason 中的（封禁X天）括号后缀，保持原因纯净
+        // 清理 rawReason 中的括号后缀与重复前缀，保持原因纯净
         if (rawReason && typeof rawReason === 'string') {
-          rawReason = rawReason.replace(/[\(（](?:维持)?(?:封禁|冻结).*?[\)）]/g, '').trim()
+          rawReason = cleanViolationReason(rawReason.replace(/[\(（](?:维持)?(?:封禁|冻结).*?[\)）]/g, '').trim())
         }
 
         let scopeText = item.scopeDesc || ''

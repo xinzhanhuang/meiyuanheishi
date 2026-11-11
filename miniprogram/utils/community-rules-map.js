@@ -152,8 +152,21 @@ function getClausesByReason(reasonText) {
   return DEFAULT_CLAUSES
 }
 
+/**
+ * 清理历史或旧拼接文案中重复的处罚类型方括号前缀
+ * @param {string} rawReason
+ * @returns {string}
+ */
+function cleanViolationReason(rawReason) {
+  return String(rawReason || '')
+    .trim()
+    .replace(/^(?:【(?:严重违规关联冻结|内容违规关联处罚|违规关联冻结|违规关联禁言|校园管控|系统处罚)】\s*)+/g, '')
+    .trim()
+}
+
 module.exports = {
   getClausesByReason,
+  cleanViolationReason,
   WIKI_RULES_CARDS,
   COMMUNITY_GUIDELINES_URL: '/pages/my/community-guidelines/community-guidelines'
 }

@@ -96,22 +96,12 @@
           </view>
         </view>
 
-        <view class="problem-summary-text">{{moderation.reason || '帖子存在违反校园社区规范的内容'}}</view>
 
         <view class="problem-items-list">
           <view class="problem-item" wx:for="{{ruleClauses}}" wx:key="ruleId">
             <text class="item-num">{{item.num}}.</text>
             <text class="item-text">{{item.text}}</text>
           </view>
-        </view>
-      </view>
-
-      <!-- 平台建议卡片 -->
-      <view class="section-card xhs-advice-card">
-        <view class="xhs-card-title">平台建议</view>
-        <view class="advice-item">
-          <text class="item-num">1.</text>
-          <text class="item-text">我们理解同学们的日常交流与互助需求，站外非规范引导可能会破坏校园交流体验，也容易存在交易与隐私安全风险。请及时规范发帖内容，避免在帖子、评论区等场景发布敏感或外部引流信息。</text>
         </view>
       </view>
 
