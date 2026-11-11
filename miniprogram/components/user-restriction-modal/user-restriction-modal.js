@@ -1,5 +1,36 @@
 const adminService = require('../../services/admin-service')
 
+const PENALTY_REASONS = [
+  '低俗违规广告',
+  '人身攻击辱骂',
+  '虚假不良言论',
+  '恶意刷屏灌水',
+  '违反社区公约'
+]
+
+const RESTORE_REASONS = [
+  '人工复核恢复',
+  '申诉通过解除',
+  '误操作解禁'
+]
+
+function formatShortTime(ts) {
+  const n = Number(ts)
+  if (!n || isNaN(n)) return ''
+  const d = new Date(n)
+  const pad = v => (v < 10 ? '0' + v : '' + v)
+  return `${pad(d.getMonth() + 1)}-${pad(d.getDate())} ${pad(d.getHours())}:${pad(d.getMinutes())}`
+}
+
+function getTypeLabel(type) {
+  if (type === 'comment') return '禁止评论'
+  if (type === 'post') return '禁止发帖'
+  if (type === 'both') return '禁言+禁发帖'
+  if (type === 'emergency_freeze') return '紧急冻结'
+  if (type === 'global_ban') return '全平台封禁'
+  return '社区管控'
+}
+
 Component({
   properties: {
     show: {
@@ -38,18 +69,16 @@ Component({
     selectedType: 'comment', // 'comment' | 'post' | 'freeze'
     reason: '',
     isSubmitting: false,
-    presetReasons: [
-      '低俗违规广告',
-      '人身攻击辱骂',
-      '虚假不良言论',
-      '恶意刷屏灌水',
-      '违反社区公约'
-    ],
+    presetReasons: PENALTY_REASONS,
+    activePresetReasons: PENALTY_REASONS,
+    isRestoreMode: false,
     postRestriction: null,
     commentRestriction: null,
     hasPostRestriction: false,
     hasCommentRestriction: false,
-    currentRestrictionText: ''
+    currentRestrictionText: '',
+    violationCount: null,
+    recentHistory: []
   },
 
   methods: {
@@ -59,17 +88,51 @@ Component({
     onClose() {
       this.setData({
         reason: '',
-        isSubmitting: false
+        isSubmitting: false,
+        selectedType: 'comment',
+        isRestoreMode: false,
+        activePresetReasons: PENALTY_REASONS
       })
       this.triggerEvent('close')
+    },
+
+    _syncReasonMode(nextType, nextHasComment, nextHasPost, currentReason) {
+      const type = nextType !== undefined ? nextType : this.data.selectedType
+      const hasComment = nextHasComment !== undefined ? nextHasComment : this.data.hasCommentRestriction
+      const hasPost = nextHasPost !== undefined ? nextHasPost : this.data.hasPostRestriction
+      const isRestore = (type === 'comment' && hasComment) || (type === 'post' && hasPost)
+      const prevReason = currentReason !== undefined ? currentReason : (this.data.reason || '')
+
+      let nextReason = prevReason
+      if (isRestore) {
+        if (!prevReason || PENALTY_REASONS.includes(prevReason)) {
+          nextReason = RESTORE_REASONS[0]
+        }
+      } else {
+        if (RESTORE_REASONS.includes(prevReason)) {
+          nextReason = ''
+        }
+      }
+
+      return {
+        isRestoreMode: isRestore,
+        activePresetReasons: isRestore ? RESTORE_REASONS : PENALTY_REASONS,
+        reason: nextReason
+      }
     },
 
     loadTargetRestrictions() {
       const userId = this.data.userId
       if (!userId) return
 
+      this.setData({
+        violationCount: null,
+        recentHistory: []
+      })
+
       adminService.listUserRestrictions(userId).then(list => {
-        const activeList = Array.isArray(list) ? list.filter(r => r.active) : []
+        const rawList = Array.isArray(list) ? list : []
+        const activeList = rawList.filter(r => r && r.active)
         const postRes = activeList.find(r => r.type === 'post') || null
         const commentRes = activeList.find(r => r.type === 'comment' || r.type === 'both') || null
 
@@ -82,12 +145,29 @@ Component({
           text = '禁发帖中'
         }
 
+        const sorted = rawList.slice().sort((a, b) => Number(b.createdAt || 0) - Number(a.createdAt || 0))
+        const recentHistory = sorted.slice(0, 3).map(r => ({
+          id: r._id || `${r.createdAt || ''}_${r.type || ''}`,
+          dateText: formatShortTime(r.createdAt),
+          typeLabel: getTypeLabel(r.type),
+          reasonText: (r.reason || '违规处置').trim(),
+          statusLabel: r.active ? '生效中' : '已解除',
+          isActive: Boolean(r.active)
+        }))
+
+        const hasPost = Boolean(postRes)
+        const hasComment = Boolean(commentRes)
+        const modeUpdate = this._syncReasonMode(this.data.selectedType, hasComment, hasPost, this.data.reason)
+
         this.setData({
           postRestriction: postRes,
           commentRestriction: commentRes,
-          hasPostRestriction: Boolean(postRes),
-          hasCommentRestriction: Boolean(commentRes),
-          currentRestrictionText: text
+          hasPostRestriction: hasPost,
+          hasCommentRestriction: hasComment,
+          currentRestrictionText: text,
+          violationCount: rawList.length,
+          recentHistory,
+          ...modeUpdate
         })
       }).catch(err => {
         console.warn('获取用户当前限制状态失败:', err)
@@ -96,7 +176,11 @@ Component({
 
     onSelectType(e) {
       const type = e.currentTarget.dataset.type
-      this.setData({ selectedType: type })
+      const modeUpdate = this._syncReasonMode(type, this.data.hasCommentRestriction, this.data.hasPostRestriction, this.data.reason)
+      this.setData({
+        selectedType: type,
+        ...modeUpdate
+      })
     },
 
     onSelectPresetReason(e) {
@@ -109,8 +193,8 @@ Component({
     },
 
     onSubmit() {
-      const { selectedType, reason, userId, postId, hasCommentRestriction, hasPostRestriction, commentRestriction, postRestriction } = this.data
-      const cleanReason = String(reason || '').trim()
+      const { selectedType, reason, userId, postId, hasCommentRestriction, hasPostRestriction, commentRestriction, postRestriction, isRestoreMode } = this.data
+      const cleanReason = String(reason || '').trim() || (isRestoreMode ? RESTORE_REASONS[0] : '')
       if (!cleanReason) {
         wx.showToast({ title: '请填写处置理由', icon: 'none' })
         return

@@ -1,4 +1,4 @@
-<!-- 违规处罚/禁言半屏抽屉组件 (对齐 2.0 规范与朵朵视觉) -->
+<!-- 违规处罚/禁言半屏抽屉组件 (对齐 2.0 规范与轻量化治理) -->
 <view class="restriction-mask" wx:if="{{show}}" bindtap="onClose" catchtouchmove="preventD"></view>
 <view class="restriction-panel {{show ? 'panel-show' : ''}}" catchtap="preventBubble" catchtouchmove="preventD">
   <!-- 头部把手与标题 -->
@@ -20,11 +20,24 @@
         <text class="target-tag" wx:if="{{targetUser.schoolName || targetUser.schoolId}}">{{targetUser.schoolName || targetUser.schoolId}}</text>
       </view>
       <view class="target-meta">
-        <text class="meta-item">历史违规: <text class="highlight-val">{{targetUser.violationCount || 0}}</text> 次</text>
+        <text class="meta-item">历史违规: <text class="highlight-val">{{violationCount !== null ? violationCount : (targetUser.violationCount || 0)}}</text> 次</text>
         <text class="meta-dot">·</text>
         <text class="meta-item" wx:if="{{currentRestrictionText}}">当前状态: <text class="warn-val">{{currentRestrictionText}}</text></text>
         <text class="meta-item status-normal" wx:else>当前状态: 正常</text>
       </view>
+    </view>
+  </view>
+
+  <!-- 最近处罚记录（极简内嵌展示，无需跳页） -->
+  <view class="recent-history-box" wx:if="{{recentHistory.length > 0}}">
+    <view class="history-box-title">最近记录（仅展示近 {{recentHistory.length}} 条）</view>
+    <view class="history-item-row" wx:for="{{recentHistory}}" wx:key="id">
+      <view class="history-left">
+        <text class="history-time">{{item.dateText || '近期'}}</text>
+        <text class="history-type">{{item.typeLabel}}</text>
+        <text class="history-reason">{{item.reasonText}}</text>
+      </view>
+      <text class="history-status {{item.isActive ? 'status-active' : 'status-resolved'}}">{{item.statusLabel}}</text>
     </view>
   </view>
 
@@ -63,11 +76,11 @@
     </view>
   </view>
 
-  <!-- 快捷理由标签 -->
-  <view class="section-title">处置理由（必填）</view>
+  <!-- 快捷理由标签（随操作类型智能切换惩罚/解除标签） -->
+  <view class="section-title">{{isRestoreMode ? '解除说明（可一键点击）' : '处置理由（必填）'}}</view>
   <view class="preset-reasons-wrap">
     <view 
-      wx:for="{{presetReasons}}" 
+      wx:for="{{activePresetReasons}}" 
       wx:key="*this"
       class="reason-tag {{reason === item ? 'tag-active' : ''}}"
       bindtap="onSelectPresetReason"
@@ -81,7 +94,7 @@
   <view class="reason-input-wrap">
     <textarea 
       class="reason-textarea" 
-      placeholder="请输入具体违规处置理由（必填，存入审计日志）"
+      placeholder="{{isRestoreMode ? '可补充解除原因（默认：人工复核恢复）' : '请输入具体违规处置理由（必填，存入审计日志）'}}"
       placeholder-class="placeholder-cls"
       maxlength="200"
       value="{{reason}}"
@@ -94,11 +107,11 @@
   <view class="restriction-footer">
     <button class="cancel-btn" bindtap="onClose">取消</button>
     <button 
-      class="confirm-btn {{(!reason || isSubmitting) ? 'btn-disabled' : ''}}" 
+      class="confirm-btn {{isRestoreMode ? 'btn-restore' : ''}} {{((!reason && !isRestoreMode) || isSubmitting) ? 'btn-disabled' : ''}}" 
       bindtap="onSubmit"
-      disabled="{{!reason || isSubmitting}}"
+      disabled="{{(!reason && !isRestoreMode) || isSubmitting}}"
     >
-      {{isSubmitting ? '处理中...' : (selectedType === 'freeze' ? '确认紧急冻结' : '确认执行处置')}}
+      {{isSubmitting ? '处理中...' : (isRestoreMode ? '确认解除限制' : (selectedType === 'freeze' ? '确认紧急冻结' : '确认执行处置'))}}
     </button>
   </view>
 
