@@ -79,8 +79,8 @@
       </view>
     </view>
 
-    <!-- 管理员处置入口 (仅大主持/总部管理员在非本人、非马甲且非AI账号个人主页可见) -->
-    <view class="profile-btn-row" wx:if="{{canRestrictUser && !profile.isSelf && !isOwnProfile && !profile.isMask && !profile.isAi}}" bindtap="openUserRestrictionModal">
+    <!-- 管理员处置入口 (仅大主持/总部管理员在非本人、非马甲个人主页可见) -->
+    <view class="profile-btn-row" wx:if="{{canRestrictUser && !profile.isSelf && !isOwnProfile && !profile.isMask}}" bindtap="openUserRestrictionModal">
       <view class="profile-action-btn profile-admin-btn">
         <text>管理处罚</text>
       </view>

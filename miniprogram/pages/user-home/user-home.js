@@ -401,22 +401,17 @@ Page({
             }
           }).catch(() => {})
 
-          // 仅总部管理员或目标用户所在学校的大主持且具备 restrictUser 权限时展示【管理处罚】入口（AI 账号不展示）
-          const isAiProfile = Boolean((profile && profile.isAi) || String(userId || '').startsWith('ai_role_') || String(userId || '').startsWith('ai_'))
-          if (isAiProfile) {
-            this.setData({ canRestrictUser: false })
-          } else {
-            const targetSchoolId = (profile && (profile.schoolId || profile.homeSchoolId)) || currentSchoolId || ''
-            if (typeof adminService.getContextCached === 'function') {
-              adminService.getContextCached().then(ctx => {
-                const v2 = (ctx && ctx.v2) || {}
-                const grant = (v2.schools || []).find(s => s.schoolId === targetSchoolId)
-                const isHqAdmin = v2.isHqAdmin === true
-                const isBigHost = !isHqAdmin && Boolean(grant && grant.role === 'big_host')
-                const canRestrict = (isHqAdmin || isBigHost) && adminService.hasPermission(ctx && ctx.permissions, 'restrictUser')
-                this.setData({ canRestrictUser: Boolean(canRestrict) })
-              }).catch(() => {})
-            }
+          // 仅总部管理员或目标用户所在学校的大主持且具备 restrictUser 权限时展示【管理处罚】入口（含 AI 账号）
+          const targetSchoolId = (profile && (profile.schoolId || profile.homeSchoolId)) || currentSchoolId || ''
+          if (typeof adminService.getContextCached === 'function') {
+            adminService.getContextCached().then(ctx => {
+              const v2 = (ctx && ctx.v2) || {}
+              const grant = (v2.schools || []).find(s => s.schoolId === targetSchoolId)
+              const isHqAdmin = v2.isHqAdmin === true
+              const isBigHost = !isHqAdmin && Boolean(grant && grant.role === 'big_host')
+              const canRestrict = (isHqAdmin || isBigHost) && adminService.hasPermission(ctx && ctx.permissions, 'restrictUser')
+              this.setData({ canRestrictUser: Boolean(canRestrict) })
+            }).catch(() => {})
           }
         }
 
