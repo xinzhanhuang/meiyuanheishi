@@ -1060,14 +1060,14 @@
       <text class="more-operate-card-text">转发到朋友圈</text>
     </view>
 
-    <!-- 内容修改（发帖人或主持人） -->
-    <view wx:if="{{ss_xx.isOwner || isOwner || ss_xx.isMine || hostModerationRole || hostMenuAction || isAdmin}}" class="more-operate-card" bindtap="handleMenuEdit">
+    <!-- 内容修改（仅发帖人本人可见） -->
+    <view wx:if="{{ss_xx.isOwner || isOwner || ss_xx.isMine}}" class="more-operate-card" bindtap="handleMenuEdit">
       <text class="more-operate-card-emoji">🔧</text>
       <text class="more-operate-card-text">内容修改</text>
     </view>
 
-    <!-- 状态修改（发帖人或主持人） -->
-    <view wx:if="{{ss_xx.isOwner || isOwner || ss_xx.isMine || hostModerationRole || hostMenuAction || isAdmin}}" class="more-operate-card" bindtap="handleMenuStatus">
+    <!-- 状态修改（仅发帖人本人可见） -->
+    <view wx:if="{{ss_xx.isOwner || isOwner || ss_xx.isMine}}" class="more-operate-card" bindtap="handleMenuStatus">
       <text class="more-operate-card-emoji">🚫</text>
       <text class="more-operate-card-text">状态修改</text>
     </view>
@@ -1131,6 +1131,28 @@
         </view>
       </view>
     </block>
+  </view>
+
+  <!-- 管理员删评联动：可选同时禁言禁发 -->
+  <view class="moderate-restrict-box" wx:if="{{reportDialogMode === 'moderate_delete_comment' && commentDeleteRestrictVisible}}">
+    <text class="moderate-restrict-label">同时限制该评论作者发帖与评论（可选）</text>
+    <view class="moderate-restrict-pills">
+      <view
+        class="moderate-restrict-pill {{!commentDeleteRestrictDays ? 'active' : ''}}"
+        bindtap="selectCommentDeleteRestrictDays"
+        data-days="0"
+      >不限制（仅删评）</view>
+      <view
+        class="moderate-restrict-pill {{commentDeleteRestrictDays === 3 ? 'active' : ''}}"
+        bindtap="selectCommentDeleteRestrictDays"
+        data-days="3"
+      >禁言禁发 3天</view>
+      <view
+        class="moderate-restrict-pill {{commentDeleteRestrictDays === 7 ? 'active' : ''}}"
+        bindtap="selectCommentDeleteRestrictDays"
+        data-days="7"
+      >禁言禁发 7天</view>
+    </view>
   </view>
 
   <view class="modal-safe-area"></view>

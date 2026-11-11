@@ -301,14 +301,14 @@
       <text class="more-operate-card-text">转发到朋友圈</text>
     </view>
 
-    <!-- 内容修改（发帖人或主持人） -->
-    <view wx:if="{{moreIsOwner || moreIsAdmin}}" class="more-operate-card" bindtap="handleMenuEdit">
+    <!-- 内容修改（仅发帖人本人可见） -->
+    <view wx:if="{{moreIsOwner}}" class="more-operate-card" bindtap="handleMenuEdit">
       <text class="more-operate-card-emoji">🔧</text>
       <text class="more-operate-card-text">内容修改</text>
     </view>
 
-    <!-- 状态修改（发帖人或主持人） -->
-    <view wx:if="{{moreIsOwner || moreIsAdmin}}" class="more-operate-card" bindtap="handleMenuStatus">
+    <!-- 状态修改（仅发帖人本人可见） -->
+    <view wx:if="{{moreIsOwner}}" class="more-operate-card" bindtap="handleMenuStatus">
       <text class="more-operate-card-emoji">🚫</text>
       <text class="more-operate-card-text">状态修改</text>
     </view>

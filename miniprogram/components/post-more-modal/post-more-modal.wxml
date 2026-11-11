@@ -17,14 +17,14 @@
       <text class="more-operate-card-text">转发到朋友圈</text>
     </view>
 
-    <!-- 内容修改（发帖人或主持人） -->
-    <view wx:if="{{isOwner || isAdmin}}" class="more-operate-card" bindtap="onEdit">
+    <!-- 内容修改（仅发帖人本人可见） -->
+    <view wx:if="{{isOwner}}" class="more-operate-card" bindtap="onEdit">
       <text class="more-operate-card-emoji">🔧</text>
       <text class="more-operate-card-text">内容修改</text>
     </view>
 
-    <!-- 状态修改/删除（发帖人或主持人） -->
-    <view wx:if="{{isOwner || isAdmin}}" class="more-operate-card" bindtap="onStatus">
+    <!-- 状态修改/删除（仅发帖人本人可见） -->
+    <view wx:if="{{isOwner}}" class="more-operate-card" bindtap="onStatus">
       <text class="more-operate-card-emoji">🚫</text>
       <text class="more-operate-card-text">状态修改</text>
     </view>

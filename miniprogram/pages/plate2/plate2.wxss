@@ -1580,6 +1580,45 @@ progress {
   opacity: 0.6;
 }
 
+.moderate-restrict-box {
+  margin-top: 16rpx;
+  padding: 20rpx 22rpx;
+  background: #f7f8fa;
+  border-radius: 16rpx;
+  border: 1rpx solid #edf0f5;
+}
+
+.moderate-restrict-label {
+  display: block;
+  font-size: 24rpx;
+  color: #555e6d;
+  font-weight: 500;
+  margin-bottom: 14rpx;
+}
+
+.moderate-restrict-pills {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 14rpx;
+}
+
+.moderate-restrict-pill {
+  padding: 12rpx 22rpx;
+  border-radius: 999rpx;
+  font-size: 24rpx;
+  color: #555e6d;
+  background: #ffffff;
+  border: 1rpx solid #dcdfe6;
+}
+
+.moderate-restrict-pill.active {
+  color: #eb4d3d;
+  background: #fff1f0;
+  border-color: #eb4d3d;
+  font-weight: 600;
+}
+
+
 .action-text-disabled {
   color: #999999 !important;
 }

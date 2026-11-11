@@ -346,7 +346,10 @@ module.exports = {
       checkedReportIndex: -1,
       selectedReportIndices: [],
       checkedReportMap: {},
-      isSubmittingReport: false
+      isSubmittingReport: false,
+      commentDeleteRestrictVisible: false,
+      commentDeleteRestrictDays: 0,
+      commentDeleteRestrictUserId: ''
     });
   },
 
@@ -416,7 +419,10 @@ module.exports = {
       checkedReportIndex: -1,
       selectedReportIndices: [],
       checkedReportMap: {},
-      isSubmittingReport: false
+      isSubmittingReport: false,
+      commentDeleteRestrictVisible: false,
+      commentDeleteRestrictDays: 0,
+      commentDeleteRestrictUserId: ''
     });
   },
 
@@ -448,7 +454,10 @@ module.exports = {
       checkedReportIndex: -1,
       selectedReportIndices: [],
       checkedReportMap: {},
-      isSubmittingReport: false
+      isSubmittingReport: false,
+      commentDeleteRestrictVisible: false,
+      commentDeleteRestrictDays: 0,
+      commentDeleteRestrictUserId: ''
     });
   },
 
@@ -466,8 +475,17 @@ module.exports = {
       checkedReportIndex: -1,
       selectedReportIndices: [],
       checkedReportMap: {},
-      isSubmittingReport: false
+      isSubmittingReport: false,
+      commentDeleteRestrictVisible: false,
+      commentDeleteRestrictDays: 0,
+      commentDeleteRestrictUserId: ''
     });
+  },
+
+  // 管理员删评弹窗：切换可选的同步禁言天数（0=仅删评，3/7=禁言禁发天数）
+  selectCommentDeleteRestrictDays(e) {
+    const days = Number(e && e.currentTarget && e.currentTarget.dataset && e.currentTarget.dataset.days) || 0;
+    this.setData({ commentDeleteRestrictDays: [0, 3, 7].includes(days) ? days : 0 });
   },
 
   // 多选切换举报原因
@@ -559,13 +577,42 @@ module.exports = {
       return;
     }
 
-    // 分支三：管理员违规删除评论
+    // 分支三：管理员违规删除评论（可选同步禁言禁发）
     if (mode === 'moderate_delete_comment' && this.data.reportingCommentDataset) {
       const dataset = this.data.reportingCommentDataset;
+      const restrictVisible = Boolean(this.data.commentDeleteRestrictVisible);
+      const restrictDays = Number(this.data.commentDeleteRestrictDays || 0);
+      const restrictUserId = this.data.commentDeleteRestrictUserId || '';
       this.setData({ isSubmittingReport: true });
       try {
+        let deleted = true;
         if (typeof this.executeModerateDeleteComment === 'function') {
-          await this.executeModerateDeleteComment(dataset, reason);
+          const execRes = await this.executeModerateDeleteComment(dataset, reason);
+          if (execRes === false) deleted = false;
+        }
+        if (!deleted) {
+          this.setData({ isSubmittingReport: false });
+          return;
+        }
+        if (restrictVisible && restrictDays > 0 && restrictUserId) {
+          try {
+            await adminService.adminAction('restrictUser', {
+              userId: restrictUserId,
+              restrictionType: 'both',
+              days: restrictDays,
+              schoolId: this.data.schoolId,
+              reason,
+              postId: ssid
+            });
+            wx.showToast({ title: `已删评并禁言禁发${restrictDays}天`, icon: 'none', duration: 2200 });
+          } catch (restrictErr) {
+            console.error('删评后附加禁言失败', restrictErr);
+            wx.showToast({
+              title: `评论已删，禁言未生效：${errorMessage(restrictErr, '权限不足或请求失败')}`,
+              icon: 'none',
+              duration: 2500
+            });
+          }
         }
         this.closeReportDialog();
       } catch (err) {

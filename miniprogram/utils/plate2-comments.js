@@ -192,11 +192,15 @@ module.exports = {
     const isMainOrPinned = (type === 'main' || type === 'pinned' || type === 'located')
     const effectiveIndex = (type === 'pinned') ? 'pinned' : ((type === 'located') ? 'located' : index0)
     const isPinned = type === 'pinned' || Boolean(this.data.pinnedComment && (this.data.pinnedComment.commentId === (item && (item.commentId || item._id))))
+    const isMaskComment = Boolean(item && (item.isMask || item.maskId || item.identityId))
+    const isAnonymousComment = Boolean(item && (item.niming || item.isAnonymous))
     const dataset = isMainOrPinned
       ? {
           id0: item.plrid,
           identityId: item.identityId,
           authorUserId: item.authorUserId,
+          isMask: isMaskComment,
+          isAnonymous: isAnonymousComment,
           index: effectiveIndex,
           time: item.time,
           huifunb: item.huifunb,
@@ -213,6 +217,8 @@ module.exports = {
           id1: item.plrid,
           identityId: item.identityId,
           authorUserId: item.authorUserId,
+          isMask: isMaskComment,
+          isAnonymous: isAnonymousComment,
           time1: item.time,
           commentId: item.commentId || item._id,
           rootCommentId: parentitem ? (parentitem.commentId || parentitem._id) : undefined,

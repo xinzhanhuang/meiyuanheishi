@@ -47,7 +47,9 @@ test('1. plate2.wxml contains duoduo style top-right dots trigger and two-level 
   // Four business actions: edit, status, report, hide post
   assert.ok(plate2Wxml.includes('handleMenuEdit'), 'Should provide content edit action')
   assert.ok(plate2Wxml.includes('handleMenuStatus'), 'Should provide status edit action')
-  assert.ok(plate2Wxml.includes('hostModerationRole || hostMenuAction || isAdmin'), 'Edit and status cards must be visible to hosts and admins')
+  assert.ok(plate2Wxml.includes('wx:if="{{ss_xx.isOwner || isOwner || ss_xx.isMine}}" class="more-operate-card" bindtap="handleMenuEdit"'), 'Edit card must be visible only to post owner')
+  assert.ok(plate2Wxml.includes('wx:if="{{ss_xx.isOwner || isOwner || ss_xx.isMine}}" class="more-operate-card" bindtap="handleMenuStatus"'), 'Status card must be visible only to post owner')
+  assert.ok(!plate2Wxml.includes('hostModerationRole || hostMenuAction || isAdmin'), 'Edit and status cards must not be exposed to non-owner hosts or admins')
   assert.ok(plate2Wxml.includes('openReportPopup'), 'Should provide report action')
   assert.ok(plate2Wxml.includes('handleMenuHostAction'), 'Should provide host moderation hide post action')
   assert.ok(!plate2Wxml.includes('handleMenuToggleFavorite'), 'Level 1 popup should not contain favorites toggle card')

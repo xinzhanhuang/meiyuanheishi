@@ -95,6 +95,9 @@ Page({
     ],
     checkedReportIndex: -1,
     isSubmittingReport: false,
+    commentDeleteRestrictVisible: false,
+    commentDeleteRestrictDays: 0,
+    commentDeleteRestrictUserId: '',
     hostMenuAction: '',
     hostModerationRole: '', // 当前帖子对应的治理角色：'' | 'big_host' | 'small_host' | 'hq_admin'
     hostPostPreview: null,
@@ -718,7 +721,7 @@ Page({
   },
 
   async executeModerateDeleteComment(dataset, reason) {
-    if (!dataset || !reason) return;
+    if (!dataset || !reason) return false;
     var that = this;
     var id = dataset.id0;
     var index = dataset.index;
@@ -733,7 +736,7 @@ Page({
       jianqu = nb;
     }
 
-    if (that._commentDeleting) return;
+    if (that._commentDeleting) return false;
     that._commentDeleting = true;
 
     if (that.commentStorageVersion === 2) {
@@ -756,7 +759,7 @@ Page({
         if (!res || res.success === false) {
           that._commentDeleting = false;
           wx.showToast({ title: (res && (res.message || res.errMsg)) || '删除失败', icon: 'none' });
-          return;
+          return false;
         }
 
         let pinnedCleared = false;
@@ -816,13 +819,14 @@ Page({
         }
         that.setData(updatePayload);
         wx.showToast({ title: '治理删除成功', icon: 'none' });
+        return true;
       } catch (err) {
         console.error('管理员删除评论失败', err);
         wx.showToast({ title: errorMessage(err, '删除失败'), icon: 'none' });
+        return false;
       } finally {
         that._commentDeleting = false;
       }
-      return;
     }
 
     try {
@@ -852,9 +856,11 @@ Page({
       var xx = that.data.ss_xx;
       xx.ss_xx.huifunb = (app && app.ssinfo && app.ssinfo.plnb) || Math.max(0, Number(ss_xx.huifunb || 0) - 1 - jianqu);
       that.setData({ ss_xx: xx });
+      return true;
     } catch (err) {
       console.error('管理员删除评论失败', err);
       wx.showToast({ title: errorMessage(err, '删除失败'), icon: 'none' });
+      return false;
     } finally {
       that._commentDeleting = false;
     }
@@ -936,7 +942,26 @@ Page({
 
     if (isModAction) {
       // 管理员治理违规评论：打开和举报一模一样的半屏多选弹窗
-      const commentId = e.currentTarget.dataset.commentId;
+      const dataset = e.currentTarget.dataset || {};
+      const commentId = dataset.commentId;
+      const isMaskComment = Boolean(dataset.isMask || dataset.identityId);
+      const isAnonymousComment = Boolean(dataset.isAnonymous);
+      const restrictTargetUserId = (!isMaskComment && !isAnonymousComment)
+        ? (dataset.authorUserId || (dataset.id1 !== undefined ? dataset.id1 : dataset.id0) || '')
+        : '';
+
+      let canRestrictUser = Boolean(this.data.canRestrictAuthor);
+      if (!canRestrictUser) {
+        try {
+          const syncCtx = typeof adminService.getContextSync === 'function' ? adminService.getContextSync() : null;
+          if (syncCtx && syncCtx.v2 && syncCtx.v2.isHqAdmin === true) {
+            canRestrictUser = true;
+          } else if (syncCtx && typeof adminService.hasPermission === 'function') {
+            canRestrictUser = Boolean(adminService.hasPermission(syncCtx.permissions, 'restrictUser'));
+          }
+        } catch (_) {}
+      }
+
       this.setData({
         show: false,
         showReportDialog: true,
@@ -946,7 +971,10 @@ Page({
         reportSubmitBtnText: '确认删除',
         reportTargetType: 'comment',
         reportingCommentId: commentId,
-        reportingCommentDataset: e.currentTarget.dataset,
+        reportingCommentDataset: dataset,
+        commentDeleteRestrictVisible: Boolean(canRestrictUser && restrictTargetUserId),
+        commentDeleteRestrictDays: 0,
+        commentDeleteRestrictUserId: restrictTargetUserId,
         checkedReportIndex: -1,
         selectedReportIndices: [],
         checkedReportMap: {},
