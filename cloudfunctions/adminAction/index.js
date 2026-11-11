@@ -4519,7 +4519,47 @@ async function main(event = {}, context) {
     if (role.role !== 'hq_admin') return fail('PERMISSION_DENIED', '仅总部管理员可查看全平台封禁申请', requestId)
     const where = ['pending', 'approved', 'rejected'].includes(event.status) ? { type: 'global_ban', status: event.status } : { type: 'global_ban' }
     const result = await db.collection('moderation_requests').where(where).orderBy('createdAt', 'desc').limit(100).get()
-    return ok({ requests: (result.data || []).map(safe) }, requestId)
+    const requests = (result.data || []).map(safe)
+
+    const userIds = Array.from(new Set(requests.map(item => text(item.targetUserId, 128)).filter(Boolean)))
+    if (userIds.length) {
+      try {
+        const uRes = await db.collection('users').where({ userId: _.in(userIds) }).limit(100).get()
+        const usersMap = {}
+        ;(uRes.data || []).forEach(u => {
+          usersMap[u.userId] = {
+            userId: u.userId,
+            nickName: u.nickName || u.name || u.username || '校园同学',
+            avatarUrl: u.avatarUrl || u.avatar || '',
+            numericId: u.numericId || ''
+          }
+        })
+        requests.forEach(item => {
+          if (item.targetUserId && usersMap[item.targetUserId]) {
+            item.targetUserInfo = usersMap[item.targetUserId]
+          }
+        })
+      } catch (_) {}
+    }
+
+    const schoolIds = Array.from(new Set(requests.map(item => text(item.sourceSchoolId, 64)).filter(Boolean)))
+    if (schoolIds.length) {
+      try {
+        const sRes = await db.collection('schools').where({ _id: _.in(schoolIds) }).limit(100).get()
+        const schoolNameMap = {}
+        ;(sRes.data || []).forEach(s => {
+          if (s && s._id) schoolNameMap[s._id] = s.name || s.shortName || s._id
+        })
+        requests.forEach(item => {
+          if (item.sourceSchoolId && schoolNameMap[item.sourceSchoolId]) {
+            item.sourceSchoolName = schoolNameMap[item.sourceSchoolId]
+          }
+        })
+      } catch (_) {}
+    }
+
+    const pendingCount = requests.filter(item => item.status === 'pending').length
+    return ok({ requests, pendingCount }, requestId)
   }
 
   if (action === 'listUserRestrictions') {

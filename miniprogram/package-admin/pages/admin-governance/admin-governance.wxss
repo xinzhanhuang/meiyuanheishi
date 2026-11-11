@@ -657,6 +657,47 @@ page {
   margin-bottom: 16rpx;
 }
 
+.ban-req-head {
+  display: flex;
+  align-items: center;
+  flex-wrap: wrap;
+  gap: 10rpx;
+  margin-bottom: 14rpx;
+}
+
+.ban-status-pill {
+  font-size: 20rpx;
+  font-weight: 600;
+  padding: 4rpx 12rpx;
+  border-radius: 999rpx;
+}
+
+.ban-status-pending {
+  color: #b45309;
+  background: #fef3c7;
+}
+
+.ban-status-approved {
+  color: #b91c1c;
+  background: #fee2e2;
+}
+
+.ban-status-rejected {
+  color: #475569;
+  background: #e2e8f0;
+}
+
+.ban-meta-text {
+  font-size: 22rpx;
+  color: #646a73;
+  flex: 1;
+}
+
+.ban-meta-time {
+  font-size: 20rpx;
+  color: #8f959e;
+}
+
 .ban-target {
   font-size: 26rpx;
   font-weight: 600;
@@ -669,6 +710,13 @@ page {
   color: #646a73;
   display: block;
   margin-bottom: 12rpx;
+}
+
+.ban-process-note {
+  font-size: 22rpx;
+  color: #646a73;
+  display: block;
+  margin-bottom: 8rpx;
 }
 
 .log-item {

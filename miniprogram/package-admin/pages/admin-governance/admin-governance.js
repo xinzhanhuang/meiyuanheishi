@@ -141,6 +141,7 @@ Page({
     hqTotalSuggestions: 0,
     hqTotalAppeals: 0,
     hqTotalCampusAuth: 0,
+    hqTotalBanRequests: 0,
 
     // 置顶管理与吹哨记录
     currentPin: null,
@@ -510,6 +511,7 @@ Page({
       isHqDrilled: false
     })
     this.loadAdminSchools()
+    this.loadGlobalBanRequests()
   },
 
   openAuditLogsFromHome() {
@@ -518,6 +520,18 @@ Page({
       teamSubTab: 'settings',
       isHqDrilled: false
     })
+    this.loadHqAdminLogs()
+    this.loadGlobalBanRequests()
+  },
+
+  openBanRequestsFromHome() {
+    this.setData({
+      currentTab: 3,
+      teamSubTab: 'settings',
+      isHqDrilled: false
+    })
+    this.loadGlobalBanRequests()
+    this.loadAdminSchools()
     this.loadHqAdminLogs()
   },
 
@@ -544,12 +558,31 @@ Page({
     }
   },
 
+  _normalizeBanRequests(bans) {
+    const list = Array.isArray(bans) ? bans.slice() : []
+    const rank = item => (item && item.status === 'pending' ? 0 : 1)
+    list.sort((a, b) => {
+      const diff = rank(a) - rank(b)
+      if (diff !== 0) return diff
+      return (Number(b && b.createdAt) || 0) - (Number(a && a.createdAt) || 0)
+    })
+    const requests = list.map(item => Object.assign({}, item, {
+      createdAtFormatted: item && item.createdAt ? formatTimeStr(item.createdAt) : ''
+    }))
+    const pendingCount = requests.filter(item => item && item.status === 'pending').length
+    return { requests, pendingCount }
+  },
+
   async loadGlobalBanRequests() {
     if (!this.data.isHq || typeof adminService.listGlobalBanRequests !== 'function') return []
     try {
       const bans = await adminService.listGlobalBanRequests().catch(() => [])
-      this.setData({ banRequests: bans || [] })
-      return bans || []
+      const { requests, pendingCount } = this._normalizeBanRequests(bans)
+      this.setData({
+        banRequests: requests,
+        hqTotalBanRequests: pendingCount
+      })
+      return requests
     } catch (_) {
       return []
     }
@@ -1241,8 +1274,10 @@ Page({
             typeof adminService.listLogs === 'function' ? adminService.listLogs(30).catch(() => []) : Promise.resolve([]),
             typeof adminService.listSchoolsAdmin === 'function' ? adminService.listSchoolsAdmin().catch(() => ({ schools: [] })) : Promise.resolve({ schools: [] })
           ])
+          const normalizedBans = this._normalizeBanRequests(bans)
           this.setData({
-            banRequests: bans || [],
+            banRequests: normalizedBans.requests,
+            hqTotalBanRequests: normalizedBans.pendingCount,
             logs: logs || [],
             adminSchools: (schoolsAdminRes && schoolsAdminRes.schools) || []
           })
@@ -1363,6 +1398,9 @@ Page({
         hqHomeNextSkip: result.nextSkip || 0,
         hqHomeError: ''
       })
+      if (reset) {
+        this.loadGlobalBanRequests()
+      }
     } catch (error) {
       this.setData({ hqHomeError: errorText(error) })
     }

@@ -354,6 +354,17 @@
               <text class="chip-arrow">›</text>
             </view>
           </view>
+
+          <view class="overview-todo-chip" bindtap="openBanRequestsFromHome">
+            <view class="chip-main">
+              <text class="chip-icon">🚫</text>
+              <text class="chip-title">全平台封禁待审</text>
+            </view>
+            <view class="chip-badge-group">
+              <text class="chip-num {{hqTotalBanRequests > 0 ? 'text-danger' : 'text-gray'}}">{{hqTotalBanRequests || 0}}</text>
+              <text class="chip-arrow">›</text>
+            </view>
+          </view>
         </view>
 
         <!-- 各校明细待办一览 (轻量折叠卡片，确保兼容旧单测) -->
@@ -1159,15 +1170,39 @@
           <!-- 总部超管专属：封禁申请裁决 -->
           <view class="section-container hq-section">
             <view class="section-title-bar">
-              <text class="section-heading">超管全局封禁审核</text>
+              <view class="title-with-count">
+                <text class="section-heading">超管全局封禁审核</text>
+                <text class="ann-count-badge" wx:if="{{hqTotalBanRequests > 0}}">{{hqTotalBanRequests}}</text>
+              </view>
             </view>
             <view class="empty-state-sm" wx:if="{{banRequests.length === 0}}">
               <text>暂无全局封禁申请</text>
             </view>
             <view class="ban-req-card" wx:for="{{banRequests}}" wx:key="_id">
-              <text class="ban-target">申请封禁对象：{{item.targetUserId}}</text>
-              <text class="ban-reason">违规理由：{{item.reason}}</text>
-              <view class="card-actions">
+              <view class="ban-req-head">
+                <text class="ban-status-pill ban-status-{{item.status || 'pending'}}">{{item.status === 'approved' ? '已批准封禁' : (item.status === 'rejected' ? '已驳回' : '待审核')}}</text>
+                <text class="ban-meta-text">{{item.sourceSchoolName || item.sourceSchoolId || '全平台'}} · {{item.sourceAction === 'emergencyFreeze' ? '紧急冻结升级' : '人工提报'}}</text>
+                <text class="ban-meta-time" wx:if="{{item.createdAtFormatted}}">{{item.createdAtFormatted}}</text>
+              </view>
+
+              <view class="todo-user-clamp" data-userid="{{item.targetUserId}}" bindtap="viewUserProfile">
+                <image class="user-clamp-avatar" src="{{(item.targetUserInfo && item.targetUserInfo.avatarUrl) || '/images/default-avatar.png'}}" mode="aspectFill"></image>
+                <view class="user-clamp-info">
+                  <view class="user-clamp-top">
+                    <text class="user-clamp-name">{{(item.targetUserInfo && (item.targetUserInfo.nickName || item.targetUserInfo.name)) || '待核查用户'}}</text>
+                    <text class="user-clamp-tag">申请全平台封禁</text>
+                  </view>
+                  <view class="user-clamp-sub">
+                    <text class="user-clamp-id">用户ID: {{item.targetUserId || '未知'}}</text>
+                    <text class="user-clamp-hint">点击核查该账号资料与历史 ›</text>
+                  </view>
+                </view>
+              </view>
+
+              <text class="ban-reason">违规理由：{{item.reason || '未填写违规说明'}}</text>
+              <text class="ban-process-note" wx:if="{{item.status !== 'pending' && item.processReason}}">审批意见：{{item.processReason}}</text>
+
+              <view class="card-actions" wx:if="{{item.status === 'pending'}}">
                 <button class="btn-danger" size="mini" data-id="{{item._id}}" bindtap="handleApproveBan">批准封禁</button>
                 <button class="btn-sub" size="mini" data-id="{{item._id}}" bindtap="handleRejectBan">驳回</button>
               </view>
