@@ -219,7 +219,8 @@ test('xiaoxi.wxml renders Xiaohongshu-style violation bar card without feng avat
   assert.ok(xiaoxiWxml.includes('post-violation-card'), 'Must contain post-violation-card class')
   assert.ok(xiaoxiWxml.includes('violation-header'), 'Must contain violation-header')
   assert.ok(xiaoxiWxml.includes('violation-title'), 'Must contain violation-title')
-  assert.ok(xiaoxiWxml.includes('帖子违规提示'), 'Must display 帖子违规提示')
+  assert.ok(xiaoxiWxml.includes('帖子已隐藏'), 'Must display 帖子已隐藏')
+  assert.ok(xiaoxiWxml.includes('card-notice'), 'Must include non-violation notice card style')
   assert.ok(xiaoxiWxml.includes('violation-time'), 'Must display violation-time')
   assert.ok(xiaoxiWxml.includes('笔记内容：'), 'Must contain 笔记内容 label')
   assert.ok(xiaoxiWxml.includes('处理原因：'), 'Must contain 处理原因 label')
@@ -260,5 +261,30 @@ test('xiaoxi page loadMessages automatically enriches violation notifications wi
   // 必须自动补齐笔记的具体正文内容
   assert.equal(systemMsg.ywnr, '出二手九成新美术画板，低价转让！')
   assert.equal(systemMsg.nr, '出二手九成新美术画板，低价转让！')
+})
+
+test('consolidated system notification types stay slim (9 active types) and host_grant/post_network_retry open cleanly', () => {
+  assert.deepEqual(
+    Array.from(messageService.SYSTEM_TYPES).sort(),
+    ['announcement', 'comment_moderation', 'host_assessment', 'host_grant', 'jubao', 'post_audit_fail', 'post_moderation', 'post_network_retry', 'user_restriction']
+  )
+
+  const loginSource = fs.readFileSync(path.join(__dirname, '../cloudfunctions/login/index.js'), 'utf8')
+  assert.ok(loginSource.includes("'comment_moderation'"), 'login markMessageRead 必须识别 comment_moderation')
+  assert.ok(loginSource.includes("'post_network_retry'"), 'login markMessageRead 必须识别 post_network_retry')
+  assert.ok(!loginSource.includes("'jubaoplus'") && !loginSource.includes("'appeal_result'"), 'login markMessageRead 应清理已退役类型')
+
+  const { page, navigations, modals } = createXiaoxiPage({ userInfo: { message: [], dzmessage: [] } })
+  page.data.message = [
+    { id: 'hg1', type: 'host_grant', name: '小主持人任命通知', plnr: '您已成为本校小主持人' },
+    { id: 'nr1', type: 'post_network_retry', isorder: true }
+  ]
+  page.chakan({ currentTarget: { dataset: { id: 'hg1', type: 'host_grant', schoolId: 'A' } } })
+  assert.equal(modals.length, 1)
+  assert.equal(modals[0].title, '小主持人任命通知')
+  assert.equal(modals[0].content, '您已成为本校小主持人')
+
+  page.chakan({ currentTarget: { dataset: { id: 'nr1', type: 'post_network_retry', isorder: true } } })
+  assert.equal(navigations[0], '/package-post/pages/post/post?neworder=true')
 })
 

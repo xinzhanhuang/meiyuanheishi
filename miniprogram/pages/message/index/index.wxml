@@ -85,7 +85,7 @@
           </view>
 
           <!-- 动作说明文案 -->
-          <view class="message-action-text {{item.type === 'user_restriction' || item.type === 'jubao' || item.type === 'jubaoplus' ? 'danger-text' : ''}}">
+          <view class="message-action-text {{item.type === 'user_restriction' || item.type === 'jubao' ? 'danger-text' : ''}}">
             {{item.actionText}}
           </view>
 

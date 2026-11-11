@@ -73,7 +73,7 @@ page {
 }
 
 .xhs-top-banner-warning .xhs-banner-text {
-  color: #873800;
+  color: #d9480f;
 }
 
 /* 恢复展示状态顶部横幅（清新绿） */
@@ -162,13 +162,13 @@ page {
 
 .badge-danger {
   background-color: #fff1f0;
-  color: #e05353;
+  color: #cf1322;
   border: 1rpx solid #ffa39e;
 }
 
 .badge-normal {
   background-color: #f6ffed;
-  color: #52c41a;
+  color: #0f6c38;
   border: 1rpx solid #b7eb8f;
 }
 
@@ -187,11 +187,11 @@ page {
 }
 
 .text-danger {
-  color: #e05353;
+  color: #cf1322;
 }
 
 .text-success {
-  color: #07c160;
+  color: #0f6c38;
 }
 
 .xhs-info-row {
@@ -331,11 +331,11 @@ page {
 .appeal-status-tag {
   font-size: 27rpx;
   font-weight: bold;
-  color: #d46b08;
+  color: #d9480f;
 }
 
 .tag-success {
-  color: #389e0d;
+  color: #0f6c38;
 }
 
 .tag-danger {

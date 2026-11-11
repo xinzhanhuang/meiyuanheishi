@@ -86,8 +86,8 @@ Page({
 
       // 1. 账号处罚/解限/申诉结果通知：彻底拆解“处理原因”、“处罚说明”与“管控范围”，防止内容重复
       if (item.type === 'user_restriction') {
-        const isApprove = item.subType === 'appeal_approved' || item.appealDecision === 'approved' || item.subType === 'unban'
-        let rawReason = item.moderationReason || item.reason || (typeof item.plnr === 'string' ? item.plnr.replace(/^账号受到限制：|^账号已被紧急冻结[^：:]*[：:]|^您的账号申诉未通过[：:]|^您的账号限制已解除[：:]/, '') : '') || (isApprove ? '管理员已恢复正常权限' : '违反校园社区规范')
+        const isApprove = item.subType === 'appeal_approved' || item.appealDecision === 'approved' || item.subType === 'unban' || item.action === 'restoreRestriction'
+        let rawReason = item.moderationReason || item.reason || (typeof item.plnr === 'string' ? item.plnr.replace(/^账号受到限制：|^账号已被紧急冻结[^：:]*[：:]|^您的账号申诉未通过[：:]|^您的账号限制已解除[：:]|^您的账号已恢复正常[：:]/, '') : '') || (isApprove ? '管理员已恢复正常权限' : '违反校园社区规范')
 
         const isEmergencyFreeze = item.restrictionType === 'emergency_freeze' ||
           (typeof item.plnr === 'string' && item.plnr.includes('紧急冻结')) ||
@@ -145,7 +145,7 @@ Page({
       }
 
       // 2. 帖子违规/恢复/申诉通知：彻底拆解“处理原因/恢复说明”与“笔记正文内容”，防止两者内容重复
-      if (['post_moderation', 'jubao', 'jubaoplus', 'reject'].includes(item.type)) {
+      if (['post_moderation', 'jubao'].includes(item.type)) {
         let postContent = item.postText || item.ywnr || item.nr || item.zbtitle || ''
         if (!postContent) {
           const pid = item.postId || item.ssid
@@ -196,7 +196,7 @@ Page({
 
     // 针对缺失正文的违规提示，异步尝试查询原帖内容回填
     if (currentTab === 'system' || currentTab === 'interactive') {
-      const missingItems = activeList.filter(m => m && ['post_moderation', 'jubao', 'jubaoplus', 'reject'].includes(m.type) && !m.ywnr && !m.nr && !m.zbtitle)
+      const missingItems = activeList.filter(m => m && ['post_moderation', 'jubao'].includes(m.type) && !m.ywnr && !m.nr && !m.zbtitle)
       if (missingItems.length > 0 && postService && typeof postService.getPost === 'function') {
         const currentSchoolId = (app && typeof app.getCurrentSchoolId === 'function' && app.getCurrentSchoolId()) || ''
         missingItems.forEach(m => {
@@ -346,7 +346,7 @@ Page({
 
     // 1. 帖子/评论违规/下架/恢复通知：跳转至“审核详情”独立界面，并携带 noticeMode 快照以精准区分下架与恢复
     if ((!e.currentTarget.dataset.isorder && postType === 'ss' &&
-        ['jubao', 'jubaoplus', 'post_moderation', 'reject'].includes(type)) || type === 'comment_moderation') {
+        ['jubao', 'post_moderation'].includes(type)) || type === 'comment_moderation') {
       const isRestored = currentMsgItem.moderationAction === 'restored' || currentMsgItem.moderationAction === 'appeal_approved'
       const isAppealRejected = currentMsgItem.moderationAction === 'appeal_rejected'
       const noticeMode = isRestored ? 'restored' : isAppealRejected ? 'appeal_rejected' : 'violation'
@@ -422,34 +422,7 @@ Page({
       return
     }
 
-    // 2.1 评论/回复审核未通过通知：点击直接跳转帖子并回填草稿重新编辑（完整保留一级评论与二级回复上下文）
-    if (type === 'comment_audit_fail') {
-      const msgItem = currentMsgItem.id ? currentMsgItem : ((this.data.message || []).find(m => m.id === id) || {})
-      const targetPostId = msgItem.postId || msgItem.ssid || ssid || id
-      const schoolId = msgItem.schoolId || e.currentTarget.dataset.schoolId || ''
-      const draftText = msgItem.draftText || msgItem.content || ''
-      let url = `/pages/plate2/plate2?id=${encodeURIComponent(targetPostId)}&postId=${encodeURIComponent(targetPostId)}&schoolId=${encodeURIComponent(schoolId)}&draftText=${encodeURIComponent(draftText)}&source=message`
-      if (msgItem.isReply || msgItem.replyContext) {
-        url += `&isReply=1`
-        if (msgItem.replyTargetName) url += `&replyTargetName=${encodeURIComponent(msgItem.replyTargetName)}`
-        if (msgItem.rootCommentId) url += `&rootCommentId=${encodeURIComponent(msgItem.rootCommentId)}`
-        if (msgItem.replyToCommentId) url += `&replyToCommentId=${encodeURIComponent(msgItem.replyToCommentId)}`
-        if (msgItem.replyContext) {
-          try {
-            const ctxStr = typeof msgItem.replyContext === 'string' ? msgItem.replyContext : JSON.stringify(msgItem.replyContext)
-            url += `&replyContext=${encodeURIComponent(ctxStr)}`
-          } catch (_) {}
-          try {
-            const app = getApp()
-            if (app) app._pendingReplyDraftContext = msgItem.replyContext
-          } catch (_) {}
-        }
-      }
-      wx.navigateTo({ url })
-      return
-    }
-
-    // 2.2 发帖/派单审核未通过或网络待重试通知：点击直接跳转回发布页并自动回填草稿重新编辑
+    // 2.2 发帖/派单未完成或审核未通过通知：点击直接跳转回发布页并自动回填草稿重新编辑
     if (type === 'post_audit_fail' || type === 'post_network_retry') {
       const datasetItem = e.currentTarget.dataset.item || {}
       const msgItem = currentMsgItem.id ? currentMsgItem : ((this.data.message || []).find(m => m.id === id) || datasetItem)
@@ -460,51 +433,8 @@ Page({
       return
     }
 
-    // 3. 申诉结果通知：精准携带复核快照并跳转帖子审核详情
-    if (type === 'appeal_result') {
-      const targetPostId = e.currentTarget.dataset.postId || ssid
-      if (targetPostId) {
-        const isApproved = currentMsgItem.status === 'approved' || currentMsgItem.moderationAction === 'appeal_approved'
-        const noticeMode = isApproved ? 'restored' : 'appeal_rejected'
-        const reason = currentMsgItem.moderationReason || currentMsgItem.plnr || currentMsgItem.content || (isApproved ? '经复核内容符合规范，已恢复展示' : '申诉未通过')
-        const action = isApproved ? 'restored' : 'rejected'
-        const schoolId = currentMsgItem.schoolId || e.currentTarget.dataset.schoolId || ''
-        const time = currentMsgItem.time || ''
-        const nr = currentMsgItem.ywnr || currentMsgItem.zbtitle || ''
-
-        const contextData = {
-          postId: targetPostId,
-          noticeMode,
-          reason,
-          action,
-          schoolId,
-          time,
-          nr
-        }
-        try {
-          const appInstance = getApp()
-          if (appInstance) {
-            appInstance._currentAuditNoticeContext = contextData
-          }
-        } catch (_) {}
-
-        wx.navigateTo({
-          url: `/package-post/pages/post/audit-detail/audit-detail?postId=${encodeURIComponent(targetPostId)}&noticeMode=${encodeURIComponent(noticeMode)}&reason=${encodeURIComponent(reason)}&action=${encodeURIComponent(action)}&schoolId=${encodeURIComponent(schoolId)}&time=${encodeURIComponent(time)}&nr=${encodeURIComponent(nr)}`
-        })
-      } else {
-        const msgItem = currentMsgItem.id ? currentMsgItem : ((this.data.message || []).find(m => m.id === id) || {})
-        wx.showModal({
-          title: '申诉复核反馈',
-          content: msgItem.plnr || msgItem.content || '您的申诉已有复核结果，请留意帖子状态。',
-          showCancel: false,
-          confirmText: '我知道了'
-        })
-      }
-      return
-    }
-
-    // 4. 系统公告/活动通知：无目标页时提供完整文本可读弹窗兜底
-    if (type === 'announcement' || type === 'host_assessment') {
+    // 4. 系统公告/主持人权责变更/月度考核通知：弹窗阅读全文
+    if (type === 'announcement' || type === 'host_grant' || type === 'host_assessment') {
       const msgItem = currentMsgItem.id ? currentMsgItem : ((this.data.message || []).find(m => m.id === id) || {})
       wx.showModal({
         title: msgItem.name || '系统公告',

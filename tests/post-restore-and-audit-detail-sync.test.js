@@ -88,9 +88,9 @@ test('audit-detail page detects restored live post and reflects restored state e
   assert.equal(pageInstance.data.moderation.action, 'restored')
   assert.equal(pageInstance.data.moderation.actionText, '内容已恢复正常展示')
   assert.equal(pageInstance.data.post.nr, '被解封的正常帖子内容')
-  // 原 pending 申诉应自动同步显示为 approved（申诉已通过）
+  // 原 pending 申诉应自动同步显示为 approved（已恢复展示）
   assert.equal(pageInstance.data.appeal.status, 'approved')
-  assert.equal(pageInstance.data.appeal.statusText, '申诉已通过')
+  assert.equal(pageInstance.data.appeal.statusText, '已恢复展示')
 })
 
 test('plate2-data jiazai resets isModeratedHidden and moderationNotice when post is active', async () => {

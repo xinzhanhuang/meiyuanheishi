@@ -25,7 +25,7 @@ test('appeal.wxml keeps restriction status text inline and appeal.js strips redu
   const wxml = fs.readFileSync(path.join(ROOT, 'miniprogram/pages/my/appeal/appeal.wxml'), 'utf8')
   assert.match(
     wxml,
-    /<text class="info-label">限制状态：<\/text>\s*<text class="info-val" style="\{\{noticeSnapshot\.isCurrentRestored[^"]*">\{\{noticeSnapshot\.isCurrentRestored \? '已撤销解除（当前已恢复正常）' : '正在管控生效中'\}\}<\/text>/
+    /<text class="info-label">限制状态：<\/text>\s*<text class="info-val" style="\{\{noticeSnapshot\.isCurrentRestored[^"]*">\{\{noticeSnapshot\.isCurrentRestored \? '账号已恢复正常' : '正在管控生效中'\}\}<\/text>/
   )
 
   const originalLoad = Module._load

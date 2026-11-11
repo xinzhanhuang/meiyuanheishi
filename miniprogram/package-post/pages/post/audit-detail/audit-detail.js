@@ -277,11 +277,11 @@ Page({
         if (isRestored && appealStatus === 'pending') {
           // 帖子已被恢复，申诉自动标记已通过
           appealStatus = 'approved'
-          statusText = '申诉已通过'
+          statusText = '已恢复展示'
         } else if (appealStatus === 'pending') {
           statusText = '申诉复核中'
         } else if (appealStatus === 'approved') {
-          statusText = '申诉已通过'
+          statusText = '已恢复展示'
         } else if (appealStatus === 'rejected') {
           statusText = '申诉未通过'
         }
@@ -298,7 +298,7 @@ Page({
       } else if (isRestored) {
         this.setData({
           'appeal.status': 'approved',
-          'appeal.statusText': '申诉已通过',
+          'appeal.statusText': '已恢复展示',
           'appeal.processReason': '经管理员复核，内容已恢复正常展示'
         })
       }

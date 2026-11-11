@@ -264,7 +264,7 @@ page {
 }
 
 .violation-reason {
-  color: #e03131;
+  color: #cf1322;
   font-weight: 500;
   overflow: hidden;
   text-overflow: ellipsis;
@@ -275,6 +275,10 @@ page {
 
 .card-restored .violation-reason {
   color: #0f6c38;
+}
+
+.card-notice .violation-reason {
+  color: #d9480f;
 }
 
 .violation-content-container {

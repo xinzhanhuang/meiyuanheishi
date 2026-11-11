@@ -25,12 +25,12 @@ test('account-appeal-rejection-notification: 前端消息页面对账号申诉�
 
   // 1. message/index/index.js 中的 formatSummary 必须区分并直接展示精简小标题
   assert.ok(msgJs.includes('账号申诉未通过'), 'formatSummary 必须支持 账号申诉未通过')
-  assert.ok(msgJs.includes('账号申诉已通过'), 'formatSummary 必须支持 账号申诉已通过')
-  assert.ok(msgJs.includes('帖子申诉已通过'), 'formatSummary 必须支持 帖子申诉已通过')
+  assert.ok(msgJs.includes('账号已恢复正常'), 'formatSummary 必须支持 账号已恢复正常')
+  assert.ok(msgJs.includes('帖子已恢复展示'), 'formatSummary 必须支持 帖子已恢复展示')
 
   // 2. xiaoxi.wxml 必须展示动态精简小标题并纳入通栏卡片结构（去除左侧铃铛头像）
   assert.ok(msgWxml.includes('账号申诉未通过'), 'xiaoxi.wxml 必须展示 账号申诉未通过')
-  assert.ok(msgWxml.includes('账号申诉已通过'), 'xiaoxi.wxml 必须展示 账号申诉已通过')
+  assert.ok(msgWxml.includes('账号已恢复正常'), 'xiaoxi.wxml 必须展示 账号已恢复正常')
   assert.ok(msgWxml.includes('账号处罚通知'), 'xiaoxi.wxml 必须展示 账号处罚通知')
   assert.ok(msgWxml.includes("item0.type==='user_restriction'||item0.type==='post_moderation'"), 'xiaoxi.wxml 必须将账号通知纳入无头像的极简通栏卡片')
 

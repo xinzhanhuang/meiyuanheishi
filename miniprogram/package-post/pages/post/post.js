@@ -471,8 +471,8 @@ Page({
 
         const failNotice = {
           id: 'post_fail_' + Date.now(),
-          type: 'post_audit_fail',
-          name: isOrder ? '派单发布未通过' : '发帖审核未通过',
+          type: noticeType,
+          name: noticeName,
           photo: '/images/menu/msg_system.png',
           time: Date.now(),
           read: false,

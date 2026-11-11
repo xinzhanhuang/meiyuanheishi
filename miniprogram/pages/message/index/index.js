@@ -17,9 +17,9 @@ try {
 } catch (_) {}
 
 const SYSTEM_TYPES = new Set([
-  'jubao', 'jubaoplus', 'post_moderation', 'appeal_result',
-  'user_restriction', 'announcement', 'host_grant', 'host_assessment', 'reject',
-  'comment_audit_fail', 'comment_moderation', 'post_audit_fail', 'post_network_retry'
+  'jubao', 'post_moderation', 'user_restriction', 'announcement',
+  'host_grant', 'host_assessment', 'comment_moderation',
+  'post_audit_fail', 'post_network_retry'
 ])
 
 function formatTime(val) {
@@ -87,42 +87,37 @@ function formatSummary(msg) {
     case 'order_canceled':
       return '订单已被取消'
     case 'jubao':
-      return `你的${isOrder ? '订单' : '帖子'}被举报隐藏`
-    case 'jubaoplus':
-      return `你的${isOrder ? '订单' : '帖子'}已被管理员封禁`
+      return isOrder ? '派单已下架' : '帖子已隐藏'
     case 'post_moderation':
-      if (msg.moderationAction === 'appeal_approved') return '帖子申诉已通过'
+      if (msg.moderationAction === 'appeal_approved' || msg.moderationAction === 'restored') {
+        return isOrder ? '派单已恢复展示' : '帖子已恢复展示'
+      }
       if (msg.moderationAction === 'appeal_rejected') return '帖子申诉未通过'
-      return msg.moderationAction === 'restored' ? '帖子已恢复正常展示' : '帖子隐藏'
-    case 'appeal_result':
-      if (msg.moderationAction === 'appeal_approved' || msg.status === 'approved') return '帖子申诉已通过'
-      if (msg.moderationAction === 'appeal_rejected' || msg.status === 'rejected') return '帖子申诉未通过'
-      return '帖子申诉结果已更新'
+      return isOrder ? '派单已下架' : '帖子已隐藏'
     case 'user_restriction':
       if (msg.subType === 'appeal_rejected' || msg.appealDecision === 'rejected') {
         return '账号申诉未通过'
       }
-      if (msg.subType === 'appeal_approved' || msg.appealDecision === 'approved') {
-        return '账号申诉已通过'
-      }
-      if (msg.subType === 'unban' || msg.action === 'restoreRestriction') {
-        return '账号限制已解除'
+      if (msg.subType === 'appeal_approved' || msg.appealDecision === 'approved' || msg.subType === 'unban' || msg.action === 'restoreRestriction') {
+        return '账号已恢复正常'
       }
       return '账号处罚通知'
     case 'announcement':
-      return msg.title || '收到一条校园公告'
+      return msg.title || msg.name || '收到一条校园公告'
     case 'host_grant':
-      return '校园主持人权限变动通知'
-    case 'comment_audit_fail':
-      return '评论含有敏感内容未通过（点击去修改）'
+      return msg.name || '主持人权限变动通知'
     case 'comment_moderation':
+      if (msg.moderationAction === 'appeal_approved' || msg.moderationAction === 'restored' || msg.subType === 'appeal_approved') {
+        return '评论已恢复展示'
+      }
+      if (msg.moderationAction === 'appeal_rejected' || msg.subType === 'appeal_rejected') {
+        return '评论申诉未通过'
+      }
       return msg.name ? `${msg.name}（点击查看详情与申诉）` : '评论违规下架通知（点击查看详情与申诉）'
     case 'post_audit_fail':
-      return `${isOrder ? '派单' : '发帖'}审核未通过（点击重新编辑）`
+      return `${isOrder ? '派单' : '发帖'}未完成（点击重新编辑）`
     case 'post_network_retry':
-      return `${isOrder ? '派单' : '发帖'}未完成（草稿已保存，点击继续发布）`
-    case 'reject':
-      return '派单审核未通过通知'
+      return `${isOrder ? '派单' : '发帖'}未完成（草稿已保存，点击继续）`
     default:
       if (msg.liuyan) return `${name}: ${msg.liuyan}`
       if (msg.content) return msg.content
@@ -351,7 +346,7 @@ Page({
     }
 
     // 2. 帖子/评论违规/下架/恢复/申诉结果通知：跳转至“审核详情”独立界面，并携带 noticeMode 快照以精准区分下架与恢复
-    if (targetPostId && ['jubao', 'jubaoplus', 'post_moderation', 'reject', 'appeal_result', 'comment_moderation'].includes(type)) {
+    if (targetPostId && ['jubao', 'post_moderation', 'comment_moderation'].includes(type)) {
       const isRestored = raw.moderationAction === 'restored' || raw.moderationAction === 'appeal_approved' || raw.status === 'approved'
       const isAppealRejected = raw.moderationAction === 'appeal_rejected' || raw.status === 'rejected'
       const noticeMode = isRestored ? 'restored' : isAppealRejected ? 'appeal_rejected' : 'violation'
@@ -390,32 +385,7 @@ Page({
       return
     }
 
-    // 2.1 评论/回复审核未通过通知：点击直接跳转帖子并回填草稿重新编辑（完整保留一级评论与二级回复上下文）
-    if (type === 'comment_audit_fail') {
-      const schoolId = raw.schoolId || ''
-      const draftText = raw.draftText || raw.content || ''
-      let url = `/pages/plate2/plate2?id=${encodeURIComponent(targetPostId)}&postId=${encodeURIComponent(targetPostId)}&schoolId=${encodeURIComponent(schoolId)}&draftText=${encodeURIComponent(draftText)}&source=message`
-      if (raw.isReply || raw.replyContext) {
-        url += `&isReply=1`
-        if (raw.replyTargetName) url += `&replyTargetName=${encodeURIComponent(raw.replyTargetName)}`
-        if (raw.rootCommentId) url += `&rootCommentId=${encodeURIComponent(raw.rootCommentId)}`
-        if (raw.replyToCommentId) url += `&replyToCommentId=${encodeURIComponent(raw.replyToCommentId)}`
-        if (raw.replyContext) {
-          try {
-            const ctxStr = typeof raw.replyContext === 'string' ? raw.replyContext : JSON.stringify(raw.replyContext)
-            url += `&replyContext=${encodeURIComponent(ctxStr)}`
-          } catch (_) {}
-          try {
-            const app = getApp()
-            if (app) app._pendingReplyDraftContext = raw.replyContext
-          } catch (_) {}
-        }
-      }
-      wx.navigateTo({ url })
-      return
-    }
-
-    // 2.2 发帖/派单审核未通过或网络待重试通知：点击直接跳转回发布页并自动回填草稿
+    // 2.2 发帖/派单未完成或审核未通过通知：点击直接跳转回发布页并自动回填草稿
     if (type === 'post_audit_fail' || type === 'post_network_retry') {
       const isOrder = Boolean(raw.isorder || raw.postType === 'order')
       wx.navigateTo({
@@ -424,8 +394,8 @@ Page({
       return
     }
 
-    // 3. 系统公告或活动通知：弹窗阅读
-    if (type === 'announcement' || type === 'host_assessment') {
+    // 3. 系统公告、主持人权责变动或考核通知：弹窗阅读
+    if (type === 'announcement' || type === 'host_grant' || type === 'host_assessment') {
       wx.showModal({
         title: raw.name || '系统公告',
         content: raw.plnr || raw.content || '暂无详细内容',

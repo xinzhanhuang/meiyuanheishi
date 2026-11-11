@@ -285,7 +285,7 @@ async function syncAuthorModerationState(db, _, { postId, authorId, action, reas
         postId, ssid: postId, postType: 'ss', schoolId: schoolId || '', time: now || Date.now(),
         moderationAction: decision === 'approved' ? 'appeal_approved' : 'appeal_rejected',
         moderationReason: reason,
-        name: decision === 'approved' ? '帖子申诉已通过' : '帖子申诉未通过',
+        name: decision === 'approved' ? '帖子已恢复展示' : '帖子申诉未通过',
         plnr: reason, ywnr: postContent, nr: postContent, liuyan: false
       }
       if (existingIdx !== -1) {
@@ -302,7 +302,7 @@ async function syncAuthorModerationState(db, _, { postId, authorId, action, reas
         postId, ssid: postId, postType: 'ss', schoolId: schoolId || '', time: now || Date.now(),
         moderationAction: isHide ? 'hidden' : 'restored',
         moderationReason: reason,
-        name: isHide ? '帖子隐藏' : '帖子已恢复',
+        name: isHide ? '帖子已隐藏' : '帖子已恢复展示',
         plnr: reason, ywnr: postContent, nr: postContent, liuyan: false
       }
       if (existingIdx !== -1) {
@@ -366,12 +366,12 @@ async function notifyUserAppealResult(db, _, { targetUserId, appealId, decision,
       appealId,
       restrictionId: restrictionId || '',
       schoolId: schoolId || (owner.homeSchoolId || owner.schoolId || 'all'),
-      name: isApprove ? '账号申诉已通过' : '账号申诉未通过',
+      name: isApprove ? '账号已恢复正常' : '账号申诉未通过',
       reason: reason || (isApprove ? '经复核符合规范，已恢复权限' : '未符合解除条件，维持原有管控决定'),
       scopeDesc: isApprove ? '全部发帖与互动功能已恢复正常' : '校园社区互动与发帖功能受限中',
       durationText: appealDurationText,
       plnr: isApprove
-        ? `您的账号限制申诉已通过，限制已解除：${reason || '管理员已恢复正常权限'}`
+        ? `您的账号已恢复正常：${reason || '管理员已恢复正常权限'}`
         : `您的账号申诉未通过：${reason || '未符合解除条件，维持原有管控决定'}${appealDurationText ? `（${appealDurationText}）` : ''}`,
       content: isApprove ? '全部发帖与互动功能已恢复正常' : '校园社区互动与发帖功能受限中',
       moderationReason: reason || '',
@@ -419,10 +419,10 @@ async function notifyUserCommentAppealResult(db, _, { targetUserId, commentId, p
       commentId: commentId || '',
       postId: postId || '',
       schoolId: schoolId || (owner.homeSchoolId || owner.schoolId || ''),
-      name: isApprove ? '评论申诉已通过' : '评论申诉未通过',
+      name: isApprove ? '评论已恢复展示' : '评论申诉未通过',
       reason: reason || (isApprove ? '经复核符合规范，已恢复展示' : '未符合解除条件，维持原有处置决定'),
       moderationReason: reason || (isApprove ? '经复核符合规范，已恢复展示' : '未符合解除条件，维持原有处置决定'),
-      plnr: isApprove ? `您的评论申诉已通过：${reason || '管理员已恢复正常权限'}` : `您的评论申诉未通过：${reason || '维持原有处置决定'}`,
+      plnr: isApprove ? `您的评论已恢复展示：${reason || '管理员已恢复正常权限'}` : `您的评论申诉未通过：${reason || '维持原有处置决定'}`,
       content: isApprove ? '评论已恢复正常展示' : '维持原有处置决定',
       time: now || Date.now(),
       read: false
@@ -4368,10 +4368,10 @@ async function main(event = {}, context) {
             restrictionId,
             restrictionType: existingRestriction ? (existingRestriction.type || '') : '',
             schoolId: restriction.scopeSchoolId === '*' ? (target.homeSchoolId || target.schoolId || 'all') : restriction.scopeSchoolId,
-            name: '账号限制已解除',
+            name: '账号已恢复正常',
             reason: event.reason || '管理员已恢复正常权限',
             scopeDesc: '全部发帖与互动功能已恢复正常',
-            plnr: `您的账号限制已解除：${event.reason || '管理员已恢复正常权限'}`,
+            plnr: `您的账号已恢复正常：${event.reason || '管理员已恢复正常权限'}`,
             content: '全部发帖与互动功能已恢复正常',
             time: now,
             read: false
@@ -4543,10 +4543,10 @@ async function main(event = {}, context) {
               restrictionId: freezeIdsToClose[0],
               restrictionType: 'emergency_freeze',
               schoolId: targetUser.homeSchoolId || targetUser.schoolId || 'all',
-              name: '账号限制已解除',
+              name: '账号已恢复正常',
               reason: restoreReason,
               scopeDesc: '全部发帖与互动功能已恢复正常',
-              plnr: `您的账号限制已解除：${restoreReason}`,
+              plnr: `您的账号已恢复正常：${restoreReason}`,
               content: '全部发帖与互动功能已恢复正常',
               time: now,
               read: false

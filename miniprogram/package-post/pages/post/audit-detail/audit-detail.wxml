@@ -122,10 +122,10 @@
           <view class="appeal-tip-sub">管理人员将在 24 小时内进行人工复核，复核通过后内容将自动恢复展示。</view>
         </view>
 
-        <!-- 状态 2：申诉已通过 / 帖子已恢复 -->
+        <!-- 状态 2：已恢复展示 -->
         <view class="appeal-status-box status-box-approved" wx:elif="{{appeal.status === 'approved' || isCurrentlyRestored}}">
           <view class="appeal-status-header">
-            <text class="appeal-status-tag tag-success">✅ 申诉已通过 / 限制已撤销</text>
+            <text class="appeal-status-tag tag-success">✅ 已恢复展示</text>
           </view>
           <view class="appeal-detail-item" wx:if="{{appeal.processReason}}">
             <text class="label">复核答复：</text>

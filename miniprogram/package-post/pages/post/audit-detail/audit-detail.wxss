@@ -227,15 +227,15 @@ page {
 .appeal-status-tag {
   font-size: 27rpx;
   font-weight: bold;
-  color: #d35400;
+  color: #d9480f;
 }
 
 .tag-success {
-  color: #27ae60;
+  color: #0f6c38;
 }
 
 .tag-danger {
-  color: #c0392b;
+  color: #cf1322;
 }
 
 .appeal-time {
@@ -409,12 +409,12 @@ page {
 .restored-status-title {
   font-size: 29rpx;
   font-weight: 700;
-  color: #237804;
+  color: #0f6c38;
 }
 
 .restored-desc-text {
   font-size: 26rpx;
-  color: #389e0d;
+  color: #0f6c38;
   line-height: 38rpx;
   margin-bottom: 10rpx;
 }
@@ -425,7 +425,7 @@ page {
 }
 
 .text-restored {
-  color: #237804 !important;
+  color: #0f6c38 !important;
   font-weight: 600;
 }
 
@@ -433,7 +433,7 @@ page {
   margin-top: 12rpx;
   display: inline-block;
   background-color: #f6ffed;
-  color: #389e0d;
+  color: #0f6c38;
   font-size: 22rpx;
   font-weight: 500;
   padding: 4rpx 14rpx;

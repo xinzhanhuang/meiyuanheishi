@@ -153,7 +153,7 @@ test('3. message index page computes counts, latest summaries, and syncs badges'
   // 验证最新一条消息摘要（互动最新为点赞 16:00）
   assert.ok(page.data.latestMessages.interactive.summary.includes('李四 赞了你的帖子'))
   assert.ok(page.data.latestMessages.order.summary.includes('张三 接了你的派单'))
-  assert.ok(page.data.latestMessages.system.summary.includes('帖子已恢复正常展示'))
+  assert.ok(page.data.latestMessages.system.summary.includes('帖子已恢复展示'))
 
   // 验证点击分类跳转
   page.navigateToCategory({ currentTarget: { dataset: { tab: 'order' } } })

@@ -1376,36 +1376,6 @@ Page({
       icon: 'none',
       duration: 3000
     });
-
-    // type: 'comment_audit_fail' - 同步发评即时拦截原地闭环，由页面输入框直接承载草稿，无需向系统通知推送冗余假消息
-    const postTitle = (this.data.ss_xx && (this.data.ss_xx.title || (this.data.ss_xx.ss_xx && this.data.ss_xx.ss_xx.nr))) || '原帖内容';
-    const targetName = (replyContext && replyContext.targetName) || '';
-    const notice = {
-      id: 'audit_fail_' + Date.now(),
-      type: 'comment_audit_fail',
-      name: isReply ? `回复审核未通过` : '评论审核未通过',
-      photo: '/images/menu/msg_system.png',
-      time: Date.now(),
-      read: false,
-      schoolId: this.data.schoolId,
-      postId: this.data.id,
-      postTitle: postTitle,
-      ywnr: postTitle,
-      content: text,
-      plnr: text,
-      draftText: text,
-      reason: reason,
-      imgs: imgs || [],
-      isReply: Boolean(isReply),
-      replyTargetName: targetName,
-      rootCommentId: (replyContext && replyContext.rootCommentId) || '',
-      replyToCommentId: (replyContext && replyContext.replyToCommentId) || '',
-      replyContext: replyContext || null
-    };
-    // 同步拦截已当场还原草稿至输入框，无需向消息中心推送未读通知
-    // if (app && typeof app.addAuditFailNotice === 'function') {
-    //   app.addAuditFailNotice(notice);
-    // }
   },
 
   async fasong() {

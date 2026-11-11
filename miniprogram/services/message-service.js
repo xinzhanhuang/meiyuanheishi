@@ -3,9 +3,9 @@ function records(value) {
 }
 
 const SYSTEM_TYPES = new Set([
-  'jubao', 'jubaoplus', 'post_moderation', 'appeal_result',
-  'user_restriction', 'announcement', 'host_grant', 'host_assessment', 'reject',
-  'comment_audit_fail', 'comment_moderation', 'post_audit_fail', 'post_network_retry'
+  'jubao', 'post_moderation', 'user_restriction', 'announcement',
+  'host_grant', 'host_assessment', 'comment_moderation',
+  'post_audit_fail', 'post_network_retry'
 ])
 
 function filterMessages(value, app) {
