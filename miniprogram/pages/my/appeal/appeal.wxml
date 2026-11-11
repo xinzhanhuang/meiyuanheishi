@@ -60,7 +60,6 @@
       <!-- 分支 A：从解封通知进入 (展示清爽解封恢复明细) -->
       <view class="section-card xhs-result-card" wx:if="{{noticeSnapshot && noticeSnapshot.mode === 'unban'}}">
         <view class="xhs-card-title">账号权限恢复通知</view>
-        <view class="xhs-result-text text-success">限制已解除（功能全面恢复）</view>
         <view class="xhs-info-row">
           <text class="info-label">恢复范围：</text>
           <text class="info-val">{{noticeSnapshot.scopeText || '全部发帖与互动功能已恢复正常'}}</text>
