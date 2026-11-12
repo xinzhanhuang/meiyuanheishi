@@ -581,9 +581,11 @@ Page({
     // onLoad 的 jiazai 刚结束时无需立刻重复探测；轮询节奏（60 秒）不受影响
     if (!this._lastFeedLoadedAt || Date.now() - this._lastFeedLoadedAt >= 5000) this.checkNewPosts()
     clearInterval(this._newPostTimer)
+    // 新帖角标轮询：3 分钟一次。用户下拉刷新、切回前台、点 Tab 时仍会立即取最新数据，
+    // 这里只影响"停在首页时红点出现的延迟"，不改变任何数据与交互。
     this._newPostTimer = setInterval(() => {
       this.checkNewPosts()
-    }, 60000)
+    }, 180000)
 
     if (app.userInfo._id) {
       this.bindUserWatcher()
