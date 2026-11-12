@@ -3,6 +3,7 @@ const command = db.command
 const schoolQueryPolicy = require('./school-query-policy')
 const configService = require('./config-service')
 const contentListService = require('./content-list-service')
+const { callCloudFunction } = require('../utils/cloud-call')
 
 function currentApp() {
   return typeof getApp === 'function' ? getApp() : null
@@ -10,6 +11,21 @@ function currentApp() {
 
 function schoolWhere(where) {
   return schoolQueryPolicy.withSchoolFilter(where, currentApp(), command)
+}
+
+function getHomeExtras(params) {
+  const p = params || {}
+  const app = currentApp()
+  const schoolId = p.schoolId ||
+    (app && typeof app.getCurrentSchoolId === 'function' && app.getCurrentSchoolId()) ||
+    (app && app.currentSchool && (app.currentSchool.id || app.currentSchool.schoolId)) || ''
+  return callCloudFunction('getPublicContent', {
+    action: 'homeExtras',
+    schoolId,
+    schoolName: p.schoolName || '',
+    hotSince: p.hotSince || 0,
+    onlineSince: p.onlineSince || 0
+  })
 }
 
 function getHotSearches(since, limit = 15) {
@@ -65,4 +81,4 @@ function checkNewPosts(sinceTime) {
   }).then(rows => Array.isArray(rows) ? rows.length : 0).catch(() => 0)
 }
 
-module.exports = { getHotSearches, getOnlineCount, getSystemConfig, getPinnedPosts, getHomePinPost, getBannerConfig, getPosts, checkNewPosts }
+module.exports = { getHomeExtras, getHotSearches, getOnlineCount, getSystemConfig, getPinnedPosts, getHomePinPost, getBannerConfig, getPosts, checkNewPosts }

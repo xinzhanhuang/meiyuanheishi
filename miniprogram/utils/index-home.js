@@ -32,13 +32,26 @@ module.exports = {
     }).catch(err => console.error('获取首页置顶帖失败', err))
     const requestSchoolId = (app.currentSchool && app.currentSchool.id) || (typeof app.getCurrentSchoolId === 'function' ? app.getCurrentSchoolId() : '') || 'tjarts'
     const currentSchoolName = (app.currentSchool && app.currentSchool.name) || ''
-    if (!currentSchoolName) return Promise.resolve()
-    return homeService.getBannerConfig(currentSchoolName).then(config => {
+    // 热搜词 / 在线人数 / 轮播配置原本是 3 次客户端直连数据库，合并为 1 次云函数调用
+    return homeService.getHomeExtras({
+      schoolName: currentSchoolName,
+      hotSince: Date.now() - 90 * 24 * 60 * 60 * 1000,
+      onlineSince: Date.now() - 18e6
+    }).then(extras => {
+      if (!extras || extras.success !== true) return
       const activeSchoolIdNow = (app.currentSchool && app.currentSchool.id) || (typeof app.getCurrentSchoolId === 'function' ? app.getCurrentSchoolId() : '') || 'tjarts'
       if (activeSchoolIdNow !== requestSchoolId) {
         console.warn(`[index-home] 丢弃过期学校(${requestSchoolId})的配置回调，当前激活学校已变更为 ${activeSchoolIdNow}`)
         return
       }
+      if (Array.isArray(extras.hotSearches) && extras.hotSearches.length) {
+        this.setData({ hotsearckeys: extras.hotSearches })
+      }
+      const onlineCount = Number(extras.onlineCount) || 0
+      if (onlineCount > 0) {
+        setTimeout(() => wx.showToast({ title: `${onlineCount} 位同学近5小时登录`, icon: 'none' }), 3000)
+      }
+      const config = extras.banner
       if (!config) return
       app.heishiweixin = config.lunbotu && config.lunbotu[4] && config.lunbotu[4].cover
       app.zilei = config.zilei

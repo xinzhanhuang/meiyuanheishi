@@ -296,9 +296,7 @@ Page({
         }).catch(err => console.error('获取首页系统配置失败', err))
     }
 
-    // 初始化数据
-    this.currentOnlineNum()
-    this.hotsearckeys()
+    // 初始化数据（热搜与在线人数已并入 getBannerList 的同一次请求）
     app.fenxiang = "false"
 
     // 获取系统信息以适配导航栏

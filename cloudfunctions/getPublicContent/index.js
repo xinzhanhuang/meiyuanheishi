@@ -955,9 +955,54 @@ async function getTagPostCount(event) {
   }
 }
 
-exports.main = async (event = {}) => {
-  if (!['list', 'detail', 'edit', 'hotBoards', 'recordSearch', 'getHotKeywords', 'getBoardPostCounts', 'getSearchSuggestions', 'getTagPostCount'].includes(event.action)) return fail('INVALID_ACTION')
+
+// 首页侧栏数据（热搜词 / 近5小时在线人数 / 轮播配置）一次取回。
+// 客户端原先直连数据库 3 次，现合并为 1 次云函数调用，查询条件与原实现保持一致。
+async function homeExtras(event) {
+  const schoolId = safeText(event.schoolId, 64)
+  if (!validSchoolId(schoolId)) return fail('INVALID_ARGUMENT')
+  if (!await schoolAvailable(schoolId)) return fail('INVALID_SCHOOL')
+  const hotSince = Number(event.hotSince) > 0 ? Number(event.hotSince) : (Date.now() - 90 * 24 * 60 * 60 * 1000)
+  const onlineSince = Number(event.onlineSince) > 0 ? Number(event.onlineSince) : (Date.now() - 18e6)
+  const schoolName = safeText(event.schoolName, 60)
+  let hotSearches = []
+  let onlineCount = 0
+  let banner = null
   try {
+    const $ = db.command.aggregate
+    if ($ && typeof $.sum === 'function') {
+      const result = await db.collection('searchLogs').aggregate()
+        .match({ schoolId, timestamp: _.gte(hotSince) })
+        .group({ _id: '$searchText', count: $.sum(1) })
+        .sort({ count: -1 }).limit(15).end()
+      hotSearches = (result && result.list) || []
+    }
+  } catch (error) {
+    console.warn('homeExtras 热搜聚合失败:', error && error.message || error)
+  }
+  try {
+    const result = await db.collection('users').where({ schoolId, logintime: _.gte(onlineSince) }).count()
+    onlineCount = Number(result && result.total) || 0
+  } catch (error) {
+    console.warn('homeExtras 在线人数统计失败:', error && error.message || error)
+  }
+  if (schoolName) {
+    try {
+      const result = await db.collection('lunbotu3').where({ schoolId, schooltype: schoolName }).limit(1).get()
+      banner = (result && result.data && result.data[0]) || null
+    } catch (error) {
+      console.warn('homeExtras 轮播配置读取失败:', error && error.message || error)
+    }
+  }
+  return { success: true, hotSearches, onlineCount, banner }
+}
+
+exports.main = async (event = {}) => {
+  if (!['list', 'detail', 'edit', 'hotBoards', 'recordSearch', 'getHotKeywords', 'getBoardPostCounts', 'getSearchSuggestions', 'getTagPostCount', 'homeExtras'].includes(event.action)) return fail('INVALID_ACTION')
+  try {
+    if (event.action === 'homeExtras') {
+      return await homeExtras(event)
+    }
     if (event.action === 'list') {
       return await list(event, cloud.getWXContext().OPENID)
     }
