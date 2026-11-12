@@ -23,10 +23,10 @@
 
 | # | 对象 | 规模 | 证据 | 备注 |
 |---|---|---|---|---|
-| A1 | `miniprogram/components/navigation-bar/` | 4 文件 / 380 行 / 20KB | 全仓 `usingComponents` 与 `require` 均 0 引用 | 唯一引用者是它自己的测试，删组件时同步删测试 |
-| A2 | `services/admin-service.js` 的 14 个导出 | ~40 行 | `getDashboard`、`updatePostStatus`、`setUserBan`、`submitGlobalBan`、`listReports`、`resolveReport`、`trackGrowthEvent` 等全仓零调用 | 治理页实际走 `adminAction(...)`，这些是早期封装残留 |
-| A3 | 根目录 `schools_import.json` / `schools_import_lines.json` | 2 文件 | 全仓 0 引用 | 学校数据已由 `config/schools.js` + 云端 `schools` 集合承载 |
-| A4 | 6 个 `t.skip` 测试 | ~30 行 | 全部指向已删除的 `fbzbpj` 云函数 | 跳过用例会虚增覆盖率 |
+| A1 | `miniprogram/components/navigation-bar/` | 4 文件 / 380 行 / 20KB | 全仓 `usingComponents` 与 `require` 均 0 引用 | ✅ 已删（含 2 个只为它存在的测试断言） |
+| A2 | `services/admin-service.js` 的 14 个导出 | ~40 行 | ✅ 已删 | `getDashboard`、`updatePostStatus`、`setUserBan`、`submitGlobalBan`、`listReports`、`resolveReport`、`trackGrowthEvent` 等全仓零调用 | 治理页实际走 `adminAction(...)`，这些是早期封装残留 |
+| A3 | 根目录 `schools_import.json` / `schools_import_lines.json` | 2 文件 | 全仓 0 引用 | ✅ 已删；学校数据由 `config/schools.js` + 云端 `schools` 集合承载 |
+| A4 | 6 个 `t.skip` 测试 | ~30 行 | 全部指向已删除的 `fbzbpj` 云函数 | ✅ 已删（skip 数从 6 → 0） |
 | A5 | `utils/util.js` 的 legacy REST 层 | **已删 252 行** | `API: 'http://localhost:3336/api/'`、`http/post/get/login/cancel/wxpay/navTo/formatMsgTime/toQueryString` 均无外部调用 | 2026-11-12 完成 |
 
 ---

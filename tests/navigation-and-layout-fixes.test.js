@@ -3,23 +3,8 @@ const assert = require('node:assert/strict')
 const fs = require('node:fs')
 const path = require('node:path')
 
-test('导航栏胶囊中轴像素级对齐、发布页内容不遮挡及帖子详情小蓝条吸顶测试', () => {
+test('发布页内容不遮挡及帖子详情小蓝条吸顶测试', () => {
   const root = path.resolve(__dirname, '..')
-
-  // 1. 验证 NavigationBar 组件胶囊精准对齐算法与绝对居中样式
-  const navJsPath = path.join(root, 'miniprogram/components/navigation-bar/navigation-bar.js')
-  const navWxmlPath = path.join(root, 'miniprogram/components/navigation-bar/navigation-bar.wxml')
-  const navWxssPath = path.join(root, 'miniprogram/components/navigation-bar/navigation-bar.wxss')
-
-  const navJs = fs.readFileSync(navJsPath, 'utf8')
-  const navWxml = fs.readFileSync(navWxmlPath, 'utf8')
-  const navWxss = fs.readFileSync(navWxssPath, 'utf8')
-
-  assert.ok(navJs.includes('rect.height + (margin * 2)'), '导航行高必须动态基于胶囊高度加上下对称边距计算')
-  assert.ok(navJs.includes('menuHeight'), '应计算并导出 menuHeight 胶囊高度')
-  assert.ok(navWxml.includes('style="height: {{navigationBarHeight}}px; line-height: {{navigationBarHeight}}px;"'), '导航内容主行必须应用动态对齐高度')
-  assert.ok(navWxss.includes('position: absolute;'), '标题区域必须绝对居中于屏幕正中央')
-  assert.ok(navWxss.includes('width: 60%;'), '标题区域应在中间 60% 保持绝对水平居中')
 
   // 2. 验证 post 发布页面结构修复（flex-direction: column，杜绝遮挡顶部提示与表单）
   const postWxssPath = path.join(root, 'miniprogram/package-post/pages/post/post.wxss')

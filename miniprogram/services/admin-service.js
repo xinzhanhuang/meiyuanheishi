@@ -96,22 +96,12 @@ function isMaskPostRecord(post) {
   const detail = post.ss_xx || {}
   return Boolean(post.isMask || detail.isMask || post.identityId || detail.identityId || post.maskId || detail.maskId || detail.niming1)
 }
-function getDashboard(schoolIdOverride) { return adminAction('dashboard', schoolIdOverride ? { schoolId: schoolIdOverride } : {}) }
 function getHqHome(skip = 0) { return adminAction('getHqHome', { skip, limit: 6 }) }
 function aiAutoPost(action, data = {}) { return callCloudFunction('aiAutoPost', { action, ...data }) }
-function getPendingNearbyPosts() { return adminAction('listPendingPosts').then(r => r.list || r.posts || []) }
-function updatePostStatus(id, status, reason) { return adminAction('reviewPost', { postId: id, status: status === 1 ? 'approved' : status === 2 ? 'rejected' : status, reason }) }
 function deletePost(id, reason) { return adminAction('softDeletePost', { postId: id, reason }) }
 function deleteComment(data) { return adminAction('deleteComment', data) }
-function getRecentUsers(skip = 0, limit = 20, schoolIdOverride) { return adminAction('listUsers', { mode: 'recent', skip, limit, ...(schoolIdOverride ? { schoolId: schoolIdOverride } : {}) }).then(r => r.users || []) }
-function searchUsers(keyword, schoolIdOverride) { const text = Array.isArray(keyword) ? keyword.join(' ').trim() : String(keyword || '').trim(); return adminAction('listUsers', { mode: 'search', keyword: text, ...(schoolIdOverride ? { schoolId: schoolIdOverride } : {}) }).then(r => r.users || []) }
-function countUsers() { return adminAction('listUsers', { mode: 'count' }).then(r => r.total || 0) }
-function countTodayLoginUsers(since) { return adminAction('listUsers', { mode: 'countToday', since }).then(r => r.total || 0) }
-function setUserBan(userId, ban, reason) { return adminAction(ban ? 'restrictUser' : 'restoreRestriction', { userId, restrictionType: 'both', reason }) }
 function setUserRestriction(userId, restriction, reason) { const type = restriction && restriction.post ? 'post' : restriction && restriction.comment ? 'comment' : 'both'; return adminAction(restriction && (restriction.post === false || restriction.comment === false) ? 'restoreRestriction' : 'restrictUser', { userId, restrictionType: type, reason }) }
 function emergencyFreeze(userId, reason, postId) { return adminAction('emergencyFreeze', { userId, postId, reason }) }
-function submitGlobalBan(userId, reason, evidencePostIds) { return adminAction('createGlobalBanRequest', { userId, reason, evidencePostIds: evidencePostIds || [] }) }
-function getUserById(userId) { return adminAction('getUser', { userId }).then(r => r.user || null) }
 function listUserRestrictions(userId) { return adminAction('listUserRestrictions', { userId }).then(r => r.restrictions || r.list || []) }
 function restoreRestriction(restrictionId, reason) { return adminAction('restoreRestriction', { restrictionId, reason }) }
 function listHostGrants(schoolId, skip = 0, limit = 20) { return adminAction('listHostGrants', { schoolId, skip, limit, status: 'active' }).then(r => r.grants || []) }
@@ -193,16 +183,6 @@ function cancelHostPin(postId, schoolId, force = true) {
 function listHostPinHistory(schoolId) {
   return adminAction('listHostPinHistory', { schoolId })
 }
-function listHostPostLogs(schoolId) {
-  return adminAction('listHostPostLogs', { schoolId }).then(r => r.logs || [])
-}
-function listReports(schoolId) {
-  return adminAction('listReports', schoolId ? { schoolId } : {}).then(r => r.reports || [])
-}
-function resolveReport(postId, status, reason, schoolId, extra = {}) {
-  const normStatus = status === 'removed' ? 'resolved' : (status === 'ignored' ? 'dismissed' : status)
-  return adminAction('resolveReport', Object.assign({ postId, status: normStatus, reason, schoolId }, extra))
-}
 
 function listSpamSamples(schoolId) {
   return adminAction('listSpamSamples', schoolId ? { schoolId } : {}).then(r => r.samples || [])
@@ -282,9 +262,6 @@ function getOperationsDashboard(schoolId, month) {
   return adminAction('getOperationsDashboard', { schoolId, month })
 }
 
-function trackGrowthEvent(params = {}) {
-  return adminAction('trackGrowthEvent', params).catch(() => ({ tracked: false }))
-}
 
 function listSchoolsAdmin() {
   return adminAction('listSchoolsAdmin')
@@ -346,7 +323,7 @@ function reviewCampusAuth(authId, decision, rejectReason) {
   return adminAction('reviewCampusAuth', { authId, decision, rejectReason })
 }
 
-module.exports = { adminAction, getContext, getAdminContext, getContextCached, getContextSync, clearContextCache, hasPermission, hasSchoolPermission, isMaskPostRecord, getDashboard, getPendingNearbyPosts, updatePostStatus, deletePost, deleteComment, getRecentUsers, searchUsers, countUsers, countTodayLoginUsers, setUserBan, setUserRestriction, emergencyFreeze, submitGlobalBan, getUserById, listUserRestrictions, restoreRestriction, listHostGrants, listHostGrantsPage, appointHost, revokeHost, listGlobalBanRequests, approveGlobalBan, rejectGlobalBan, listAppeals, processAppeal, listLogs, getMyRestrictions, listMyAppeals, createAppeal, createPostAppeal, createCommentAppeal, getMyModeratedPosts, suggestHostPost, listHostSuggestions, resolveHostSuggestion, listMyHostSuggestions, listPublicHosts, getSmallHostMonthlyProgress, listSmallHostMonthlyResults, getBigHostMonthlyProgress, listBigHostMonthlyResults, listHostPosts, hideHostPost, restoreHostPost, getHostPinStatus, pinHostPost, cancelHostPin, listHostPinHistory, listHostPostLogs, listReports, resolveReport, listSpamSamples, createSpamSample, toggleSpamSampleStatus, getOperationsDashboard, trackGrowthEvent, parseRoleInfo, listSchoolsAdmin, createSchool, updateSchoolConfig, setSchoolStatus, listPublicAnnouncements, listSchoolAnnouncementsAdmin, createSchoolAnnouncement, updateSchoolAnnouncement, setSchoolAnnouncementStatus, submitHostApplication, getMyHostApplication, listHostApplicationsAdmin, resolveHostApplication, listCampusAuthTodos, reviewCampusAuth }
+module.exports = { adminAction, getContext, getAdminContext, getContextCached, getContextSync, clearContextCache, hasPermission, hasSchoolPermission, isMaskPostRecord, deletePost, deleteComment, setUserRestriction, emergencyFreeze, listUserRestrictions, restoreRestriction, listHostGrants, listHostGrantsPage, appointHost, revokeHost, listGlobalBanRequests, approveGlobalBan, rejectGlobalBan, listAppeals, processAppeal, listLogs, getMyRestrictions, listMyAppeals, createAppeal, createPostAppeal, createCommentAppeal, getMyModeratedPosts, suggestHostPost, listHostSuggestions, resolveHostSuggestion, listMyHostSuggestions, listPublicHosts, getSmallHostMonthlyProgress, listSmallHostMonthlyResults, getBigHostMonthlyProgress, listBigHostMonthlyResults, listHostPosts, hideHostPost, restoreHostPost, getHostPinStatus, pinHostPost, cancelHostPin, listHostPinHistory, listSpamSamples, createSpamSample, toggleSpamSampleStatus, getOperationsDashboard, parseRoleInfo, listSchoolsAdmin, createSchool, updateSchoolConfig, setSchoolStatus, listPublicAnnouncements, listSchoolAnnouncementsAdmin, createSchoolAnnouncement, updateSchoolAnnouncement, setSchoolAnnouncementStatus, submitHostApplication, getMyHostApplication, listHostApplicationsAdmin, resolveHostApplication, listCampusAuthTodos, reviewCampusAuth }
 module.exports.getHqHome = getHqHome
 module.exports.aiAutoPost = aiAutoPost
 module.exports.moderatePostAndAuthor = moderatePostAndAuthor
