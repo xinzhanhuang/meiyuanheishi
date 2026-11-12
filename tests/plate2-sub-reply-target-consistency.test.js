@@ -59,6 +59,8 @@ function createMockPlate2Page(initialData = {}) {
     ...plate2Interactions,
     huifu: capturedPlate2 ? capturedPlate2.huifu : undefined,
     hideKeyboard: capturedPlate2 ? capturedPlate2.hideKeyboard : undefined,
+    // 页面层方法（真实页面在 plate2.js 中定义，mock 需同步桩化）
+    scrollToReplyTarget: () => {},
     checkFullLogin: () => true,
     commentStorageVersion: 2,
     setDataHistory,

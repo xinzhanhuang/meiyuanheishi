@@ -15,7 +15,9 @@ test('P1-1 学校主页展示本校主持人团队并支持申请小主持弹窗
     switchTab: () => {},
     navigateTo: () => {},
     previewImage: () => {},
-    navigateBack: () => {}
+    navigateBack: () => {},
+    showLoading: () => {},
+    hideLoading: () => {}
   }
 
   const mockApp = {
@@ -50,6 +52,7 @@ test('P1-1 学校主页展示本校主持人团队并支持申请小主持弹窗
   const originalLoad = Module._load
   Module._load = function (request, parent, isMain) {
     if (request === '../../services/school-home-service') return mockSchoolHomeService
+    if (request === '../../services/admin-service') return { getMyHostApplication: async () => ({ application: null }) }
     if (request === '../../services/school-contribution-service') return { beijingDay: () => '2026-11-11', getRanking: async () => ({ top: [], list: [] }) }
     return originalLoad.call(this, request, parent, isMain)
   }
@@ -98,6 +101,9 @@ test('P1-1 学校主页展示本校主持人团队并支持申请小主持弹窗
     assert.equal(clipboardCalls[0], pageInstance.data.applyContact)
 
     assert.equal(pageInstance.goToElection, undefined)
+
+    // 等待 showApplyModal 内部未 await 的异步链收敛，避免测试结束后回调访问已还原的全局 wx
+    await new Promise(resolve => setImmediate(resolve))
   } finally {
     Module._load = originalLoad
     global.Page = originalPage

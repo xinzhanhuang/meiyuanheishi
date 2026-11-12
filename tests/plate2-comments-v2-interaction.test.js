@@ -57,6 +57,8 @@ function createMockPlate2Page(initialData = {}) {
     ...plate2Comments,
     ...plate2Interactions,
     huifu: capturedPlate2 ? capturedPlate2.huifu : undefined,
+    // 页面层方法（真实页面在 plate2.js 中定义，mock 需同步桩化）
+    scrollToReplyTarget: () => {},
     commentStorageVersion: 2,
     data: {
       ku: 'ss',

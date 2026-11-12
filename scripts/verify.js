@@ -1,0 +1,82 @@
+#!/usr/bin/env node
+/**
+ * 轻量工程自检（无第三方依赖）。
+ *
+ * 1. 语法：用 vm.Script 编译 miniprogram / cloudfunctions 下所有 .js
+ * 2. 配置：JSON.parse miniprogram / cloudfunctions 下所有 .json
+ * 3. 清单：app.json 注册的页面与实际文件一一对应
+ *
+ * 用法：node scripts/verify.js
+ */
+const fs = require('node:fs')
+const path = require('node:path')
+const vm = require('node:vm')
+
+const ROOT = path.resolve(__dirname, '..')
+const SCAN_DIRS = ['miniprogram', 'cloudfunctions']
+const SKIP_DIRS = new Set(['node_modules', '.git', '.backups', '.legacy-archive', 'legacy-data', 'reference'])
+
+function walk(dir, out = []) {
+  let entries
+  try {
+    entries = fs.readdirSync(dir, { withFileTypes: true })
+  } catch (error) {
+    return out
+  }
+  for (const entry of entries) {
+    if (SKIP_DIRS.has(entry.name)) continue
+    const full = path.join(dir, entry.name)
+    if (entry.isDirectory()) walk(full, out)
+    else out.push(full)
+  }
+  return out
+}
+
+const files = SCAN_DIRS.flatMap(dir => walk(path.join(ROOT, dir)))
+const jsFiles = files.filter(file => file.endsWith('.js'))
+const jsonFiles = files.filter(file => file.endsWith('.json'))
+const failures = []
+
+for (const file of jsFiles) {
+  try {
+    // 仅编译不执行：可捕获语法错误
+    new vm.Script(fs.readFileSync(file, 'utf8'), { filename: file })
+  } catch (error) {
+    failures.push(`[syntax] ${path.relative(ROOT, file)}: ${error.message}`)
+  }
+}
+
+for (const file of jsonFiles) {
+  try {
+    JSON.parse(fs.readFileSync(file, 'utf8'))
+  } catch (error) {
+    failures.push(`[json] ${path.relative(ROOT, file)}: ${error.message}`)
+  }
+}
+
+// app.json 页面注册完整性
+let pageCount = 0
+try {
+  const appJson = JSON.parse(fs.readFileSync(path.join(ROOT, 'miniprogram/app.json'), 'utf8'))
+  const pages = [...(appJson.pages || [])]
+  for (const sub of appJson.subpackages || []) {
+    for (const page of sub.pages || []) pages.push(`${sub.root}/${page}`)
+  }
+  pageCount = pages.length
+  for (const page of pages) {
+    for (const ext of ['js', 'json', 'wxml', 'wxss']) {
+      const file = path.join(ROOT, 'miniprogram', `${page}.${ext}`)
+      if (!fs.existsSync(file)) failures.push(`[manifest] 缺少页面文件: ${page}.${ext}`)
+    }
+  }
+} catch (error) {
+  failures.push(`[manifest] 无法解析 miniprogram/app.json: ${error.message}`)
+}
+
+if (failures.length) {
+  console.error(`✖ 自检失败（${failures.length} 项）`)
+  for (const line of failures) console.error(`  ${line}`)
+  process.exit(1)
+}
+
+console.log(`✔ 自检通过：${jsFiles.length} 个 JS 语法正常、${jsonFiles.length} 个 JSON 可解析、${pageCount} 个页面文件齐全`)

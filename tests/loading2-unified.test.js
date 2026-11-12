@@ -5,7 +5,11 @@ const path = require('path')
 
 test('Loading2.gif: all bottom loading blocks must have strict conditional rendering', () => {
   const indexWxml = fs.readFileSync(path.resolve(__dirname, '../miniprogram/pages/index/index.wxml'), 'utf8')
-  assert.ok(indexWxml.includes('wx:if="{{jiazaizhong && !kong}}"'), 'Index page bottom loading must be conditionally rendered')
+  // 首页底部加载块必须带 wx:if 条件，且条件需覆盖"触底加载"与"首屏加载"两种状态
+  const indexLoadingTag = (indexWxml.match(/<view class="bottom-loading"[^>]*>/) || [''])[0]
+  assert.match(indexLoadingTag, /wx:if=/, 'Index page bottom loading must be conditionally rendered')
+  assert.match(indexLoadingTag, /jiazaizhong/, 'Index page bottom loading must be gated by jiazaizhong')
+  assert.match(indexLoadingTag, /isPostsLoading/, 'Index page bottom loading must be gated by isPostsLoading')
 
   const plate1Wxml = fs.readFileSync(path.resolve(__dirname, '../miniprogram/pages/plate1/plate1.wxml'), 'utf8')
   assert.ok(plate1Wxml.includes('wx:if="{{isLoadingMore && !kong}}"'), 'Plate1 bottom loading must be conditionally rendered')

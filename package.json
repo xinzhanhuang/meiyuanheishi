@@ -4,6 +4,8 @@
   "private": true,
   "description": "梅院黑市 2.0 校园小程序主工程",
   "scripts": {
-    "test": "node --test tests/*.test.js"
+    "test": "node --test tests/*.test.js",
+    "verify": "node scripts/verify.js",
+    "check": "npm run verify && npm test"
   }
 }

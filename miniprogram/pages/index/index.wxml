@@ -244,7 +244,7 @@
 
 
   <!-- 底部加载动画：仅在触底加载中且未空时展示 -->
-  <view class="bottom-loading" wx:if="{{jiazaizhong && !kong||isPostsLoading && ss_xx.length === 0}}">
+  <view class="bottom-loading" wx:if="{{(jiazaizhong && !kong) || (isPostsLoading && ss_xx.length === 0)}}">
     <image src="/images/loading2.gif" mode="aspectFit" class="bottom-loading-img" />
   </view>
   
