@@ -14,7 +14,7 @@ const votes = require('../miniprogram/services/vote-service')
 function reset() { calls.length = 0 }
 function lastSchool() { return calls[calls.length - 1].data.schoolId }
 async function rejectsMissing(promise) {
-  await assert.rejects(promise, error => error.code === 'SCHOOL_MISSING' && error.errMsg === '内容学校无法确定')
+  await assert.rejects(promise, error => error.code === 'SCHOOL_MISSING' && error.errMsg === '请先选择学校')
 }
 
 test('current school comment and nearby comment preserve explicit content school', async () => {

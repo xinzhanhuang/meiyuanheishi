@@ -1,4 +1,3 @@
-const { DEFAULT_SCHOOL_ID } = require('../config/schools')
 const { callCloudFunction } = require('../utils/cloud-call')
 
 function currentSchoolId() {
@@ -8,7 +7,8 @@ function currentSchoolId() {
   if (app && app.userInfo && (app.userInfo.homeSchoolId || app.userInfo.schoolId)) {
     return app.userInfo.homeSchoolId || app.userInfo.schoolId
   }
-  return DEFAULT_SCHOOL_ID
+  // 取不到学校时不再默认 tjarts：宁可返回空列表，也不读错学校的数据
+  return ''
 }
 
 function list(scope, options = {}) {

@@ -5,18 +5,17 @@ cloud.init({ env: cloud.DYNAMIC_CURRENT_ENV })
 
 const db = cloud.database()
 const _ = db.command
-const DEFAULT_SCHOOL_ID = 'tjarts'
 
 function getPostSchoolId(post) {
   const topLevel = post && typeof post.schoolId === 'string' ? post.schoolId.trim() : ''
   const nested = post && post.ss_xx && typeof post.ss_xx.schoolId === 'string' ? post.ss_xx.schoolId.trim() : ''
-  return (topLevel || nested).slice(0, 64) || DEFAULT_SCHOOL_ID
+  return (topLevel || nested).slice(0, 64)
 }
 
 function matchesSchoolContext(event, schoolId) {
   const requested = typeof event.schoolId === 'string' ? event.schoolId.trim() : ''
-  const effectiveSchoolId = schoolId || DEFAULT_SCHOOL_ID
-  return !requested || requested === effectiveSchoolId
+  if (!schoolId) return false
+  return !requested || requested === schoolId
 }
 
 function isDocNotFoundError(err) {

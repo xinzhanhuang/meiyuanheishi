@@ -4,7 +4,6 @@ const identity = require('./lib/identity')
 
 cloud.init({ env: cloud.DYNAMIC_CURRENT_ENV })
 
-const DEFAULT_SCHOOL_ID = 'tjarts'
 const DEFAULT_PAGE_SIZE = 20
 const MAX_PAGE_SIZE = 50
 const HOT_COMMENT_MIN_LIKES = 10
@@ -13,7 +12,7 @@ const PREVIEW_REPLY_LIMIT = 3
 function getPostSchoolId(post) {
   const topLevel = post && typeof post.schoolId === 'string' ? post.schoolId.trim() : ''
   const nested = post && post.ss_xx && typeof post.ss_xx.schoolId === 'string' ? post.ss_xx.schoolId.trim() : ''
-  return (topLevel || nested).slice(0, 64) || DEFAULT_SCHOOL_ID
+  return (topLevel || nested).slice(0, 64)
 }
 
 function matchesSchoolContext(requestedSchoolId, postSchoolId) {
@@ -102,7 +101,7 @@ async function batchCheckLikes(db, userId, commentIds) {
 
 function formatComment(comment, postInfo, likedSet, schoolNameMap) {
   if (!comment) return null
-  const postSchoolId = postInfo.schoolId || DEFAULT_SCHOOL_ID
+  const postSchoolId = postInfo.schoolId || ''
   const isDeleted = comment.status === 'deleted_by_user'
   const isBanned = comment.status === 'banned_by_admin' || comment.status === 'hidden'
 

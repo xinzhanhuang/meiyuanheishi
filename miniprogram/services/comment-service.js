@@ -1,7 +1,7 @@
 const { callCloudFunction } = require('../utils/cloud-call')
 
 function missingSchool() {
-  const error = new Error('内容学校无法确定')
+  const error = new Error('请先选择学校')
   error.code = 'SCHOOL_MISSING'
   error.errMsg = error.message
   return Promise.reject(error)

@@ -262,7 +262,8 @@ async function handleUserAction(event, openid) {
   if (event.action === 'submitCampusAuth') {
     const realName = typeof event.realName === 'string' && event.realName.trim() ? event.realName.trim() : (user.username || '校园认证同学')
     const studentId = typeof event.studentId === 'string' && event.studentId.trim() ? event.studentId.trim() : '待核验'
-    const schoolId = normalizeSchoolId(event.schoolId) || getActorSchoolId(user) || DEFAULT_SCHOOL_ID
+    const schoolId = normalizeSchoolId(event.schoolId) || getActorSchoolId(user)
+    if (!schoolId) return { success: false, errCode: 'INVALID_SCHOOL', errMsg: '请先选择学校' }
     const schoolName = typeof event.schoolName === 'string' ? event.schoolName.trim().slice(0, 50) : ''
     const department = typeof event.department === 'string' ? event.department.trim().slice(0, 50) : ''
     const educationLevel = typeof event.educationLevel === 'string' ? event.educationLevel.trim().slice(0, 20) : '本科'
