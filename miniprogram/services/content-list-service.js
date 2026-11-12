@@ -33,10 +33,6 @@ function currentApp() {
   return typeof getApp === 'function' ? getApp() : null
 }
 
-function currentApp() {
-  return typeof getApp === 'function' ? getApp() : null
-}
-
 function queryPosts(options = {}) {
   const { scope, sort = 'time', skip = 0, limit = 20, since = 0, board, tag, keyword, contentType, minComments } = options
   if (!['board', 'boardSearch', 'tag', 'discover', 'globalSearch', 'hot', 'pinned'].includes(scope)) {

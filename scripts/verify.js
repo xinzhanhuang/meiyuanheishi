@@ -54,6 +54,24 @@ for (const file of jsonFiles) {
   }
 }
 
+// 顶层函数重复声明检查：Node 允许同名 function 重复声明，但微信小程序编译器会直接报错
+try {
+  for (const file of jsFiles) {
+    const lines = fs.readFileSync(file, 'utf8').split('\n')
+    const seen = new Map()
+    lines.forEach((line, index) => {
+      const match = line.match(/^function\s+([A-Za-z_$][\w$]*)\s*\(/)
+      if (!match) return
+      const name = match[1]
+      if (seen.has(name)) {
+        failures.push(`[duplicate] ${path.relative(ROOT, file)}:${index + 1} 顶层函数 ${name} 重复声明（首次在第 ${seen.get(name)} 行）`)
+      } else {
+        seen.set(name, index + 1)
+      }
+    })
+  }
+} catch (_) {}
+
 // 云函数依赖必须锁定精确版本：禁止 latest / ^ / ~ / * 等漂移写法
 try {
   const fnRoot = path.join(ROOT, 'cloudfunctions')
