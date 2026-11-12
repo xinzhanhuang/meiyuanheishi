@@ -34,6 +34,8 @@
 | 2026-11-12 | R7 收口：6 份 `notification-signal.js` 合并为 1 份源码 + 6 份同步副本，消除红点行为漂移 | ✅ |
 | 2026-11-12 | P1-1 收口：publishPost / getworkmessage / aiAutoPost 迁移到共享 `auth.js`（roles/requireV2/exactlyOne） | ✅ 6/7 个函数 |
 | 2026-11-12 | P1-5 部分收口：首页点赞/收藏/马住接入 `post-feed-interaction`，删除 plate1 死实现，净减 307 行 | ✅ 首页 + plate1 |
+| 2026-11-12 | P1-3 收口：`ss_xx.huifunb` 全部改为原子增量，9 处绝对值写入消除，加源码守卫 | ✅ |
+| 2026-11-12 | P1-4 修订：查证后确认「马住」与「收藏」是两个功能（追更 vs 收藏夹），非双存储 bug；马住未在 PROJECT.md 定义，经确认暂保留 | 📌 待产品决策 |
 | — | P1-1 剩余：`adminAction` 的 `v2Context`（权限矩阵权威实现，需单独评估后迁移） | ⏳ |
 | — | P1-5 剩余：详情页（plate2）的帖子收藏/马住与评论点赞仍为独立实现 | ⏳ |
 | — | P1-2 身份主键、P1-3 计数双写、P1-4 收藏双存储 | ⏳ |
@@ -158,7 +160,14 @@ cloudfunctions/* (21 个)
 
 ---
 
-### P1-4 "收藏"存在两套存储，首页同时用两套
+### P1-4（已修正）「马住」与「收藏」是两个功能，不是双存储
+
+> **更正**：初版审计将 `ss_xx.Mazhu` 与 `user_favorites` 判定为"同一功能的两套存储"，这是错的。
+> 复核实锤：`Mazhu` 是「追更」——有人评论时 `fbpl` 会给马住者推通知；`user_favorites` 是「收藏夹」，
+> 落在「我的收藏」。两者入口也不同：**只有首页**卡片用马住（`leftAction="mazhu"`），
+> 其它信息流用收藏。真正的遗留问题是：`马住` 在 `PROJECT.md` 中**没有定义**，
+> 而规范定义的收藏反而只出现在次级页面。已提交产品决策，暂保留现状（选项 C），
+> 待后续统一为「收藏」或明确马住的产品定位。
 
 **证据**：
 
@@ -298,7 +307,7 @@ cloudfunctions/* (21 个)
 | 评论 | `post_comments`（新表）+ `ss_xx.huifunr`（视图模型）+ `users.pinglunguode`（历史） | `fbpl:558`、`getPublicContent:226`、`plate2-comments.js:452` | 页面仍在 `setData('ss_xx.ss_xx.huifunr[i]...')` 手工改新模型数据，两套模型靠人手同步 |
 | 身份 | `userId` / `users._id` / `_openid` / `lzid` | `login:993-1027`、`publishPost:153` | 见 P1-2 |
 | 权限 | legacy `{userId, active, role}` vs v2 `{schemaVersion:2, subjectIdType, expiresAt}` | `adminAction`（16 legacy + 45 v2） | 见 P1-1 |
-| 收藏 | `ss_xx.Mazhu` vs `user_favorites` | `dianzan:416/442` | 见 P1-4 |
+| 收藏/追更 | `ss_xx.Mazhu`（追更通知）与 `user_favorites`（收藏夹）是两个功能，但首页用追更、其它页用收藏，与 PRODUCT 规范不一致 | `dianzan:416/442`、`fbpl:78` | 见 P1-4 更正；待产品统一 |
 | 通知 | `users.message[]` 整数组 + `users.dzmessage[]` + `user_notification_signals` 信号 | `fbpl:92`、`adminAction:315`、`dianzan:178` | 用户文档体积增长、并发覆盖；三种写入方式 |
 | 内容类型 | `ss`（帖子/派单）vs `tianmeizhoubian`（周边） | 10 个云函数分支 | 见 §4.4 |
 | 列表读取 | 云函数 `getPublicContent` vs service 直连 DB | `home-service:15/23/40`、`school-service:14` | 两条权限通路，白名单投影可被绕过 |
