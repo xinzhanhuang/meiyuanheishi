@@ -7,7 +7,10 @@ const root = path.join(__dirname, '..')
 
 test('pin management displays quota rules and restricts history list to HQ view only', () => {
   const wxml = fs.readFileSync(path.join(root, 'miniprogram/package-admin/pages/admin-governance/admin-governance.wxml'), 'utf8')
-  const js = fs.readFileSync(path.join(root, 'miniprogram/package-admin/pages/admin-governance/admin-governance.js'), 'utf8')
+  const js = [
+    'miniprogram/package-admin/pages/admin-governance/admin-governance.js',
+    'miniprogram/package-admin/pages/admin-governance/governance-moderation.js'
+  ].map(rel => fs.readFileSync(path.join(root, rel), 'utf8')).join('\n')
   const wxss = fs.readFileSync(path.join(root, 'miniprogram/package-admin/pages/admin-governance/admin-governance.wxss'), 'utf8')
   const cfIndex = fs.readFileSync(path.join(root, 'cloudfunctions/adminAction/index.js'), 'utf8')
 

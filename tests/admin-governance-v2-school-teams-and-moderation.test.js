@@ -19,29 +19,42 @@ function createPage(file, app, service, wxOverrides = {}) {
     ...wxOverrides
   }
   const fullPath = path.join(__dirname, '..', 'miniprogram', 'package-admin', 'pages', file)
-  const source = fs.readFileSync(fullPath, 'utf8')
-  vm.runInNewContext(source, {
-    Page(value) { definition = value },
-    getApp() { return app },
-    wx,
-    console,
-    setTimeout() {},
-    Promise,
-    Date,
-    Math,
-    Object,
-    Array,
-    String,
-    Number,
-    Boolean,
-    RegExp,
-    isNaN,
-    require(name) {
-      if (name.endsWith('admin-service')) return service
-      if (name.endsWith('post-service')) return { getPost: async () => ({}) }
-      return {}
-    }
-  }, { filename: file })
+  const loadSandboxModule = (targetPath) => {
+    const src = fs.readFileSync(targetPath, 'utf8')
+    const mod = { exports: {} }
+    vm.runInNewContext(src, {
+      module: mod,
+      exports: mod.exports,
+      Page(value) { definition = value },
+      getApp() { return app },
+      wx,
+      console,
+      setTimeout() {},
+      Promise,
+      Date,
+      Math,
+      Object,
+      Array,
+      String,
+      Number,
+      Boolean,
+      RegExp,
+      isNaN,
+      Map,
+      Set,
+      require(name) {
+        if (name.endsWith('admin-service')) return service
+        if (name.endsWith('post-service')) return { getPost: async () => ({}) }
+        if (name.startsWith('./')) {
+          const resolved = path.resolve(path.dirname(targetPath), name.endsWith('.js') ? name : `${name}.js`)
+          return loadSandboxModule(resolved)
+        }
+        return {}
+      }
+    }, { filename: targetPath })
+    return mod.exports
+  }
+  loadSandboxModule(fullPath)
 
   const instance = {
     ...definition,
@@ -114,7 +127,6 @@ test('HQ 超管在 Tab 3 未下钻时展示全国各院校团队卡片，点击�
     },
     listSmallHostMonthlyResults: async () => ({ results: [], total: 0 }),
     listBigHostMonthlyResults: async () => ({ results: [], total: 0 }),
-    listSchoolHostKpis: async () => [],
     listHostApplicationsAdmin: async () => ({ applications: [], total: 0 }),
     listSchoolsAdmin: async () => ({ schools: Object.values(catalog) }),
     listLogs: async () => [],

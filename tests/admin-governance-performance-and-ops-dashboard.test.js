@@ -5,9 +5,11 @@ const path = require('node:path')
 
 test('管理后台性能与运营大盘优化验证', async (t) => {
   const wxmlPath = path.resolve(__dirname, '../miniprogram/package-admin/pages/admin-governance/admin-governance.wxml')
-  const jsPath = path.resolve(__dirname, '../miniprogram/package-admin/pages/admin-governance/admin-governance.js')
+  const govDir = path.resolve(__dirname, '../miniprogram/package-admin/pages/admin-governance')
+  const js = ['admin-governance.js', 'governance-shared.js', 'governance-hq.js', 'governance-moderation.js', 'governance-team.js']
+    .map(file => fs.readFileSync(path.join(govDir, file), 'utf8'))
+    .join('\n')
   const wxml = fs.readFileSync(wxmlPath, 'utf8')
-  const js = fs.readFileSync(jsPath, 'utf8')
 
   await t.test('1. 彻底移除全屏阻断白屏：tab-pane 上不再有 !loading && currentTab', () => {
     assert.strictEqual(wxml.includes('!loading && currentTab'), false, '所有 tab-pane 必须移除 !loading 阻断白屏条件，实现瞬时秒开')

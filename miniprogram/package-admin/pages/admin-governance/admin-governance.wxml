@@ -254,16 +254,6 @@
     <!-- 业务 Tab 内容区 (仅在加载完成后渲染呈现) -->
     <view class="tab-content-container" wx:if="{{!loading}}">
     <view class="tab-pane" wx:if="{{currentTab === 5 && isHq}}">
-      <!-- 快速兼容挂载点 (保障单测静态分析与向后兼容) -->
-      <view style="display: none;">
-        <button bindtap="runAiCommunityCycle">一键测试 AI 社区运营（陆续发言与互评）</button>
-        <button bindtap="runAiCommentBatch">一键测试 AI 互动</button>
-        <button bindtap="runAiCommentNow">立即测试 AI 评论</button>
-        <button wx:if="{{false}}" bindtap="runAiPostNow">立即发帖</button>
-        <view bindtap="onAiPostRoleTap">角色选择</view>
-        <view bindtap="viewAiCommentPost">查看评论帖子</view>
-      </view>
-
       <!-- 1. 全平台核心运营数据看板 (对齐 4 列网格) -->
       <view class="section-container" wx:if="{{operationsDashboard && operationsDashboard.overview}}">
         <view class="section-title-bar">
@@ -1653,106 +1643,65 @@
     </view>
   </view>
 
-  <!-- 新建学校弹窗 (超管专属) -->
-  <view class="ui-mask" wx:if="{{showCreateSchoolModal}}" catchtouchmove="true">
+  <!-- 新建 / 编辑学校弹窗 (超管专属) -->
+  <view class="ui-mask" wx:if="{{schoolModal.show}}" catchtouchmove="true">
     <view class="ui-dialog school-modal-dialog">
       <view class="ui-dialog-header">
-        <text class="ui-dialog-title">新建校区 (初始为筹备中)</text>
+        <text class="ui-dialog-title">{{schoolModal.mode === 'edit' ? '编辑学校配置' : '新建校区 (初始为筹备中)'}}</text>
       </view>
       <scroll-view scroll-y="true" class="modal-scroll-area">
         <view class="ui-dialog-body modal-form-body">
-          <view class="form-field-group">
-            <text class="field-label">学校 ID (唯一英文标识，创建后不可修改) *</text>
-            <input class="ui-input" placeholder="如 meiyuan, pku, thu" value="{{createSchoolForm.id}}" data-field="id" bindinput="inputCreateSchoolField"/>
-          </view>
-          <view class="form-field-group">
-            <text class="field-label">学校全称 *</text>
-            <input class="ui-input" placeholder="如 梅园大学" value="{{createSchoolForm.name}}" data-field="name" bindinput="inputCreateSchoolField"/>
-          </view>
-          <view class="form-field-group">
-            <text class="field-label">学校简称</text>
-            <input class="ui-input" placeholder="如 梅大" value="{{createSchoolForm.shortName}}" data-field="shortName" bindinput="inputCreateSchoolField"/>
-          </view>
-          <view class="form-field-group">
-            <text class="field-label">所在城市</text>
-            <input class="ui-input" placeholder="如 广州 / 武汉" value="{{createSchoolForm.city}}" data-field="city" bindinput="inputCreateSchoolField"/>
-          </view>
-          <view class="form-field-group">
-            <text class="field-label">学校简介</text>
-            <textarea class="ui-textarea form-textarea" placeholder="填写学校介绍与标语..." value="{{createSchoolForm.description}}" data-field="description" bindinput="inputCreateSchoolField"></textarea>
-          </view>
-          <view class="form-field-group">
-            <text class="field-label">官方社群二维码 (URL/fileID)</text>
-            <input class="ui-input" placeholder="https:// 或 cloud://" value="{{createSchoolForm.communityQrCode}}" data-field="communityQrCode" bindinput="inputCreateSchoolField"/>
-          </view>
-          <view class="form-field-group">
-            <text class="field-label">负责人联系方式</text>
-            <input class="ui-input" placeholder="微信/手机号/邮箱" value="{{createSchoolForm.contact}}" data-field="contact" bindinput="inputCreateSchoolField"/>
-          </view>
-        </view>
-      </scroll-view>
-      <view class="ui-dialog-footer">
-        <button class="modal-btn-cancel" bindtap="toggleCreateSchoolModal">取消</button>
-        <button class="modal-btn-confirm" bindtap="submitCreateSchool">确认创建</button>
-      </view>
-    </view>
-  </view>
-
-  <!-- 编辑学校配置弹窗 (超管专属) -->
-  <view class="ui-mask" wx:if="{{showEditSchoolModal}}" catchtouchmove="true">
-    <view class="ui-dialog school-modal-dialog">
-      <view class="ui-dialog-header">
-        <text class="ui-dialog-title">编辑学校配置</text>
-      </view>
-      <scroll-view scroll-y="true" class="modal-scroll-area">
-        <view class="ui-dialog-body modal-form-body">
-          <view class="form-field-group">
+          <view class="form-field-group" wx:if="{{schoolModal.mode === 'edit'}}">
             <text class="field-label">学校 ID (永久固定，不可修改)</text>
-            <input class="ui-input input-disabled" value="{{editSchoolForm.schoolId}}" disabled="true"/>
+            <input class="ui-input input-disabled" value="{{schoolModal.form.schoolId}}" disabled="true"/>
+          </view>
+          <view class="form-field-group" wx:else>
+            <text class="field-label">学校 ID (唯一英文标识，创建后不可修改) *</text>
+            <input class="ui-input" placeholder="如 meiyuan, pku, thu" value="{{schoolModal.form.id}}" data-field="id" bindinput="inputSchoolField"/>
           </view>
           <view class="form-field-group">
             <text class="field-label">学校全称 *</text>
-            <input class="ui-input" placeholder="学校全称" value="{{editSchoolForm.name}}" data-field="name" bindinput="inputEditSchoolField"/>
+            <input class="ui-input" placeholder="如 梅园大学" value="{{schoolModal.form.name}}" data-field="name" bindinput="inputSchoolField"/>
           </view>
           <view class="form-field-group">
             <text class="field-label">学校简称</text>
-            <input class="ui-input" placeholder="学校简称" value="{{editSchoolForm.shortName}}" data-field="shortName" bindinput="inputEditSchoolField"/>
+            <input class="ui-input" placeholder="如 梅大" value="{{schoolModal.form.shortName}}" data-field="shortName" bindinput="inputSchoolField"/>
           </view>
           <view class="form-field-group">
             <text class="field-label">所在城市</text>
-            <input class="ui-input" placeholder="所在城市" value="{{editSchoolForm.city}}" data-field="city" bindinput="inputEditSchoolField"/>
+            <input class="ui-input" placeholder="如 广州 / 武汉" value="{{schoolModal.form.city}}" data-field="city" bindinput="inputSchoolField"/>
           </view>
           <view class="form-field-group">
             <text class="field-label">学校简介</text>
-            <textarea class="ui-textarea form-textarea" placeholder="填写学校介绍与标语..." value="{{editSchoolForm.description}}" data-field="description" bindinput="inputEditSchoolField"></textarea>
+            <textarea class="ui-textarea form-textarea" placeholder="填写学校介绍与标语..." value="{{schoolModal.form.description}}" data-field="description" bindinput="inputSchoolField"></textarea>
           </view>
           <view class="form-field-group">
             <text class="field-label">官方社群二维码 (URL/fileID)</text>
-            <input class="ui-input" placeholder="https:// 或 cloud://" value="{{editSchoolForm.communityQrCode}}" data-field="communityQrCode" bindinput="inputEditSchoolField"/>
+            <input class="ui-input" placeholder="https:// 或 cloud://" value="{{schoolModal.form.communityQrCode}}" data-field="communityQrCode" bindinput="inputSchoolField"/>
           </view>
           <view class="form-field-group">
             <text class="field-label">负责人联系方式</text>
-            <input class="ui-input" placeholder="微信/手机号/邮箱" value="{{editSchoolForm.contact}}" data-field="contact" bindinput="inputEditSchoolField"/>
+            <input class="ui-input" placeholder="微信/手机号/邮箱" value="{{schoolModal.form.contact}}" data-field="contact" bindinput="inputSchoolField"/>
           </view>
         </view>
       </scroll-view>
       <view class="ui-dialog-footer">
-        <button class="modal-btn-cancel" bindtap="closeEditSchoolModal">取消</button>
-        <button class="modal-btn-confirm" bindtap="submitEditSchoolConfig">保存修改</button>
+        <button class="modal-btn-cancel" bindtap="closeSchoolModal">取消</button>
+        <button class="modal-btn-confirm" bindtap="submitSchoolForm">{{schoolModal.mode === 'edit' ? '保存修改' : '确认创建'}}</button>
       </view>
     </view>
   </view>
 
-  <!-- 发布校园公告半屏抽屉弹窗 (Half-Screen Bottom Sheet) -->
-  <view class="sheet-modal-mask" wx:if="{{showCreateAnnouncementModal}}" bindtap="closeCreateAnnouncementModal">
+  <!-- 发布 / 编辑校园公告半屏抽屉弹窗 (Half-Screen Bottom Sheet) -->
+  <view class="sheet-modal-mask" wx:if="{{announcementModal.show}}" bindtap="closeAnnouncementModal">
     <view class="sheet-modal-container" catchtap="true">
       <view class="sheet-handle-bar"></view>
       <view class="sheet-header">
         <view class="sheet-title-group">
-          <text class="sheet-title">发布校园公告</text>
-          <text class="sheet-subtitle">面向全校同学发布官方通告或活动提醒</text>
+          <text class="sheet-title">{{announcementModal.mode === 'edit' ? '编辑校园公告' : '发布校园公告'}}</text>
+          <text class="sheet-subtitle">{{announcementModal.mode === 'edit' ? '修改已发布的校园公告内容' : '面向全校同学发布官方通告或活动提醒'}}</text>
         </view>
-        <view class="sheet-close-btn" bindtap="closeCreateAnnouncementModal">✕</view>
+        <view class="sheet-close-btn" bindtap="closeAnnouncementModal">✕</view>
       </view>
 
       <scroll-view class="sheet-body" scroll-y="true">
@@ -1770,134 +1719,24 @@
         <view class="sheet-field-item">
           <view class="sheet-label-row">
             <text class="sheet-field-label">公告标题 <text class="required-star">*</text></text>
-            <text class="char-count {{createAnnouncementForm.title.length >= 100 ? 'count-limit' : ''}}">{{createAnnouncementForm.title.length || 0}}/100</text>
+            <text class="char-count {{announcementModal.form.title.length >= 100 ? 'count-limit' : ''}}">{{announcementModal.form.title.length || 0}}/100</text>
           </view>
-          <input class="sheet-input" placeholder="例如：【通知】期末图书馆延时开放安排" placeholder-class="sheet-placeholder" maxlength="100" value="{{createAnnouncementForm.title}}" bindinput="inputCreateAnnouncementTitle"/>
+          <input class="sheet-input" placeholder="例如：【通知】期末图书馆延时开放安排" placeholder-class="sheet-placeholder" maxlength="100" value="{{announcementModal.form.title}}" data-field="title" bindinput="inputAnnouncementField"/>
         </view>
 
         <!-- 公告正文 -->
         <view class="sheet-field-item">
           <view class="sheet-label-row">
             <text class="sheet-field-label">公告正文 <text class="required-star">*</text></text>
-            <text class="char-count {{createAnnouncementForm.content.length >= 2000 ? 'count-limit' : ''}}">{{createAnnouncementForm.content.length || 0}}/2000</text>
+            <text class="char-count {{announcementModal.form.content.length >= 2000 ? 'count-limit' : ''}}">{{announcementModal.form.content.length || 0}}/2000</text>
           </view>
-          <textarea class="sheet-textarea" placeholder="请输入公告完整正文内容、注意事项及联系方式..." placeholder-class="sheet-placeholder" maxlength="2000" value="{{createAnnouncementForm.content}}" bindinput="inputCreateAnnouncementContent"></textarea>
+          <textarea class="sheet-textarea" placeholder="请输入公告完整正文内容、注意事项及联系方式..." placeholder-class="sheet-placeholder" maxlength="2000" value="{{announcementModal.form.content}}" data-field="content" bindinput="inputAnnouncementField"></textarea>
         </view>
       </scroll-view>
 
       <view class="sheet-footer">
-        <button class="sheet-btn-cancel" bindtap="closeCreateAnnouncementModal">取消</button>
-        <button class="sheet-btn-submit" bindtap="submitCreateAnnouncement">确认发布</button>
-      </view>
-    </view>
-  </view>
-
-  <!-- 编辑校园公告半屏抽屉弹窗 (Half-Screen Bottom Sheet) -->
-  <view class="sheet-modal-mask" wx:if="{{showEditAnnouncementModal}}" bindtap="closeEditAnnouncementModal">
-    <view class="sheet-modal-container" catchtap="true">
-      <view class="sheet-handle-bar"></view>
-      <view class="sheet-header">
-        <view class="sheet-title-group">
-          <text class="sheet-title">编辑校园公告</text>
-          <text class="sheet-subtitle">修改已发布的校园公告内容</text>
-        </view>
-        <view class="sheet-close-btn" bindtap="closeEditAnnouncementModal">✕</view>
-      </view>
-
-      <scroll-view class="sheet-body" scroll-y="true">
-        <!-- 归属学校展示 -->
-        <view class="sheet-field-item">
-          <text class="sheet-field-label">发布范围</text>
-          <view class="school-scope-badge">
-            <text class="school-icon">🏫</text>
-            <text class="school-name">{{currentSchoolName || currentSchoolId}}</text>
-            <text class="school-scope-tip">（仅本校生效）</text>
-          </view>
-        </view>
-
-        <!-- 公告标题 -->
-        <view class="sheet-field-item">
-          <view class="sheet-label-row">
-            <text class="sheet-field-label">公告标题 <text class="required-star">*</text></text>
-            <text class="char-count {{editAnnouncementForm.title.length >= 100 ? 'count-limit' : ''}}">{{editAnnouncementForm.title.length || 0}}/100</text>
-          </view>
-          <input class="sheet-input" placeholder="请输入公告标题" placeholder-class="sheet-placeholder" maxlength="100" value="{{editAnnouncementForm.title}}" bindinput="inputEditAnnouncementTitle"/>
-        </view>
-
-        <!-- 公告正文 -->
-        <view class="sheet-field-item">
-          <view class="sheet-label-row">
-            <text class="sheet-field-label">公告正文 <text class="required-star">*</text></text>
-            <text class="char-count {{editAnnouncementForm.content.length >= 2000 ? 'count-limit' : ''}}">{{editAnnouncementForm.content.length || 0}}/2000</text>
-          </view>
-          <textarea class="sheet-textarea" placeholder="请输入公告正文..." placeholder-class="sheet-placeholder" maxlength="2000" value="{{editAnnouncementForm.content}}" bindinput="inputEditAnnouncementContent"></textarea>
-        </view>
-      </scroll-view>
-
-      <view class="sheet-footer">
-        <button class="sheet-btn-cancel" bindtap="closeEditAnnouncementModal">取消</button>
-        <button class="sheet-btn-submit" bindtap="submitEditAnnouncement">保存修改</button>
-      </view>
-    </view>
-  </view>
-
-  <!-- 主持人人工考核评价弹窗 (UI Design System V1) -->
-  <view class="ui-modal-mask" wx:if="{{showAssessModal}}" bindtap="closeAssessModal">
-    <view class="ui-modal-box ui-dialog-card form-dialog-card" catchtap="true">
-      <view class="ui-dialog-header">
-        <text class="ui-dialog-title">主持人工作考核</text>
-      </view>
-      <view class="ui-dialog-body modal-form-body">
-        <view class="form-field-group">
-          <text class="field-label">被考核人</text>
-          <input class="ui-input input-disabled" value="{{assessForm.targetUsername}} ({{assessForm.targetUserId}})" disabled="true"/>
-        </view>
-        <view class="form-field-group">
-          <text class="field-label">考核周期</text>
-          <input class="ui-input input-disabled" value="{{assessForm.period}}" disabled="true"/>
-        </view>
-        <view class="form-field-group">
-          <text class="field-label">考核结果 *</text>
-          <picker range="{{assessRatings}}" value="{{assessForm.ratingIndex}}" bindchange="onAssessRatingChange">
-            <view class="ui-input form-picker-input">
-              <text>{{assessRatings[assessForm.ratingIndex]}}</text>
-              <text class="arrow-down">▼</text>
-            </view>
-          </picker>
-        </view>
-        <view class="form-field-group">
-          <text class="field-label">评价意见与工作反馈 * (1-500字)</text>
-          <textarea class="ui-textarea form-textarea" placeholder="请输入对该主持人的评价意见、优点及改进要求..." maxlength="500" value="{{assessForm.comments}}" bindinput="inputAssessComments"></textarea>
-        </view>
-      </view>
-      <view class="ui-dialog-footer">
-        <button class="modal-btn-cancel" bindtap="closeAssessModal">取消</button>
-        <button class="modal-btn-confirm" bindtap="submitAssessForm">提交评价</button>
-      </view>
-    </view>
-  </view>
-
-  <!-- 历史评价查看弹窗 (UI Design System V1) -->
-  <view class="ui-modal-mask" wx:if="{{showAssessHistoryModal}}" bindtap="closeAssessHistoryModal">
-    <view class="ui-modal-box ui-dialog-card form-dialog-card" catchtap="true">
-      <view class="ui-dialog-header">
-        <text class="ui-dialog-title">【{{assessHistoryTargetUser}}】考核评价历史</text>
-      </view>
-      <scroll-view class="ui-dialog-body history-dialog-body" scroll-y="true">
-        <view class="empty-state-sm" wx:if="{{assessHistoryList.length === 0}}">
-          <text>暂无历史评价记录</text>
-        </view>
-        <view class="history-item-card" wx:for="{{assessHistoryList}}" wx:key="_id">
-          <view class="history-item-top">
-            <text class="assess-rating-pill rating-{{item.rating}}">{{item.ratingText || item.rating}}</text>
-            <text class="history-period-lbl">{{item.period || item.periodLabel || '考核周期'}}</text>
-            <text class="history-evaluator">考核人: {{item.evaluatorRole === 'hq_admin' ? '总部管理员' : '校园大主持'}}</text>
-          </view>
-          <text class="history-comments">“{{item.comments}}”</text>
-        </view>
-      </scroll-view>
-      <view class="ui-dialog-footer">
-        <button class="modal-btn-cancel" style="width: 100%;" bindtap="closeAssessHistoryModal">关闭</button>
+        <button class="sheet-btn-cancel" bindtap="closeAnnouncementModal">取消</button>
+        <button class="sheet-btn-submit" bindtap="submitAnnouncement">{{announcementModal.mode === 'edit' ? '保存修改' : '确认发布'}}</button>
       </view>
     </view>
   </view>

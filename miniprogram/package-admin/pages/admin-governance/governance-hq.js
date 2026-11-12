@@ -1,0 +1,419 @@
+// miniprogram/package-admin/pages/admin-governance/governance-hq.js
+// 总部总览、院校下钻、院校配置管理、全平台封禁终审与审计日志
+const { formatTimeStr, errorText } = require('./governance-shared')
+
+module.exports = ({ adminService }) => ({
+  openSpamSamplesFromHome() {
+    this.setData({
+      currentTab: 0,
+      contentSubTab: 'samples',
+      isHqDrilled: false
+    })
+    this.loadSpamSamplesAdmin()
+  },
+
+  openSchoolManageFromHome() {
+    this.setData({
+      currentTab: 3,
+      teamSubTab: 'settings',
+      isHqDrilled: false
+    })
+    this.loadAdminSchools()
+    this.loadGlobalBanRequests()
+  },
+
+  openAuditLogsFromHome() {
+    this.setData({
+      currentTab: 3,
+      teamSubTab: 'settings',
+      isHqDrilled: false
+    })
+    this.loadHqAdminLogs()
+    this.loadGlobalBanRequests()
+  },
+
+  openBanRequestsFromHome() {
+    this.setData({
+      currentTab: 3,
+      teamSubTab: 'settings',
+      isHqDrilled: false
+    })
+    this.loadGlobalBanRequests()
+    this.loadAdminSchools()
+    this.loadHqAdminLogs()
+  },
+
+  async loadAdminSchools() {
+    if (!this.data.isHq || typeof adminService.listSchoolsAdmin !== 'function') return []
+    try {
+      const res = await adminService.listSchoolsAdmin().catch(() => ({ schools: [] }))
+      const schools = (res && res.schools) || []
+      this.setData({ adminSchools: schools })
+      return schools
+    } catch (_) {
+      return []
+    }
+  },
+
+  async loadHqAdminLogs() {
+    if (!this.data.isHq || typeof adminService.listLogs !== 'function') return []
+    try {
+      const logs = await adminService.listLogs(30).catch(() => [])
+      this.setData({ logs: logs || [] })
+      return logs || []
+    } catch (_) {
+      return []
+    }
+  },
+
+  _normalizeBanRequests(bans) {
+    const list = Array.isArray(bans) ? bans.slice() : []
+    const rank = item => (item && item.status === 'pending' ? 0 : 1)
+    list.sort((a, b) => {
+      const diff = rank(a) - rank(b)
+      if (diff !== 0) return diff
+      return (Number(b && b.createdAt) || 0) - (Number(a && a.createdAt) || 0)
+    })
+    const requests = list.map(item => Object.assign({}, item, {
+      createdAtFormatted: item && item.createdAt ? formatTimeStr(item.createdAt) : ''
+    }))
+    const pendingCount = requests.filter(item => item && item.status === 'pending').length
+    return { requests, pendingCount }
+  },
+
+  async loadGlobalBanRequests() {
+    if (!this.data.isHq || typeof adminService.listGlobalBanRequests !== 'function') return []
+    try {
+      const bans = await adminService.listGlobalBanRequests().catch(() => [])
+      const { requests, pendingCount } = this._normalizeBanRequests(bans)
+      this.setData({
+        banRequests: requests,
+        hqTotalBanRequests: pendingCount
+      })
+      return requests
+    } catch (_) {
+      return []
+    }
+  },
+
+  handleTodoCategoryTap(e) {
+    if (!this.data.isHq) return
+    const type = (e && e.currentTarget && e.currentTarget.dataset && e.currentTarget.dataset.type) || ''
+    const schools = this.data.hqSchools || []
+    const categoryTargets = {
+      applications: { field: 'pendingApplications', tab: 3 },
+      suggestions: { field: 'pendingSuggestions', tab: 1 },
+      reports: { field: 'pendingReports', tab: 1 },
+      appeals: { field: 'pendingAppeals', tab: 2 },
+      campusAuth: { field: 'pendingCampusAuth', tab: 3 }
+    }
+    const spec = categoryTargets[type]
+    const target = spec ? schools.find(s => (s[spec.field] || 0) > 0) : null
+
+    if (target) {
+      this.openHqSchool({
+        currentTarget: {
+          dataset: {
+            schoolid: target.schoolId,
+            tab: spec.tab
+          }
+        }
+      })
+    } else if (typeof wx.showToast === 'function') {
+      wx.showToast({ title: '全网暂无此类待办', icon: 'none' })
+    }
+  },
+
+  async loadHqHome(reset) {
+    if (!this.data.isHq) return
+    const skip = reset ? 0 : this.data.hqHomeNextSkip
+    try {
+      const result = await adminService.getHqHome(skip)
+      const rawSchools = reset ? result.schools || [] : this.data.hqSchools.concat(result.schools || [])
+      const schools = rawSchools.map(s => {
+        if (s.currentPinSummary && s.currentPinSummary.active && s.currentPinSummary.expiresAt) {
+          s.currentPinSummary.expiresAtFormatted = formatTimeStr(s.currentPinSummary.expiresAt)
+        }
+        // 严格未处理待办口径：仅统计真正需要管理员人工处理的未决待办（吹哨建议 + 申诉复议 + 招募申请）
+        // 严禁将内容整治(已下架历史帖子 hiddenPostsCount)计入学校红点数字！
+        const pAppeals = s.pendingAppeals || 0
+        const pApplications = s.pendingApplications || 0
+        const pSuggestions = s.pendingSuggestions || 0
+        const pCampusAuth = s.pendingCampusAuth || 0
+        s.unhandledCount = pSuggestions + pAppeals + pApplications + pCampusAuth
+        return s
+      })
+      const sumBy = key => schools.reduce((sum, s) => sum + (s[key] || 0), 0)
+      const hqTotalHiddenPosts = sumBy('hiddenPostsCount')
+      const hqTotalSuggestions = sumBy('pendingSuggestions')
+      const hqTotalAppeals = sumBy('pendingAppeals')
+      const hqTotalApplications = sumBy('pendingApplications')
+      const hqTotalCampusAuth = sumBy('pendingCampusAuth')
+      const hqTotalReports = sumBy('pendingReports')
+      const hqTotalTodos = hqTotalSuggestions + hqTotalAppeals + hqTotalApplications + hqTotalCampusAuth
+      this.setData({
+        hqSchools: schools,
+        hqTotalHiddenPosts,
+        hqTotalSuggestions,
+        hqTotalAppeals,
+        hqTotalApplications,
+        hqTotalCampusAuth,
+        hqTotalReports,
+        hqTotalTodos,
+        hqHomeHasMore: !!result.hasMore,
+        hqHomeNextSkip: result.nextSkip || 0,
+        hqHomeError: ''
+      })
+      if (reset) {
+        this.loadGlobalBanRequests()
+      }
+    } catch (error) {
+      this.setData({ hqHomeError: errorText(error) })
+    }
+  },
+
+  loadMoreHqSchools() {
+    if (!this.data.hqHomeHasMore || this.data.loading) return
+    this.setData({ loading: true })
+    this.loadHqHome(false).finally(() => this.setData({ loading: false }))
+  },
+
+  selectPrimaryScope(e) {
+    if (!this.data.isHq) return
+    const scope = (e && e.currentTarget && e.currentTarget.dataset && e.currentTarget.dataset.scope) || (typeof e === 'string' ? e : 'platform')
+    if (scope === 'platform') {
+      this.setData({
+        primaryScope: 'platform',
+        isHqDrilled: false,
+        currentTab: 5
+      })
+      this.loadPlatformOverview()
+    } else {
+      const schoolId = scope
+      let idx = this.data.schools.findIndex(s => (s.id || s.schoolId || s._id) === schoolId)
+      if (idx < 0) {
+        const fromHome = this.data.hqSchools.find(item => item.schoolId === schoolId)
+        if (fromHome) {
+          idx = this.data.schools.length
+          const schools = this.data.schools.concat([{ id: schoolId, name: fromHome.name }])
+          this.setData({ schools, schoolNames: schools.map(item => item.name || item.id) })
+        }
+      }
+      const school = this.data.schools[idx] || {}
+      const targetTab = this.data.currentTab === 5 ? 0 : this.data.currentTab
+      const schoolSummary = this.data.hqSchools.find(item => item.schoolId === schoolId) || null
+      this.setData({
+        primaryScope: schoolId,
+        currentSchoolId: schoolId,
+        currentSchoolName: school.name || school.schoolName || schoolId,
+        selectedSchoolIndex: idx >= 0 ? idx : 0,
+        isHqDrilled: true,
+        currentTab: targetTab,
+        schoolSummary
+      })
+      this.loadCurrentTabData()
+    }
+  },
+
+  async loadPlatformOverview() {
+    this.setData({ loading: true })
+    try {
+      await Promise.all([
+        this.loadHqHome(true),
+        typeof adminService.getOperationsDashboard === 'function' ? adminService.getOperationsDashboard('').then(dash => this.setData({ operationsDashboard: dash })).catch(() => {}) : Promise.resolve(),
+        this.loadSpamSamplesAdmin(),
+        this.loadAdminSchools(),
+        this.loadHqAdminLogs()
+      ])
+    } finally {
+      this.setData({ loading: false })
+    }
+  },
+
+  openHqSchool(e) {
+    if (!this.data.isHq) return
+    const schoolId = e.currentTarget.dataset.schoolid
+    const tab = Number(e.currentTarget.dataset.tab || 3)
+    const fromHome = (this.data.hqSchools || []).find(item => item.schoolId === schoolId) || null
+    let idx = this.data.schools.findIndex(item => (item.id || item.schoolId || item._id) === schoolId)
+    if (idx < 0) {
+      if (!fromHome) return wx.showToast({ title: '学校数据暂不可用', icon: 'none' })
+      idx = this.data.schools.length
+      const schools = this.data.schools.concat([{ id: schoolId, name: fromHome.name }])
+      this.setData({ schools, schoolNames: schools.map(item => item.name || item.id) })
+    }
+    const school = this.data.schools[idx]
+    this.setData({
+      primaryScope: schoolId,
+      selectedSchoolIndex: idx,
+      currentSchoolId: schoolId,
+      currentSchoolName: school.name || school.schoolName || schoolId,
+      currentTab: tab,
+      isHqDrilled: true,
+      schoolSummary: fromHome
+    })
+    this.loadCurrentTabData()
+  },
+
+  /**
+   * 总部管理员退出下钻，返回院校宏观大盘
+   */
+  exitHqDrill() {
+    this.setData({
+      primaryScope: 'platform',
+      isHqDrilled: false,
+      currentTab: 5
+    })
+    this.loadPlatformOverview()
+  },
+
+  /**
+   * 超管：批准封禁
+   */
+  handleApproveBan(e) {
+    const id = e.currentTarget.dataset.id
+    this.promptAction('批准全局封禁', '请输入封禁批准说明', async (reason) => {
+      await adminService.approveGlobalBan(id, reason)
+      wx.showToast({ title: '已封禁', icon: 'success' })
+      this.loadCurrentTabData()
+    })
+  },
+
+  /**
+   * 超管：驳回封禁
+   */
+  handleRejectBan(e) {
+    const { id, source } = (e && e.currentTarget && e.currentTarget.dataset) || {}
+    const isFreeze = source === 'emergencyFreeze'
+    this.promptAction(
+      isFreeze ? '驳回并解除冻结' : '驳回封禁申请',
+      isFreeze ? '驳回后将同步解除该用户的紧急冻结状态，请输入驳回说明' : '请输入驳回说明',
+      async (reason) => {
+        await adminService.rejectGlobalBan(id, reason)
+        wx.showToast({ title: isFreeze ? '已驳回并解冻' : '已驳回', icon: 'success' })
+        this.loadCurrentTabData()
+      }
+    )
+  },
+
+  /* =========================================================
+   * 超管专属：全平台院校管理交互
+   * ========================================================= */
+
+  toggleCreateSchoolModal() {
+    this.setData({
+      schoolModal: {
+        show: true,
+        mode: 'create',
+        form: { id: '', schoolId: '', name: '', shortName: '', city: '', logo: '', description: '', contact: '', communityQrCode: '' }
+      }
+    })
+  },
+
+  openEditSchoolModal(e) {
+    const schoolId = e.currentTarget.dataset.id
+    const s = (this.data.adminSchools || []).find(item => item.id === schoolId)
+    if (!s) return
+    this.setData({
+      schoolModal: {
+        show: true,
+        mode: 'edit',
+        form: {
+          id: s.id,
+          schoolId: s.id,
+          name: s.name || '',
+          shortName: s.shortName || '',
+          city: s.city || '',
+          logo: s.logo || '',
+          description: s.description || '',
+          contact: s.contact || '',
+          communityQrCode: s.communityQrCode || ''
+        }
+      }
+    })
+  },
+
+  closeSchoolModal() {
+    this.setData({ 'schoolModal.show': false })
+  },
+
+  inputSchoolField(e) {
+    const field = e.currentTarget.dataset.field
+    this.setData({ [`schoolModal.form.${field}`]: e.detail.value })
+  },
+
+  async submitSchoolForm() {
+    const { mode, form } = this.data.schoolModal
+    if (mode === 'create') {
+      if (!form.id || !form.id.trim()) {
+        return wx.showToast({ title: '请输入学校英文 ID', icon: 'none' })
+      }
+      if (!/^[a-zA-Z0-9_-]{1,64}$/.test(form.id.trim())) {
+        return wx.showToast({ title: 'ID 仅限 1-64 位字母数字或横线下划线', icon: 'none' })
+      }
+    } else if (!form.schoolId) {
+      return
+    }
+    if (!form.name || !form.name.trim()) {
+      return wx.showToast({ title: mode === 'create' ? '请输入学校全称' : '学校全称不可为空', icon: 'none' })
+    }
+
+    const common = {
+      name: form.name,
+      shortName: form.shortName,
+      city: form.city,
+      logo: form.logo,
+      description: form.description,
+      contact: form.contact,
+      communityQrCode: form.communityQrCode
+    }
+    try {
+      await this.runAsyncAction(
+        mode === 'create'
+          ? { loadingTitle: '创建中...', successTitle: '学校创建成功(筹备中)' }
+          : { loadingTitle: '保存中...', successTitle: '配置保存成功' },
+        async () => {
+          if (mode === 'create') {
+            await adminService.createSchool({ id: form.id, ...common })
+          } else {
+            await adminService.updateSchoolConfig({ schoolId: form.schoolId, ...common })
+          }
+          this.closeSchoolModal()
+          this.loadCurrentTabData()
+        }
+      )
+    } catch (_) {}
+  },
+
+  handleToggleSchoolStatus(e) {
+    const schoolId = e.currentTarget.dataset.id
+    const targetStatus = e.currentTarget.dataset.status
+    const s = (this.data.adminSchools || []).find(item => item.id === schoolId)
+    if (!s || !targetStatus) return
+
+    let promptTitle = '切换学校状态'
+    let promptPlaceholder = '请输入变更理由（必填）'
+
+    if (targetStatus === 'active') {
+      promptTitle = '确认开放校区'
+      const check = s.checklist || {}
+      let warningText = ''
+      if (!check.hasBigHost) warningText += '⚠️ 暂无大主持  '
+      if (!check.hasQrCode) warningText += '⚠️ 缺少群二维码  '
+      if (!check.hasDescription) warningText += '⚠️ 缺少简介  '
+      promptPlaceholder = warningText ? `${warningText}确认开放请输入理由` : '开放检查已全绿，请输入开放理由'
+    } else if (targetStatus === 'paused') {
+      promptTitle = '确认暂停校区运营'
+      promptPlaceholder = '暂停将限制发帖与派单，请输入暂停理由'
+    } else if (targetStatus === 'preparing') {
+      promptTitle = '确认设为筹备中'
+      promptPlaceholder = '请输入设为筹备中的理由'
+    }
+
+    this.promptAction(promptTitle, promptPlaceholder, async (reason) => {
+      await adminService.setSchoolStatus(schoolId, targetStatus, reason)
+      wx.showToast({ title: '状态变更成功', icon: 'success' })
+      this.loadCurrentTabData()
+    })
+  }
+})

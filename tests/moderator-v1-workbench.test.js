@@ -14,16 +14,28 @@ function page(file, app, service, wxOverrides = {}) {
   const fullPath = fs.existsSync(path.join(root, file))
     ? path.join(root, file)
     : path.join(__dirname, '..', 'miniprogram', 'package-admin', 'pages', file)
-  const source = fs.readFileSync(fullPath, 'utf8')
-  vm.runInNewContext(source, {
-    Page(value) { definition = value }, getApp() { return app }, wx, console, setTimeout() {}, Promise,
-    require(name) {
-      if (name.endsWith('admin-service')) return service
-      if (name.endsWith('wd-user')) return {}
-      if (name.endsWith('cloud-call')) return { callCloudFunction() {} }
-      return { getPostTargetUrl() {} }
-    }
-  }, { filename: file })
+  const loadSandboxModule = (targetPath) => {
+    const src = fs.readFileSync(targetPath, 'utf8')
+    const mod = { exports: {} }
+    vm.runInNewContext(src, {
+      module: mod,
+      exports: mod.exports,
+      Page(value) { definition = value }, getApp() { return app }, wx, console, setTimeout() {}, Promise,
+      Date, Math, Object, Array, String, Number, Boolean, RegExp, isNaN, Map, Set,
+      require(name) {
+        if (name.endsWith('admin-service')) return service
+        if (name.endsWith('wd-user')) return {}
+        if (name.endsWith('cloud-call')) return { callCloudFunction() {} }
+        if (name.startsWith('./')) {
+          const resolved = path.resolve(path.dirname(targetPath), name.endsWith('.js') ? name : `${name}.js`)
+          return loadSandboxModule(resolved)
+        }
+        return { getPostTargetUrl() {} }
+      }
+    }, { filename: targetPath })
+    return mod.exports
+  }
+  loadSandboxModule(fullPath)
   const instance = { ...definition, data: { ...definition.data }, setData(update) { Object.assign(this.data, update) } }
   return { instance, navigations }
 }
