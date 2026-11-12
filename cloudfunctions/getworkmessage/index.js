@@ -1,5 +1,6 @@
 // cloudfunctions/getworkmessage/index.js
 const cloud = require('wx-server-sdk');
+const auth = require('./lib/auth');
 const axios = require('axios');
 const cheerio = require('cheerio');
 
@@ -29,26 +30,14 @@ function schoolWhere(schoolId, where) {
     return db.command.and([where || {}, schoolFilter]);
 }
 
+// 统一鉴权口径：见 scripts/cloud-shared/auth.js
+// 定时任务与人工触发都必须是"恰好一条"有效的 v2 总部授权（重复/过期一律 fail closed）。
 async function isAdmin(openid) {
     if (!openid) return false;
     const userResult = await db.collection('users').where({ _openid: openid }).limit(1).get();
-    const user = userResult.data[0];
+    const user = userResult.data && userResult.data[0];
     if (!user || !user.userId) return false;
-    const now = Date.now();
-    let hqCount = 0;
-    for (let skip = 0; ; skip += 100) {
-        const result = await db.collection('admin_roles').where({ userId: user.userId, active: true })
-            .orderBy('_id', 'asc').skip(skip).limit(100).get();
-        const records = Array.isArray(result.data) ? result.data : [];
-        hqCount += records.filter(item => item && item.schemaVersion === 2 &&
-            item.subjectIdType === 'userId' && item.userId === user.userId &&
-            item.role === 'hq_admin' && item.schoolId === '*' && item.schoolIds == null &&
-            item.revokedAt == null &&
-            (item.startsAt == null || (Number.isFinite(item.startsAt) && item.startsAt <= now)) &&
-            (item.expiresAt == null || (Number.isFinite(item.expiresAt) && item.expiresAt > now))).length;
-        if (records.length < 100) break;
-    }
-    return hqCount === 1;
+    return auth.isHqAdmin(db, user.userId, { requireV2: true, exactlyOne: true });
 }
 
 exports.main = async (event = {}, context) => {

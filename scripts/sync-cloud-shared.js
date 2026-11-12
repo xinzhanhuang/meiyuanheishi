@@ -25,7 +25,10 @@ const SHARED_FILES = {
   'auth.js': [
     'cloudfunctions/getComments',
     'cloudfunctions/getPublicContent',
-    'cloudfunctions/delete'
+    'cloudfunctions/delete',
+    'cloudfunctions/publishPost',
+    'cloudfunctions/getworkmessage',
+    'cloudfunctions/aiAutoPost'
   ],
   'notification-signal.js': [
     'cloudfunctions/adminAction',

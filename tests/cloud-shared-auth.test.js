@@ -100,6 +100,36 @@ test('isAdminForSchool / isHqAdmin：走数据库时同样拒绝过期授权', a
   assert.equal(await auth.isHqAdmin(legacyHqDb, 'usr_a', { now: NOW }), true, 'legacy 总部授权保持兼容')
 })
 
+test('isAdminForSchool：roles 过滤与 requireV2 严格模式', async () => {
+  const bigHostDb = createDb([grant({ role: 'big_host', schoolId: 'S1' })])
+  assert.equal(await auth.isAdminForSchool(bigHostDb, 'usr_a', 'S1', { now: NOW }), true)
+  assert.equal(await auth.isAdminForSchool(bigHostDb, 'usr_a', 'S1', { now: NOW, roles: ['big_host'] }), true)
+  assert.equal(await auth.isAdminForSchool(bigHostDb, 'usr_a', 'S1', { now: NOW, roles: ['hq_admin'] }), false)
+
+  const legacyDb = createDb([{ userId: 'usr_a', role: 'big_host', schoolId: 'S1', active: true }])
+  assert.equal(await auth.isAdminForSchool(legacyDb, 'usr_a', 'S1', { now: NOW }), true, '默认兼容 legacy')
+  assert.equal(await auth.isAdminForSchool(legacyDb, 'usr_a', 'S1', { now: NOW, requireV2: true }), false, 'requireV2 必须拒绝 legacy')
+
+  // 带具体 schoolId 的 v2 hq 属于脏数据，requireV2 下不得被当作全局管理员
+  const dirtyHqDb = createDb([grant({ role: 'hq_admin', schoolId: 'S1' })])
+  assert.equal(await auth.isAdminForSchool(dirtyHqDb, 'usr_a', 'S1', { now: NOW, requireV2: true }), false)
+})
+
+test('isHqAdmin：exactlyOne 口径与重复授权 fail closed', async () => {
+  const single = createDb([grant({ role: 'hq_admin', schoolId: '*' })])
+  assert.equal(await auth.isHqAdmin(single, 'usr_a', { now: NOW, exactlyOne: true }), true)
+
+  const duplicated = createDb([
+    grant({ role: 'hq_admin', schoolId: '*' }),
+    grant({ role: 'hq_admin', schoolId: '*' })
+  ])
+  assert.equal(await auth.isHqAdmin(duplicated, 'usr_a', { now: NOW }), true)
+  assert.equal(await auth.isHqAdmin(duplicated, 'usr_a', { now: NOW, exactlyOne: true }), false, '重复总部授权必须失败关闭')
+
+  const legacyOnly = createDb([{ userId: 'usr_a', role: 'hq_admin', schoolId: 'S1', active: true }])
+  assert.equal(await auth.isHqAdmin(legacyOnly, 'usr_a', { now: NOW, requireV2: true }), false, 'requireV2 必须是 v2 记录')
+})
+
 test('数据库读取失败时按无权限处理，不抛异常', async () => {
   const brokenDb = { collection() { throw new Error('db down') } }
   assert.deepEqual(await auth.loadGrants(brokenDb, 'usr_a'), [])
@@ -112,7 +142,10 @@ test('各云函数 lib/auth.js 副本必须与 scripts/cloud-shared/auth.js 完�
   const targets = [
     'cloudfunctions/getComments/lib/auth.js',
     'cloudfunctions/getPublicContent/lib/auth.js',
-    'cloudfunctions/delete/lib/auth.js'
+    'cloudfunctions/delete/lib/auth.js',
+    'cloudfunctions/publishPost/lib/auth.js',
+    'cloudfunctions/getworkmessage/lib/auth.js',
+    'cloudfunctions/aiAutoPost/lib/auth.js'
   ]
   for (const rel of targets) {
     const file = path.join(ROOT, rel)

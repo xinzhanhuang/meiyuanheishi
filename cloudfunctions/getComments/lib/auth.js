@@ -95,30 +95,52 @@ async function loadGrants(db, userId) {
 }
 
 /**
- * 是否具备目标学校的管理权（总部 或 该校任一主持人）。
+ * 是否具备目标学校的管理权（默认：总部 或 该校任一主持人）。
+ *
+ * options:
+ *   roles      只接受指定角色，例如 ['hq_admin', 'big_host']
+ *   requireV2  只接受 schemaVersion === 2 的记录（用于"必须走新版授权"的高危入口）
+ *   now        注入时间，便于测试
  */
 async function isAdminForSchool(db, userId, schoolId, options = {}) {
   const now = options.now != null ? options.now : Date.now()
   if (!text(userId) || !text(schoolId)) return false
+  const roles = Array.isArray(options.roles) && options.roles.length ? options.roles : ROLES
+  const requireV2 = options.requireV2 === true
   const records = await loadGrants(db, userId)
-  return records.some(record => grantIsActive(record, userId, now) && grantCoversSchool(record, schoolId))
+  return records.some(record => {
+    if (!grantIsActive(record, userId, now)) return false
+    if (!roles.includes(record.role)) return false
+    if (requireV2 && record.schemaVersion !== 2) return false
+    // v2 总部授权必须是全局 '*'；带具体 schoolId 的 v2 hq 记录按脏数据拒绝
+    if (requireV2 && record.role === 'hq_admin' && text(record.schoolId) !== '*') return false
+    return grantCoversSchool(record, schoolId)
+  })
 }
 
 /**
  * 是否为总部管理员（hq_admin）。
- * v2 记录要求 schoolId === '*'；legacy 记录保持历史宽松口径。
+ * v2 记录要求 schoolId === '*'；legacy 记录保持历史宽松口径（可用 requireV2 关闭）。
+ *
+ * options:
+ *   requireV2   只接受 schemaVersion === 2 的记录
+ *   exactlyOne  必须"恰好一条"有效总部授权（与 adminAction 的 hq.length === 1 口径一致）
+ *   now         注入时间，便于测试
  */
 async function isHqAdmin(db, userId, options = {}) {
   const now = options.now != null ? options.now : Date.now()
   const target = text(userId)
   if (!target) return false
+  const requireV2 = options.requireV2 === true
   const records = await loadGrants(db, target)
-  return records.some(record => {
+  const matched = records.filter(record => {
     if (!grantIsActive(record, target, now)) return false
     if (record.role !== 'hq_admin') return false
+    if (requireV2 && record.schemaVersion !== 2) return false
     if (record.schemaVersion === 2) return text(record.schoolId) === '*'
     return true
   })
+  return options.exactlyOne === true ? matched.length === 1 : matched.length > 0
 }
 
 module.exports = {

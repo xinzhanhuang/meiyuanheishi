@@ -1,6 +1,7 @@
 const https = require('node:https')
 const crypto = require('node:crypto')
-const cloud = require('wx-server-sdk')
+const cloud = require('wx-server-sdk');
+const auth = require('./lib/auth');
 const autoPost = require('./auto-post')
 const aiComment = require('./ai-comment')
 const aiReply = require('./ai-reply')
@@ -37,19 +38,15 @@ async function schoolRecord(db) {
   return null
 }
 
+// 统一鉴权口径：见 scripts/cloud-shared/auth.js
+// 只允许"恰好一条"有效的 v2 总部授权，且账号资料已完成。
 async function hqUser(db, openid) {
   if (!openid) return null
   const users = await db.collection('users').where({ _openid: openid }).limit(1).get()
   const user = users.data && users.data[0]
   if (!user || !user.userId || user.registrationCompleted !== true) return null
-  const grants = await db.collection('admin_roles').where({ userId: user.userId, role: 'hq_admin', active: true }).limit(10).get()
-  const now = Date.now()
-  const active = (grants.data || []).filter(item => item.schemaVersion === 2 &&
-    item.subjectIdType === 'userId' && item.userId === user.userId &&
-    item.schoolId === '*' && item.schoolIds == null && item.revokedAt == null &&
-    (item.startsAt == null || Number.isFinite(item.startsAt) && item.startsAt <= now) &&
-    (item.expiresAt == null || Number.isFinite(item.expiresAt) && item.expiresAt > now))
-  return active.length === 1 ? user : null
+  const isHq = await auth.isHqAdmin(db, user.userId, { requireV2: true, exactlyOne: true })
+  return isHq ? user : null
 }
 
 function modelRequest(messages, apiKey, maxTokens = 700) {

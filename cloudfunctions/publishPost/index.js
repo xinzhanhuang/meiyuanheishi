@@ -1,4 +1,5 @@
 const cloud = require('wx-server-sdk')
+const auth = require('./lib/auth')
 
 cloud.init({ env: cloud.DYNAMIC_CURRENT_ENV })
 
@@ -36,46 +37,10 @@ async function resolveSchoolRecord(db, requestedSchoolId) {
   return null
 }
 
-function validV2Grant(record, userId, schoolId, now = Date.now()) {
-  if (!record || record.schemaVersion !== 2 || record.subjectIdType !== 'userId' || record.userId !== userId) {
-    return false
-  }
-  if (record.active !== true || record.revokedAt != null) return false
-  if (record.schoolIds != null) return false
-  if (record.startsAt != null && (!Number.isFinite(record.startsAt) || record.startsAt > now)) return false
-  if (record.expiresAt != null && (!Number.isFinite(record.expiresAt) || record.expiresAt <= now)) return false
-
-  if (record.role === 'hq_admin') {
-    return record.schoolId === '*'
-  }
-  if (record.role === 'big_host') {
-    return typeof record.schoolId === 'string' && record.schoolId === schoolId && schoolId !== '*'
-  }
-  return false
-}
-
-async function isSchoolOperationUser(db, userId, schoolId, actorId) {
-  if (!db || !userId) return false
-  try {
-    if (typeof userId === 'string' && userId.trim()) {
-      const now = Date.now()
-      const records = []
-      for (let skip = 0; ; skip += 100) {
-        const rolesRes = await db.collection('admin_roles').where({ userId, active: true })
-          .orderBy('_id', 'asc').skip(skip).limit(100).get()
-        const page = rolesRes && Array.isArray(rolesRes.data) ? rolesRes.data : []
-        records.push(...page)
-        if (page.length < 100) break
-      }
-      const matches = records.filter(r => validV2Grant(r, userId, schoolId, now))
-      const hq = matches.filter(r => r.role === 'hq_admin')
-      const school = matches.filter(r => r.role === 'big_host')
-      return hq.length === 1 || school.length === 1
-    }
-  } catch (e) {
-    return false
-  }
-  return false
+// 统一鉴权口径：见 scripts/cloud-shared/auth.js
+// 筹备校发布种子内容仅限 v2 授权的 总部 或 本校大主持（不含小主持），与历史口径一致。
+async function isSchoolOperationUser(db, userId, schoolId) {
+  return auth.isAdminForSchool(db, userId, schoolId, { roles: ['hq_admin', 'big_host'], requireV2: true })
 }
 
 function fail(code, message, requestId) {
@@ -183,7 +148,7 @@ exports.main = async (event = {}) => {
   // 2. 筹备状态 (preparing)：
   // 仅授权运营人员（超管/本校大主持）可发布种子内容与互助派单；小主持与普通学生仍然受限
   if (schoolStatus === 'preparing') {
-    const isOp = await isSchoolOperationUser(db, actor.userId, schoolId, actor._id)
+    const isOp = await isSchoolOperationUser(db, actor.userId, schoolId)
     if (!isOp) {
       if (postType === 'order') {
         return fail('ORDER_FORBIDDEN_IN_PREPARING', '筹备中学校暂未开放派单', requestId)
