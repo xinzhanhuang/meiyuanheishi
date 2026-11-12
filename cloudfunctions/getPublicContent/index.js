@@ -1,4 +1,5 @@
 const cloud = require('wx-server-sdk')
+const auth = require('./lib/auth')
 
 cloud.init({ env: cloud.DYNAMIC_CURRENT_ENV })
 const db = cloud.database()
@@ -40,18 +41,9 @@ async function actorIdentity(openid) {
   return result.data && result.data[0] || null
 }
 
+// 统一鉴权口径：见 scripts/cloud-shared/auth.js（active / revokedAt / startsAt / expiresAt 全量校验）
 async function isUserAdmin(userId, schoolId) {
-  if (!userId) return false
-  try {
-    const rolesRes = await db.collection('admin_roles').where({
-      userId,
-      active: true
-    }).limit(10).get()
-    const roles = (rolesRes && rolesRes.data) || []
-    return roles.some(r => r.role === 'hq_admin' || r.schoolId === schoolId || r.scopeSchoolId === '*' || r.scopeSchoolId === schoolId)
-  } catch (_) {
-    return false
-  }
+  return auth.isAdminForSchool(db, userId, schoolId)
 }
 
 function isPostExplicitlyRestored(post) {

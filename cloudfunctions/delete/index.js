@@ -1,4 +1,5 @@
 const cloud = require('wx-server-sdk')
+const auth = require('./lib/auth')
 
 cloud.init({ env: cloud.DYNAMIC_CURRENT_ENV })
 
@@ -23,20 +24,9 @@ async function getActor(openid) {
   return result.data[0]
 }
 
+// 统一鉴权口径：见 scripts/cloud-shared/auth.js
 async function isHqAdmin(userId) {
-  if (!userId) return false
-  const now = Date.now()
-  try {
-    const grantsRes = await db.collection('admin_roles').where({
-      userId,
-      role: 'hq_admin',
-      active: true
-    }).limit(10).get()
-    const grants = grantsRes.data || []
-    return grants.some(r => r && r.role === 'hq_admin' && r.active === true && !r.revokedAt && (!r.startsAt || r.startsAt <= now) && (!r.expiresAt || r.expiresAt > now))
-  } catch (e) {
-    return false
-  }
+  return auth.isHqAdmin(db, userId)
 }
 
 async function writeAdminLog(actor, action, postId, schoolId, extra = {}) {

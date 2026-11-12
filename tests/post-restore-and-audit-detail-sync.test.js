@@ -209,10 +209,13 @@ test('getPublicContent detail returns isModeratedHidden: false and empty notice 
   }
 
   const gpcSource = fs.readFileSync(path.join(__dirname, '../cloudfunctions/getPublicContent/index.js'), 'utf8')
+const sharedAuth = require('../cloudfunctions/getPublicContent/lib/auth')
   const moduleExports = {}
   vm.runInNewContext(gpcSource, {
     require: name => {
       if (name === 'wx-server-sdk') return cloudMock
+      // 云函数共享模块（scripts/cloud-shared/auth.js 同步产物）
+      if (name === './lib/auth') return sharedAuth
       return {}
     },
     exports: moduleExports,

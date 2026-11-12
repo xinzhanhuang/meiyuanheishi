@@ -5,6 +5,7 @@ const path = require('node:path')
 const vm = require('node:vm')
 
 const getPublicContentSource = fs.readFileSync(path.join(__dirname, '../cloudfunctions/getPublicContent/index.js'), 'utf8')
+const sharedAuth = require('../cloudfunctions/getPublicContent/lib/auth')
 const auditDetailJsSource = fs.readFileSync(path.join(__dirname, '../miniprogram/package-post/pages/post/audit-detail/audit-detail.js'), 'utf8')
 
 function createCloudSandbox(dbData, openid) {
@@ -67,6 +68,8 @@ function createCloudSandbox(dbData, openid) {
   vm.runInNewContext(getPublicContentSource, {
     require: name => {
       if (name === 'wx-server-sdk') return cloud
+      // 云函数共享模块（scripts/cloud-shared/auth.js 同步产物）
+      if (name === './lib/auth') return sharedAuth
       return {}
     },
     exports: mod.exports,
@@ -205,6 +208,73 @@ test('3. Banned post visibility: school admin can view banned post for moderatio
   assert.equal(res.post.isModeratedHidden, true)
 })
 
+test('3b. 过期/撤销/未生效的主持人授权不再能查看隐藏帖（P1 鉴权口径回归）', async () => {
+  const bannedPost = {
+    _id: 'banned-post-1',
+    schoolId: 'S1',
+    status: 'hidden',
+    moderationStatus: 'hidden',
+    moderationReason: '发布不当广告被管理员隐藏',
+    userId: 'author-user-id',
+    _openid: 'author-openid',
+    ss_xx: {
+      nr: '这是被封禁的帖子内容',
+      tp: ['img1.png'],
+      lzid: 'author-user-id',
+      _openid: 'author-openid',
+      jubao: [[], 0]
+    }
+  }
+
+  const base = {
+    schools: [{ id: 'S1', status: 'active' }],
+    users: [{ _id: 'u-admin', userId: 'admin-user-id', _openid: 'admin-openid' }],
+    ss: [bannedPost]
+  }
+  const query = { action: 'detail', collection: 'ss', contentId: 'banned-post-1', schoolId: 'S1' }
+  const now = Date.now()
+
+  async function detailWith(grant) {
+    const { mainHandler } = createCloudSandbox(Object.assign({}, base, { admin_roles: [grant] }), 'admin-openid')
+    return mainHandler(query, { OPENID: 'admin-openid' })
+  }
+
+  // 1) 已过期
+  const expired = await detailWith({
+    userId: 'admin-user-id', role: 'big_host', schoolId: 'S1', active: true,
+    schemaVersion: 2, subjectIdType: 'userId', expiresAt: now - 60 * 1000
+  })
+  assert.equal(expired.success, false, '过期授权必须被拒绝')
+  assert.equal(expired.errCode, 'CONTENT_NOT_FOUND')
+
+  // 2) 已撤销（active 未及时置 false 的历史数据）
+  const revoked = await detailWith({
+    userId: 'admin-user-id', role: 'big_host', schoolId: 'S1', active: true,
+    schemaVersion: 2, subjectIdType: 'userId', revokedAt: now - 60 * 1000
+  })
+  assert.equal(revoked.success, false, '已撤销授权必须被拒绝')
+
+  // 3) 尚未生效
+  const future = await detailWith({
+    userId: 'admin-user-id', role: 'big_host', schoolId: 'S1', active: true,
+    schemaVersion: 2, subjectIdType: 'userId', startsAt: now + 60 * 1000
+  })
+  assert.equal(future.success, false, '未生效授权必须被拒绝')
+
+  // 4) 已过期的 legacy 记录（无 schemaVersion）同样拒绝
+  const legacyExpired = await detailWith({
+    userId: 'admin-user-id', role: 'big_host', schoolId: 'S1', active: true, expiresAt: now - 60 * 1000
+  })
+  assert.equal(legacyExpired.success, false, 'legacy 过期授权必须被拒绝')
+
+  // 5) 有效 legacy 记录保持兼容放行
+  const legacyActive = await detailWith({
+    userId: 'admin-user-id', role: 'big_host', schoolId: 'S1', active: true
+  })
+  assert.equal(legacyActive.success, true, '有效 legacy 授权应保持兼容')
+  assert.equal(legacyActive.post.isModeratedHidden, true)
+})
+
 test('4. Audit detail page: tapping post info card navigates to plate2 post detail', () => {
   let page
   const navigations = []
@@ -229,6 +299,7 @@ test('4. Audit detail page: tapping post info card navigates to plate2 post deta
 
 test('5. getComments: banned post comments are inaccessible to strangers, but accessible (read-only) to owner and admin', async () => {
   const getCommentsSource = fs.readFileSync(path.join(__dirname, '../cloudfunctions/getComments/index.js'), 'utf8')
+  const commentsSharedAuth = require('../cloudfunctions/getComments/lib/auth')
 
   function createCommentsSandbox(dbData, openid) {
     const db = {
@@ -291,6 +362,7 @@ test('5. getComments: banned post comments are inaccessible to strangers, but ac
     vm.runInNewContext(getCommentsSource, {
       require: name => {
         if (name === 'wx-server-sdk') return cloud
+        if (name === './lib/auth') return commentsSharedAuth
         return {}
       },
       exports: mod.exports,

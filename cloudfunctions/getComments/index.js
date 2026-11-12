@@ -1,4 +1,5 @@
 const cloud = require('wx-server-sdk')
+const auth = require('./lib/auth')
 
 cloud.init({ env: cloud.DYNAMIC_CURRENT_ENV })
 
@@ -46,18 +47,9 @@ function resolveSchoolStatus(schoolDoc) {
   return typeof schoolDoc.status === 'string' ? schoolDoc.status : 'invalid'
 }
 
+// 统一鉴权口径：见 scripts/cloud-shared/auth.js（active / revokedAt / startsAt / expiresAt 全量校验）
 async function isUserAdmin(db, userId, schoolId) {
-  if (!userId) return false
-  try {
-    const rolesRes = await db.collection('admin_roles').where({
-      userId,
-      active: true
-    }).limit(10).get()
-    const roles = (rolesRes && rolesRes.data) || []
-    return roles.some(r => r.role === 'hq_admin' || r.schoolId === schoolId || r.scopeSchoolId === '*' || r.scopeSchoolId === schoolId)
-  } catch (_) {
-    return false
-  }
+  return auth.isAdminForSchool(db, userId, schoolId)
 }
 
 async function getActor(db, openid) {
