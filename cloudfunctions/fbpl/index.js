@@ -1,5 +1,6 @@
 const cloud = require('wx-server-sdk')
 const { bumpForDocumentId, bumpForUser } = require('./lib/notification-signal')
+const identity = require('./lib/identity')
 
 // 初始化 cloud
 cloud.init({
@@ -789,7 +790,7 @@ async function handleCommentV2(event, context, wxContext, t_start, cachedPost = 
   }
 
   // 2. 主评通知（仅一级评论且无被回复人且非自评时通知楼主）
-  const isSelfPost = Boolean(lzid && (lzid === actor.userId || lzid === actor._id || lzid === actor._openid))
+  const isSelfPost = identity.isActor(actor, lzid)
   if (level === 1 && !replyTargetUserId && lzid && !isSelfPost) {
     notificationPromises.push((async () => {
       try {

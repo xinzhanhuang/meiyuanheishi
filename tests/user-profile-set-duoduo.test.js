@@ -2,6 +2,7 @@ const test = require('node:test')
 const assert = require('node:assert/strict')
 const fs = require('node:fs')
 const path = require('node:path')
+const sharedIdentity = require('../cloudfunctions/login/lib/identity')
 const vm = require('node:vm')
 
 const setJsonPath = path.resolve(__dirname, '../miniprogram/pages/my/set/set.json')
@@ -199,6 +200,7 @@ test('5. login cloudfunction saves showPersonalInfo & showIdOnProfile and redact
     exports: { set main(fn) { handler = fn } },
     require: name => {
       if (name === 'wx-server-sdk') return cloud
+      if (name === './lib/identity') return sharedIdentity
       if (name.includes('referral')) return { pendingReferral: () => null, settlePendingReferral: async () => ({}) }
       if (name.includes('identity')) return { newUserId: () => '10000002', newUserDocumentId: () => 'doc-x' }
       return {}

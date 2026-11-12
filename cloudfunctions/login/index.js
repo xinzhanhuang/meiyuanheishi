@@ -4,6 +4,7 @@
 const cloud = require('wx-server-sdk')
 const { newUserId, newUserDocumentId, reserveUserId } = require('./identity')
 const { ensureSignal, bumpForUser } = require('./lib/notification-signal')
+const identity = require('./lib/identity')
 const { pendingReferral, settlePendingReferral } = require('./referral')
 
 // 初始化 cloud
@@ -836,7 +837,7 @@ async function handleUserAction(event, openid) {
       return { success: false, errCode: 'USER_NOT_FOUND', profile: null }
     }
     const rawInfo = raw.userinfo || {}
-    const isSelf = !!(user && (user.userId === raw.userId || user._id === raw._id || (user._openid && user._openid === raw._openid)))
+    const isSelf = identity.sameActor(user, raw)
     const rawShowPersonal = typeof raw.showPersonalInfo === 'boolean'
       ? raw.showPersonalInfo
       : (typeof rawInfo.showPersonalInfo === 'boolean' ? rawInfo.showPersonalInfo : true)

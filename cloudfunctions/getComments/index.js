@@ -1,5 +1,6 @@
 const cloud = require('wx-server-sdk')
 const auth = require('./lib/auth')
+const identity = require('./lib/identity')
 
 cloud.init({ env: cloud.DYNAMIC_CURRENT_ENV })
 
@@ -244,10 +245,10 @@ exports.main = async (event = {}, context) => {
   // 判定当前用户是否为原帖作者或管理员
   const rowOwnerId = (post.ss_xx && post.ss_xx.lzid) || post.authorId || post.userId || ''
   const rowOpenId = post._openid || (post.ss_xx && post.ss_xx._openid) || ''
-  const isOwner = !!(
-    (actorUserId && (actorUserId === rowOwnerId || actorUserId === post.userId || (post.ss_xx && actorUserId === post.ss_xx.lzid))) ||
-    (wxContext.OPENID && rowOpenId && wxContext.OPENID === rowOpenId)
-  )
+  const isOwner = identity.isActor(actor, rowOwnerId) ||
+    identity.isActor(actor, post.userId) ||
+    identity.isActor(actor, post.ss_xx && post.ss_xx.lzid) ||
+    identity.isActor(actor, rowOpenId)
   const isAdmin = await isUserAdmin(db, actorUserId, postSchoolId)
 
   const isUnavailable = isPostUnavailable(post, postCol)

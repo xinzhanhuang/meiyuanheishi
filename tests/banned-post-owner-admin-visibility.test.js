@@ -300,6 +300,7 @@ test('4. Audit detail page: tapping post info card navigates to plate2 post deta
 test('5. getComments: banned post comments are inaccessible to strangers, but accessible (read-only) to owner and admin', async () => {
   const getCommentsSource = fs.readFileSync(path.join(__dirname, '../cloudfunctions/getComments/index.js'), 'utf8')
   const commentsSharedAuth = require('../cloudfunctions/getComments/lib/auth')
+  const commentsSharedIdentity = require('../cloudfunctions/getComments/lib/identity')
 
   function createCommentsSandbox(dbData, openid) {
     const db = {
@@ -363,6 +364,7 @@ test('5. getComments: banned post comments are inaccessible to strangers, but ac
       require: name => {
         if (name === 'wx-server-sdk') return cloud
         if (name === './lib/auth') return commentsSharedAuth
+        if (name === './lib/identity') return commentsSharedIdentity
         return {}
       },
       exports: mod.exports,

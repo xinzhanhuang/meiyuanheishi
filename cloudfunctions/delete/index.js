@@ -1,5 +1,6 @@
 const cloud = require('wx-server-sdk')
 const commentCount = require('./lib/comment-count')
+const identity = require('./lib/identity')
 const auth = require('./lib/auth')
 
 cloud.init({ env: cloud.DYNAMIC_CURRENT_ENV })
@@ -207,7 +208,7 @@ async function handleDeleteCommentV2(event, actor) {
       // 4. 校验权限（评论作者自删，或本帖楼主管理删除）
       const isCommentAuthor = comment.authorUserId === actor.userId
       const postLzid = post && post.ss_xx && post.ss_xx.lzid
-      const isPostAuthor = Boolean(postLzid && (postLzid === actor.userId || postLzid === actor._id || postLzid === actor._openid))
+      const isPostAuthor = identity.isActor(actor, postLzid)
       if (!isCommentAuthor && !isPostAuthor) throw new Error('PERMISSION_DENIED')
 
       // 5. 重复删除幂等退出，绝不重复扣减计数

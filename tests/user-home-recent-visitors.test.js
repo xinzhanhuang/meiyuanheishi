@@ -2,6 +2,7 @@ const test = require('node:test')
 const assert = require('node:assert/strict')
 const fs = require('node:fs')
 const path = require('node:path')
+const sharedIdentity = require('../cloudfunctions/login/lib/identity')
 const vm = require('node:vm')
 
 const loginIndexSource = fs.readFileSync(path.join(__dirname, '../cloudfunctions/login/index.js'), 'utf8')
@@ -77,6 +78,7 @@ function createLoginSandbox(dbData) {
     require: name => {
       if (name === 'wx-server-sdk') return cloud
       if (name.includes('referral')) return { bindReferral: async () => ({}) }
+      if (name === './lib/identity') return sharedIdentity
       if (name.includes('identity')) return {
         newUserId: () => 'uid_' + Date.now(),
         newUserDocumentId: () => 'doc_' + Date.now(),

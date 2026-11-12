@@ -34,6 +34,12 @@ const SHARED_FILES = {
     'cloudfunctions/delete',
     'cloudfunctions/adminAction'
   ],
+  'identity.js': [
+    'cloudfunctions/delete',
+    'cloudfunctions/getComments',
+    'cloudfunctions/fbpl',
+    'cloudfunctions/login'
+  ],
   'notification-signal.js': [
     'cloudfunctions/adminAction',
     'cloudfunctions/dianzan',
