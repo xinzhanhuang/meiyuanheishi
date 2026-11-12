@@ -132,5 +132,7 @@
 - C3 列表服务：`post-list-service` 合并进 `content-list-service`
 - E1 测试分型：40 个静态断言测试与行为测试分离
 - 额外：`utils/util.js` legacy REST 层（252 行）、`wx-server-sdk` 版本锁定、测试依赖的模拟器入库
-- **adminAction 拆分**（2026-11-12）：4381 行单文件拆为 index/base/shared/managers/host/moderation/user/ops 八个文件，
-  逻辑零改动；index 保留 71 个 action 的分发路由（1184 行），后续可再抽成路由表
+- **adminAction 拆分**（2026-11-12）：4381 行单文件拆为 11 个文件，逻辑零改动：
+  `index.js`(11) 入口 / `router.js`(1177) 分发与异常兜底 / `permissions.js`(50) 角色校验名单 /
+  `private.js`(33) 测试可见出口 / `base.js`(43) / `shared.js`(808) / `managers.js`(50) /
+  `host.js`(1040) / `moderation.js`(338) / `user.js`(665) / `ops.js`(353)
