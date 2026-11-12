@@ -483,12 +483,17 @@ Page({
   loadHomePin() {
     const schoolId = app.getCurrentSchoolId ? app.getCurrentSchoolId() : app.currentSchool && app.currentSchool.id
     if (!schoolId) { this.setData({ homePinPost: null }); return Promise.resolve(null) }
+    // onLoad 与 onShow 在首次进入时会连续触发两次；同校 5 秒内复用结果，避免重复请求
+    if (this._homePinInFlight && this._homePinSchoolId === schoolId) return this._homePinInFlight
+    if (this._homePinFetchedAt && this._homePinSchoolId === schoolId && Date.now() - this._homePinFetchedAt < 5000) {
+      return Promise.resolve(this.data.homePinPost || null)
+    }
     if (this._homePinSchoolId !== schoolId) {
       clearTimeout(this._homePinTimer)
       this._homePinSchoolId = schoolId
       this.setData({ homePinPost: null })
     }
-    return homeService.getHomePinPost().then(post => {
+    const request = homeService.getHomePinPost().then(post => {
       const currentSchoolId = app.getCurrentSchoolId ? app.getCurrentSchoolId() : app.currentSchool && app.currentSchool.id
       if (currentSchoolId !== schoolId) return null
       if (post) {
@@ -504,13 +509,16 @@ Page({
       if (post && Number(post.homePinnedUntil) > Date.now()) {
         this._homePinTimer = setTimeout(() => this.setData({ homePinPost: null }), post.homePinnedUntil - Date.now())
       }
+      this._homePinFetchedAt = Date.now()
       return post
     }).catch(error => {
       console.warn('首页置顶帖加载失败', error)
       const currentSchoolId = app.getCurrentSchoolId ? app.getCurrentSchoolId() : app.currentSchool && app.currentSchool.id
       if (currentSchoolId === schoolId) this.setData({ homePinPost: null })
       return null
-    })
+    }).finally(() => { this._homePinInFlight = null })
+    this._homePinInFlight = request
+    return request
   },
 
   /**
@@ -572,7 +580,8 @@ Page({
       app.shuaxin = false
     }
 
-    this.checkNewPosts()
+    // onLoad 的 jiazai 刚结束时无需立刻重复探测；轮询节奏（60 秒）不受影响
+    if (!this._lastFeedLoadedAt || Date.now() - this._lastFeedLoadedAt >= 5000) this.checkNewPosts()
     clearInterval(this._newPostTimer)
     this._newPostTimer = setInterval(() => {
       this.checkNewPosts()
@@ -800,6 +809,7 @@ Page({
 
     homeService.getPosts({ orderMode: zuixinorzuire, since: this.data.yizhou, skip: head })
       .then(async (posts) => {
+        this._lastFeedLoadedAt = Date.now()
         if (!posts.length) {
           this.setData({
             jiazaizhong: false,
