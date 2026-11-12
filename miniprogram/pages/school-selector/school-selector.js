@@ -1,4 +1,5 @@
 const app = getApp()
+const { DEFAULT_SCHOOL_ID } = require('../../config/schools')
 const feature = require('../../config/school-selector-feature')
 const schoolSelector = require('../../services/school-selector-service')
 
@@ -9,7 +10,7 @@ function returnUrl(options) {
 
 function resolveSchoolName(schools, schoolId) {
   if (!schoolId) return ''
-  if (schoolId === 'tjarts') return '天津美术学院'
+  if (schoolId === DEFAULT_SCHOOL_ID) return '天津美术学院'
   const item = (schools || []).find(s => s.id === schoolId)
   return item ? (item.name || item.shortName || schoolId) : schoolId
 }
@@ -180,7 +181,7 @@ Page({
   openSchoolConfirmModal(schoolId, targetSchool) {
     const target = targetSchool || (this.data.schools || []).find(s => s.id === schoolId)
     let schoolName = (target && target.name) || resolveSchoolName(this.data.schools, schoolId) || '天津美术学院'
-    if (schoolId === 'tjarts' || schoolName === '天美' || schoolName === '天美术' || (schoolName && schoolName.includes('天美'))) {
+    if (schoolId === DEFAULT_SCHOOL_ID || schoolName === '天美' || schoolName === '天美术' || (schoolName && schoolName.includes('天美'))) {
       schoolName = '天津美术学院'
     }
 
@@ -252,7 +253,7 @@ Page({
   handleSelectForSetProfile(schoolId, targetSchool) {
     const target = targetSchool || (this.data.schools || []).find(s => s.id === schoolId)
     let schoolName = (target && target.name) || resolveSchoolName(this.data.schools, schoolId) || '天津美术学院'
-    if (schoolId === 'tjarts' || schoolName === '天美' || schoolName === '天美术' || (schoolName && schoolName.includes('天美'))) {
+    if (schoolId === DEFAULT_SCHOOL_ID || schoolName === '天美' || schoolName === '天美术' || (schoolName && schoolName.includes('天美'))) {
       schoolName = '天津美术学院'
     }
 

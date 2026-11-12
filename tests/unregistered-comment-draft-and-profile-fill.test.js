@@ -137,8 +137,8 @@ test('资料弹窗回填与新用户评论草稿保留综合测试', async (t) =
     assert.equal(normalized.shortName, '天美', 'tjarts 简称必须为天美')
 
     // 2. school-selector.js 与 set.js 对 tjarts 的规范化
-    assert.match(selectorJs, /schoolId === 'tjarts'/, 'school-selector 必须包含 tjarts 校准')
-    assert.match(setJs, /targetId === 'tjarts'/, 'set.js 必须包含 tjarts 校准')
+    assert.match(selectorJs, /schoolId === DEFAULT_SCHOOL_ID/, 'school-selector 必须包含默认学校校准')
+    assert.match(setJs, /targetId === DEFAULT_SCHOOL_ID/, 'set.js 必须包含默认学校校准')
 
     // 3. login 云函数 isActiveSchool 兜底支持 DEFAULT_SCHOOL_ID
     assert.match(loginContent, /schoolId === DEFAULT_SCHOOL_ID/, 'isActiveSchool 必须将 DEFAULT_SCHOOL_ID 兜底为合法')

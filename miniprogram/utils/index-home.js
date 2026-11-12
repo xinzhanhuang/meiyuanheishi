@@ -1,4 +1,5 @@
 const app = getApp()
+const { DEFAULT_SCHOOL_ID } = require('../config/schools')
 const homeService = require('../services/home-service')
 
 function addCategoryLabels(categories) {
@@ -30,7 +31,7 @@ module.exports = {
       this.setData({ ss_xx1: posts })
       app.zuiress_xx1 = posts
     }).catch(err => console.error('获取首页置顶帖失败', err))
-    const requestSchoolId = (app.currentSchool && app.currentSchool.id) || (typeof app.getCurrentSchoolId === 'function' ? app.getCurrentSchoolId() : '') || 'tjarts'
+    const requestSchoolId = (app.currentSchool && app.currentSchool.id) || (typeof app.getCurrentSchoolId === 'function' ? app.getCurrentSchoolId() : '') || DEFAULT_SCHOOL_ID
     const currentSchoolName = (app.currentSchool && app.currentSchool.name) || ''
     // 热搜词 / 在线人数 / 轮播配置原本是 3 次客户端直连数据库，合并为 1 次云函数调用
     return homeService.getHomeExtras({
@@ -39,7 +40,7 @@ module.exports = {
       onlineSince: Date.now() - 18e6
     }).then(extras => {
       if (!extras || extras.success !== true) return
-      const activeSchoolIdNow = (app.currentSchool && app.currentSchool.id) || (typeof app.getCurrentSchoolId === 'function' ? app.getCurrentSchoolId() : '') || 'tjarts'
+      const activeSchoolIdNow = (app.currentSchool && app.currentSchool.id) || (typeof app.getCurrentSchoolId === 'function' ? app.getCurrentSchoolId() : '') || DEFAULT_SCHOOL_ID
       if (activeSchoolIdNow !== requestSchoolId) {
         console.warn(`[index-home] 丢弃过期学校(${requestSchoolId})的配置回调，当前激活学校已变更为 ${activeSchoolIdNow}`)
         return

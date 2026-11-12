@@ -1,4 +1,5 @@
 const app = getApp()
+const { DEFAULT_SCHOOL_ID } = require('../../config/schools')
 const utils = require('../../utils/util')
 const userService = require('../../services/user-service')
 const contentListService = require('../../services/content-list-service')
@@ -50,7 +51,7 @@ Page({
       themeService.applyThemeToPage(this)
     } catch (_) {}
     const schoolId = (app.getCurrentSchoolId && app.getCurrentSchoolId()) ||
-      (app.userInfo && (app.userInfo.homeSchoolId || app.userInfo.schoolId)) || 'tjarts'
+      (app.userInfo && (app.userInfo.homeSchoolId || app.userInfo.schoolId)) || DEFAULT_SCHOOL_ID
     this.setData({ schoolId })
     this.initNavBar()
 
@@ -224,7 +225,7 @@ Page({
     const limit = this.data.pageSize
 
     const schoolId = (app.getCurrentSchoolId && app.getCurrentSchoolId()) ||
-      (app.userInfo && (app.userInfo.homeSchoolId || app.userInfo.schoolId)) || 'tjarts'
+      (app.userInfo && (app.userInfo.homeSchoolId || app.userInfo.schoolId)) || DEFAULT_SCHOOL_ID
 
     try {
       let res
@@ -348,7 +349,7 @@ Page({
 
     const schoolId = utils.getPostSchoolId(item) ||
       (app.getCurrentSchoolId && app.getCurrentSchoolId()) ||
-      (app.userInfo && (app.userInfo.homeSchoolId || app.userInfo.schoolId)) || 'tjarts'
+      (app.userInfo && (app.userInfo.homeSchoolId || app.userInfo.schoolId)) || DEFAULT_SCHOOL_ID
 
     wx.navigateTo({
       url: utils.getPostTargetUrl({

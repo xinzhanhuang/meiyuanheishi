@@ -1,3 +1,4 @@
+const { DEFAULT_SCHOOL_ID } = require('../config/schools')
 const { callCloudFunction } = require('../utils/cloud-call')
 
 function currentSchoolId() {
@@ -7,7 +8,7 @@ function currentSchoolId() {
   if (app && app.userInfo && (app.userInfo.homeSchoolId || app.userInfo.schoolId)) {
     return app.userInfo.homeSchoolId || app.userInfo.schoolId
   }
-  return 'tjarts'
+  return DEFAULT_SCHOOL_ID
 }
 
 function list(scope, options = {}) {

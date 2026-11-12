@@ -1,4 +1,5 @@
 const app = getApp()
+const { DEFAULT_SCHOOL_ID } = require('../../config/schools')
 const userService = require('../../services/user-service')
 const postService = require('../../services/post-service')
 const identityService = require('../../services/identity-service')
@@ -638,7 +639,7 @@ Page({
     const schoolId = utils.getPostSchoolId(item) ||
       (this.data.profile && this.data.profile.schoolId) ||
       (app.getCurrentSchoolId && app.getCurrentSchoolId()) ||
-      (app.userInfo && (app.userInfo.homeSchoolId || app.userInfo.schoolId)) || 'tjarts'
+      (app.userInfo && (app.userInfo.homeSchoolId || app.userInfo.schoolId)) || DEFAULT_SCHOOL_ID
 
     wx.navigateTo({
       url: utils.getPostTargetUrl({

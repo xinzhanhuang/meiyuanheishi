@@ -1,4 +1,5 @@
 const app = getApp()
+const { DEFAULT_SCHOOL_ID } = require('../../../config/schools')
 const themeService = require('../../../utils/theme')
 const schoolSelector = require('../../../services/school-selector-service')
 const userService = require('../../../services/user-service')
@@ -14,7 +15,7 @@ Page({
     // Step 1 基础信息选择（图 3）
     schoolsList: [],
     selectedSchoolIndex: 0,
-    selectedSchoolId: 'tjarts',
+    selectedSchoolId: DEFAULT_SCHOOL_ID,
     selectedSchoolName: '天津美术学院',
     roleOptions: ROLE_OPTIONS,
     selectedRoleIndex: 0,
@@ -82,20 +83,20 @@ Page({
   _initSchools() {
     const list = (schoolSelector.getActiveSchools && schoolSelector.getActiveSchools(app)) || []
     const currentSchoolId = (app.getCurrentSchoolId && app.getCurrentSchoolId()) ||
-                            (app.userInfo && (app.userInfo.homeSchoolId || app.userInfo.schoolId)) || 'tjarts'
+                            (app.userInfo && (app.userInfo.homeSchoolId || app.userInfo.schoolId)) || DEFAULT_SCHOOL_ID
     let currentSchoolIndex = 0
     if (list.length > 0) {
       const idx = list.findIndex(s => s.id === currentSchoolId || s.schoolId === currentSchoolId)
       if (idx !== -1) currentSchoolIndex = idx
     } else {
-      list.push({ id: 'tjarts', name: '天津美术学院' }, { id: 'caa', name: '中国美术学院' })
+      list.push({ id: DEFAULT_SCHOOL_ID, name: '天津美术学院' }, { id: 'caa', name: '中国美术学院' })
     }
 
-    const selSchool = list[currentSchoolIndex] || { id: 'tjarts', name: '天津美术学院' }
+    const selSchool = list[currentSchoolIndex] || { id: DEFAULT_SCHOOL_ID, name: '天津美术学院' }
     this.setData({
       schoolsList: list,
       selectedSchoolIndex: currentSchoolIndex,
-      selectedSchoolId: selSchool.id || selSchool.schoolId || 'tjarts',
+      selectedSchoolId: selSchool.id || selSchool.schoolId || DEFAULT_SCHOOL_ID,
       selectedSchoolName: selSchool.name || selSchool.shortName || '天津美术学院'
     })
   },

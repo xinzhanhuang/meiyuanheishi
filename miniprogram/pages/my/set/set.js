@@ -1,6 +1,7 @@
 var app = getApp()
 var utils = require('../../../utils/util.js')
 const defaultAvatarUrl = 'https://mmbiz.qpic.cn/mmbiz/icTdbqWNOwNRna42FI242Lcia07jQodd2FJGIYQfG0LAJGFxM4FbnQP6yfMxBgJ0F3YRqJCJ1aPAK2dQagdusBZg/0'
+const { DEFAULT_SCHOOL_ID } = require('../../../config/schools')
 const schoolSelector = require('../../../services/school-selector-service')
 const userService = require('../../../services/user-service')
 const referralService = require('../../../services/referral-service')
@@ -359,8 +360,8 @@ Page({
   onLoad(options) {
     // 立即自动填充已选学校（优先读取本地/内存上下文，页面秒开即填充）
     const storedSchoolId = typeof wx !== 'undefined' && wx.getStorageSync && (wx.getStorageSync('userHomeSchoolId') || wx.getStorageSync('currentSchoolId'))
-    const initialSchoolId = storedSchoolId || (app.userInfo && (app.userInfo.homeSchoolId || app.userInfo.schoolId)) || app.homeSchoolId || (app.getCurrentSchoolId && app.getCurrentSchoolId()) || app.currentSchoolId || 'tjarts'
-    const initialSchoolName = (initialSchoolId === 'tjarts' ? '天津美术学院' : '') || (app.userInfo && app.userInfo.userinfo && app.userInfo.userinfo.schoolName) || (app.currentSchool && app.currentSchool.name) || ''
+    const initialSchoolId = storedSchoolId || (app.userInfo && (app.userInfo.homeSchoolId || app.userInfo.schoolId)) || app.homeSchoolId || (app.getCurrentSchoolId && app.getCurrentSchoolId()) || app.currentSchoolId || DEFAULT_SCHOOL_ID
+    const initialSchoolName = (initialSchoolId === DEFAULT_SCHOOL_ID ? '天津美术学院' : '') || (app.userInfo && app.userInfo.userinfo && app.userInfo.userinfo.schoolName) || (app.currentSchool && app.currentSchool.name) || ''
     this.syncSelectedSchool(initialSchoolId, initialSchoolName)
 
     // 立即依据现有用户信息与本地偏好秒开填充隐私开关，杜绝闪烁或固定默认开启
@@ -500,7 +501,7 @@ Page({
   },
 
   syncSelectedSchool(schoolId, fallbackName) {
-    const targetId = schoolId || this.data.schoolId || app.homeSchoolId || app.currentSchoolId || (app.userInfo && (app.userInfo.schoolId || app.userInfo.homeSchoolId)) || 'tjarts'
+    const targetId = schoolId || this.data.schoolId || app.homeSchoolId || app.currentSchoolId || (app.userInfo && (app.userInfo.schoolId || app.userInfo.homeSchoolId)) || DEFAULT_SCHOOL_ID
     let schools = this.data.schools || []
     if (!schools.length && schoolSelector && typeof schoolSelector.getActiveSchools === 'function') {
       schools = schoolSelector.getActiveSchools(app) || []
@@ -508,7 +509,7 @@ Page({
     const selected = schools.find(item => item.id === targetId)
 
     let schoolName = ''
-    if (targetId === 'tjarts') {
+    if (targetId === DEFAULT_SCHOOL_ID) {
       // 权威全称规范，杜绝“天美术”畸形字样
       schoolName = '天津美术学院'
     } else if (selected && selected.name) {
@@ -526,10 +527,10 @@ Page({
       if (catalog[targetId] && catalog[targetId].name) {
         schoolName = catalog[targetId].name
       } else {
-        schoolName = targetId === 'tjarts' ? '天津美术学院' : targetId
+        schoolName = targetId === DEFAULT_SCHOOL_ID ? '天津美术学院' : targetId
       }
     }
-    if (targetId === 'tjarts' || schoolName === '天美' || schoolName === '天美术' || (schoolName && schoolName.includes('天美'))) {
+    if (targetId === DEFAULT_SCHOOL_ID || schoolName === '天美' || schoolName === '天美术' || (schoolName && schoolName.includes('天美'))) {
       schoolName = '天津美术学院'
     }
 
@@ -596,14 +597,14 @@ Page({
         if (user.userinfo) {
           user.userinfo.schoolId = preferredSchoolId
           user.userinfo.homeSchoolId = preferredSchoolId
-          if (preferredSchoolId === 'tjarts') {
+          if (preferredSchoolId === DEFAULT_SCHOOL_ID) {
             user.userinfo.schoolName = '天津美术学院'
           }
         }
         // 自动将本地确定的最新选择同步写入云端数据库，彻底纠正云端残留的旧学校 (如 hqu)
         this.autoSaveProfile({
           schoolId: preferredSchoolId,
-          schoolName: preferredSchoolId === 'tjarts' ? '天津美术学院' : '',
+          schoolName: preferredSchoolId === DEFAULT_SCHOOL_ID ? '天津美术学院' : '',
           homeSchoolId: preferredSchoolId
         }).catch(() => {})
       }
@@ -618,8 +619,8 @@ Page({
         const preferredSchoolId = this.data.schoolId || storedSchoolId || app.homeSchoolId
         const resolvedSchoolId = (userData.isCampusVerified !== true && preferredSchoolId)
           ? preferredSchoolId
-          : (userData.schoolId || userData.homeSchoolId || app.homeSchoolId || app.currentSchoolId || 'tjarts')
-        const resolvedSchoolName = resolvedSchoolId === 'tjarts'
+          : (userData.schoolId || userData.homeSchoolId || app.homeSchoolId || app.currentSchoolId || DEFAULT_SCHOOL_ID)
+        const resolvedSchoolName = resolvedSchoolId === DEFAULT_SCHOOL_ID
           ? '天津美术学院'
           : (this.data.selectedSchoolName && this.data.selectedSchoolName !== '请选择院校' ? this.data.selectedSchoolName : '')
 
@@ -699,7 +700,7 @@ Page({
         this.syncSelectedSchool(resolvedSchoolId, resolvedSchoolName)
       }).catch(err => {
         console.error('获取用户信息失败', err)
-        const defaultSchoolId = app.homeSchoolId || app.currentSchoolId || 'tjarts'
+        const defaultSchoolId = app.homeSchoolId || app.currentSchoolId || DEFAULT_SCHOOL_ID
         const existingGender = this.data.gender || (app.userInfo && (app.userInfo.gender || (app.userInfo.userinfo && app.userInfo.userinfo.gender))) || '保密'
         this.setData({
           isFirstRegistration: false,
@@ -841,11 +842,11 @@ Page({
     }
 
     // 确定学校：优先使用当前选中的学校或用户所属学校
-    let schoolId = that.data.schoolId || (app.userInfo && (app.userInfo.schoolId || app.userInfo.homeSchoolId)) || app.homeSchoolId || app.currentSchoolId || 'tjarts'
+    let schoolId = that.data.schoolId || (app.userInfo && (app.userInfo.schoolId || app.userInfo.homeSchoolId)) || app.homeSchoolId || app.currentSchoolId || DEFAULT_SCHOOL_ID
     let schoolName = (that.data.selectedSchoolName && that.data.selectedSchoolName !== '请选择院校')
       ? that.data.selectedSchoolName
-      : (schoolId === 'tjarts' ? '天津美术学院' : '')
-    if (schoolId === 'tjarts' || schoolName === '天美' || schoolName === '天美术') {
+      : (schoolId === DEFAULT_SCHOOL_ID ? '天津美术学院' : '')
+    if (schoolId === DEFAULT_SCHOOL_ID || schoolName === '天美' || schoolName === '天美术') {
       schoolName = '天津美术学院'
     }
 
