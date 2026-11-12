@@ -108,33 +108,6 @@ const REASON_RULES_MAP = [
 /**
  * 百科抽屉展示的权威规则卡片
  */
-const WIKI_RULES_CARDS = [
-  {
-    badge: '规范 1',
-    title: '文明友善交流与反网络暴力',
-    body: '严禁发布任何谩骂侮辱、恶意攻击、造谣诽谤或煽动群体对立的言论。校园是学习与成长的温馨场所，平台对网络暴力、人身攻击持零容忍态度。'
-  },
-  {
-    badge: '规范 2',
-    title: '禁止非规范引流与商业诈骗',
-    body: '禁止散布刷单兼职、高息代办、外部私域诱导链接及未经允许的商业广告。脱离平台保护的私下交易存在极高财产安全与隐私泄露风险。'
-  },
-  {
-    badge: '规范 3',
-    title: '遵守校规校纪与个人隐私保护',
-    body: '严禁出租或买卖宿舍床位、校园卡及认证账号，严禁代考代课等作弊信息；严禁未经授权公开他人肖像、联系方式或个人敏感隐私。'
-  },
-  {
-    badge: '规范 4',
-    title: '马甲身份治理与穿透追责机制',
-    body: '马甲身份仅用于保护同学们的隐私表达，绝非规避治理的防护伞。任何马甲违规将直接穿透并连带处罚底层真实账号主体。'
-  },
-  {
-    badge: '规范 5',
-    title: '公开公正的人工复核与申诉通道',
-    body: '若因系统初筛误伤或对处置有异议，您可在详情页面提交陈述与证据材料。校园管理员将在 24 小时内进行人工复核，核实无误将立即解除限制。'
-  }
-]
 
 /**
  * 根据违规原因匹配 3 条精准社区规范条款
@@ -164,9 +137,4 @@ function cleanViolationReason(rawReason) {
     .trim()
 }
 
-module.exports = {
-  getClausesByReason,
-  cleanViolationReason,
-  WIKI_RULES_CARDS,
-  COMMUNITY_GUIDELINES_URL: '/pages/my/community-guidelines/community-guidelines'
-}
+module.exports = { getClausesByReason, cleanViolationReason, COMMUNITY_GUIDELINES_URL: '/pages/my/community-guidelines/community-guidelines' }

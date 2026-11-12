@@ -23,13 +23,6 @@ function ensureUser() { return timedUserAction('ensureUser') }
 function getCurrentUser() { return timedUserAction('getCurrentUser') }
 
 // 旧接口仅返回当前操作者；不允许小程序按自报 OpenID 或文档 ID 读取他人 users 文档。
-function getByOpenId(openid) {
-  if (!openid) return Promise.resolve(null)
-  return getOpenId().then(currentOpenid => currentOpenid === openid ? getCurrentUser() : null)
-}
-function getById(documentId) {
-  return getCurrentUser().then(user => user && user._id === documentId ? user : null)
-}
 
 function getSelfContact(options = {}) {
   if (contactCache !== null && options.refresh !== true) return Promise.resolve(contactCache)
@@ -60,7 +53,6 @@ function getMainSchool() { return runUserAction('getMainSchool', {}).then(result
 function setMainSchool(schoolId) { return runUserAction('setMainSchool', { schoolId }).then(result => result.schoolId || '') }
 
 function getSystemConfig() { return require('./config-service').getClientConfig() }
-function getAdminConfig() { return require('./config-service').getClientConfig() }
 
 /**
  * 获取公开用户资料 (严格白名单脱敏，保护手机号、openid与马甲关联)
@@ -359,12 +351,5 @@ function fetchPhoneNumber(params) {
   return callCloudFunction('getphone', params)
 }
 
-module.exports = {
-  getByOpenId, getById, getSystemConfig, getAdminConfig, runUserAction,
-  getOpenId, ensureUser, getCurrentUser, getSelfContact, setCachedSelfContact, bindCurrentUser,
-  getUserUpdates, getMainSchool, setMainSchool,
-  getPublicUserProfile, getPublicUserPosts, getUserAssetsCount, getMyFavorites,
-  recordProfileVisit, updateProfile, checkRequiredProfile,
-  getCampusAuthStatus, submitCampusAuth, fetchPhoneNumber
-}
+module.exports = { getSystemConfig, runUserAction, getOpenId, ensureUser, getCurrentUser, getSelfContact, setCachedSelfContact, bindCurrentUser, getUserUpdates, getMainSchool, setMainSchool, getPublicUserProfile, getPublicUserPosts, getUserAssetsCount, getMyFavorites, recordProfileVisit, updateProfile, checkRequiredProfile, getCampusAuthStatus, submitCampusAuth, fetchPhoneNumber }
 

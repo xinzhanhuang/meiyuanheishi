@@ -56,17 +56,6 @@ function getSearchSuggestions(keyword) {
   }).then(result => (result && result.list) || [])
 }
 
-function getTagPostCounts(tags) {
-  const app = currentApp()
-  const schoolId = app && typeof app.getCurrentSchoolId === 'function' ? app.getCurrentSchoolId() : undefined
-  return callCloudFunction('getPublicContent', {
-    action: 'getTagPostCount',
-    tags,
-    schoolId
-  }).catch(() => {
-    return callCloudFunction('getTagPostCount', { tags, schoolId })
-  })
-}
 
 function getHotBoards(options = {}) {
   const app = currentApp()
@@ -125,13 +114,4 @@ function getBoardPostCounts(options = {}) {
     })
 }
 
-module.exports = {
-  list,
-  queryPosts,
-  getSearchSuggestions,
-  getTagPostCounts,
-  getHotBoards,
-  recordSearch,
-  getHotKeywords,
-  getBoardPostCounts
-}
+module.exports = { list, queryPosts, getSearchSuggestions, getHotBoards, recordSearch, getHotKeywords, getBoardPostCounts }

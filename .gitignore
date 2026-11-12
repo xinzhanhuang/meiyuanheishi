@@ -34,7 +34,9 @@ yarn-error.log*
 
 # Reference materials and local tools
 reference/
-tools/
+tools/*
+# 测试依赖的本地模拟器需要入库，否则干净克隆下 tests/ai-v2-simulation 会失败
+!tools/ai-v2-simulate.js
 .legacy-archive/
 legacy-data/
 research/
