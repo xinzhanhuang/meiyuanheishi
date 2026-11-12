@@ -1,0 +1,409 @@
+function allowup(deps, e) {
+  const app = getApp()
+  const { postService, userService, createIdentityMaskMethods } = deps || {}
+
+    var diyi = 'ZVDufG3eOY6D9c9JOJe_81ADKqBGf0-TVuALiqUTd58'
+    var dier = 'hs60e8rl8z2e_dMIRqBgT5izdt7qw_e9O3Y8xWFh9pY'
+    var tmplIds = this.data.tmplIds
+    var msgnb = [app.userInfo.msgnb[0], app.userInfo.msgnb[1]]
+
+
+
+    var that = this
+    wx.requestSubscribeMessage({
+      tmplIds: tmplIds,
+      success(res) {
+
+
+
+
+
+
+        if (res[diyi] == 'accept') {
+          //第一个接单模板,回复
+          msgnb[0]++
+
+        } else if (res[dier] == 'accept') {
+          //第二个回复模板,
+          msgnb[1]++
+
+        } else if (res[diyi] == 'reject') {
+          wx.showToast({
+            title: '您拒绝派单通知',
+            icon: 'none',
+            duration: 1000
+          })
+        } else if (res[dier] == 'reject') {
+          wx.showToast({
+            title: '您拒绝评论通知',
+            icon: 'none',
+            duration: 1000
+          })
+        }
+
+
+
+        that.setData({
+
+          msgnb: msgnb
+        })
+
+
+
+        userService.runUserAction('setMessageBadge', { msgnb }).catch(err => {
+          console.error('保存订阅消息状态失败', err)
+        })
+      },
+
+
+
+      fail(res) {
+        var errCode = res.errCode
+        if (errCode == 20004) {
+          wx.showToast({
+            title: '您拒绝接收消息',
+            icon: 'none'
+          })
+          this.turrenoff()
+        }
+      }
+    })
+}
+
+function tijiao2(deps, biaodan) {
+  const app = getApp()
+  const { postService, userService, createIdentityMaskMethods } = deps || {}
+
+    if (this._publishStarted) return
+    this._publishStarted = true
+    const form = Object.assign({}, biaodan)
+    const imgs = Array.isArray(this.data.imgs) ? this.data.imgs.slice() : []
+    let activeVote = null
+    if (this.data.votebutton && this.data.vote) {
+      let duration = parseInt(this.data.voteDuration, 10)
+      if (isNaN(duration) || duration < 1 || duration > 30) {
+        duration = 7
+      }
+      activeVote = {
+        type: Number(this.data.vote.type) || 1,
+        duration: duration,
+        options: (this.data.vote.options || []).map((o, idx) => {
+          const val = String((o && (o.text || o.title)) || '').trim()
+          return {
+            text: val,
+            title: val,
+            image: o.image || { path: '', url: '' }
+          }
+        })
+      }
+    }
+    const pageData = {
+      mode: this.data.neworder ? 'order' : 'post',
+      imgs,
+      wbnr: this.data.wbnr,
+      index: form.fenlei || this.data.index,
+      lianxi: form.lianxi || this.data.lianxi || '',
+      weixin: form.weixin || this.data.weixin || '',
+      starPOINT: form.starPOINT || this.data.starPOINT || '',
+      endPOINT: form.endPOINT || this.data.endPOINT || '',
+      ordertitle: form.ordertitle || this.data.ordertitle || '',
+      jg: form.jg || this.data.jg || '',
+      openlocation: this.data.openlocation,
+      openlocationtitle: this.data.openlocationtitle,
+      choosetitle111: this.data.choosetitle111,
+      choosetitle: this.data.choosetitle,
+      selectedTags: Array.isArray(this.data.selectedTags) ? this.data.selectedTags.slice() : [],
+      tags: Array.isArray(this.data.selectedTags) ? this.data.selectedTags.slice() : [],
+      selectedSection: this.data.selectedSection || null,
+      neworder: this.data.neworder,
+      vote: activeVote,
+      publish: Object.assign({}, this.data.publish, {
+        voteOption: Array.isArray(this.data.publish && this.data.publish.voteOption)
+          ? this.data.publish.voteOption.slice()
+          : []
+      }),
+      voteOption: this.data.voteOption
+    }
+    const requestId = this._publishRequestId || `${Date.now()}-${Math.random().toString(36).slice(2)}`
+    const userInfo = {
+      _id: app.userInfo._id,
+      userinfo: Object.assign({}, app.userInfo.userinfo)
+    }
+    const snapshot = {
+      schoolId: this.publishSchoolId,
+      schoolName: this.data.publishSchoolName || '',
+      form,
+      pageData,
+      vote: activeVote,
+      imgs,
+      format: imgs[0] && imgs[0].toLowerCase().endsWith('.gif') ? 'GIF' : 'png',
+      imageCheckEnabled: !!(app.system1 && app.system1.system && app.system1.system.tpcheck),
+      userInfo,
+      voteNumberPerPerson: pageData.publish.voteNumberPerPerson,
+      voteOption: pageData.publish.voteOption.slice(),
+      identityId: this.data.isOrderMode ? '' : (this.data.activeIdentity ? this.data.activeIdentity.identityId : ''),
+      requestId
+    }
+    this._publishRequestId = requestId
+    postService.saveDraft('post', { mode: pageData.mode, form, pageData, requestId })
+    app.setPublishState({
+      status: 'loading', phase: 'checking', progress: 25, message: '准备发送...',
+      thumbnail: imgs[0] || '/images/postnr.png'
+    })
+    this.setData({ publishState: 'loading' })
+    const task = postService.runPublishTask(snapshot, progress => {
+      app.setPublishState({ status: 'loading', phase: progress.phase, progress: progress.progress, message: progress.message })
+    })
+    wx.switchTab({ url: '/pages/index/index' })
+    return task.then(result => {
+      app.shuaxin = true
+      // 安全容错：即便 app.userInfo 尚未初始化就绪，也绝不抛错阻断发帖成功主流程
+      try {
+        if (result && result.record && app && app.userInfo) {
+          if (!Array.isArray(app.userInfo.wenzhang)) app.userInfo.wenzhang = []
+          app.userInfo.wenzhang = app.userInfo.wenzhang.concat([result.record]).slice(-50)
+        }
+      } catch (cacheErr) {
+        console.warn('本地缓存已发布帖子记录异常（不影响云端成功）:', cacheErr)
+      }
+      postService.clearDraft('post')
+      this._publishRequestId = null
+      this._publishStarted = false
+      app.setPublishState({ status: 'success', phase: 'done', progress: 100, message: '发送成功' })
+    }).catch(err => {
+      console.error('发布帖子失败', err)
+      this._publishStarted = false
+      const isReviewFailed = err && (err.code === 'TEXT_REVIEW_FAILED' || err.code === 'IMAGE_REVIEW_FAILED')
+      const statusMessage = isReviewFailed ? '审核未通过，帖子已存草稿' : '发布未完成，帖子已存草稿'
+      app.setPublishState({ status: 'failed', phase: 'failed', progress: 100, message: statusMessage, detail: err && err.message })
+
+      try {
+        const isOrder = Boolean(pageData.isOrderMode || pageData.mode === 'order' || (this.data && this.data.isOrderMode))
+        let failReason = '发布未成功，草稿已妥善保存'
+        let noticeType = isReviewFailed ? 'post_audit_fail' : 'post_network_retry'
+        let noticeName = isOrder ? '派单发布未通过' : '发帖审核未通过'
+
+        if (err && err.code === 'TEXT_REVIEW_FAILED') {
+          failReason = '文字含有敏感或违规内容，未通过审核'
+        } else if (err && err.code === 'IMAGE_REVIEW_FAILED') {
+          failReason = '图片含有不符合社区规范的内容，未通过审核'
+        } else {
+          noticeName = isOrder ? '派单未完成提示' : '发帖未完成提示'
+          failReason = (err && (err.message || err.errMsg)) || '网络异常或响应超时，帖子已存入草稿箱'
+        }
+
+        const draftText = (form && form.wbnr) || (this.data && this.data.wbnr) || ''
+        const rawTitle = (form && form.posttitle) || (this.data && this.data.posttitle) || ''
+        const isPlaceholder = ['说说今天的新鲜事', '说说今天新鲜事', '说说你需要什么帮助', '说说你需要什么帮助（好好选填）'].some(p => rawTitle.includes(p))
+        const customTitle = isPlaceholder ? '' : rawTitle.trim()
+
+        const failNotice = {
+          id: 'post_fail_' + Date.now(),
+          type: noticeType,
+          name: noticeName,
+          photo: '/images/menu/msg_system.png',
+          time: Date.now(),
+          read: false,
+          isorder: isOrder,
+          postType: isOrder ? 'order' : 'post',
+          schoolId: snapshot.schoolId || (app && app.getCurrentSchoolId && app.getCurrentSchoolId()) || '',
+          moderationReason: failReason,
+          reason: failReason,
+          isReviewFailed: Boolean(isReviewFailed),
+          draftText: draftText.slice(0, 300),
+          postTitle: customTitle,
+          ywnr: customTitle || draftText.slice(0, 60),
+          content: draftText.slice(0, 300),
+          imgs: snapshot.imgs || []
+        }
+        if (app && typeof app.addAuditFailNotice === 'function') {
+          app.addAuditFailNotice(failNotice)
+        }
+      } catch (noticeErr) {
+        console.warn('记录发帖派单失败系统通知异常:', noticeErr)
+      }
+    })
+}
+
+async function tijiao(deps, e) {
+  const app = getApp()
+  const { postService, userService, createIdentityMaskMethods } = deps || {}
+    // 检查登录及发帖必填资料（头像、昵称、电话、学校）
+    if (!await this.checkPostProfileRequirements()) {
+      return
+    }
+    //检测账号是否被封
+    var ban = app.userInfo.ban
+    if (ban == true) {
+      wx.showToast({
+        title: '账号被封！',
+        icon: 'none',
+        duration: 7000
+      })
+      return
+    } else {
+      var biaodan = e.detail.value //整个表单数据
+      var text = biaodan.wbnr //临时text。文本内容
+      var publish = this.data.publish
+      var choosetitle = this.data.choosetitle111
+      var ordertitle = biaodan.ordertitle
+      var phone = biaodan.lianxi
+      var jg = biaodan.jg
+      var openlocationtitle = this.data.openlocationtitle
+      var weixin = biaodan.weixin
+
+
+      if (this.data.choosetitle) {
+
+        if (this.data.votebutton) {
+          if (!text || text.trim().length === 0) {
+            wx.showToast({
+              title: '请填写投票主题内容',
+              icon: 'none',
+              duration: 1500
+            })
+            return
+          }
+          const options = (this.data.vote && this.data.vote.options) || []
+          if (options.length < 2) {
+            wx.showToast({
+              title: '投票选项不能少于2个',
+              icon: 'none',
+              duration: 1500
+            })
+            return
+          }
+          const hasEmpty = options.some(opt => {
+            const val = String((opt && (opt.text || opt.title)) || '').trim()
+            return !val
+          })
+          if (hasEmpty) {
+            wx.showToast({
+              title: '请完整填写投票选项',
+              icon: 'none',
+              duration: 1500
+            })
+            return
+          }
+          let duration = parseInt(this.data.voteDuration, 10)
+          if (isNaN(duration)) {
+            duration = 7
+          } else if (duration < 1 || duration > 30) {
+            wx.showToast({
+              title: '投票有效期为1-30天',
+              icon: 'none',
+              duration: 1500
+            })
+            return
+          }
+        } else if (text.length == 0 && this.data.imgs.length == 0) {
+          wx.showToast({
+            title: '再多说点吧！',
+            icon: 'none',
+            duration: 800,
+          })
+          return //这个return返回，停止继续执行
+        } else if (publish.voteOption && publish.voteOption.length == 1) {
+          wx.showToast({
+            title: '选项至少2个',
+            icon: 'none',
+            duration: 800,
+          })
+          return //这个return返回，停止继续执行
+        } else if (!choosetitle || choosetitle == "请选择话题") {
+          wx.showToast({
+            title: '请选择发布版块',
+            icon: 'none',
+            duration: 800,
+          })
+          return //这个return返回，停止继续执行
+        }
+
+        var _this = this
+        var schoolName = this.data.publishSchoolName || ''
+        var schoolTip = schoolName ? ('发布到：' + schoolName + '\n') : ''
+        var tagTip = (this.data.selectedTags && this.data.selectedTags.length > 0)
+          ? ('\n关联标签：' + this.data.selectedTags.map(t => '#' + t).join(' '))
+          : ''
+        wx.showModal({
+          title: '发布确认💡',
+          content: schoolTip + '版块：“' + choosetitle + '”' + tagTip,
+          showCancel: true,
+          confirmText: '是滴',
+          confirmColor: '#FF4D49',
+          cancelText: '考虑一下',
+          cancelColor: '#8b8b8b',
+          success(res) {
+            if (res.confirm) {
+              //console.log('用户点击确定')
+              _this.tijiao2(biaodan)
+              return true
+            } else if (res.cancel) {
+              //console.log('用户点击取消')
+              return false
+            }
+          }
+        })
+
+      }
+
+
+      if (this.data.neworder) {
+
+        if (!phone && !weixin) {
+          wx.showToast({
+            title: '至少一个联系方式',
+            icon: 'none',
+            duration: 800,
+          })
+          return //这个return返回，停止继续执行
+        } else if (openlocationtitle == "请选择派单类型") {
+          wx.showToast({
+            title: '请选择类型',
+            icon: 'none',
+            duration: 800,
+          })
+          return //这个return返回，停止继续执行
+        } else if (ordertitle.length < 1) {
+          wx.showToast({
+            title: '标题',
+            icon: 'none',
+            duration: 800,
+          })
+          return //这个return返回，停止继续执行
+        } else if (jg <= 2 && jg == "") {
+          wx.showToast({
+            title: '赏金不小于2元',
+            icon: 'none',
+            duration: 800,
+          })
+          return //这个return返回，停止继续执行
+        }
+
+        var _this = this
+        wx.showModal({
+          title: '提示💡',
+          content: '即将发送此帖到“' + openlocationtitle + '”',
+          showCancel: true,
+          confirmText: '是滴',
+          confirmColor: '#FF4D49',
+          cancelText: '考虑一下',
+          cancelColor: '#8b8b8b',
+          success(res) {
+            if (res.confirm) {
+              //console.log('用户点击确定')
+              _this.tijiao2(biaodan)
+              return true
+            } else if (res.cancel) {
+              //console.log('用户点击取消')
+              return false
+            }
+          }
+        })
+
+      }
+    }
+
+}
+
+module.exports = { allowup, tijiao2, tijiao }

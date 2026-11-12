@@ -73,7 +73,7 @@ test('Unused Code and Config Cleanup - 4. plate1 不保留被覆盖的空生命�
 });
 
 test('Unused Code and Config Cleanup - 5. 发布页不保留空 onReady 占位', () => {
-  const publishPage = fs.readFileSync(path.join(ROOT_DIR, 'miniprogram/package-post/pages/post/post.js'), 'utf8');
+  const publishPage = ['miniprogram/package-post/pages/post/post.js','miniprogram/utils/post-submit-flow.js','miniprogram/utils/post-image-flow.js'].map(rel => fs.readFileSync(path.join(ROOT_DIR, rel), 'utf8')).join('\n');
   assert.doesNotMatch(publishPage, /\bonReady\s*:\s*function\s*\(\)\s*\{\s*\}/, '发布页不保留空 onReady');
 });
 

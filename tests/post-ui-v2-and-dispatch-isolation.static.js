@@ -53,8 +53,11 @@ test('Post 发帖页面 UI 2.0 优化与派单隔离专项测试', async (t) => 
     assert.match(wxml, /submitsend-post/, '发布按钮发帖专有类必须存在')
 
     // 发布到xxx学院提示已移至发布确认弹窗中
-    const jsPath = path.resolve(__dirname, '../miniprogram/package-post/pages/post/post.js')
-    const jsContent = fs.readFileSync(jsPath, 'utf8')
+    const jsContent = [
+      '../miniprogram/package-post/pages/post/post.js',
+      '../miniprogram/utils/post-submit-flow.js',
+      '../miniprogram/utils/post-image-flow.js'
+    ].map(rel => fs.readFileSync(path.resolve(__dirname, rel), 'utf8')).join('\n')
     assert.match(jsContent, /publishSchoolName/, '发布确认弹窗中必须读取 publishSchoolName')
     assert.match(jsContent, /schoolTip \+ '版块：“' \+ choosetitle/, '发布确认弹窗中必须包含发布到目标学校提示')
 

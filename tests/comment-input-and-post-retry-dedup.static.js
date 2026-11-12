@@ -24,8 +24,11 @@ test('1. 评论输入框防竞态回流与清空保护验证', () => {
 })
 
 test('2. 发帖草稿继承 requestId 与 task.then 防空容错验证', () => {
-  const postJsPath = path.join(__dirname, '../miniprogram/package-post/pages/post/post.js')
-  const postJs = fs.readFileSync(postJsPath, 'utf8')
+  const postJs = [
+    '../miniprogram/package-post/pages/post/post.js',
+    '../miniprogram/utils/post-submit-flow.js',
+    '../miniprogram/utils/post-image-flow.js'
+  ].map(rel => fs.readFileSync(path.join(__dirname, rel), 'utf8')).join('\n')
 
   // 验证草稿保存与恢复继承 requestId
   assert.ok(postJs.includes('postService.saveDraft(\'post\', { mode: pageData.mode, form, pageData, requestId })'), '保存草稿时必须持久化 requestId')

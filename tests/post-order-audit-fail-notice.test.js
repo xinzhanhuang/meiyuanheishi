@@ -8,7 +8,11 @@ const messageService = require('../miniprogram/services/message-service')
 const indexJsSource = fs.readFileSync(path.join(__dirname, '../miniprogram/pages/message/index/index.js'), 'utf8')
 const xiaoxiJsSource = fs.readFileSync(path.join(__dirname, '../miniprogram/pages/message/xiaoxi/xiaoxi.js'), 'utf8')
 const xiaoxiWxmlSource = fs.readFileSync(path.join(__dirname, '../miniprogram/pages/message/xiaoxi/xiaoxi.wxml'), 'utf8')
-const postJsSource = fs.readFileSync(path.join(__dirname, '../miniprogram/package-post/pages/post/post.js'), 'utf8')
+const postJsSource = [
+  '../miniprogram/package-post/pages/post/post.js',
+  '../miniprogram/utils/post-submit-flow.js',
+  '../miniprogram/utils/post-image-flow.js'
+].map(rel => fs.readFileSync(path.join(__dirname, rel), 'utf8')).join('\n')
 
 test('发帖与派单失败通知纳入系统通知链路测试', async (t) => {
   await t.test('1. messageService.categorizeMessages 正确将 post_audit_fail 与 post_network_retry 分类为系统通知', () => {
