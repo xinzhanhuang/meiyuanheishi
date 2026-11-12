@@ -6,7 +6,12 @@ const path = require('node:path');
 const root = path.join(__dirname, '..');
 
 test('plate2 handles optimistic comment failure inline without generating dead comment_audit_fail notices', () => {
-  const plate2Js = fs.readFileSync(path.join(root, 'miniprogram/pages/plate2/plate2.js'), 'utf8');
+  const plate2Js = [
+    'miniprogram/pages/plate2/plate2.js',
+    'miniprogram/utils/plate2-comment-send.js',
+    'miniprogram/utils/plate2-comment-manage.js',
+    'miniprogram/utils/plate2-comment-recovery.js'
+  ].map(rel => fs.readFileSync(path.join(root, rel), 'utf8')).join('\n');
 
   // Verify that _handleOptimisticCommentFailure receives replyContext and restores draft inline
   assert.ok(plate2Js.includes('_handleOptimisticCommentFailure(pendingId, isReply, targetPinned, parentIdx, text, imgs, reason, replyContext)'));

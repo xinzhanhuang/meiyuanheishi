@@ -457,6 +457,9 @@ test('6. Plate2 disables all actions on hidden posts: more menu, share, like, ma
       if (name.includes('plate2-interactions')) return interactionMethods
       if (name.includes('plate2-share')) return shareMethods
       if (name.includes('plate2-comments')) return commentMethods
+      if (name.includes('plate2-comment-send')) return require('../miniprogram/utils/plate2-comment-send')
+      if (name.includes('plate2-comment-manage')) return require('../miniprogram/utils/plate2-comment-manage')
+      if (name.includes('plate2-comment-recovery')) return require('../miniprogram/utils/plate2-comment-recovery')
       return {}
     },
     wx: global.wx,

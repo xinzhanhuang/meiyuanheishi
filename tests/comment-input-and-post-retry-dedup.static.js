@@ -11,8 +11,12 @@ test('1. 评论输入框防竞态回流与清空保护验证', () => {
   assert.ok(commentsJs.includes("return ''"), '拦截竞态回流时必须返回空字符串强制 Native Input 维持清空')
   assert.ok(commentsJs.includes('this._lastSentText'), '必须校验刚发送文本防 Native 输入法残余流')
 
-  const plate2JsPath = path.join(__dirname, '../miniprogram/pages/plate2/plate2.js')
-  const plate2Js = fs.readFileSync(plate2JsPath, 'utf8')
+  const plate2Js = [
+    '../miniprogram/pages/plate2/plate2.js',
+    '../miniprogram/utils/plate2-comment-send.js',
+    '../miniprogram/utils/plate2-comment-manage.js',
+    '../miniprogram/utils/plate2-comment-recovery.js'
+  ].map(rel => fs.readFileSync(path.join(__dirname, rel), 'utf8')).join('\n')
 
   assert.ok(plate2Js.includes('this._isClearingWbnr = true'), 'fasong 发送时必须同步立即可靠设置清空锁')
   assert.ok(plate2Js.includes('this._lastSentText = text'), 'fasong 发送时必须记录已发送文本')
