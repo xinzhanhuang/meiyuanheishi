@@ -80,7 +80,7 @@
 
 | # | 问题 | 建议 |
 |---|---|---|
-| E1 | 37 个"读源码 + 字符串断言"测试混在 `npm test` | 拆到 `tests/static/`，单独脚本跑；`npm test` 只留行为测试 |
+| E1 | "读源码 + 字符串断言"测试混在 `npm test` | ✅ 已完成（2026-11-12）：40 个文件改名为 `*.static.js`；`npm test` 只跑行为测试（1050 用例），`npm run test:static` 跑静态断言（130 用例），`npm run check` 两套都跑 |
 | E2 | 无共享测试脚手架（83 个文件各自手写 `wx` mock） | 抽 `tests/helpers/wx-mock.js`，降低 mock 漂移 |
 | E3 | 无 ESLint | 至少加 `no-unused-vars` / `no-undef`，能自动抓到 A 类死代码 |
 | E4 | 无 CI | `npm run check` 已具备，挂到提交前或 GitHub Action 即可 |
@@ -108,3 +108,27 @@
 - 前端交互：首页/plate1 接入共享 mixin（净减 307 行）。
 - `utils/util.js`：删除 legacy REST 层（252 行）。
 - 测试基线：4 红灯 → 0；新增 `npm run check`。
+
+
+---
+
+## H. 本轮明确未做（需要授权或真机验证）
+
+| 项 | 为什么没做 |
+|---|---|
+| **B3 板块探索页删除** | 用户可见页面，删掉会改变现有体验；需要产品明确"这个页面不要了" |
+| **B4 热榜页删除** | 同上，且首页有入口 |
+| **D 数据模型重写**（`ss`→`posts`、字段平铺、双主键） | 等于重写数据层，必须先出 schema 设计评审；不适合无人值守时批量改 |
+| **C1 之后的视觉核对** | 组件替换已完成，但圆角/动画需在开发者工具里看一眼 |
+| **C6 plate2 交互收口** | 已评估收益低于风险，暂缓 |
+
+## I. 已完成汇总（截至 2026-11-12）
+
+- A 类死代码：navigation-bar 组件、admin-service 14 个死导出、根目录学校 JSON、6 个 skip 测试
+- B1 留言（tj）：前端与云端全链路下线
+- B2 getworkmessage：文章抓取任务整体删除
+- C1 首页「更多」菜单：改用 `post-more-modal` 组件（净减 96 行 WXML）
+- C2 投票：删除 `VoteOption` 集合模型与 `voteOption` 双写
+- C3 列表服务：`post-list-service` 合并进 `content-list-service`
+- E1 测试分型：40 个静态断言测试与行为测试分离
+- 额外：`utils/util.js` legacy REST 层（252 行）、`wx-server-sdk` 版本锁定、测试依赖的模拟器入库
