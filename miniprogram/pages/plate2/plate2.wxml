@@ -1122,6 +1122,36 @@
     </view>
   </view>
 
+  <!-- 管理员删评联动：可选同时禁言禁发（放在原因之前，避免被忽略） -->
+  <view class="moderate-restrict-box" wx:if="{{reportDialogMode === 'moderate_delete_comment'}}">
+    <block wx:if="{{commentDeleteRestrictVisible}}">
+      <text class="moderate-restrict-label">同时限制该评论作者发帖与评论（可选）</text>
+      <view class="moderate-restrict-pills">
+        <view
+          class="moderate-restrict-pill {{!commentDeleteRestrictDays ? 'active' : ''}}"
+          bindtap="selectCommentDeleteRestrictDays"
+          data-days="0"
+        >仅删评</view>
+        <view
+          class="moderate-restrict-pill {{commentDeleteRestrictDays === 3 ? 'active' : ''}}"
+          bindtap="selectCommentDeleteRestrictDays"
+          data-days="3"
+        >禁言禁发 3天</view>
+        <view
+          class="moderate-restrict-pill {{commentDeleteRestrictDays === 7 ? 'active' : ''}}"
+          bindtap="selectCommentDeleteRestrictDays"
+          data-days="7"
+        >禁言禁发 7天</view>
+        <view
+          class="moderate-restrict-pill {{commentDeleteRestrictDays === 30 ? 'active' : ''}}"
+          bindtap="selectCommentDeleteRestrictDays"
+          data-days="30"
+        >禁言禁发 30天</view>
+      </view>
+    </block>
+    <text class="moderate-restrict-hint" wx:elif="{{commentDeleteRestrictMasked}}">该评论为马甲或匿名身份，不联动账号处罚</text>
+  </view>
+
   <!-- 5 项多选原因列表 -->
   <view class="report-reasons-list">
     <block wx:for="{{reportReasons}}" wx:key="index">
@@ -1132,28 +1162,6 @@
         </view>
       </view>
     </block>
-  </view>
-
-  <!-- 管理员删评联动：可选同时禁言禁发 -->
-  <view class="moderate-restrict-box" wx:if="{{reportDialogMode === 'moderate_delete_comment' && commentDeleteRestrictVisible}}">
-    <text class="moderate-restrict-label">同时限制该评论作者发帖与评论（可选）</text>
-    <view class="moderate-restrict-pills">
-      <view
-        class="moderate-restrict-pill {{!commentDeleteRestrictDays ? 'active' : ''}}"
-        bindtap="selectCommentDeleteRestrictDays"
-        data-days="0"
-      >不限制（仅删评）</view>
-      <view
-        class="moderate-restrict-pill {{commentDeleteRestrictDays === 3 ? 'active' : ''}}"
-        bindtap="selectCommentDeleteRestrictDays"
-        data-days="3"
-      >禁言禁发 3天</view>
-      <view
-        class="moderate-restrict-pill {{commentDeleteRestrictDays === 7 ? 'active' : ''}}"
-        bindtap="selectCommentDeleteRestrictDays"
-        data-days="7"
-      >禁言禁发 7天</view>
-    </view>
   </view>
 
   <view class="modal-safe-area"></view>

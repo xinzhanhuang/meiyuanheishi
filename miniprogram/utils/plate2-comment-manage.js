@@ -85,9 +85,11 @@ async function changanshanchu(deps, e) {
         : '';
 
       let canRestrictUser = Boolean(this.data.canRestrictAuthor);
+      let syncContextReady = canRestrictUser;
       if (!canRestrictUser) {
         try {
           const syncCtx = typeof adminService.getContextSync === 'function' ? adminService.getContextSync() : null;
+          if (syncCtx && (syncCtx.v2 || syncCtx.permissions)) syncContextReady = true;
           if (syncCtx && syncCtx.v2 && syncCtx.v2.isHqAdmin === true) {
             canRestrictUser = true;
           } else if (syncCtx && typeof adminService.hasSchoolPermission === 'function') {
@@ -108,7 +110,10 @@ async function changanshanchu(deps, e) {
         reportTargetType: 'comment',
         reportingCommentId: commentId,
         reportingCommentDataset: dataset,
-        commentDeleteRestrictVisible: Boolean(canRestrictUser && restrictTargetUserId),
+        // 能定位到作者且（有权限 或 权限上下文尚未加载）时展示联动模块；
+        // 上下文未加载时先展示，最终由服务端 restrictUser 校验，避免入口被藏掉
+        commentDeleteRestrictVisible: Boolean(restrictTargetUserId && (canRestrictUser || !syncContextReady)),
+        commentDeleteRestrictMasked: Boolean(isMaskComment || isAnonymousComment),
         commentDeleteRestrictDays: 0,
         commentDeleteRestrictUserId: restrictTargetUserId,
         checkedReportIndex: -1,
