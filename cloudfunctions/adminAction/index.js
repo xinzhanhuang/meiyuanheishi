@@ -166,20 +166,49 @@ async function readActor(openid) {
   return result.data && result.data[0]
 }
 
-async function readActiveRoleRecords(userId, actor) {
-  const records = []
-  for (let offset = 0; ; offset += ROLE_PAGE_SIZE) {
-    const page = await db.collection('admin_roles').where({ userId, active: true })
-      .orderBy('_id', 'asc').skip(offset).limit(ROLE_PAGE_SIZE).get()
-    const items = Array.isArray(page.data) ? page.data : []
-    records.push(...items)
-    if (items.length < ROLE_PAGE_SIZE) return records
+// 控制台手工维护记录时常见 userId / schemaVersion 存成数字或字符串不一致，
+// 这里统一做类型归一化，避免同一份授权因为类型不同被判为无权限。
+function normalizeRoleRecord(record) {
+  if (!record || typeof record !== 'object') return record
+  const out = Object.assign({}, record)
+  if (out.schemaVersion != null && typeof out.schemaVersion !== 'number') {
+    const version = Number(out.schemaVersion)
+    if (Number.isFinite(version)) out.schemaVersion = version
   }
+  if (out.userId != null && typeof out.userId !== 'string') out.userId = String(out.userId)
+  if (out.schoolId != null && typeof out.schoolId !== 'string') out.schoolId = String(out.schoolId)
+  if (out.active === 'true') out.active = true
+  if (out.startAt != null && out.startsAt == null) out.startsAt = Number(out.startAt)
+  return out
+}
+
+async function readActiveRoleRecords(userId, actor) {
+  const fetchPage = async (targetUserId) => {
+    const records = []
+    for (let offset = 0; ; offset += ROLE_PAGE_SIZE) {
+      const page = await db.collection('admin_roles').where({ userId: targetUserId, active: true })
+        .orderBy('_id', 'asc').skip(offset).limit(ROLE_PAGE_SIZE).get()
+      const items = Array.isArray(page.data) ? page.data : []
+      records.push(...items)
+      if (items.length < ROLE_PAGE_SIZE) return records
+    }
+  }
+  let records = await fetchPage(userId)
+  if (!records.length) {
+    // userId 在库里可能是数字也可能是字符串，补一次另一种类型
+    const alternate = typeof userId === 'string' && /^\d+$/.test(userId)
+      ? Number(userId)
+      : (typeof userId === 'number' ? String(userId) : null)
+    if (alternate !== null && alternate !== userId && !Number.isNaN(alternate)) {
+      records = await fetchPage(alternate)
+    }
+  }
+  return records.map(normalizeRoleRecord)
 }
 
 function validV2Grant(record, userId, now) {
-  if (!record || record.active !== true || record.schemaVersion !== 2 ||
-      record.subjectIdType !== 'userId' || record.userId !== userId ||
+  if (!record || record.active !== true || Number(record.schemaVersion) !== 2 ||
+      record.subjectIdType !== 'userId' || String(record.userId || '') !== String(userId || '') ||
       !V2_ROLES.includes(record.role) || record.revokedAt != null) return false
   if (record.startsAt != null && (!Number.isFinite(record.startsAt) || record.startsAt > now)) return false
   if (record.expiresAt != null && (!Number.isFinite(record.expiresAt) || record.expiresAt <= now)) return false
@@ -3296,7 +3325,26 @@ async function main(event = {}, context) {
       ? await readAllowedSchools() : new Set()
     const v2 = v2Context(roleRecords.filter(item => item && item.schemaVersion === 2 &&
       (item.role === 'hq_admin' || allowedSchools.has(item.schoolId))), actor.userId, requestedSchoolId)
-    if (!v2.isHqAdmin && !v2.schools.length) return fail('PERMISSION_DENIED', '无管理权限', requestId)
+    if (!v2.isHqAdmin && !v2.schools.length) {
+      console.warn('[getContext] 无管理权限', JSON.stringify({
+        userId: actor.userId,
+        recordCount: roleRecords.length,
+        records: roleRecords.map(item => ({
+          id: item && item._id,
+          userId: item && item.userId,
+          role: item && item.role,
+          schoolId: item && item.schoolId,
+          active: item && item.active,
+          schemaVersion: item && item.schemaVersion,
+          subjectIdType: item && item.subjectIdType,
+          revokedAt: item && item.revokedAt,
+          startsAt: item && item.startsAt,
+          expiresAt: item && item.expiresAt,
+          schoolIds: item && item.schoolIds
+        }))
+      }))
+      return fail('PERMISSION_DENIED', '无管理权限', requestId)
+    }
     if (!v2.isHqAdmin && requestedSchoolId && !v2Permission(v2, V2_CONTEXT_PERMISSION, requestedSchoolId))
       return fail('SCHOOL_SCOPE_DENIED', '无该校管理权限', requestId)
     const selected = v2.schools.find(item => item.schoolId === requestedSchoolId) ||
