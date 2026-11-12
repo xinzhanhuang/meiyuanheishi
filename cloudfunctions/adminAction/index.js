@@ -7,6 +7,7 @@ const { createHostApplicationManager } = require('./host-application')
 const { createCommentGovernance } = require('./comment-governance')
 const { createCampusAuthGovernance } = require('./campus-auth-governance')
 const { bumpForDocumentId } = require('./lib/notification-signal')
+const commentCount = require('./lib/comment-count')
 
 cloud.init({ env: cloud.DYNAMIC_CURRENT_ENV })
 
@@ -3610,7 +3611,7 @@ async function main(event = {}, context) {
                 })
 
                 await transaction.collection(collectionName).doc(curReport.postId).update({
-                  data: { 'ss_xx.huifunb': nextHuifunb, updatedAt: now }
+                  data: Object.assign({ updatedAt: now }, commentCount.postCommentCountPatch(_, curHuifunb, nextHuifunb))
                 })
 
                 commentOutcome = { removedCount, nextTotal: nextHuifunb }
@@ -3656,7 +3657,7 @@ async function main(event = {}, context) {
 
                 if (nextHuifunb !== curHuifunb) {
                   await transaction.collection(collectionName).doc(curReport.postId).update({
-                    data: { 'ss_xx.huifunb': nextHuifunb, updatedAt: now }
+                    data: Object.assign({ updatedAt: now }, commentCount.postCommentCountPatch(_, curHuifunb, nextHuifunb))
                   })
                 }
 

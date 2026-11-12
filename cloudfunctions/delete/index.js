@@ -1,4 +1,5 @@
 const cloud = require('wx-server-sdk')
+const commentCount = require('./lib/comment-count')
 const auth = require('./lib/auth')
 
 cloud.init({ env: cloud.DYNAMIC_CURRENT_ENV })
@@ -256,7 +257,7 @@ async function handleDeleteCommentV2(event, actor) {
         if (comment.status === 'normal' || isPinnedOnPost) {
           const postUpdates = {}
           if (comment.status === 'normal') {
-            postUpdates['ss_xx.huifunb'] = nextHuifunb
+            Object.assign(postUpdates, commentCount.postCommentCountPatch(_, currentHuifunb, nextHuifunb))
           }
           if (isPinnedOnPost) {
             postUpdates.pinnedCommentId = null
@@ -315,7 +316,7 @@ async function handleDeleteCommentV2(event, actor) {
           })
           if (nextHuifunb !== currentHuifunb) {
             await transaction.collection(postCol).doc(postId).update({
-              data: { 'ss_xx.huifunb': nextHuifunb }
+              data: commentCount.postCommentCountPatch(_, currentHuifunb, nextHuifunb)
             })
           }
         }

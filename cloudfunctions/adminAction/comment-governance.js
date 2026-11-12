@@ -1,3 +1,5 @@
+const commentCount = require('./lib/comment-count')
+
 function createCommentGovernance(deps) {
   const {
     db, _, text, fail, ok, postSchoolId, actionSchool,
@@ -185,10 +187,10 @@ function createCommentGovernance(deps) {
             }
           })
 
-          const postUpdates = {
-            'ss_xx.huifunb': nextHuifunb,
-            updatedAt: now
-          }
+          const postUpdates = Object.assign(
+            { updatedAt: now },
+            commentCount.postCommentCountPatch(_, curHuifunb, nextHuifunb)
+          )
           if (currentPost.pinnedCommentId === commentId) {
             postUpdates.pinnedCommentId = null
           }
@@ -271,10 +273,10 @@ function createCommentGovernance(deps) {
             })
           }
 
-          const postUpdates = {
-            'ss_xx.huifunb': nextHuifunb,
-            updatedAt: now
-          }
+          const postUpdates = Object.assign(
+            { updatedAt: now },
+            commentCount.postCommentCountPatch(_, curHuifunb, nextHuifunb)
+          )
 
           await transaction.collection(collectionName).doc(actualPostId).update({
             data: postUpdates
@@ -466,10 +468,7 @@ function createCommentGovernance(deps) {
             })
 
             await transaction.collection(collectionName).doc(actualPostId).update({
-              data: {
-                'ss_xx.huifunb': nextHuifunb,
-                updatedAt: now
-              }
+              data: Object.assign({ updatedAt: now }, commentCount.postCommentCountPatch(_, curHuifunb, nextHuifunb))
             })
 
             outcome = {
@@ -500,10 +499,7 @@ function createCommentGovernance(deps) {
             })
 
             await transaction.collection(collectionName).doc(actualPostId).update({
-              data: {
-                'ss_xx.huifunb': nextHuifunb,
-                updatedAt: now
-              }
+              data: Object.assign({ updatedAt: now }, commentCount.postCommentCountPatch(_, curHuifunb, nextHuifunb))
             })
 
             outcome = {
@@ -554,10 +550,7 @@ function createCommentGovernance(deps) {
 
           if (nextHuifunb !== curHuifunb) {
             await transaction.collection(collectionName).doc(actualPostId).update({
-              data: {
-                'ss_xx.huifunb': nextHuifunb,
-                updatedAt: now
-              }
+              data: Object.assign({ updatedAt: now }, commentCount.postCommentCountPatch(_, curHuifunb, nextHuifunb))
             })
           }
 

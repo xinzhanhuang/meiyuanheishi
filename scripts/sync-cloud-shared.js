@@ -30,6 +30,10 @@ const SHARED_FILES = {
     'cloudfunctions/getworkmessage',
     'cloudfunctions/aiAutoPost'
   ],
+  'comment-count.js': [
+    'cloudfunctions/delete',
+    'cloudfunctions/adminAction'
+  ],
   'notification-signal.js': [
     'cloudfunctions/adminAction',
     'cloudfunctions/dianzan',
