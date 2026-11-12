@@ -48,6 +48,13 @@ Page({
     this.setData({ isgl: false, roleTitle: '', adminRole: '' })
     if (!userId) return Promise.resolve()
     return adminService.getContextCached().then(ctx => {
+      // 诊断日志：定位「总部管理员入口不显示」时，看这里能直接确认服务端返回了什么
+      console.info('[我的] 权限上下文', {
+        userId,
+        role: ctx && ctx.role,
+        isHqAdmin: Boolean(ctx && ctx.v2 && ctx.v2.isHqAdmin),
+        schools: ctx && ctx.v2 && Array.isArray(ctx.v2.schools) ? ctx.v2.schools.map(item => item && item.schoolId) : []
+      })
       if (app.userInfo && app.userInfo.userId === userId) {
         const info = (adminService.parseRoleInfo ? adminService.parseRoleInfo(ctx) : null) || {}
         const hasValidRole = Boolean(ctx && ctx.v2 &&
@@ -58,7 +65,13 @@ Page({
           roleTitle: info.roleTitle || (hasValidRole ? '管理员' : '')
         })
       }
-    }).catch(() => {
+    }).catch(error => {
+      // 诊断日志：PERMISSION_DENIED 表示服务端没有识别到有效授权；其它错误多为部署/网络问题
+      console.warn('[我的] 权限上下文获取失败', {
+        userId,
+        errCode: error && (error.errCode || error.code),
+        errMsg: error && (error.errMsg || error.message)
+      })
       if (app.userInfo && app.userInfo.userId === userId) {
         this.setData({ isgl: false, roleTitle: '', adminRole: '' })
       }
