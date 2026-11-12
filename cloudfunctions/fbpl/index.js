@@ -1,5 +1,6 @@
 const cloud = require('wx-server-sdk')
 const { bumpForDocumentId, bumpForUser } = require('./lib/notification-signal')
+const { pushNotification } = require('./lib/notification-write')
 const identity = require('./lib/identity')
 
 // 初始化 cloud
@@ -90,9 +91,7 @@ function sanitizeSubscribeValue(text, maxLength = 20) {
 async function sendNotificationSafely(db, recipientDocId, messageData, bumpSignal = true, recipientUser = null) {
   if (!recipientDocId) return
   try {
-    await db.collection('users').doc(recipientDocId).update({
-      data: { message: db.command.push(messageData) }
-    })
+    await pushNotification(db.collection.bind(db), recipientDocId, 'message', messageData, db.command)
     if (bumpSignal) {
       if (recipientUser && recipientUser.userId && recipientUser._openid) {
         await bumpForUser(db, recipientUser).catch(() => {})

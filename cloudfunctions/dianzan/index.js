@@ -1,5 +1,6 @@
 const cloud = require('wx-server-sdk')
 const { bumpForDocumentId, bumpForOpenId } = require('./lib/notification-signal')
+const { pushNotification, pushNotificationByOpenId } = require('./lib/notification-write')
 
 cloud.init({ env: cloud.DYNAMIC_CURRENT_ENV })
 
@@ -169,9 +170,7 @@ async function togglePostLike(event, actorId, collectionName, postType) {
       schoolId: toggleResult.schoolId,
       isorder: false
     }
-    await db.collection('users').doc(owner._id).update({
-      data: { dzmessage: _.push(notification) }
-    })
+    await pushNotification(db.collection.bind(db), owner._id, 'dzmessage', notification, _)
     await bumpForDocumentId(db, owner._id)
   } else if (toggleResult.liked && toggleResult.ownerOpenid && toggleResult.ownerOpenid !== cloud.getWXContext().OPENID) {
     // 兼容极旧帖子：仅有 _openid 时按 openid 寻找用户。
@@ -191,9 +190,7 @@ async function togglePostLike(event, actorId, collectionName, postType) {
       schoolId: toggleResult.schoolId,
       isorder: false
     }
-    await db.collection('users').where({ _openid: toggleResult.ownerOpenid }).update({
-      data: { dzmessage: _.push(notification) }
-    })
+    await pushNotificationByOpenId(db, toggleResult.ownerOpenid, 'dzmessage', notification, _)
     await bumpForOpenId(db, toggleResult.ownerOpenid)
   }
 
@@ -391,11 +388,7 @@ async function toggleCommentLikeV2(event, actor, collectionName) {
         if (isLevel2) {
           dzNotification.replyId = commentId
         }
-        await db.collection('users').doc(owner._id).update({
-          data: {
-            dzmessage: _.push(dzNotification)
-          }
-        })
+        await pushNotification(db.collection.bind(db), owner._id, 'dzmessage', dzNotification, _)
         await bumpForDocumentId(db, owner._id).catch(() => {})
       }
     } catch (err) {
@@ -512,9 +505,7 @@ async function toggleFavorite(event, actorId) {
             schoolId: schoolId || '',
             isorder: isOrder
           }
-          await db.collection('users').doc(owner._id).update({
-            data: { dzmessage: _.push(notification) }
-          })
+          await pushNotification(db.collection.bind(db), owner._id, 'dzmessage', notification, _)
           await bumpForDocumentId(db, owner._id).catch(() => {})
         }
       } catch (err) {
@@ -540,9 +531,7 @@ async function toggleFavorite(event, actorId) {
           schoolId: schoolId || '',
           isorder: isOrder
         }
-        await db.collection('users').where({ _openid: ownerOpenid }).update({
-          data: { dzmessage: _.push(notification) }
-        })
+        await pushNotificationByOpenId(db, ownerOpenid, 'dzmessage', notification, _)
         await bumpForOpenId(db, ownerOpenid).catch(() => {})
       } catch (err) {
         console.warn('收藏通知发送异常容错:', err)

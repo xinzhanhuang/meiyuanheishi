@@ -1,5 +1,6 @@
 const cloud = require('wx-server-sdk')
 const { bumpForDocumentId } = require('./lib/notification-signal')
+const { pushNotification } = require('./lib/notification-write')
 
 cloud.init({ env: cloud.DYNAMIC_CURRENT_ENV })
 
@@ -139,7 +140,7 @@ exports.main = async (event = {}) => {
       'ss_xx.orderdetail.takeorderphone': takeorderphone,
       'ss_xx.orderdetail.takeordername': takeordername
     } })
-    await transaction.collection('users').doc(owner._id).update({ data: { message: _.push(message) } })
+    await pushNotification(transaction.collection.bind(transaction), owner._id, 'message', message, _)
     return true
   })
   if (typeof accepted === 'string') return { success: false, errCode: accepted }
@@ -164,9 +165,7 @@ exports.main = async (event = {}) => {
       schoolId: schoolId,
       id: `${Date.now()}${Math.random().toString(36).slice(2, 11)}`
     }
-    await db.collection('users').doc(actor._id).update({
-      data: { message: _.push(takerMessage) }
-    })
+    await pushNotification(db.collection.bind(db), actor._id, 'message', takerMessage, _)
     await bumpForDocumentId(db, actor._id).catch(() => {})
   } catch (err) {
     console.warn('接单凭证消息写入降级容错:', err && err.message || err)

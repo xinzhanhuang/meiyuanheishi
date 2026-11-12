@@ -39,6 +39,11 @@ const SHARED_FILES = {
     'cloudfunctions/fbpl',
     'cloudfunctions/login'
   ],
+  'notification-write.js': [
+    'cloudfunctions/fbpl',
+    'cloudfunctions/dianzan',
+    'cloudfunctions/ordernotice'
+  ],
   'notification-signal.js': [
     'cloudfunctions/adminAction',
     'cloudfunctions/dianzan',
