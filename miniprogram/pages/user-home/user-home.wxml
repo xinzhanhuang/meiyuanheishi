@@ -348,6 +348,7 @@
   <user-restriction-modal
     show="{{showUserRestrictionModal}}"
     userId="{{restrictionTargetUserId || userId}}"
+    identityId="{{maskId}}"
     targetUser="{{restrictionTargetUser}}"
     schoolId="{{profile.schoolId || profile.homeSchoolId || ''}}"
     canFreeze="{{canFreezeUser || canFreezeAuthor}}"

@@ -977,7 +977,18 @@ async function main(event = {}, context) {
   }
 
   if (action === 'listUserRestrictions') {
-    const targetUserId = text(event.userId || event.targetUserId, 128)
+    let targetUserId = text(event.userId || event.targetUserId, 128)
+    if (!targetUserId && text(event.identityId, 128)) {
+      // 马甲主页：按 identityId 反查主账号，返回该账号的处罚记录
+      const identityId = text(event.identityId, 128)
+      const maskResult = await db.collection('users')
+        .where({ 'masks.identityId': identityId })
+        .limit(3).get().catch(() => ({ data: [] }))
+      const owners = (maskResult.data || []).filter(item => item && item.userId && item._id)
+      if (!owners.length) return fail('IDENTITY_NOT_FOUND', '未找到该马甲对应的主账号', requestId)
+      if (owners.length > 1) return fail('IDENTITY_AMBIGUOUS', '该马甲对应多个账号，请联系总部排查', requestId)
+      targetUserId = owners[0].userId
+    }
     const requestedSchoolId = text(event.schoolId, 64)
     if (requestedSchoolId) {
       const denied = scopeError(role, 'listUserRestrictions', requestedSchoolId)

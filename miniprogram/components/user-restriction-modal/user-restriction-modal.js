@@ -63,6 +63,16 @@ Component({
         }
       }
     },
+    identityId: {
+      type: String,
+      value: '',
+      observer(newVal) {
+        if (newVal && this.data.show) {
+          this.setData({ scopeLabel: resolveScopeLabel() })
+          this.loadTargetRestrictions()
+        }
+      }
+    },
     postId: {
       type: String,
       value: ''
@@ -143,14 +153,15 @@ Component({
 
     loadTargetRestrictions() {
       const userId = this.data.userId
-      if (!userId) return
+      const identityId = this.data.identityId
+      if (!userId && !identityId) return
 
       this.setData({
         violationCount: null,
         recentHistory: []
       })
 
-      adminService.listUserRestrictions(userId).then(list => {
+      adminService.listUserRestrictions(userId, identityId).then(list => {
         const rawList = Array.isArray(list) ? list : []
         const activeList = rawList.filter(r => r && r.active)
         const postRes = activeList.find(r => r.type === 'post') || null
@@ -228,13 +239,13 @@ Component({
         if (hasCommentRestriction && commentRestriction) {
           actionPromise = adminService.restoreRestriction(commentRestriction._id, cleanReason)
         } else {
-          actionPromise = adminService.setUserRestriction(userId, { comment: true }, cleanReason, this.data.durationDays)
+          actionPromise = adminService.setUserRestriction(userId, { comment: true }, cleanReason, this.data.durationDays, this.data.identityId)
         }
       } else if (selectedType === 'post') {
         if (hasPostRestriction && postRestriction) {
           actionPromise = adminService.restoreRestriction(postRestriction._id, cleanReason)
         } else {
-          actionPromise = adminService.setUserRestriction(userId, { post: true }, cleanReason, this.data.durationDays)
+          actionPromise = adminService.setUserRestriction(userId, { post: true }, cleanReason, this.data.durationDays, this.data.identityId)
         }
       } else if (selectedType === 'freeze') {
         actionPromise = adminService.emergencyFreeze(userId, cleanReason, postId)
