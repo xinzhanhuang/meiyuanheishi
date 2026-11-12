@@ -30,7 +30,7 @@ Page({
   resumePendingPost() {
     const target = app.consumePendingPostTarget()
     if (!target) return false
-    if (!target.schoolId && target.postType !== 'zhoubian') { wx.showToast({ title: '内容学校无法确定', icon: 'none' }); return true }
+    if (!target.schoolId) { wx.showToast({ title: '内容学校无法确定', icon: 'none' }); return true }
     wx.navigateTo({ url: utils.getPostTargetUrl(target) })
     return true
   },
@@ -119,9 +119,6 @@ Page({
         app.fenxiang = "false"
         if (!app.fxSchoolId) { wx.showToast({ title: '内容学校无法确定', icon: 'none' }); return }
         wx.navigateTo({ url: utils.getPostTargetUrl({ postId: app.fxssid, postType: 'ss', source: 'login', schoolId: app.fxSchoolId }) })
-      } else if (app.zhoubianfenxiang == "true" || app.zhoubianfenxiang == "ture") {
-        app.zhoubianfenxiang = "false"
-        wx.navigateTo({ url: utils.getPostTargetUrl({ postId: app.fxssid, postType: 'zhoubian', source: 'login' }) })
       } else if (ss_xxid) {
         if (!app.fxSchoolId) { wx.showToast({ title: '内容学校无法确定', icon: 'none' }); return }
         wx.navigateTo({ url: utils.getPostTargetUrl({ postId: ss_xxid, postType: 'ss', source: 'login', schoolId: app.fxSchoolId }) })

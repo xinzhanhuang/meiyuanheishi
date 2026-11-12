@@ -310,7 +310,7 @@ Page({
     var id = e.currentTarget.dataset.id
     var liuyan = e.currentTarget.dataset.liuyan
     var type = e.currentTarget.dataset.type
-    var postType = e.currentTarget.dataset.postType || (type == 'zhoubiantype' ? 'zhoubian' : 'ss')
+    var postType = e.currentTarget.dataset.postType || 'ss'
 
     const currentMsgItem = (this.data.message || []).find(m => (id && m.id === id) || (ssid && (m.ssid === ssid || m.postId === ssid))) || {}
     const msgId = id || currentMsgItem.id
@@ -446,7 +446,7 @@ Page({
     }
 
     if (!e.currentTarget.dataset.schoolId) { wx.showToast({ title: '内容学校无法确定', icon: 'none' }); return }
-    var legacyCommentTypes = ['pinglun', 'huifu', 'zhoubiantype', 'Mazhupinglun', 'pldianzan']
+    var legacyCommentTypes = ['pinglun', 'huifu', 'Mazhupinglun', 'pldianzan']
     var commentId = e.currentTarget.dataset.commentId || currentMsgItem.commentId || (legacyCommentTypes.includes(type) ? id : '')
 
     wx.navigateTo({

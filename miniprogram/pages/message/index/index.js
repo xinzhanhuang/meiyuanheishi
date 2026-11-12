@@ -74,8 +74,6 @@ function formatSummary(msg) {
       return msg.liuyan ? `${name}: ${msg.liuyan}` : `${name} 评论了你的${isOrder ? '派单' : '帖子'}`
     case 'huifu':
       return msg.liuyan ? `${name}: ${msg.liuyan}` : `${name} 回复了你的评论`
-    case 'zhoubiantype':
-      return msg.bhfpl ? `${name} 回复了你的周边留言` : `${name} 留言了一条周边`
     case 'Mazhupinglun':
       return `${name} 评论了你马住的${isOrder ? '订单' : '帖子'}`
     case 'takeorder':
@@ -429,7 +427,7 @@ Page({
     // 5. 评论回复与马住帖子互动：精准定位到帖子评论区
     const postId = raw.postId || raw.ssid || id
     if (postId) {
-      const postType = raw.postType || (type === 'zhoubiantype' ? 'zhoubian' : 'ss')
+      const postType = raw.postType || 'ss'
       const target = utils.getPostTarget({
         postId,
         postType,

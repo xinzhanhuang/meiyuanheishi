@@ -23,7 +23,7 @@
             <view class="B info-container">
               <view class="weigui header-row">
                 <view class="header-left">
-                  <view class="wodetiezi post-type">{{favItem.postType === 'zhoubian' ? '周边' : '帖子'}}</view>
+                  <view class="wodetiezi post-type">帖子</view>
                   <view class="weiguibiaozhi violation-tag" wx:if="{{favItem.isUnavailable}}">{{favItem.unavailableReason || '已下架'}}</view>
                 </view>
                 <view class="time time-label">{{tools.timeChn.when(favItem.createdAt)}}</view>
@@ -70,7 +70,7 @@
             hidden="{{!item0.loaded}}" 
           />
           <block wx:if="{{(item0.tp && item0.tp.length > 0 && !item0.loaded) || !(item0.tp && item0.tp.length > 0)}}">
-            <image wx:if="{{!item0.isModeratedHidden}}" class="pl" src="{{item0.type=='zhoubiantype'?'/images/user/'+tools.getZileiName(item0.zilei)+'.png':item0.type=='order'?'/images/user/dindan.png':'/images/user/fabude.png'}}" />
+            <image wx:if="{{!item0.isModeratedHidden}}" class="pl" src="{{item0.type=='order'?'/images/user/dindan.png':'/images/user/fabude.png'}}" />
             <image wx:if="{{item0.isModeratedHidden}}" class="pl" src="/images/icon/feng.png" />
           </block>
         </view>
@@ -79,13 +79,13 @@
         <view class="B info-container">
           <view class="weigui header-row">
             <view class="header-left">
-              <view class="wodetiezi post-type">{{item0.type=='zhoubiantype'?tools.getZileiName(item0.zilei):item0.type=='order'?'订单：':'帖子：'}}</view>
+              <view class="wodetiezi post-type">{{item0.type=='order'?'订单：':'帖子：'}}</view>
               <view class="weiguibiaozhi violation-tag" wx:if="{{item0.isModeratedHidden}}">已封禁/已隐藏</view>
             </view>
             <view class="time time-label">{{tools.timeChn.getDateTime(item0.time)}}</view>
           </view>
           <view wx:if="{{item0.type=='order'}}" class="wbnr order-content" >{{item0.nr}}</view>
-          <view wx:else class="wbnr normal-content" >{{item0.type=='zhoubiantype'?item0.zbtitle:item0.nr}}</view>
+          <view wx:else class="wbnr normal-content" >{{item0.nr}}</view>
 
           <!-- 封禁说明条（不出现申诉按钮） -->
           <view wx:if="{{item0.isModeratedHidden}}" class="moderation-bar">

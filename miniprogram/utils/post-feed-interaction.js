@@ -684,7 +684,7 @@ function createFeedInteraction(options = {}) {
 
       wx.showLoading({ title: '处理中...', mask: true })
       const action = isOrder ? 'toggleOrder' : 'toggleActivity'
-      const collection = post.postType === 'zhoubian' ? 'tianmeizhoubian' : 'ss'
+      const collection = 'ss'
       const payload = isOrder
         ? { schoolId, postId, takeorder: targetState, collection }
         : { schoolId, postId, isover: targetState, collection }
@@ -751,7 +751,7 @@ function createFeedInteraction(options = {}) {
         return
       }
 
-      const collection = post.postType === 'zhoubian' ? 'tianmeizhoubian' : 'ss'
+      const collection = 'ss'
 
       wx.showModal({
         title: '提示💡',

@@ -98,7 +98,7 @@ Page({
         isModeratedHidden = true
       } else if (item.moderationStatus === 'active') {
         isModeratedHidden = false
-      } else if (type !== 'order' && type !== 'zhoubiantype' && item.weigui === true) {
+      } else if (type !== 'order' && item.weigui === true) {
         isModeratedHidden = true
       }
 
@@ -195,7 +195,7 @@ Page({
           var ssid = e.currentTarget.dataset.id || e.currentTarget.dataset.postId
           var type = e.currentTarget.dataset.type
           var index = e.currentTarget.dataset.index
-          var collection = type == 'zhoubiantype' ? 'tianmeizhoubian' : 'ss'
+          var collection = 'ss'
           wx.showLoading({ title: '删除中', mask: true })
           postService.deletePost(ssid, app.getCurrentSchoolId ? app.getCurrentSchoolId() : '', collection).then((response) => {
             if (!response || response.success !== true) {
@@ -250,7 +250,7 @@ Page({
     wx.navigateTo({
       url: utils.getPostTargetUrl({
         postId: ssid,
-        postType: type === 'zhoubiantype' ? 'zhoubian' : (type === 'order' ? 'order' : 'ss'),
+        postType: type === 'order' ? 'order' : 'ss',
         source: 'profile',
         schoolId: schoolId,
         restoreSchoolId: app.getCurrentSchoolId && app.getCurrentSchoolId()

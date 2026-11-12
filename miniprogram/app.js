@@ -462,7 +462,7 @@ App({
   setPendingPostTarget(target) {
     if (!target || !target.postId) return
     this.pendingPostTarget = Object.assign({}, target, {
-      schoolId: target.schoolId || (target.postType === 'zhoubian' ? this.getCurrentSchoolId() : ''),
+      schoolId: target.schoolId || '',
       expiresAt: Date.now() + 30 * 60 * 1000
     })
     wx.setStorageSync('pendingPostTarget', this.pendingPostTarget)

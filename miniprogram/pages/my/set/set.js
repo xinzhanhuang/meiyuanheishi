@@ -989,15 +989,12 @@ Page({
         }
         var target = app.consumePendingPostTarget && app.consumePendingPostTarget()
         if (target) {
-          if (!target.schoolId && target.postType !== 'zhoubian') { wx.showToast({ title: '内容学校无法确定', icon: 'none' }); return }
+          if (!target.schoolId) { wx.showToast({ title: '内容学校无法确定', icon: 'none' }); return }
           wx.navigateTo({ url: utils.getPostTargetUrl(target) })
         } else if (app.fenxiang == "ture" || app.fenxiang == "true") {
           app.fenxiang = "false"
           if (!app.fxSchoolId) { wx.showToast({ title: '内容学校无法确定', icon: 'none' }); return }
           wx.navigateTo({ url: utils.getPostTargetUrl({ postId: app.fxssid, postType: 'ss', source: 'login', schoolId: app.fxSchoolId }) })
-        } else if (app.zhoubianfenxiang == "true" || app.zhoubianfenxiang == "ture") {
-          app.zhoubianfenxiang = "false"
-          wx.navigateTo({ url: utils.getPostTargetUrl({ postId: app.fxssid, postType: 'zhoubian', source: 'login' }) })
         } else if (typeof wx !== 'undefined' && typeof wx.switchTab === 'function') {
           wx.switchTab({ url: '/pages/index/index' })
         }

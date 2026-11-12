@@ -519,9 +519,7 @@ const util = {
     const source = options || {};
     const isMessage = source.liuyan === true || source.liuyan === 'true';
     const rawType = source.postType || defaultPostType || 'ss';
-    const postType = ['zhoubian', 'tianmeizhoubian', 'zhoubiantype'].includes(rawType)
-      ? 'zhoubian'
-      : (rawType === 'tj' ? (defaultPostType || 'ss') : 'ss');
+    const postType = 'ss';
     let sourceFrom = String(source.source || '').trim();
     if (sourceFrom === 'index') sourceFrom = 'home';
     if (!sourceFrom && (source.fenxiang === 'true' || source.fenxiang === 'ture')) {
@@ -539,8 +537,7 @@ const util = {
   },
   getPostTargetUrl(target) {
     const rawType = target.postType || 'ss';
-    const isAround = ['zhoubian', 'tianmeizhoubian', 'zhoubiantype'].includes(rawType);
-    const type = isAround ? 'zhoubian' : 'ss';
+    const type = 'ss';
     const page = '/pages/plate2/plate2';
     const sourceParam = target.source === 'index' ? 'home' : (target.source || 'home');
     const params = [
@@ -551,8 +548,8 @@ const util = {
     ];
     if (target.commentId) params.push(`commentId=${encodeURIComponent(target.commentId)}`);
     if (target.replyId) params.push(`replyId=${encodeURIComponent(target.replyId)}`);
-    // Ordinary content links must carry the content's own school. Nearby stays on its legacy route.
-    const schoolId = target.schoolId || (isAround ? getActiveSchoolId() : '');
+    // 普通内容链接必须携带内容自身学校
+    const schoolId = target.schoolId || '';
     if (schoolId) params.push(`schoolId=${encodeURIComponent(schoolId)}`);
     if (target.restoreSchoolId) params.push(`restoreSchoolId=${encodeURIComponent(target.restoreSchoolId)}`);
     if (target.liuyan || rawType === 'tj') params.push('liuyan=true');

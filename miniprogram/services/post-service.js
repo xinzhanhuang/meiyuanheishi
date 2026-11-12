@@ -59,7 +59,7 @@ function managePost(action, data) {
 }
 
 function deletePost(postId, schoolId, postType = 'ss') {
-  const collection = postType === 'zhoubian' ? 'tianmeizhoubian' : 'ss'
+  const collection = 'ss'
   return managePost('deletePost', { postId, schoolId, collection })
 }
 

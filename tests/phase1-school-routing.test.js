@@ -11,8 +11,3 @@ test('ordinary content links use the content school, never the browsing school',
   const missing = util.getPostTargetUrl({ postId: 'post-b', postType: 'ss', source: 'message' })
   assert.doesNotMatch(missing, /schoolId=/)
 })
-
-test('the existing nearby route retains its legacy browser-school fallback', () => {
-  global.getApp = () => ({ getCurrentSchoolId: () => 'A' })
-  assert.match(util.getPostTargetUrl({ postId: 'nearby', postType: 'zhoubian' }), /schoolId=A/)
-})
