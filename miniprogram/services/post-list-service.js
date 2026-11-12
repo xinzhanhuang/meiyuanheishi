@@ -18,10 +18,6 @@ function queryPosts(options = {}) {
   }).then(data => ({ data }))
 }
 
-function queryAround(options = {}) {
-  return contentListService.list('around', options).then(data => ({ data }))
-}
-
 function getSearchSuggestions(keyword) {
   const app = currentApp()
   const schoolId = app && typeof app.getCurrentSchoolId === 'function' ? app.getCurrentSchoolId() : undefined
@@ -106,7 +102,6 @@ function getBoardPostCounts(options = {}) {
 module.exports = {
   command,
   queryPosts,
-  queryAround,
   getSearchSuggestions,
   getTagPostCounts,
   getHotBoards,

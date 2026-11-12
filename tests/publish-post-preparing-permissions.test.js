@@ -545,3 +545,64 @@ test('publishPost: 严格RBAC模型测试：伪造角色、失效授权、未生
   assert.equal(resDbError.code, 'ORDER_FORBIDDEN_IN_PREPARING', '权限查询异常时必须拒绝筹备期豁免（Fail-Closed）')
 })
 
+test('publishPost: 周边已下线，任何客户端提交 zhoubian 都被拒绝且不落库', async () => {
+  const Module = require('node:module')
+  const path = require('node:path')
+
+  const inserted = []
+  const mockDb = {
+    command: { inc: v => ({ $inc: v }) },
+    collection: (name) => {
+      if (name === 'users') {
+        return {
+          where: () => ({
+            limit: () => ({
+              get: async () => ({ data: [{ _id: 'doc_1', userId: 'usr_1', _openid: 'openid_1', userinfo: {} }] })
+            })
+          })
+        }
+      }
+      if (name === 'schools') {
+        return {
+          doc: () => ({ get: async () => ({ data: { id: 'school_active', status: 'active' } }) }),
+          where: () => ({ limit: () => ({ get: async () => ({ data: [] }) }) })
+        }
+      }
+      if (name === 'tianmeizhoubian' || name === 'ss') {
+        return { add: async ({ data }) => { inserted.push(data); return { _id: 'new_id' } } }
+      }
+      return {
+        doc: () => ({ get: async () => ({ data: null }), update: async () => {} }),
+        where: () => ({ limit: () => ({ get: async () => ({ data: [] }) }) }),
+        add: async ({ data }) => { inserted.push(data); return { _id: 'new_id' } }
+      }
+    },
+    runTransaction: async handler => handler({ collection: name => mockDb.collection(name) })
+  }
+  const cloud = { DYNAMIC_CURRENT_ENV: 'test', init() {}, database: () => mockDb, getWXContext: () => ({ OPENID: 'openid_1' }) }
+
+  const originalLoad = Module._load
+  Module._load = function (request, parent, isMain) {
+    if (request === 'wx-server-sdk') return cloud
+    return originalLoad.call(this, request, parent, isMain)
+  }
+  let publishPost
+  try {
+    const file = path.resolve(__dirname, '../cloudfunctions/publishPost/index.js')
+    delete require.cache[file]
+    publishPost = require(file)
+  } finally {
+    Module._load = originalLoad
+  }
+
+  const res = await publishPost.main({
+    postType: 'zhoubian',
+    schoolId: 'school_active',
+    ss_xx: { nr: '周边内容', zbtitle: '周边标题' }
+  })
+
+  assert.equal(res.success, false)
+  assert.equal(res.code, 'FEATURE_NOT_AVAILABLE')
+  assert.equal(inserted.length, 0, '周边下线后不得再写入任何集合')
+})
+

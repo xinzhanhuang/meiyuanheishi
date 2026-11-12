@@ -110,7 +110,13 @@ exports.main = async (event = {}) => {
   ])
   const actor = userResult.data && userResult.data[0]
   if (!actor) return fail('USER_NOT_FOUND', 'User not found', requestId)
-  if (event.postType !== 'zhoubian' && !actor.userId) return fail('USER_ID_MISSING', 'User identity is unavailable', requestId)
+
+  // 周边（tianmeizhoubian）已下线：页面与入口早已移除，这里显式关闭写入。
+  // 目的是不再产生以 users._id 作为作者主键的历史脏数据；历史内容保持只读。
+  if (event.postType === 'zhoubian') {
+    return fail('FEATURE_NOT_AVAILABLE', '周边功能已下线', requestId)
+  }
+  if (!actor.userId) return fail('USER_ID_MISSING', 'User identity is unavailable', requestId)
   if (actor.ban === true) return fail('ACCOUNT_BANNED', 'Account banned', requestId)
 
   const now = Date.now()

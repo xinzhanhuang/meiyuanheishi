@@ -131,7 +131,8 @@ test('1. publishPost: 服务端权威写入 commentStorageVersion: 2，且防客
   assert.equal(savedPost.commentStorageVersion, 2, '主帖根字段必须由服务端权威写入 2')
   assert.equal(savedPost.ss_xx.commentStorageVersion, 2, '主帖内嵌 ss_xx 也必须由服务端权威写入 2')
 
-  // 用例 B：周边发帖，同样必须写入权威 commentStorageVersion: 2
+  // 用例 B：周边功能已下线，提交必须被拒绝且不落库
+  const zhoubianBefore = tianmeizhoubian.length
   const res2 = await publishApi.main({
     postType: 'zhoubian',
     schoolId: 'tjarts',
@@ -141,11 +142,9 @@ test('1. publishPost: 服务端权威写入 commentStorageVersion: 2，且防客
       commentStorageVersion: 999
     }
   })
-  assert.equal(res2.success, true)
-  const savedZhoubian = tianmeizhoubian.find(p => p._id === res2.data.id)
-  assert.ok(savedZhoubian, '周边帖子应入库')
-  assert.equal(savedZhoubian.commentStorageVersion, 2, '周边帖子根字段必须权威写入 2')
-  assert.equal(savedZhoubian.ss_xx.commentStorageVersion, 2, '周边帖子 ss_xx 必须权威写入 2')
+  assert.equal(res2.success, false)
+  assert.equal(res2.code, 'FEATURE_NOT_AVAILABLE', '周边已下线，必须拒绝写入')
+  assert.equal(tianmeizhoubian.length, zhoubianBefore, '周边下线后不得新增文档')
 })
 
 // ========================================================
