@@ -60,6 +60,36 @@ exports.main = async (event, context) => {
   const _ = db.command
   const now = Date.now()
 
+  // 手机号黑名单：总部全平台封禁时拉黑，换微信号重新注册同样会被拦截
+  try {
+    const bannedRes = await db.collection('banned_phones').doc(String(phone)).get()
+    const banned = bannedRes && bannedRes.data
+    if (banned && banned.active === true) {
+      let stillBanned = true
+      if (banned.restrictionId) {
+        const restrictionRes = await db.collection('user_restrictions')
+          .doc(String(banned.restrictionId)).get().catch(() => ({ data: null }))
+        const restriction = restrictionRes && restrictionRes.data
+        const expired = restriction && Number(restriction.expiresAt) > 0 && Number(restriction.expiresAt) <= Date.now()
+        stillBanned = Boolean(restriction && restriction.active === true && !expired)
+        if (!stillBanned) {
+          await db.collection('banned_phones').doc(String(phone))
+            .update({ data: { active: false, releasedAt: Date.now() } })
+            .catch(() => {})
+        }
+      }
+      if (stillBanned) {
+        return {
+          success: false,
+          errCode: 'PHONE_BANNED',
+          errMsg: '该账号已被停用，如有疑问可在「我的-申诉」提交'
+        }
+      }
+    }
+  } catch (error) {
+    // 集合尚未创建或读取失败时放行，不影响正常手机号绑定
+  }
+
   try {
     if (openid) {
       // 兼容 _openid 或 openid

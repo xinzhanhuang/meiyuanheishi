@@ -342,9 +342,11 @@ Page({
           })
         } else {
           wx.hideLoading({})
+          const message = (res && (res.errMsg || res.message)) || '获取号码错误'
           wx.showToast({
-            title: '获取号码错误',
-            icon: "none",
+            title: message,
+            icon: 'none',
+            duration: 2500
           })
         }
       })

@@ -848,14 +848,23 @@ async function main(event = {}, context) {
       targetUserId: request.targetUserId,
       unfrozenRestrictionIds: decision === 'rejected' && isFreezeRequest ? freezeIdsToClose : []
     }
+    let createdGlobalBanId = ''
+    let targetPhoneForBan = ''
+    let targetDocIdForBan = ''
+    if (decision === 'approved') {
+      await ensureCollection(db, 'banned_phones')
+    }
     await db.runTransaction(async transaction => {
       await transaction.collection('moderation_requests').doc(moderationRequestId).update({ data: { status: decision, processedBy: actor.userId, processedAt: now, processReason: processReasonText } })
       if (decision === 'approved') {
-        await transaction.collection('user_restrictions').add({ data: { userId: request.targetUserId, scopeSchoolId: '*', type: 'global_ban', active: true, startsAt: now, expiresAt: event.expiresAt ? Number(event.expiresAt) : null, reason: request.reason, sourceRequestId: moderationRequestId, createdBy: actor.userId, createdAt: now, requestId } })
+        const createdGlobalBan = await transaction.collection('user_restrictions').add({ data: { userId: request.targetUserId, scopeSchoolId: '*', type: 'global_ban', active: true, startsAt: now, expiresAt: event.expiresAt ? Number(event.expiresAt) : null, reason: request.reason, sourceRequestId: moderationRequestId, createdBy: actor.userId, createdAt: now, requestId } })
+        createdGlobalBanId = (createdGlobalBan && createdGlobalBan._id) || ''
         for (const rid of freezeIdsToClose) {
           await transaction.collection('user_restrictions').doc(rid).update({ data: { active: false, endedAt: now, endedBy: actor.userId, endReason: '已升级为全平台封禁', updatedAt: now } })
         }
         const targetUser = await getUser(request.targetUserId)
+        targetDocIdForBan = (targetUser && targetUser._id) || ''
+        targetPhoneForBan = (targetUser && targetUser.phone) || ''
         if (targetUser && targetUser._id) {
           const targetDoc = await transaction.collection('users').doc(targetUser._id).get().catch(() => ({ data: null }))
           if (targetDoc && targetDoc.data) {
@@ -911,6 +920,25 @@ async function main(event = {}, context) {
     })
     if ((decision === 'approved' || (isFreezeRequest && freezeIdsToClose.length > 0)) && typeof bumpForDocumentId === 'function') {
       getUser(request.targetUserId).then(u => u && bumpForDocumentId(db, u._id)).catch(() => {})
+    }
+    if (decision === 'approved' && targetPhoneForBan) {
+      try {
+        await db.collection('banned_phones').doc(String(targetPhoneForBan)).set({
+          data: {
+            phone: String(targetPhoneForBan),
+            userId: request.targetUserId,
+            userDocId: targetDocIdForBan,
+            restrictionId: createdGlobalBanId,
+            reason: request.reason || '',
+            active: true,
+            createdAt: now,
+            createdBy: actor.userId
+          }
+        })
+        result.phoneBanned = true
+      } catch (error) {
+        console.warn('手机号拉黑失败:', error && error.message || error)
+      }
     }
     return ok(result, requestId)
   }
