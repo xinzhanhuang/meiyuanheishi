@@ -481,75 +481,6 @@ Page({
   },
 
 
-  //点赞帖子(这里得加index)
-  dianzan(e) {
-    var _id = app.userInfo.userId
-    var id = e.currentTarget.dataset.id
-    var index = e.currentTarget.dataset.index
-
-    var obj = wx.getLaunchOptionsSync()
-    if (obj && obj.scene == 1154) {
-      wx.showToast({
-        title: '前往小程序👇',
-        icon: 'none',
-        duration: 2000,
-      })
-      return
-    }
-
-
-    if (app.userInfo.userinfo.login != true) {
-      wx.showModal({
-        title: '提示',
-        content: '登录后才可进行此操作！是否进行授权登录？',
-        showCancel: true,
-        confirmText: '是',
-        confirmColor: '#000000',
-        cancelText: '否',
-        cancelColor: '#FF4D49',
-        success(res) {
-          if (res.confirm) {
-            wx.switchTab({ url: "../my/wd/wd" })
-            return
-          } else if (res.cancel) {
-            return
-          }
-        }
-      })
-      return
-    }
-
-    // Get notification data
-    var time = new Date().getTime()
-    var name = app.userInfo.userinfo.username
-    var photo = app.userInfo.userinfo.userphoto
-    var lzid = this.data.ss_xx[index]._openid
-    var ywnr = this.data.ss_xx[index].ss_xx.nr
-
-    postService.toggleLike({
-        id: id,
-        schoolId: this.data.ss_xx[index].schoolId || this.data.ss_xx[index].ss_xx.schoolId,
-        dzrid: _id,
-        type: 'ss',
-        name: name,
-        photo: photo,
-        time: time,
-        lzid: lzid,
-        ywnr: ywnr
-    })
-    var ss_xx = this.data.ss_xx
-    if (this.data.ss_xx[index].love) {
-      ss_xx[index].love = false
-      ss_xx[index].ss_xx.dianzannb--
-    } else {
-      ss_xx[index].love = true
-      ss_xx[index].ss_xx.dianzannb++
-    }
-    this.setData({
-      ss_xx: ss_xx
-    })
-  },
-
   ////////////////////////////
   // 发布新帖
   addnews() {
@@ -632,17 +563,6 @@ Page({
     wx.redirectTo({
       url: '/pages/plate1/plate1?choosetitle=' + encodeURIComponent(choosetitle)
     })
-  },
-
-  onPostLike(e) {
-    const { item, index } = e.detail;
-    const dataset = {
-      index: index,
-      id: item._id
-    };
-    this.dianzan({
-      currentTarget: { dataset }
-    });
   },
 
   onPostImageLoad(e) {

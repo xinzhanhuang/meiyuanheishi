@@ -218,6 +218,11 @@ function createFeedInteraction(options = {}) {
         (app && app.getCurrentSchoolId && app.getCurrentSchoolId()) ||
         (app && app.userInfo && (app.userInfo.homeSchoolId || app.userInfo.schoolId)) || ''
 
+      // 点赞通知需要「点赞人」资料与「被赞内容」摘要；统一在此派生，避免各页面各传一套
+      const me = (typeof app !== 'undefined' && app.userInfo) || {}
+      const meInfo = me.userinfo || {}
+      const postDetail = currentItem.ss_xx || {}
+
       return (async () => {
         try {
           while (true) {
@@ -226,7 +231,13 @@ function createFeedInteraction(options = {}) {
             const res = await postService.toggleLike({
               id: postId,
               schoolId: schoolId,
-              type: 'ss'
+              type: 'ss',
+              dzrid: me.userId || '',
+              name: meInfo.username || '',
+              photo: meInfo.userphoto || '',
+              time: Date.now(),
+              lzid: currentItem._openid || postDetail.lzid || '',
+              ywnr: postDetail.nr || ''
             })
             if (res && res.success === false) {
               const errMsg = (res && res.errMsg) || '点赞失败'

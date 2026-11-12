@@ -9,8 +9,11 @@ const indexMoreMethods = require('../../utils/index-more')
 const schoolSelectorFeature = require('../../config/school-selector-feature')
 const themeService = require('../../utils/theme')
 const userService = require('../../services/user-service')
+const feedInteraction = require('../../utils/post-feed-interaction')
+const feedInteractionMethods = feedInteraction.createFeedInteraction({ listKey: 'ss_xx' })
 
 Page({
+  ...feedInteractionMethods,
   ...sessionMethods,
   ...homeMethods,
   ...indexMoreMethods,
@@ -964,79 +967,6 @@ Page({
 
 
   /**
-   * 点赞帖子
-   */
-  dianzan(e) {
-    var _id = app.userInfo.userId
-    var id = e.currentTarget.dataset.id
-    var index = e.currentTarget.dataset.index
-    var post = index === -1 ? this.data.homePinPost : this.data.ss_xx[index]
-    if (!post || post._id !== id) return
-
-    var obj = wx.getLaunchOptionsSync()
-
-    if (obj.scene == 1154) {
-      wx.showToast({
-        title: '前往小程序👇',
-        icon: 'none',
-        duration: 2000,
-      })
-      return
-    }
-
-    if (app.userInfo.userinfo.login != true) {
-      wx.showModal({
-        title: '提示',
-        content: '登录后才可进行此操作！是否进行授权登录？',
-        showCancel: true,
-        confirmText: '是',
-        confirmColor: '#000000',
-        cancelText: '否',
-        cancelColor: '#FF4D49',
-        success(res) {
-          if (res.confirm) {
-            wx.switchTab({ url: "../my/wd/wd" })
-          }
-        }
-      })
-      return
-    }
-
-    // 获取通知数据
-    var time = new Date().getTime()
-    var name = app.userInfo.userinfo.username
-    var photo = app.userInfo.userinfo.userphoto
-    var lzid = post._openid
-    var ywnr = post.ss_xx.nr
-
-    postService.toggleLike({
-        id: id,
-        schoolId: post.schoolId || post.ss_xx.schoolId,
-        dzrid: _id,
-        type: 'ss',
-        name: name,
-        photo: photo,
-        time: time,
-        lzid: lzid,
-        ywnr: ywnr
-    }).catch(err => console.error('点赞失败', err))
-
-    const nextLove = !post.love
-    const nextCount = Math.max(0, Number(post.ss_xx.dianzannb || 0) + (nextLove ? 1 : -1))
-    const patch = {}
-    const feedIndex = index === -1 ? (this.data.ss_xx || []).findIndex(item => item._id === id) : index
-    if (feedIndex >= 0 && this.data.ss_xx[feedIndex] && this.data.ss_xx[feedIndex]._id === id) {
-      patch[`ss_xx[${feedIndex}].love`] = nextLove
-      patch[`ss_xx[${feedIndex}].ss_xx.dianzannb`] = nextCount
-    }
-    if (this.data.homePinPost && this.data.homePinPost._id === id) {
-      patch['homePinPost.love'] = nextLove
-      patch['homePinPost.ss_xx.dianzannb'] = nextCount
-    }
-    this.setData(patch)
-  },
-
-  /**
    * 监听数据变化处理函数 (由 index-session.js 用户监听器回调驱动)
    */
   jiantingchuli(e) {
@@ -1250,208 +1180,40 @@ Page({
     });
   },
 
+  // 点赞：仅保留首页特有的「广告场景」守卫，其余交给通用交互层
   onPostLike(e) {
-    const { item, index } = e.detail;
-    const dataset = {
-      index: index,
-      id: item._id
-    };
-    this.dianzan({
-      currentTarget: { dataset }
-    });
-  },
-
-  updateHomeFavorite(postId, isFavorite) {
-    const patch = {}
-    if (this.data.homePinPost && this.data.homePinPost._id === postId) {
-      patch['homePinPost.isFavorite'] = isFavorite
-    }
-    const feedIndex = (this.data.ss_xx || []).findIndex(item => item._id === postId)
-    if (feedIndex >= 0) patch[`ss_xx[${feedIndex}].isFavorite`] = isFavorite
-    if (Object.keys(patch).length > 0) this.setData(patch)
-  },
-
-  onPostFavorite(e) {
-    const { item, index } = e.detail;
-    if (!item || !item._id) return;
-
-    if (!app.userInfo || !app.userInfo.userinfo || app.userInfo.userinfo.login !== true) {
-      wx.showModal({
-        title: '💡',
-        content: '登录可进行操作，是否授权登录？',
-        showCancel: true,
-        confirmText: '是',
-        confirmColor: '#20e606',
-        cancelText: '否',
-        cancelColor: '#8d8d8d',
-        success(res) {
-          if (res.confirm) {
-            wx.switchTab({ url: '/pages/my/wd/wd' });
-          }
-        }
-      });
-      return;
-    }
-
-    const schoolId = item.schoolId || (item.ss_xx && item.ss_xx.schoolId) || (app.currentSchool && app.currentSchool.schoolId) || '';
-    const ss_xx = this.data.ss_xx;
-    const currentItem = index === -1 ? this.data.homePinPost : ss_xx && ss_xx[index];
-    if (!currentItem || currentItem._id !== item._id) return;
-    const originalFav = currentItem.isFavorite !== undefined ? !!currentItem.isFavorite : !!currentItem.bookmarked;
-    const newFav = !originalFav;
-
-    this.updateHomeFavorite(item._id, newFav);
-    postService.notifyPostState(item._id, { isFavorite: newFav });
-    wx.showToast({ title: newFav ? '已收藏' : '已取消收藏', icon: 'none', duration: 1000 });
-
-    this._favTasks = this._favTasks || {};
-    let task = this._favTasks[item._id];
-    if (!task) {
-      task = this._favTasks[item._id] = { desired: newFav, inFlight: false, committed: originalFav };
-    } else {
-      task.desired = newFav;
-    }
-
-    if (task.inFlight) return;
-    task.inFlight = true;
-
-    (async () => {
-      try {
-        while (true) {
-          const target = task.desired;
-          const res = await postService.toggleFavorite({
-            id: item._id,
-            schoolId: schoolId,
-            postType: item.postType || 'ss'
-          });
-          const serverFav = res && res.isFavorite !== undefined ? res.isFavorite : target;
-          task.committed = serverFav;
-
-          if (task.desired !== serverFav) continue;
-
-          const nowItem = this.data.homePinPost && this.data.homePinPost._id === item._id
-            ? this.data.homePinPost : (this.data.ss_xx || []).find(row => row._id === item._id);
-          if (nowItem && nowItem.isFavorite !== serverFav) {
-            this.updateHomeFavorite(item._id, serverFav);
-            postService.notifyPostState(item._id, { isFavorite: serverFav });
-          }
-          break;
-        }
-      } catch (err) {
-        console.error('首页收藏请求失败:', err);
-        this.updateHomeFavorite(item._id, task.committed);
-        postService.notifyPostState(item._id, { isFavorite: task.committed });
-        task.desired = task.committed;
-        wx.showToast({ title: '操作失败，请重试', icon: 'none' });
-      } finally {
-        task.inFlight = false;
-      }
-    })();
-  },
-
-  updateHomeMazhu(postId, bookmarked) {
-    const patch = {}
-    if (this.data.homePinPost && this.data.homePinPost._id === postId) {
-      patch['homePinPost.bookmarked'] = bookmarked
-      patch['homePinPost.isMazhu'] = bookmarked
-    }
-    const feedIndex = (this.data.ss_xx || []).findIndex(item => item._id === postId)
-    if (feedIndex >= 0) {
-      patch[`ss_xx[${feedIndex}].bookmarked`] = bookmarked
-      patch[`ss_xx[${feedIndex}].isMazhu`] = bookmarked
-    }
-    if (Object.keys(patch).length > 0) this.setData(patch)
-  },
-
-  // 首页马住（与详情页 mazhu 行为一致：乐观更新 + 连击收敛 + 失败回滚）
-  onPostMazhu(e) {
-    const { item, index } = (e && e.detail) || {};
-    if (!item || !item._id) return;
-
-    const launch = wx.getLaunchOptionsSync ? wx.getLaunchOptionsSync() : {};
+    const launch = (typeof wx.getLaunchOptionsSync === 'function') ? wx.getLaunchOptionsSync() : null
     if (launch && launch.scene == 1154) {
-      wx.showToast({ title: '前往小程序👇', icon: 'none', duration: 2000 });
-      return;
+      wx.showToast({ title: '前往小程序👇', icon: 'none', duration: 2000 })
+      return
     }
-
-    if (!app.userInfo || !app.userInfo.userinfo || app.userInfo.userinfo.login !== true) {
-      wx.showModal({
-        title: '💡',
-        content: '登录可进行操作，是否授权登录？',
-        showCancel: true,
-        confirmText: '是',
-        confirmColor: '#20e606',
-        cancelText: '否',
-        cancelColor: '#8d8d8d',
-        success(res) {
-          if (res.confirm) wx.switchTab({ url: '/pages/my/wd/wd' });
-        }
-      });
-      return;
-    }
-    if (app.userInfo.ban === true) {
-      wx.showToast({ title: '账号被封！', icon: 'none' });
-      return;
-    }
-
-    const currentItem = index === -1 ? this.data.homePinPost : (this.data.ss_xx || [])[index];
-    if (!currentItem || currentItem._id !== item._id) return;
-
-    const lzid = currentItem.ss_xx && currentItem.ss_xx.lzid;
-    if (app.userInfo.userId && lzid && app.userInfo.userId === lzid) {
-      wx.showToast({ title: '自己的帖子无需马住', icon: 'none' });
-      return;
-    }
-
-    const schoolId = utils.getPostSchoolId(currentItem) || (app.getCurrentSchoolId && app.getCurrentSchoolId()) || '';
-    if (!schoolId) {
-      wx.showToast({ title: '内容学校无法确定', icon: 'none' });
-      return;
-    }
-
-    const original = !!(currentItem.bookmarked || currentItem.isMazhu);
-    const next = !original;
-
-    this.updateHomeMazhu(item._id, next);
-    postService.notifyPostState(item._id, { bookmarked: next });
-    wx.showToast({ title: next ? '已马' : '弃坑', icon: 'none', duration: 1000 });
-
-    this._mazhuTasks = this._mazhuTasks || {};
-    let task = this._mazhuTasks[item._id];
-    if (!task) {
-      task = this._mazhuTasks[item._id] = { desired: next, inFlight: false, committed: original };
-    } else {
-      task.desired = next;
-    }
-    if (task.inFlight) return;
-    task.inFlight = true;
-
-    (async () => {
-      try {
-        while (true) {
-          const target = task.desired;
-          // 云端 dianzan(type:'mazhu') 为切换语义，仅在期望与已提交状态不同时调用
-          if (target === task.committed) break;
-          const res = await postService.bookmarkPost(item._id, schoolId);
-          const serverState = res && res.bookmarked !== undefined ? !!res.bookmarked : target;
-          task.committed = serverState;
-          if (task.desired !== serverState) continue;
-          break;
-        }
-        this.updateHomeMazhu(item._id, task.committed);
-        postService.notifyPostState(item._id, { bookmarked: task.committed });
-      } catch (err) {
-        console.error('首页马住失败，回滚状态:', err);
-        this.updateHomeMazhu(item._id, task.committed);
-        postService.notifyPostState(item._id, { bookmarked: task.committed });
-        task.desired = task.committed;
-        wx.showToast({ title: '操作失败，请重试', icon: 'none' });
-      } finally {
-        task.inFlight = false;
-      }
-    })();
+    return feedInteractionMethods.onPostLike.call(this, e)
   },
 
+  // 收藏：直接复用通用交互层（乐观更新 + 连击收敛 + 失败回滚）
+  onPostFavorite(e) {
+    return feedInteractionMethods.onPostFavorite.call(this, e)
+  },
+
+  // 马住：保留首页特有的「广告场景」与「学校无法确定」守卫
+  onPostMazhu(e) {
+    const detail = (e && e.detail) || {}
+    const launch = (typeof wx.getLaunchOptionsSync === 'function') ? wx.getLaunchOptionsSync() : null
+    if (launch && launch.scene == 1154) {
+      wx.showToast({ title: '前往小程序👇', icon: 'none', duration: 2000 })
+      return
+    }
+    const item = detail.item
+    if (!item || !item._id) return
+    const currentItem = detail.index === -1 ? this.data.homePinPost : (this.data.ss_xx || [])[detail.index]
+    if (!currentItem || currentItem._id !== item._id) return
+    const schoolId = utils.getPostSchoolId(currentItem) || (app.getCurrentSchoolId && app.getCurrentSchoolId()) || ''
+    if (!schoolId) {
+      wx.showToast({ title: '内容学校无法确定', icon: 'none' })
+      return
+    }
+    return feedInteractionMethods.onPostMazhu.call(this, e)
+  },
 
   onPostImageLoad(e) {
     // Component emits: { index0, index1 }
