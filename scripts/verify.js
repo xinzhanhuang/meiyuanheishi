@@ -54,6 +54,26 @@ for (const file of jsonFiles) {
   }
 }
 
+// 云函数依赖必须锁定精确版本：禁止 latest / ^ / ~ / * 等漂移写法
+try {
+  const fnRoot = path.join(ROOT, 'cloudfunctions')
+  for (const name of fs.readdirSync(fnRoot)) {
+    const pkgPath = path.join(fnRoot, name, 'package.json')
+    if (!fs.existsSync(pkgPath)) continue
+    let pkg = null
+    try {
+      pkg = JSON.parse(fs.readFileSync(pkgPath, 'utf8'))
+    } catch (_) {
+      continue // JSON 语法错误已在上一步报告
+    }
+    for (const [dep, range] of Object.entries(pkg.dependencies || {})) {
+      if (!/^\d+\.\d+\.\d+/.test(String(range))) {
+        failures.push(`[deps] cloudfunctions/${name}/package.json: ${dep} 必须锁定精确版本，当前为 "${range}"`)
+      }
+    }
+  }
+} catch (_) {}
+
 // app.json 页面注册完整性
 let pageCount = 0
 try {

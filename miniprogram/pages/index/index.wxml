@@ -168,15 +168,14 @@
       </swiper>
     </view>
 
-
+    <!-- 马住（追更提醒）是产品确认保留的首页功能，不是旧版遗留，请勿按"规范外功能"清理 -->
     <!-- 置顶帖复用普通帖子卡片，只多一个置顶标记。 -->
     <view wx:if="{{homePinPost && !search}}" class="posts-container">
       <post-item
         item="{{homePinPost}}"
         index="{{-1}}"
         openid="{{homePinPost._openid}}"
-        <!-- 马住（追更提醒）是产品确认保留的首页功能，不是旧版遗留，请勿按"规范外功能"清理 -->
-        leftAction="mazhu"
+        leftAction="mazhu"    
         isPinned="{{true}}"
         bind:mazhu="onPostMazhu"
         bind:share="onPostShare"
@@ -225,11 +224,12 @@
           <view class="ad-badge">广告</view>
         </view>
 
+          <!-- 同上：首页卡片固定使用马住，其它信息流使用收藏 -->
+
         <post-item 
           item="{{item0}}" 
           index="{{index0}}" 
           openid="{{item0._openid}}"
-          <!-- 同上：首页卡片固定使用马住，其它信息流使用收藏 -->
           leftAction="mazhu"
           bind:mazhu="onPostMazhu"
           bind:share="onPostShare"

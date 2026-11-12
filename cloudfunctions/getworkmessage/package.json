@@ -9,8 +9,8 @@
     "author": "",
     "license": "ISC",
     "dependencies": {
-        "axios": "^0.27.2",
+        "axios": "0.27.2",
         "cheerio": "1.0.0-rc.3",
-        "wx-server-sdk": "latest"
+        "wx-server-sdk": "3.0.1"
     }
 }
