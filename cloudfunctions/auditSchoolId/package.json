@@ -1,0 +1,9 @@
+{
+  "name": "auditSchoolId",
+  "version": "1.0.0",
+  "description": "一次性排查：统计各集合中缺失 schoolId 的文档数量（只读，用完可删）",
+  "main": "index.js",
+  "dependencies": {
+    "wx-server-sdk": "4.0.2"
+  }
+}
