@@ -194,6 +194,14 @@ test('首页帖子右上角「更多」操作菜单与弹窗对齐专项测试',
     mockCtx.toggleReportReason({ currentTarget: { dataset: { index: 3 } } })
     assert.deepEqual(mockCtx.data.selectedReportIndices, [1, 3], '多选索引必须为 [1, 3]')
 
+    // C2. 组件事件形态：post-more-modal 通过 e.detail.index 传参，必须同样生效
+    mockCtx.toggleReportReason({ detail: { index: 0 } })
+    assert.deepEqual(mockCtx.data.selectedReportIndices, [0, 1, 3], '组件事件（detail.index）必须能勾选')
+    mockCtx.toggleReportReason({ detail: { index: 0 } })
+    assert.deepEqual(mockCtx.data.selectedReportIndices, [1, 3], '组件事件再次点击必须能取消勾选')
+    mockCtx.toggleReportReason({ detail: {} })
+    assert.deepEqual(mockCtx.data.selectedReportIndices, [1, 3], '缺少 index 时不得改动选择')
+
     // D. 提交举报
     let reportedPayload = null
     const origReportPost = postService.reportPost

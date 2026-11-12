@@ -423,9 +423,13 @@ module.exports = {
   },
 
   // 切换举报原因勾选
+  // 兼容两种事件来源：post-more-modal 组件（e.detail.index）与旧内联节点（e.currentTarget.dataset.index）
   toggleReportReason(e) {
-    const index = Number(e.currentTarget.dataset.index)
-    if (isNaN(index)) return
+    const detail = (e && e.detail) || {}
+    const dataset = (e && e.currentTarget && e.currentTarget.dataset) || {}
+    const raw = detail.index !== undefined ? detail.index : dataset.index
+    const index = Number(raw)
+    if (raw === undefined || raw === null || raw === '' || !Number.isInteger(index) || index < 0) return
     const map = Object.assign({}, this.data.checkedReportMap || {})
     if (map[index]) {
       delete map[index]
