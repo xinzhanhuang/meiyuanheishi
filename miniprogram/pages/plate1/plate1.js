@@ -1,7 +1,7 @@
 var app = getApp()
 var utils = require('../../utils/util')
 var postService = require('../../services/post-service')
-var postListService = require('../../services/post-list-service')
+var contentListService = require('../../services/content-list-service')
 var sectionService = require('../../services/section-service')
 var themeService = require('../../utils/theme')
 var feedInteraction = require('../../utils/post-feed-interaction')
@@ -65,7 +65,7 @@ Page({
       title: '搜索中',
       mask: true
     })
-    postListService.queryPosts({ scope: 'boardSearch', board: this.data.choosetitle,
+    contentListService.queryPosts({ scope: 'boardSearch', board: this.data.choosetitle,
       keyword: text, sort: 'time', since: yizhou, skip: 0, limit: 20 }).then(async (res) => {
       wx.hideLoading({})
       var xx = await this.love(res.data)
@@ -254,7 +254,7 @@ Page({
     }
     /////////////////
 
-    postListService.queryPosts({ scope: 'board', board: this.data.choosetitle,
+    contentListService.queryPosts({ scope: 'board', board: this.data.choosetitle,
       sort: zuixinorzuire === 'time' ? 'time' : 'likes', since: yizhou,
       skip: head, limit: 20 }).then(async (res) => {
       if (res.data == "") {

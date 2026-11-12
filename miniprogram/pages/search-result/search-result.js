@@ -1,7 +1,7 @@
 const app = getApp()
 const utils = require('../../utils/util')
 const userService = require('../../services/user-service')
-const postListService = require('../../services/post-list-service')
+const contentListService = require('../../services/content-list-service')
 const themeService = require('../../utils/theme')
 const feedInteraction = require('../../utils/post-feed-interaction')
 
@@ -55,7 +55,7 @@ Page({
     this.initNavBar()
 
     // 异步拉取推荐热搜词用于空状态智能推荐
-    postListService.getHotKeywords().then(list => {
+    contentListService.getHotKeywords().then(list => {
       if (Array.isArray(list) && list.length > 0) {
         this.setData({ suggestedKeywords: list.slice(0, 8) })
       }
@@ -229,7 +229,7 @@ Page({
     try {
       let res
       try {
-        res = await postListService.queryPosts({
+        res = await contentListService.queryPosts({
           scope: 'globalSearch',
           keyword: cleanKeyword,
           sort: sortParam,
@@ -243,7 +243,7 @@ Page({
         const errMsg = (queryErr && (queryErr.message || queryErr.errMsg)) || ''
         if (errMsg.includes('INVALID_SORT') && sortParam !== 'time') {
           console.warn('云端尚未支持该排序，已自动安全降级为 time 排序重试')
-          res = await postListService.queryPosts({
+          res = await contentListService.queryPosts({
             scope: 'globalSearch',
             keyword: cleanKeyword,
             sort: 'time',

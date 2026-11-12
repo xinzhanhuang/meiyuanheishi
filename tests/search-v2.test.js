@@ -111,7 +111,7 @@ test('Search V2: plate4 lifecycle and navigation behavior', async () => {
   // 测试确认搜索跳转及静默上报
   navigatedUrl = null
   let recordedKw = null
-  const postListService = require('../miniprogram/services/post-list-service')
+  const postListService = require('../miniprogram/services/content-list-service')
   const originalRecord = postListService.recordSearch
   postListService.recordSearch = (kw) => { recordedKw = kw; return Promise.resolve({ success: true }) }
 
@@ -186,7 +186,7 @@ test('Search V2: search-result executes post query and records history', async (
   let userActionRecorded = null
 
   // Mock postListService
-  const postListService = require('../miniprogram/services/post-list-service')
+  const postListService = require('../miniprogram/services/content-list-service')
   const originalQuery = postListService.queryPosts
   postListService.queryPosts = async (params) => {
     queryPostsParam = params
@@ -304,7 +304,7 @@ test('Search V2: INVALID_SORT degradation, client-side fallback, and card margin
   assert.ok(wxss.includes('margin-bottom: 0;'), 'post-feed-item 必须 margin-bottom: 0 与首页自然间距一致')
 
   // 模拟 postListService 模拟服务端抛出 INVALID_SORT 错误（旧云函数场景）
-  const postListService = require('../miniprogram/services/post-list-service')
+  const postListService = require('../miniprogram/services/content-list-service')
   const originalQuery = postListService.queryPosts
   let queryAttempts = []
 

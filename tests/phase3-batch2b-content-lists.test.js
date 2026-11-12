@@ -126,7 +126,7 @@ test('stable offset pages do not repeat or omit cards', async () => {
 
 test('client list paths use Services while detail and edit reads remain for Batch 2-C', () => {
   const root = path.resolve(__dirname, '../miniprogram')
-  for (const file of ['services/home-service.js', 'services/post-list-service.js']) {
+  for (const file of ['services/home-service.js', 'services/content-list-service.js']) {
     const source = fs.readFileSync(path.join(root, file), 'utf8')
     assert.doesNotMatch(source, /collection\(['"](?:ss|tianmeizhoubian)['"]\)/, file)
   }

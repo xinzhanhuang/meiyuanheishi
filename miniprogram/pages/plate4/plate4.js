@@ -2,7 +2,7 @@ const app = getApp()
 const sectionService = require('../../services/section-service')
 const userService = require('../../services/user-service')
 const homeService = require('../../services/home-service')
-const postListService = require('../../services/post-list-service')
+const contentListService = require('../../services/content-list-service')
 const themeService = require('../../utils/theme')
 
 const DEFAULT_HOT_KEYWORDS = [
@@ -229,7 +229,7 @@ Page({
       })
 
       // 异步拉取本校各板块最新真实发帖数量并回填
-      postListService.getBoardPostCounts({ schoolId }).then(counts => {
+      contentListService.getBoardPostCounts({ schoolId }).then(counts => {
         if (!counts || typeof counts !== 'object') return
         const updated = (this.data.sectionGroups || []).map(g => ({
           ...g,
@@ -276,7 +276,7 @@ Page({
       (typeof app.getCurrentSchoolId === 'function' ? app.getCurrentSchoolId() : '')
 
     // 优先调用云端真实搜索聚合接口
-    postListService.getHotKeywords({ schoolId, limit: 10 }).then(list => {
+    contentListService.getHotKeywords({ schoolId, limit: 10 }).then(list => {
       const normalized = normalizeHotList(list)
       if (normalized.length > 0) {
         this.setData({ hotKeywords: normalized })
@@ -488,7 +488,7 @@ Page({
     // 1. 静默上报搜索日志，构建云端真实热门搜索数据
     const schoolId = (app.currentSchool && (app.currentSchool.schoolId || app.currentSchool.name)) ||
       (typeof app.getCurrentSchoolId === 'function' ? app.getCurrentSchoolId() : '')
-    postListService.recordSearch(trimmed, schoolId).catch(() => {})
+    contentListService.recordSearch(trimmed, schoolId).catch(() => {})
 
     // 2. 写入用户本地搜索历史
     if (!app.userInfo) app.userInfo = {}

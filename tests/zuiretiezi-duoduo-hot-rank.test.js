@@ -107,7 +107,7 @@ test('zuiretiezi.js 逻辑与交互行为全覆盖', async () => {
   delete require.cache[require.resolve('../miniprogram/pages/zuiretiezi/zuiretiezi.js')]
   require('../miniprogram/pages/zuiretiezi/zuiretiezi.js')
 
-  const postListService = require('../miniprogram/services/post-list-service.js')
+  const postListService = require('../miniprogram/services/content-list-service.js')
   const originalQueryPosts = postListService.queryPosts
   const originalGetHotBoards = postListService.getHotBoards
 

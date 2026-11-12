@@ -1,6 +1,6 @@
 const app = getApp()
 const utils = require('../../utils/util')
-const postListService = require('../../services/post-list-service')
+const contentListService = require('../../services/content-list-service')
 const themeService = require('../../utils/theme')
 
 // 朵朵风格预设热门版块视觉与元数据（降级与补齐用）
@@ -208,7 +208,7 @@ Page({
     const weekAgo = now - 7 * 24 * 3600 * 1000
 
     // 1. 加载“校内十大”（7 天内评论数降序前 10 条）
-    const p1 = postListService.queryPosts({
+    const p1 = contentListService.queryPosts({
       scope: 'hot',
       sort: 'comments',
       since: weekAgo,
@@ -230,7 +230,7 @@ Page({
     const p2 = this.loadHotTopics()
 
     // 3. 加载“历史热帖”（高评论精选热帖）
-    const p3 = postListService.queryPosts({
+    const p3 = contentListService.queryPosts({
       scope: 'hot',
       sort: 'comments',
       since: 0,
@@ -255,7 +255,7 @@ Page({
   // 真实动态板块加载与最新动态填充
   loadHotTopics() {
     const schoolId = (app.getCurrentSchoolId && app.getCurrentSchoolId()) || ''
-    return postListService.getHotBoards({ schoolId, limit: 5 }).then(list => {
+    return contentListService.getHotBoards({ schoolId, limit: 5 }).then(list => {
       const realList = Array.isArray(list) ? list : []
       const usedNames = new Set(realList.map(item => item.name))
 
