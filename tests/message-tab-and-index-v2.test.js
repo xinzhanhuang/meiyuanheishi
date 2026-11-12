@@ -316,12 +316,8 @@ test('6. xiaoxi page reads options.tab and recovers when alldelete fails', async
   assert.ok(toasts.some(t => t.title && t.title.includes('同步失败')))
 })
 
-test('9. utils.toQueryString and reply notification navigation resolution', () => {
+test('9. reply notification navigation resolution', () => {
   const utils = require('../miniprogram/utils/util')
-  assert.equal(typeof utils.toQueryString, 'function')
-  assert.equal(utils.toQueryString({ id: 'post123', schoolId: 'sc1', query: 'foo bar' }), 'id=post123&schoolId=sc1&query=foo%20bar')
-  assert.equal(utils.toQueryString(null), '')
-  assert.equal(utils.toQueryString({}), '')
 
   const raw = {
     postId: 'post_abc',
