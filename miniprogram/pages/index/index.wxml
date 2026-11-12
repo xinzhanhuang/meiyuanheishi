@@ -283,101 +283,38 @@
   </view>
 </page-container>
 
-<!-- 朵朵原版一级弹窗：帖子操作（对齐详情页） -->
-<view class="more-operate-mask" wx:if="{{showMoreModal}}" bindtap="closeAllPopups" catchtouchmove="preventD"></view>
-<view class="more-operate-panel {{showMoreModal ? 'panel-show' : ''}}" catchtap="preventBubble" catchtouchmove="preventD">
-  <view class="more-operate-header">
-  </view>
-
-  <!-- 操作卡片网格（两列布局） -->
-  <view class="more-operate-grid">
-    <!-- 转发给好友 -->
-    <button open-type="share" class="more-operate-card btn-reset" bindtap="handleMenuShareFriend" data-id="{{moreActivePost._id}}" data-post="{{moreActivePost}}">
-      <image class="more-operate-card-icon" src="/images/icon/icon_share.png" mode="aspectFit" />
-      <text class="more-operate-card-text">转发给好友</text>
-    </button>
-
-    <!-- 转发到朋友圈 -->
-    <view class="more-operate-card" bindtap="handleMenuShareTimeline">
-      <text class="more-operate-card-emoji">🌐</text>
-      <text class="more-operate-card-text">转发到朋友圈</text>
-    </view>
-
-    <!-- 内容修改（仅发帖人本人可见） -->
-    <view wx:if="{{moreIsOwner}}" class="more-operate-card" bindtap="handleMenuEdit">
-      <text class="more-operate-card-emoji">🔧</text>
-      <text class="more-operate-card-text">内容修改</text>
-    </view>
-
-    <!-- 状态修改（仅发帖人本人可见） -->
-    <view wx:if="{{moreIsOwner}}" class="more-operate-card" bindtap="handleMenuStatus">
-      <text class="more-operate-card-emoji">🚫</text>
-      <text class="more-operate-card-text">状态修改</text>
-    </view>
-
-    <!-- 动态治理按钮（用户看“举报”，小主持看“建议封禁”，大主持/总部看“封禁”；已隐藏显示“恢复帖子”） -->
-    <block wx:if="{{hostMenuAction === 'restoreHostPost'}}">
-      <view class="more-operate-card host-card" bindtap="handleMenuHostAction">
-        <text class="more-operate-card-emoji">🔓</text>
-        <text class="more-operate-card-text">恢复帖子</text>
-      </view>
-    </block>
-    <block wx:elif="{{hostMenuAction === 'hideHostPost'}}">
-      <view class="more-operate-card danger-card" bindtap="handleMenuHostAction">
-        <text class="more-operate-card-emoji">🛡️</text>
-        <text class="more-operate-card-text danger-text">违规处置</text>
-      </view>
-    </block>
-    <block wx:elif="{{hostMenuAction === 'suggestionHostPost'}}">
-      <view class="more-operate-card danger-card" bindtap="handleMenuHostAction">
-        <text class="more-operate-card-emoji">🚩</text>
-        <text class="more-operate-card-text danger-text">建议封禁</text>
-      </view>
-    </block>
-    <block wx:else>
-      <view class="more-operate-card danger-card" bindtap="openReportPopup">
-        <image class="more-operate-card-icon" src="/images/icon/icon_report.png" mode="aspectFit" />
-        <text class="more-operate-card-text danger-text">举报</text>
-      </view>
-    </block>
-    <view wx:if="{{hostCanPin}}" class="more-operate-card host-card" bindtap="handleHostPinAction">
-      <text class="more-operate-card-emoji">📌</text>
-      <text wx:if="{{hostPinMenuMode === 'cancel'}}" class="more-operate-card-text">取消置顶</text>
-      <text wx:elif="{{hostPinMenuMode === 'occupied'}}" class="more-operate-card-text">本校已有置顶</text>
-      <text wx:elif="{{hostPinMenuMode === 'unknown'}}" class="more-operate-card-text">置顶管理</text>
-      <text wx:else class="more-operate-card-text">置顶帖子</text>
-    </view>
-  </view>
-  <view class="modal-safe-area"></view>
-</view>
-
-<!-- 朵朵原版二级弹窗：举报/建议封禁/封禁原因（对齐详情页，统一支持多选勾选） -->
-<view class="report-dialog-mask" wx:if="{{showReportDialog}}" bindtap="closeReportDialog" catchtouchmove="preventD"></view>
-<view class="report-dialog-panel {{showReportDialog ? 'panel-show' : ''}}" catchtap="preventBubble" catchtouchmove="preventD">
-  <view class="report-dialog-header">
-    <view class="report-dialog-title-box">
-      <text class="report-dialog-subtitle">{{reportDialogSubtitle || '请选择举报原因（可多选），共同维护校园真实友善氛围'}}</text>
-    </view>
-    <!-- 标题栏右上角文字提交按钮 -->
-    <view class="report-header-submit-btn {{(selectedReportIndices.length === 0 && checkedReportIndex === -1) || isSubmittingReport ? 'disabled' : ''}}" bindtap="submitReport">
-      {{isSubmittingReport ? '提交中' : (reportSubmitBtnText || '提交')}}
-    </view>
-  </view>
-
-  <!-- 5 项多选原因列表 -->
-  <view class="report-reasons-list">
-    <block wx:for="{{reportReasons}}" wx:key="index">
-      <view class="report-reason-item" bindtap="toggleReportReason" data-index="{{index}}">
-        <text class="report-reason-text {{checkedReportMap[index] || checkedReportIndex === index ? 'selected' : ''}}">{{item}}</text>
-        <view class="report-check-box {{checkedReportMap[index] || checkedReportIndex === index ? 'checked' : ''}}">
-          <text wx:if="{{checkedReportMap[index] || checkedReportIndex === index}}" class="check-icon">✓</text>
-        </view>
-      </view>
-    </block>
-  </view>
-
-  <view class="modal-safe-area"></view>
-</view>
+<!-- 帖子操作半屏弹窗（统一组件，与板块页/主页/搜索页一致） -->
+<post-more-modal
+  show="{{showMoreModal}}"
+  post="{{moreActivePost}}"
+  index="{{moreActiveIndex}}"
+  is-owner="{{moreIsOwner}}"
+  is-admin="{{moreIsAdmin}}"
+  host-menu-action="{{hostMenuAction}}"
+  host-moderation-role="{{hostModerationRole}}"
+  host-can-pin="{{hostCanPin}}"
+  host-pin-menu-mode="{{hostPinMenuMode}}"
+  can-restrict-author="{{canRestrictAuthor}}"
+  show-report="{{showReportDialog}}"
+  report-dialog-subtitle="{{reportDialogSubtitle}}"
+  report-submit-btn-text="{{reportSubmitBtnText}}"
+  report-reasons="{{reportReasons}}"
+  checked-report-map="{{checkedReportMap}}"
+  checked-report-index="{{checkedReportIndex}}"
+  is-submitting-report="{{isSubmittingReport}}"
+  bind:close="closeAllPopups"
+  bind:sharefriend="handleMenuShareFriend"
+  bind:sharetimeline="handleMenuShareTimeline"
+  bind:edit="handleMenuEdit"
+  bind:status="handleMenuStatus"
+  bind:hostaction="handleMenuHostAction"
+  bind:hostpin="handleHostPinAction"
+  bind:restrictauthor="handleMenuRestrictAuthor"
+  bind:openreport="openReportPopup"
+  bind:closereport="closeReportDialog"
+  bind:togglereport="toggleReportReason"
+  bind:submitreport="submitReport"
+/>
 
 <!-- 全局统一自定义弹窗组件 -->
 <custom-modal id="custom-modal" />

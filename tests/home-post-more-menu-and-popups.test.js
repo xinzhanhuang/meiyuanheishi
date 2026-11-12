@@ -60,31 +60,63 @@ test('首页帖子右上角「更多」操作菜单与弹窗对齐专项测试',
     assert.match(itemJs, /this\.triggerEvent\(['"]more['"]/, 'onMoreTap 必须向父级派发 more 事件')
   })
 
-  // 2. 首页 index.wxml 与 index.wxss 模板与样式
-  await t.test('2. 首页 index.wxml 绑定 more 事件并包含与详情页一致的一级、二级操作抽屉', () => {
+  // 2. 首页使用统一的 post-more-modal 组件（与板块页/主页/搜索页一致）
+  await t.test('2. 首页通过 post-more-modal 组件提供一级菜单与二级举报抽屉', () => {
     const indexWxml = fs.readFileSync(path.resolve(__dirname, '../miniprogram/pages/index/index.wxml'), 'utf8')
-    const indexWxss = fs.readFileSync(path.resolve(__dirname, '../miniprogram/pages/index/index.wxss'), 'utf8')
+    const indexJson = JSON.parse(fs.readFileSync(path.resolve(__dirname, '../miniprogram/pages/index/index.json'), 'utf8'))
+    const compWxml = fs.readFileSync(path.resolve(__dirname, '../miniprogram/components/post-more-modal/post-more-modal.wxml'), 'utf8')
+    const compWxss = fs.readFileSync(path.resolve(__dirname, '../miniprogram/components/post-more-modal/post-more-modal.wxss'), 'utf8')
 
-    // post-item 绑定
+    // 组件注册与挂载
+    assert.equal(indexJson.usingComponents['post-more-modal'], '/components/post-more-modal/post-more-modal',
+      '首页必须在 index.json 注册 post-more-modal')
     assert.match(indexWxml, /bind:more=['"]onPostMore['"]/, '首页 post-item 必须绑定 bind:more="onPostMore"')
+    assert.match(indexWxml, /<post-more-modal\b/, '首页必须挂载 post-more-modal 组件')
 
-    // 一级弹窗与二级举报弹窗
-    assert.match(indexWxml, /class=['"]more-operate-panel\s*\{\{showMoreModal\s*\?\s*'panel-show'\s*:\s*''\}\}['"]/, '首页必须包含一级操作抽屉')
-    assert.match(indexWxml, /class=['"]report-dialog-panel\s*\{\{showReportDialog\s*\?\s*'panel-show'\s*:\s*''\}\}['"]/, '首页必须包含二级举报抽屉')
-    assert.match(indexWxml, /转发给好友/, '一级弹窗第一行必须包含转发给好友')
-    assert.match(indexWxml, /open-type=['"]share['"].*bindtap=['"]handleMenuShareFriend['"]/, '转发给好友必须使用 open-type="share" 并绑定 handleMenuShareFriend')
-    assert.match(indexWxml, /转发到朋友圈/, '一级弹窗第一行必须包含转发到朋友圈')
-    assert.match(indexWxml, /bindtap=['"]handleMenuShareTimeline['"]/, '转发到朋友圈必须绑定 handleMenuShareTimeline')
-    assert.match(indexWxml, /bindtap=['"]handleMenuEdit['"]/, '必须有一级内容修改入口')
-    assert.match(indexWxml, /bindtap=['"]handleMenuStatus['"]/, '必须有一级状态修改入口')
-    assert.match(indexWxml, /bindtap=['"]openReportPopup['"]/, '必须有一级举报入口')
-    assert.match(indexWxml, /bindtap=['"]submitReport['"]/, '二级抽屉必须有提交举报按钮')
+    // 关键 props 透传（保持首页既有数据字段）
+    for (const prop of [
+      'show="{{showMoreModal}}"',
+      'post="{{moreActivePost}}"',
+      'index="{{moreActiveIndex}}"',
+      'is-owner="{{moreIsOwner}}"',
+      'is-admin="{{moreIsAdmin}}"',
+      'host-menu-action="{{hostMenuAction}}"',
+      'show-report="{{showReportDialog}}"',
+      'report-reasons="{{reportReasons}}"',
+      'checked-report-map="{{checkedReportMap}}"'
+    ]) {
+      assert.ok(indexWxml.includes(prop), `首页必须透传 ${prop}`)
+    }
 
-    // WXSS 样式包含抽屉与卡片规范
-    assert.match(indexWxss, /\.more-operate-panel/, '首页样式必须包含 .more-operate-panel')
-    assert.match(indexWxss, /\.report-dialog-panel/, '首页样式必须包含 .report-dialog-panel')
-    assert.match(indexWxss, /\.more-operate-grid/, '首页样式必须包含网格布局 .more-operate-grid')
-    assert.match(indexWxss, /\.btn-reset/, '首页样式必须包含 .btn-reset 以重置分享按钮默认边框与边距')
+    // 关键事件绑定到首页既有 handler
+    for (const binding of [
+      'bind:close="closeAllPopups"',
+      'bind:sharefriend="handleMenuShareFriend"',
+      'bind:sharetimeline="handleMenuShareTimeline"',
+      'bind:edit="handleMenuEdit"',
+      'bind:status="handleMenuStatus"',
+      'bind:hostaction="handleMenuHostAction"',
+      'bind:hostpin="handleHostPinAction"',
+      'bind:openreport="openReportPopup"',
+      'bind:closereport="closeReportDialog"',
+      'bind:togglereport="toggleReportReason"',
+      'bind:submitreport="submitReport"'
+    ]) {
+      assert.ok(indexWxml.includes(binding), `首页必须绑定 ${binding}`)
+    }
+
+    // 组件自身结构与样式仍完整
+    assert.match(compWxml, /转发给好友/, '组件必须包含转发给好友')
+    assert.match(compWxml, /open-type=['"]share['"]/, '转发给好友必须使用 open-type="share"')
+    assert.match(compWxml, /转发到朋友圈/, '组件必须包含转发到朋友圈')
+    assert.match(compWxss, /\.more-operate-panel/, '组件样式必须包含 .more-operate-panel')
+    assert.match(compWxss, /\.report-dialog-panel/, '组件样式必须包含 .report-dialog-panel')
+    assert.match(compWxss, /\.more-operate-grid/, '组件样式必须包含网格布局 .more-operate-grid')
+    assert.match(compWxss, /\.btn-reset/, '组件样式必须包含 .btn-reset')
+
+    // 首页不再保留第二套内联弹窗
+    assert.doesNotMatch(indexWxml, /class=['"]more-operate-panel/, '首页不应再有内联一级弹窗')
+    assert.doesNotMatch(indexWxml, /class=['"]report-dialog-panel/, '首页不应再有内联举报抽屉')
   })
 
   // 3. 首页 index-more.js 业务逻辑完整闭环

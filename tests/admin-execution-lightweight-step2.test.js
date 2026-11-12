@@ -25,8 +25,9 @@ test('1. 帖子更多菜单“内容修改 / 状态修改”仅发帖人本人�
   assert.match(postMoreModalWxml, /wx:if="\{\{isOwner\}\}"[^>]*bindtap="onStatus"/)
   assert.doesNotMatch(postMoreModalWxml, /isOwner \|\| isAdmin/)
 
-  assert.match(indexWxml, /wx:if="\{\{moreIsOwner\}\}"[^>]*bindtap="handleMenuEdit"/)
-  assert.match(indexWxml, /wx:if="\{\{moreIsOwner\}\}"[^>]*bindtap="handleMenuStatus"/)
+  // 首页已改用统一组件：只校验组件挂载与 is-owner 透传，卡片可见性由组件内部保证
+  assert.match(indexWxml, /<post-more-modal\b/)
+  assert.match(indexWxml, /is-owner="\{\{moreIsOwner\}\}"/)
   assert.doesNotMatch(indexWxml, /moreIsOwner \|\| moreIsAdmin/)
 
   assert.match(plate2Wxml, /wx:if="\{\{ss_xx\.isOwner \|\| isOwner \|\| ss_xx\.isMine\}\}"[^>]*bindtap="handleMenuEdit"/)

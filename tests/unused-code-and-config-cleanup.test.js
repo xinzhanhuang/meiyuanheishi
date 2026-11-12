@@ -55,7 +55,8 @@ test('Unused Code and Config Cleanup - 2. plate2 彻底移除 WeUI 冗余注册'
 
 test('Unused Code and Config Cleanup - 3. 样式去重与模板死注释精简', () => {
   const indexJson = JSON.parse(fs.readFileSync(path.join(ROOT_DIR, 'miniprogram/pages/index/index.json'), 'utf8'));
-  assert.equal(indexJson.usingComponents['post-more-modal'], undefined, 'index.json 中旧死组件注册已清理');
+  assert.equal(indexJson.usingComponents['post-more-modal'], '/components/post-more-modal/post-more-modal',
+    'index.json 必须注册统一的 post-more-modal 组件');
 
   const searchWxss = fs.readFileSync(path.join(ROOT_DIR, 'miniprogram/pages/search-result/search-result.wxss'), 'utf8');
   const summaryMatches = searchWxss.match(/\.summary-text\s*\{/g) || [];

@@ -721,6 +721,4 @@ module.exports = {
     }
   },
 
-  preventBubble() {},
-  preventD() {}
 }
