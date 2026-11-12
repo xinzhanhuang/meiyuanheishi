@@ -599,7 +599,7 @@ async function run({ db, school, mode, requestId, roleId, boardId, targetBoardId
           lzid: authorId, identityId: authorId, isMask: false, commentStorageVersion: 2,
           username: role.name, userphoto: role.avatar || '/images/message/touxiang1.png',
           nr: text, tp: [], choosetitle: board.name, orderdetail: { openlocationtitle: '', takeorder: false },
-          huifunr: [], huifunb: 0, dianzanid: [], dianzannb: 0, Mazhu: [], jubao: [[], 0], look: 0 }
+          huifunr: [], huifunb: 0, dianzannb: 0, jubao: [[], 0], look: 0 }
       } })
       await autoInteraction.enqueuePost(tx, SCHOOL_ID, postId, publishedAt, random)
       nextDay.published = (Number(day.published) || 0) + 1

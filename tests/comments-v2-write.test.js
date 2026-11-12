@@ -11,7 +11,9 @@ function createInMemoryCloud(initialData = {}, openid = 'user-openid-1') {
     users: (initialData.users || []).map(d => JSON.parse(JSON.stringify(d))),
     user_restrictions: (initialData.user_restrictions || []).map(d => JSON.parse(JSON.stringify(d))),
     post_comments: (initialData.post_comments || []).map(d => JSON.parse(JSON.stringify(d))),
-    comment_likes: (initialData.comment_likes || []).map(d => JSON.parse(JSON.stringify(d)))
+    comment_likes: (initialData.comment_likes || []).map(d => JSON.parse(JSON.stringify(d))),
+    post_bookmarks: (initialData.post_bookmarks || []).map(d => JSON.parse(JSON.stringify(d))),
+    post_likes: (initialData.post_likes || []).map(d => JSON.parse(JSON.stringify(d)))
   }
 
   const db = {
@@ -287,7 +289,11 @@ test('1. 一级评论与二级回复正常写入，维护 commentId、计数一�
   const { api, dbData, setOpenid } = createInMemoryCloud({
     ss: [mockPost],
     schools: mockSchools,
-    users: mockUsers
+    users: mockUsers,
+    post_bookmarks: [
+      { _id: 'user_mazhu_1_post_100', userId: 'user_mazhu_1', postId: 'post_100', schoolId: 'tjarts' },
+      { _id: 'user_mazhu_2_post_100', userId: 'user_mazhu_2', postId: 'post_100', schoolId: 'tjarts' }
+    ]
   }, 'openid_commenter')
 
   // 服务端受信配置开启 V2

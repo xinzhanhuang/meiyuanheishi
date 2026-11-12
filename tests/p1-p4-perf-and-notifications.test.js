@@ -102,12 +102,15 @@ function createCloudFixture(initialData = {}) {
           nr: '带有马住的讨论贴',
           dianzanid: [],
           dianzannb: 0,
-          Mazhu: ['u_mazhu_1'],
           huifunr: [],
           huifunb: 0
         }
       },
       ...initialData.ss
+    },
+    post_bookmarks: {
+      'u_mazhu_1_post_with_mazhu': { _id: 'u_mazhu_1_post_with_mazhu', userId: 'u_mazhu_1', postId: 'post_with_mazhu', schoolId: 'tjarts' },
+      ...initialData.post_bookmarks
     },
     user_notification_signals: {
       'u_owner': { _id: 'u_owner', userId: 'u_owner', _openid: 'openid_owner', version: 10, updatedAt: 1700000000 },
@@ -188,6 +191,7 @@ function createCloudFixture(initialData = {}) {
                 if (query && query._openid && row._openid !== query._openid) return false
                 if (query && query.active !== undefined && row.active !== query.active) return false
                 if (query && query._id && row._id !== query._id) return false
+                if (query && query.postId && row.postId !== query.postId) return false
                 return true
               })
               return { data: JSON.parse(JSON.stringify(filtered)) }

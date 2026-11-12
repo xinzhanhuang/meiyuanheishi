@@ -265,7 +265,15 @@ function createFixture(initialRows = {}) {
       },
       ...initialRows.comment_likes
     },
-    comment_reports: { ...initialRows.comment_reports }
+    comment_reports: { ...initialRows.comment_reports },
+    post_likes: {
+      'user_other_post_hidden_by_status': { _id: 'user_other_post_hidden_by_status', userId: 'user_other', postId: 'post_hidden_by_status', schoolId: 'school-A', createdAt: 1 },
+      ...initialRows.post_likes
+    },
+    post_bookmarks: {
+      'user_other_post_hidden_by_status': { _id: 'user_other_post_hidden_by_status', userId: 'user_other', postId: 'post_hidden_by_status', schoolId: 'school-A', createdAt: 1 },
+      ...initialRows.post_bookmarks
+    }
   }
 
   let currentOpenid = 'openid_other'
@@ -660,8 +668,8 @@ test('dianzan: 帖子隐藏后，允许用户取消已有点赞、评论点赞�
   fixture.setOpenid('openid_other')
   const dianzan = fixture.loadFunction('cloudfunctions/dianzan/index.js')
 
-  assert.equal(fixture.rows.ss.post_hidden_by_status.ss_xx.dianzanid.includes('user_other'), true)
-  assert.equal(fixture.rows.ss.post_hidden_by_status.ss_xx.Mazhu.includes('user_other'), true)
+  assert.ok(fixture.rows.post_likes['user_other_post_hidden_by_status']);
+  assert.ok(fixture.rows.post_bookmarks['user_other_post_hidden_by_status']);
 
   // 1. 取消已有点赞 -> 允许通过
   const cancelLikeRes = await dianzan.main({
@@ -672,7 +680,7 @@ test('dianzan: 帖子隐藏后，允许用户取消已有点赞、评论点赞�
   assert.equal(cancelLikeRes.success, true)
   assert.equal(cancelLikeRes.liked, false)
   assert.equal(fixture.rows.ss.post_hidden_by_status.ss_xx.dianzannb, 0)
-  assert.equal(fixture.rows.ss.post_hidden_by_status.ss_xx.dianzanid.includes('user_other'), false)
+  assert.equal(fixture.rows.post_likes['user_other_post_hidden_by_status'], undefined);
 
   // 2. 取消已有评论点赞 -> 允许通过
   const cancelCommentLikeRes = await dianzan.main({
@@ -693,7 +701,7 @@ test('dianzan: 帖子隐藏后，允许用户取消已有点赞、评论点赞�
   })
   assert.equal(cancelBookmarkRes.success, true)
   assert.equal(cancelBookmarkRes.bookmarked, false)
-  assert.equal(fixture.rows.ss.post_hidden_by_status.ss_xx.Mazhu.includes('user_other'), false)
+  assert.equal(fixture.rows.post_bookmarks['user_other_post_hidden_by_status'], undefined)
 })
 
 

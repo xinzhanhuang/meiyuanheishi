@@ -74,19 +74,10 @@ function isPostUnavailable(post, collectionName = 'ss') {
   return false
 }
 
-function mazhuRecipients(detail, actorId, ownerId) {
-  const saved = detail && Array.isArray(detail.Mazhu) ? detail.Mazhu : []
-  return [...new Set(saved.filter(recipientId =>
-    typeof recipientId === 'string' && recipientId && recipientId !== actorId && recipientId !== ownerId))]
-}
-
-// 马住用户：优先读 post_bookmarks，过渡期合并旧 Mazhu 数组
-async function resolveMazhuRecipients(db, postId, detail, actorId, ownerId) {
-  const [fromCollection, legacy] = await Promise.all([
-    listBookmarkUserIds(db, postId),
-    Promise.resolve(mazhuRecipients(detail, actorId, ownerId))
-  ])
-  return [...new Set(fromCollection.concat(legacy))].filter(id => id && id !== actorId && id !== ownerId)
+// 马住用户：读取 post_bookmarks
+async function resolveMazhuRecipients(db, postId, actorId, ownerId) {
+  const userIds = await listBookmarkUserIds(db, postId)
+  return [...new Set(userIds)].filter(id => id && id !== actorId && id !== ownerId)
 }
 
 function sanitizeSubscribeValue(text, maxLength = 20) {
@@ -863,7 +854,7 @@ async function handleCommentV2(event, context, wxContext, t_start, cachedPost = 
 
   // 3. 码住通知（仅在一级评论且无指定回复目标时触发，避免回复刷屏扰民）
   if (level === 1 && !replyTargetUserId) {
-    const recipients = await resolveMazhuRecipients(db, postId, postDetail, actor.userId, lzid)
+    const recipients = await resolveMazhuRecipients(db, postId, actor.userId, lzid)
     for (const mUid of recipients) {
       notificationPromises.push((async () => {
         try {
@@ -1013,7 +1004,6 @@ exports.main = async (event = {}, context) => {
 }
 
 exports._private = {
-  mazhuRecipients,
   handleCommentV2,
   _setTrustedConfig: () => {},
   // 仅供单测重置本地测试进程缓存，不能用于线上分布式跨实例清除

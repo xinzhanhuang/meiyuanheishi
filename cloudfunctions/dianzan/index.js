@@ -1,7 +1,7 @@
 const cloud = require('wx-server-sdk')
 const { bumpForDocumentId, bumpForOpenId } = require('./lib/notification-signal')
 const { pushNotification, pushNotificationByOpenId } = require('./lib/notification-write')
-const { relationId, LIKE_COLLECTION, BOOKMARK_COLLECTION, legacyIncludes, ensureRelationCollection } = require('./lib/post-social')
+const { relationId, LIKE_COLLECTION, BOOKMARK_COLLECTION, ensureRelationCollection } = require('./lib/post-social')
 
 cloud.init({ env: cloud.DYNAMIC_CURRENT_ENV })
 
@@ -127,33 +127,22 @@ async function togglePostLike(event, actorId, collectionName, postType) {
     if (!matchesSchoolContext(event, schoolId)) return { found: false, errCode: 'SCHOOL_MISMATCH' }
     const detail = post.ss_xx || {}
     const relationRes = await transaction.collection(LIKE_COLLECTION).doc(likeId).get().catch(() => ({ data: null }))
-    const likedBefore = Boolean(relationRes && relationRes.data && relationRes.data.userId) || legacyIncludes(detail.dianzanid, actorId)
+    const likedBefore = Boolean(relationRes && relationRes.data && relationRes.data.userId)
     const liked = !likedBefore
     if (liked && isPostUnavailable(post, collectionName)) {
       return { found: false, errCode: 'POST_UNAVAILABLE' }
     }
 
-    const postUpdate = { 'ss_xx.dianzannb': _.inc(liked ? 1 : -1) }
-    // 过渡期：旧数组只减不增，避免继续膨胀
-    if (legacyIncludes(detail.dianzanid, actorId)) postUpdate['ss_xx.dianzanid'] = _.pull(actorId)
-    await transaction.collection(collectionName).doc(event.id).update({ data: postUpdate })
+    await transaction.collection(collectionName).doc(event.id).update({
+      data: { 'ss_xx.dianzannb': _.inc(liked ? 1 : -1) }
+    })
 
-    try {
-      if (liked) {
-        await transaction.collection(LIKE_COLLECTION).doc(likeId).set({
-          data: { userId: actorId, postId: event.id, schoolId, postType, createdAt: Date.now() }
-        })
-      } else if (relationRes && relationRes.data) {
-        await transaction.collection(LIKE_COLLECTION).doc(likeId).remove()
-      }
-    } catch (relationError) {
-      // 集合尚未创建时回退旧数组，保证点赞可用（部署过渡期）
-      console.warn('post_likes 写入失败，回退旧数组:', relationError && relationError.message || relationError)
-      if (liked) {
-        await transaction.collection(collectionName).doc(event.id).update({
-          data: { 'ss_xx.dianzanid': _.push(actorId) }
-        })
-      }
+    if (liked) {
+      await transaction.collection(LIKE_COLLECTION).doc(likeId).set({
+        data: { userId: actorId, postId: event.id, schoolId, postType, createdAt: Date.now() }
+      })
+    } else if (relationRes && relationRes.data) {
+      await transaction.collection(LIKE_COLLECTION).doc(likeId).remove()
     }
     return {
       found: true,
@@ -433,32 +422,17 @@ async function toggleBookmark(event, actorId) {
       return { success: false, errCode: 'SELF_POST', errMsg: 'Cannot bookmark own post' }
     }
     const relationRes = await transaction.collection(BOOKMARK_COLLECTION).doc(bookmarkId).get().catch(() => ({ data: null }))
-    const bookmarkedBefore = Boolean(relationRes && relationRes.data && relationRes.data.userId) || legacyIncludes(detail.Mazhu, actorId)
+    const bookmarkedBefore = Boolean(relationRes && relationRes.data && relationRes.data.userId)
     const bookmarked = !bookmarkedBefore
     if (bookmarked && isPostUnavailable(postResult.data, 'ss')) {
       return { success: false, code: 'POST_UNAVAILABLE', errCode: 'POST_UNAVAILABLE', errMsg: '内容已被下架或删除，无法收藏' }
     }
-    const postUpdate = {}
-    // 过渡期：旧数组只减不增
-    if (legacyIncludes(detail.Mazhu, actorId)) postUpdate['ss_xx.Mazhu'] = _.pull(actorId)
-    if (Object.keys(postUpdate).length > 0) {
-      await transaction.collection('ss').doc(event.id).update({ data: postUpdate })
-    }
-    try {
-      if (bookmarked) {
-        await transaction.collection(BOOKMARK_COLLECTION).doc(bookmarkId).set({
-          data: { userId: actorId, postId: event.id, schoolId, createdAt: Date.now() }
-        })
-      } else if (relationRes && relationRes.data) {
-        await transaction.collection(BOOKMARK_COLLECTION).doc(bookmarkId).remove()
-      }
-    } catch (relationError) {
-      console.warn('post_bookmarks 写入失败，回退旧数组:', relationError && relationError.message || relationError)
-      if (bookmarked) {
-        await transaction.collection('ss').doc(event.id).update({
-          data: { 'ss_xx.Mazhu': _.push(actorId) }
-        })
-      }
+    if (bookmarked) {
+      await transaction.collection(BOOKMARK_COLLECTION).doc(bookmarkId).set({
+        data: { userId: actorId, postId: event.id, schoolId, createdAt: Date.now() }
+      })
+    } else if (relationRes && relationRes.data) {
+      await transaction.collection(BOOKMARK_COLLECTION).doc(bookmarkId).remove()
     }
     return { success: true, bookmarked, schoolId }
   })

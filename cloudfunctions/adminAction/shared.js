@@ -752,7 +752,7 @@ async function computeHostMetrics(userId, schoolId, start, end) {
         const detail = (p && p.ss_xx) || {}
         const likes = (detail.dianzannb !== undefined && detail.dianzannb !== null && !Number.isNaN(Number(detail.dianzannb)))
           ? Math.max(0, Number(detail.dianzannb))
-          : (Array.isArray(detail.dianzanid) ? detail.dianzanid.length : 0)
+          : 0
         const comments = (detail.huifunb !== undefined && detail.huifunb !== null && !Number.isNaN(Number(detail.huifunb)))
           ? Math.max(0, Number(detail.huifunb))
           : 0

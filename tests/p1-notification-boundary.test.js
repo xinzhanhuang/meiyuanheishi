@@ -67,8 +67,6 @@ function createCloudFixture(initialData = {}) {
           nr: '楼主也是马住用户的帖子',
           dianzanid: [],
           dianzannb: 0,
-          // 楼主自己也马住了该帖，且有重复 ID
-          Mazhu: ['u_owner', 'u_mazhu_1', 'u_mazhu_1', 'u_actor'],
           huifunr: [
             {
               pinglunID: 'c_parent_owner',
@@ -90,6 +88,12 @@ function createCloudFixture(initialData = {}) {
       ...initialData.user_notification_signals
     },
     user_restrictions: {},
+    post_bookmarks: {
+      'u_owner_post_multi_role': { _id: 'u_owner_post_multi_role', userId: 'u_owner', postId: 'post_multi_role', schoolId: 'tjarts' },
+      'u_mazhu_1_post_multi_role': { _id: 'u_mazhu_1_post_multi_role', userId: 'u_mazhu_1', postId: 'post_multi_role', schoolId: 'tjarts' },
+      'u_actor_post_multi_role': { _id: 'u_actor_post_multi_role', userId: 'u_actor', postId: 'post_multi_role', schoolId: 'tjarts' },
+      ...initialData.post_bookmarks
+    },
     post_comments: {
       'c_parent_owner': {
         _id: 'c_parent_owner', postId: 'post_multi_role', level: 1,
@@ -167,6 +171,7 @@ function createCloudFixture(initialData = {}) {
                 if (query && query._openid && row._openid !== query._openid) return false
                 if (query && query.active !== undefined && row.active !== query.active) return false
                 if (query && query._id && row._id !== query._id) return false
+                if (query && query.postId && row.postId !== query.postId) return false
                 return true
               })
               return { data: JSON.parse(JSON.stringify(filtered)) }
@@ -429,6 +434,9 @@ test('黑市2.0: P1 通知缓存边界验证', async (t) => {
           userinfo: { username: '帖子楼主' },
           message: []
         }
+      },
+      post_bookmarks: {
+        'u_mazhu_1_post_dup_mazhu': { _id: 'u_mazhu_1_post_dup_mazhu', userId: 'u_mazhu_1', postId: 'post_dup_mazhu', schoolId: 'tjarts' }
       }
     })
     const { mockCloud, rows } = fixture
@@ -492,12 +500,13 @@ test('黑市2.0: P1 通知缓存边界验证', async (t) => {
             nr: '重复马住帖子',
             dianzanid: [],
             dianzannb: 0,
-            // 列表中包含 3 个重复的 u_mazhu_1
-            Mazhu: ['u_mazhu_1', 'u_mazhu_1', 'u_mazhu_1'],
             huifunr: [],
             huifunb: 0
           }
         }
+      },
+      post_bookmarks: {
+        'u_mazhu_1_post_dup_mazhu': { _id: 'u_mazhu_1_post_dup_mazhu', userId: 'u_mazhu_1', postId: 'post_dup_mazhu', schoolId: 'tjarts' }
       }
     })
     const { mockCloud, rows } = fixture

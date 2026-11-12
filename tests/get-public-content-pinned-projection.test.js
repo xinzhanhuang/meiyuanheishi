@@ -6,7 +6,7 @@ const actorId = 'legacy-actor'
 const rows = [
   { _id: 'a-post', schoolId: 'A', postType: 'post', time: 10, authorSchoolId: 'A', votepeopleNumber: 2, isEnd: false,
     status: 'active', moderationStatus: 'active', _openid: 'secret',
-    ss_xx: { nr: '普通置顶', look: 20, orderdetail: { openlocationtitle: '' }, jubao: [[], 0], dianzanid: [actorId], Mazhu: [actorId], tp: ['photo.jpg', 'animation.gif'], huifunr: [{ wbnr: '评论预览' }] } },
+    ss_xx: { nr: '普通置顶', look: 20, orderdetail: { openlocationtitle: '' }, jubao: [[], 0], tp: ['photo.jpg', 'animation.gif'], huifunr: [{ wbnr: '评论预览' }] } },
   { _id: 'a-legacy', schoolId: 'A', time: 11,
     ss_xx: { look: 20, orderdetail: { openlocationtitle: '' }, jubao: [[], 0], tp: ['old.gif'], huifunr: [{ wbnr: '旧评论' }] } },
   { _id: 'a-reported', schoolId: 'A', postType: 'post', time: 11,
@@ -14,7 +14,7 @@ const rows = [
   { _id: 'a-order', schoolId: 'A', postType: 'order', time: 12,
     ss_xx: { nr: '派单', look: 100, orderdetail: { openlocationtitle: '帮取件', lianxi: 'private-phone' }, jubao: [[], 0] } },
   { _id: 'b-post', schoolId: 'B', postType: 'post', time: 13,
-    ss_xx: { nr: 'B校置顶', look: 30, orderdetail: { openlocationtitle: '' }, jubao: [[], 0], dianzanid: [actorId] } },
+    ss_xx: { nr: 'B校置顶', look: 30, orderdetail: { openlocationtitle: '' }, jubao: [[], 0] } },
   { _id: 'p-post', schoolId: 'P', postType: 'post', time: 14,
     ss_xx: { nr: '筹备校置顶', look: 5, orderdetail: { openlocationtitle: '' }, jubao: [[], 0] } }
 ]
@@ -69,6 +69,11 @@ function loadCloudFunction(openid) {
             async get() {
               calls.push(['get', name])
               if (name === 'users') return { data: [{ _id: 'actor-document', userId: actorId }] }
+              if (name === 'post_likes' || name === 'post_bookmarks') {
+                const ids = (where.postId && where.postId.value) || []
+                const seeded = ['a-post', 'b-post']
+                return { data: ids.filter(id => seeded.includes(id)).map(id => ({ userId: where.userId, postId: id })) }
+              }
               assert.equal(name, 'ss')
               const filtered = rows.filter(row => row.schoolId === where.schoolId &&
                 row.time > where.time.value && row.ss_xx.orderdetail.openlocationtitle === '' &&
@@ -121,7 +126,7 @@ test('pre-change snapshot: A-school pinned response excludes dispatch, media and
   assert.ok(projection, '置顶查询应使用数据库字段投影')
   assert.deepEqual(Object.keys(projection[2]).sort(), [
     '_id', 'schoolId', 'postType', 'time', 'authorSchoolId', 'authorType', 'votepeopleNumber', 'isEnd',
-    'ss_xx.nr', 'ss_xx.look', 'ss_xx.dianzanid', 'ss_xx.Mazhu'
+    'ss_xx.nr', 'ss_xx.look'
   ].sort())
   assert.deepEqual(calls.filter(call => call[0] === 'orderBy' && call[1] === 'ss').map(call => [call[2], call[3]]),
     [['ss_xx.look', 'desc'], ['_id', 'desc']])

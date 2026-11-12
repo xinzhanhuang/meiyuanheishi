@@ -1,6 +1,6 @@
 const cloud = require('wx-server-sdk')
 const auth = require('./lib/auth')
-const { LIKE_COLLECTION, BOOKMARK_COLLECTION, hasRelation, relationsOf, legacyIncludes } = require('./lib/post-social')
+const { LIKE_COLLECTION, BOOKMARK_COLLECTION, hasRelation, relationsOf } = require('./lib/post-social')
 
 cloud.init({ env: cloud.DYNAMIC_CURRENT_ENV })
 const db = cloud.database()
@@ -224,8 +224,8 @@ function publicPost(row, actorId, scope, postCommentsMap, voteResultMap, relatio
   }
   const likedSet = relations && relations.likes
   const bookmarkedSet = relations && relations.bookmarks
-  result.love = !!actorId && Boolean((likedSet && likedSet[row._id]) || legacyIncludes(detail.dianzanid, actorId))
-  result.bookmarked = !!actorId && Boolean((bookmarkedSet && bookmarkedSet[row._id]) || legacyIncludes(detail.Mazhu, actorId))
+  result.love = !!actorId && Boolean(likedSet && likedSet[row._id])
+  result.bookmarked = !!actorId && Boolean(bookmarkedSet && bookmarkedSet[row._id])
   return result
 }
 
@@ -333,8 +333,8 @@ function detailPost(row, actorId, edit, relations) {
   result.ss_xx.huifunr = []
   result.ss_xx.jubao = [[], Number(Array.isArray(detail.jubao) && detail.jubao[1]) || 0]
   result.reported = !!actorId && Array.isArray(detail.jubao && detail.jubao[0]) && detail.jubao[0].includes(actorId)
-  result.love = !!actorId && Boolean((relations && relations.liked) || legacyIncludes(detail.dianzanid, actorId))
-  result.bookmarked = !!actorId && Boolean((relations && relations.bookmarked) || legacyIncludes(detail.Mazhu, actorId))
+  result.love = !!actorId && Boolean(relations && relations.liked)
+  result.bookmarked = !!actorId && Boolean(relations && relations.bookmarked)
   result.isOwner = owner
   result.isCurrentTaker = currentTaker
   result.ss_xx.orderdetail = pick(order, ['openlocationtitle', 'ordertitle', 'jg', 'takeorder'])
@@ -580,8 +580,7 @@ async function list(event, openid) {
     query = query.field({
       _id: true, schoolId: true, postType: true, time: true, authorSchoolId: true, authorType: true,
       votepeopleNumber: true, isEnd: true,
-      'ss_xx.nr': true, 'ss_xx.look': true,
-      'ss_xx.dianzanid': true, 'ss_xx.Mazhu': true
+      'ss_xx.nr': true, 'ss_xx.look': true
     })
   }
   const result = await orderFields(query, input).skip(skip).limit(limit).get()

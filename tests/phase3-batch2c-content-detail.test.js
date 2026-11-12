@@ -14,6 +14,10 @@ function loadDetail(row, actorId) {
       return {
         doc(id) { return { async get() {
           if (name === 'schools') return { data: { _id: id, status: 'preparing' } }
+          if (name === 'post_likes' || name === 'post_bookmarks') {
+            if (actorId && id === `${actorId}_p1`) return { data: { userId: actorId, postId: 'p1' } }
+            throw new Error('DOC_NOT_FOUND')
+          }
           return { data: row && row._id === id ? row : null }
         } } },
         where() { return { field() { return this }, limit() { return this }, async get() {
@@ -37,7 +41,7 @@ function loadDetail(row, actorId) {
 const order = {
   _id: 'p1', schoolId: 'a', postType: 'order', _openid: 'secret-openid',
   ss_xx: {
-    lzid: 'owner', nr: '公开正文', dianzanid: ['visitor'], Mazhu: ['visitor'],
+    lzid: 'owner', nr: '公开正文',
     jubao: [['reporter'], 1], huifunr: [{ plrid: 'commenter', name: '评论者', wbnr: '评论',
       dianzhanID: ['visitor'], huifu: [{ plrid: 'replyer', wbnr: '回复' }] }],
     orderdetail: { openlocationtitle: '帮取件', ordertitle: '取件', jg: 5, takeorder: true,
@@ -92,19 +96,10 @@ test('ordinary ten-report post is not exposed through public detail, but author 
   assert.equal(ownerResult.post.isModeratedHidden, true)
 })
 
-test('Mazhu notification recipients come from server post and exclude duplicates and actor', () => {
-  const originalLoad = Module._load
-  Module._load = function (request, parent, isMain) {
-    if (request === 'wx-server-sdk') return { init() {}, DYNAMIC_CURRENT_ENV: 'test' }
-    return originalLoad.call(this, request, parent, isMain)
-  }
-  const file = path.resolve(__dirname, '../cloudfunctions/fbpl/index.js')
-  delete require.cache[file]
-  let api
-  try { api = require(file) } finally { Module._load = originalLoad }
-  assert.deepEqual(api._private.mazhuRecipients({ Mazhu: ['actor', 'owner', 'saved', 'saved', 'other'] }, 'actor', 'owner'), ['saved', 'other'])
-  const source = fs.readFileSync(file, 'utf8')
-  assert.doesNotMatch(source, /event\.Mazhu/)
+test('Mazhu notification recipients come from post_bookmarks', () => {
+  const source = fs.readFileSync(path.resolve(__dirname, '../cloudfunctions/fbpl/index.js'), 'utf8')
+  assert.match(source, /listBookmarkUserIds/)
+  assert.doesNotMatch(source, /event\.Mazhu|detail\.Mazhu/)
 })
 
 test('detail and edit client paths no longer read complete content collections', () => {

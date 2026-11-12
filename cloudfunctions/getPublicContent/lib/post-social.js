@@ -22,10 +22,6 @@ async function ensureRelationCollection(db, name) {
   } catch (_) {}
 }
 
-function legacyIncludes(list, userId) {
-  return Array.isArray(list) && Boolean(userId) && list.includes(userId)
-}
-
 async function hasRelation(db, collection, userId, postId) {
   if (!db || !userId || !postId) return false
   try {
@@ -78,7 +74,6 @@ module.exports = {
   BOOKMARK_COLLECTION,
   relationId,
   ensureRelationCollection,
-  legacyIncludes,
   hasRelation,
   relationsOf,
   listBookmarkUserIds

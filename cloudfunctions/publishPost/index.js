@@ -262,9 +262,7 @@ exports.main = async (event = {}) => {
   // 新普通内容的参与者和计数由服务端初始化，避免客户端伪造旧结构里的内部字段。
   ss_xx.huifunr = []
   ss_xx.huifunb = 0
-  ss_xx.dianzanid = []
   ss_xx.dianzannb = 0
-  ss_xx.Mazhu = []
   ss_xx.jubao = [[], 0]
   ss_xx.look = 0
   if (postType === 'order') {

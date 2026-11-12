@@ -4,7 +4,7 @@ const Module = require('node:module')
 const path = require('node:path')
 const fs = require('node:fs')
 
-function loadCloudFunction(rows, schoolStatus = 'active') {
+function loadCloudFunction(rows, schoolStatus = 'active', relations = {}) {
   const originalLoad = Module._load
   const calls = []
   const command = {
@@ -34,6 +34,14 @@ function loadCloudFunction(rows, schoolStatus = 'active') {
             orderBy(field) { calls.push(['orderBy', field]); return chain },
             async get() {
               if (name === 'users') return { data: [{ _id: 'actor-document', userId: 'legacy-actor' }] }
+              if (name === 'post_likes' || name === 'post_bookmarks') {
+                const seed = name === 'post_likes' ? (relations.likes || {}) : (relations.bookmarks || {})
+                const idFilter = query.postId && query.postId.value
+                const postIds = Array.isArray(idFilter) ? idFilter : Object.keys(seed)
+                return {
+                  data: postIds.filter(postId => seed[postId]).map(postId => ({ userId: query.userId, postId }))
+                }
+              }
               return { data: rows.filter(row => row.schoolId === query.schoolId).slice(offset, offset + pageSize) }
             }
           }
@@ -58,14 +66,14 @@ test('one list read returns public cards and actor flags without private fields'
   const row = {
     _id: 'p1', schoolId: 'a', time: 10, postType: 'order', _openid: 'owner-secret',
     ss_xx: {
-      nr: '公开正文', tp: ['image'], dianzanid: ['legacy-actor', 'other'], Mazhu: ['legacy-actor'],
+      nr: '公开正文', tp: ['image'],
       jubao: [['reporter'], 1], huifunr: [{ name: '评论者', wbnr: '公开评论', pldianzannb: 1, plrid: 'internal' }],
       orderdetail: { openlocationtitle: '帮取件', ordertitle: '取件', jg: '5', takeorder: false,
         lianxi: 'private-phone', weixin: 'private-wechat', starPOINT: 'private-start',
         endPOINT: 'private-end', takeorderphone: 'private-taker', takeorderid: 'internal-taker' }
     }
   }
-  const { api, calls } = loadCloudFunction([row, { ...row, _id: 'p2', schoolId: 'b' }])
+  const { api, calls } = loadCloudFunction([row, { ...row, _id: 'p2', schoolId: 'b' }], 'active', { likes: { p1: true }, bookmarks: { p1: true } })
   const response = await api.main({ action: 'list', scope: 'home', schoolId: 'a',
     contentType: 'all', sort: 'time', since: 0, skip: 0, limit: 20 })
   assert.equal(response.success, true)
@@ -97,9 +105,11 @@ test('invalid school, sort and pagination fail before content query', async () =
 test('twenty cards still use one user lookup and one content query', async () => {
   const rows = Array.from({ length: 20 }, (_, index) => ({
     _id: `p${index}`, schoolId: 'a', time: 100 - index,
-    ss_xx: { nr: `post ${index}`, dianzanid: index % 2 ? [] : ['legacy-actor'], Mazhu: [] }
+    ss_xx: { nr: `post ${index}` }
   }))
-  const { api, calls } = loadCloudFunction(rows)
+  const likes = {}
+  rows.forEach((row, index) => { if (index % 2 === 0) likes[row._id] = true })
+  const { api, calls } = loadCloudFunction(rows, 'active', { likes })
   const response = await api.main({ action: 'list', scope: 'board', schoolId: 'a',
     board: '校园', sort: 'time', since: 0, skip: 0, limit: 20 })
   assert.equal(response.list.length, 20)
@@ -112,7 +122,7 @@ test('twenty cards still use one user lookup and one content query', async () =>
 test('stable offset pages do not repeat or omit cards', async () => {
   const rows = Array.from({ length: 25 }, (_, index) => ({
     _id: `p${index}`, schoolId: 'a', time: 100 - index,
-    ss_xx: { nr: `post ${index}`, dianzanid: [] }
+    ss_xx: { nr: `post ${index}` }
   }))
   const { api } = loadCloudFunction(rows)
   const args = { action: 'list', scope: 'board', schoolId: 'a', board: '校园',
