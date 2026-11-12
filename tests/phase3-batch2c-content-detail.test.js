@@ -92,32 +92,6 @@ test('ordinary ten-report post is not exposed through public detail, but author 
   assert.equal(ownerResult.post.isModeratedHidden, true)
 })
 
-test('around editable fields are owner only and public listing fields keep distinct meaning', async () => {
-  const nearby = { _id: 'p1', schoolId: 'a', ss_xx: { lzid: 'owner', zilei: 0,
-    nr: '店铺', lianxi: 'business-contact', weizhi: 'business-address', latitude: 1.2, longitude: 2.3,
-    fujian: [{ name: 'private', fileID: 'file-secret' }] } }
-  const query = { ...args(), collection: 'tianmeizhoubian' }
-  const publicResult = await loadDetail(nearby, 'visitor').api.main(query)
-  assert.equal(publicResult.post.ss_xx.lianxi, 'business-contact')
-  assert.equal(publicResult.post.ss_xx.weizhi, 'business-address')
-  assert.equal(publicResult.post.ss_xx.fujian[0].fileID, 'file-secret')
-  assert.equal((await loadDetail(nearby, 'visitor').api.main({ ...query, action: 'edit' })).errCode, 'PERMISSION_DENIED')
-  assert.equal((await loadDetail(nearby, 'owner').api.main({ ...query, action: 'edit' })).post.ss_xx.fujian[0].fileID, 'file-secret')
-})
-
-test('around dispatch contact remains restricted despite a public listing contact field', async () => {
-  const nearbyOrder = { _id: 'p1', schoolId: 'a', ss_xx: { lzid: 'owner', zilei: 0,
-    lianxi: 'listing-contact', weizhi: 'listing-place',
-    orderdetail: { openlocationtitle: '派单', takeorder: true, takeorderid: 'taker',
-      lianxi: 'private-phone', starPOINT: 'private-place' } } }
-  const query = { ...args(), collection: 'tianmeizhoubian' }
-  const visitor = await loadDetail(nearbyOrder, 'visitor').api.main(query)
-  assert.equal(JSON.stringify(visitor).includes('private-phone'), false)
-  assert.equal(JSON.stringify(visitor).includes('listing-contact'), false)
-  const taker = await loadDetail(nearbyOrder, 'taker').api.main(query)
-  assert.equal(taker.post.ss_xx.orderdetail.lianxi, 'private-phone')
-})
-
 test('Mazhu notification recipients come from server post and exclude duplicates and actor', () => {
   const originalLoad = Module._load
   Module._load = function (request, parent, isMain) {

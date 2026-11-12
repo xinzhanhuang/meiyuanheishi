@@ -121,16 +121,6 @@ test('1. getPublicContent(detail/detailAround): 彻底阻断旧版 detail.huifun
     assert.equal(postRes.post._id, 'post_with_legacy_comments')
     // 关键断言：ss_xx.huifunr 必须恒为 []
     assert.deepEqual(postRes.post.ss_xx.huifunr, [], 'getPublicContent detail 必须清空 huifunr')
-
-    // 1.2 周边详情帖子
-    const aroundRes = await mod.main({
-      action: 'detail',
-      contentId: 'around_with_legacy_comments',
-      collection: 'tianmeizhoubian',
-      schoolId: 'tjarts'
-    })
-    assert.ok(aroundRes.success)
-    assert.deepEqual(aroundRes.post.ss_xx.huifunr, [], 'getPublicContent detailAround 必须清空 huifunr')
   } finally {
     restore()
   }

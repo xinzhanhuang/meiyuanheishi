@@ -5,12 +5,11 @@ cloud.init({ env: cloud.DYNAMIC_CURRENT_ENV })
 const db = cloud.database()
 const _ = db.command
 
-const SCOPES = new Set(['home', 'homePin', 'pinned', 'board', 'boardSearch', 'tag', 'discover', 'globalSearch', 'hot', 'around'])
+const SCOPES = new Set(['home', 'homePin', 'pinned', 'board', 'boardSearch', 'tag', 'discover', 'globalSearch', 'hot'])
 const SORTS = new Set(['time', 'likes', 'comments', 'rating', 'comprehensive'])
 const SCOPE_SORTS = {
   home: ['time'], homePin: ['time'], pinned: ['likes'], board: ['time', 'likes'], boardSearch: ['time'],
   tag: ['time', 'likes'], discover: ['time'], globalSearch: ['time', 'likes', 'comments'], hot: ['likes', 'comments'],
-  around: ['comprehensive', 'rating', 'comments', 'time']
 }
 
 function fail(code) { return { success: false, errCode: code, list: [] } }
@@ -64,9 +63,6 @@ function isPostUnavailable(post, collectionName = 'ss') {
       return true
     }
   }
-  if (collectionName === 'tianmeizhoubian' && detail.checked !== undefined && [false, 2].includes(detail.checked)) {
-    return true
-  }
   return false
 }
 
@@ -113,11 +109,6 @@ function ssWhere(event) {
 }
 
 function orderFields(query, event) {
-  if (event.scope === 'around') {
-    if (event.sort === 'comprehensive') return query.orderBy('ss_xx.dianzannb', 'desc').orderBy('ss_xx.huifunb', 'desc').orderBy('_createTime', 'desc').orderBy('_id', 'desc')
-    const field = { rating: 'ss_xx.remark_num', comments: 'ss_xx.huifunb', likes: 'ss_xx.dianzannb', time: 'time' }[event.sort]
-    return query.orderBy(field, 'desc').orderBy('_createTime', 'desc').orderBy('_id', 'desc')
-  }
   const field = event.scope === 'pinned' ? 'ss_xx.look'
     : event.sort === 'likes' ? 'ss_xx.dianzannb'
       : event.sort === 'comments' ? 'ss_xx.huifunb' : 'time'
@@ -232,17 +223,6 @@ function publicPost(row, actorId, scope, postCommentsMap, voteResultMap) {
   }
   result.love = !!actorId && Array.isArray(detail.dianzanid) && detail.dianzanid.includes(actorId)
   result.bookmarked = !!actorId && Array.isArray(detail.Mazhu) && detail.Mazhu.includes(actorId)
-  return result
-}
-
-function publicAround(row, actorId) {
-  const detail = row.ss_xx || {}
-  const result = pick(row, ['_id', 'schoolId', 'postType', 'time'])
-  result.ss_xx = pick(detail, ['zilei', 'type', 'checked', 'zbtitle', 'jg', 'tp', 'remark_num', 'int', 'percent', 'dianzannb'])
-  if (Number(detail.zilei) === 0) result.ss_xx.weizhi = detail.weizhi || '' // 店铺现有卡片公开展示的地址；不返回坐标。
-  if (Number(detail.zilei) === 1) result.ss_xx.link = detail.link || '' // 资料卡片现有公开链接。
-  result.ss_xx.fujian = Array.isArray(detail.fujian) ? detail.fujian.map(file => pick(file, ['name'])) : []
-  result.love = !!actorId && Array.isArray(detail.dianzanid) && detail.dianzanid.includes(actorId)
   return result
 }
 
@@ -368,46 +348,9 @@ function detailPost(row, actorId, edit) {
   return result
 }
 
-function detailAround(row, actorId, edit) {
-  const detail = row.ss_xx || {}
-  const owner = !!actorId && actorId === (detail.lzid || row.authorId)
-  if (edit && !owner) return null
-  const result = pick(row, ['_id', 'schoolId', 'postType', 'time', 'authorSchoolId', 'title'])
-  result.ss_xx = pick(detail, [
-    'schoolId', 'authorSchoolId', 'zilei', 'type', 'checked', 'zbtitle', 'jg', 'nr',
-    'tp', 'tuswiper', 'userphoto', 'username', 'gender', 'zhuanye', 'niming1',
-    'isover', 'look', 'dianzannb', 'huifunb', 'remark_num', 'int', 'percent',
-    'downloads', 'lzid', 'firsttime', 'urltitle', 'zoubianlook'
-  ])
-  // 黑市 2.0 评论统一由 post_comments 独立加载，周边详情接口不返回旧版内嵌评论
-  result.ss_xx.huifunr = []
-  result.ss_xx.jubao = [[], Number(Array.isArray(detail.jubao) && detail.jubao[1]) || 0]
-  result.reported = !!actorId && Array.isArray(detail.jubao && detail.jubao[0]) && detail.jubao[0].includes(actorId)
-  result.love = !!actorId && Array.isArray(detail.dianzanid) && detail.dianzanid.includes(actorId)
-  result.isOwner = owner
-  const order = detail.orderdetail || {}
-  const currentTaker = !!actorId && order.takeorder === true && actorId === order.takeorderid
-  result.isCurrentTaker = currentTaker
-  result.ss_xx.orderdetail = pick(order, ['openlocationtitle', 'ordertitle', 'jg', 'takeorder'])
-  if (owner || currentTaker) Object.assign(result.ss_xx.orderdetail, pick(order, ['starPOINT', 'endPOINT', 'lianxi', 'weixin', 'phone']))
-  if (owner) Object.assign(result.ss_xx.orderdetail, pick(order, ['takeorderphone', 'takeordername']))
-  // 周边发布表单把以下字段作为公开展示信息；派单履约字段不在此处放行。
-  if (!order.openlocationtitle && [0, 1, 2].includes(Number(detail.zilei))) {
-    result.ss_xx.lianxi = detail.lianxi || ''
-    if (Number(detail.zilei) === 1) {
-      result.ss_xx.link = detail.link || ''
-    } else {
-      Object.assign(result.ss_xx, pick(detail, ['weizhi', 'latitude', 'longitude']))
-    }
-    result.ss_xx.fujian = (Array.isArray(detail.fujian) ? detail.fujian : []).map(file => pick(file, ['name', 'fileID', 'fileId']))
-  }
-  if (edit) Object.assign(result.ss_xx, pick(detail, ['link', 'weizhi', 'latitude', 'longitude', 'fujian']))
-  return result
-}
-
 async function detail(event, openid) {
   if (!validSchoolId(event.schoolId) || typeof event.contentId !== 'string' || !event.contentId || event.contentId.length > 128 ||
-    !['ss', 'tianmeizhoubian', 'tj'].includes(event.collection)) return fail('INVALID_ARGUMENT')
+    !['ss', 'tj'].includes(event.collection)) return fail('INVALID_ARGUMENT')
   if (!await schoolAvailable(event.schoolId)) return fail('INVALID_SCHOOL')
   const identity = await actorIdentity(openid)
   const actorId = identity && (event.collection === 'ss' ? identity.userId : identity._id) || ''
@@ -433,14 +376,11 @@ async function detail(event, openid) {
     return fail('CONTENT_NOT_FOUND')
   }
 
-  if (row.schoolId !== event.schoolId ||
-    (collection === 'tianmeizhoubian' && [false, 2].includes(row.ss_xx && row.ss_xx.checked) && !isOwner && !isAdmin)) {
+  if (row.schoolId !== event.schoolId) {
     return fail('CONTENT_NOT_FOUND')
   }
 
-  const projected = collection === 'tianmeizhoubian'
-    ? detailAround(row, actorId, event.action === 'edit')
-    : detailPost(row, actorId, event.action === 'edit')
+  const projected = detailPost(row, actorId, event.action === 'edit')
   if (!projected) return fail('PERMISSION_DENIED')
 
   if (postUnavailable) {
@@ -565,24 +505,14 @@ async function list(event, openid) {
     input.keyword = safeText(event.keyword, 60)
     if (!input.keyword) return fail('INVALID_ARGUMENT')
   }
-  if (input.scope === 'around' && (!finiteInteger(event.moduleIndex, 0, 2) || !finiteInteger(event.tabIndex, 0, 20))) return fail('INVALID_ARGUMENT')
   if (input.scope === 'hot' && event.minComments !== undefined && !finiteInteger(event.minComments, 0, 100000)) return fail('INVALID_ARGUMENT')
   if (input.scope === 'discover' && !['all', 'order'].includes(input.contentType)) return fail('INVALID_ARGUMENT')
   if (input.scope === 'home' && !['all', 'order'].includes(input.contentType)) return fail('INVALID_ARGUMENT')
 
   const identity = await actorIdentity(openid)
-  const actorId = identity && (input.scope === 'around' ? identity._id : identity.userId) || ''
+  const actorId = identity && identity.userId || ''
   let query
-  if (input.scope === 'around') {
-    query = db.collection('tianmeizhoubian').where({
-      schoolId: input.schoolId,
-      status: _.nin(['hidden', 'deleted']),
-      moderationStatus: _.nin(['hidden', 'deleted']),
-      'ss_xx.checked': _.nin([false, 2]),
-      'ss_xx.zilei': input.moduleIndex,
-      'ss_xx.type': input.tabIndex
-    })
-  } else if (input.scope === 'globalSearch') {
+  if (input.scope === 'globalSearch') {
     // 兼容处理多词匹配（空格拆分），并安全剥离前端或历史遗留的 .* 通配符
     const rawTokens = String(input.keyword || '').split(/\s+/).filter(Boolean)
     const cleanedTokens = rawTokens.map(kw => kw.replace(/^\.\*+|\.\*+$/g, '').trim()).filter(Boolean)
@@ -634,11 +564,11 @@ async function list(event, openid) {
   }
   const result = await orderFields(query, input).skip(skip).limit(limit).get()
   const rows = result.data || []
-  const validRows = rows.filter(row => !isPostUnavailable(row, input.scope === 'around' ? 'tianmeizhoubian' : 'ss'))
+  const validRows = rows.filter(row => !isPostUnavailable(row, 'ss'))
 
   let postCommentsMap = null
   let voteResultMap = null
-  if (input.scope !== 'around' && input.scope !== 'pinned' && validRows.length > 0) {
+  if (input.scope !== 'pinned' && validRows.length > 0) {
     const validPostIds = validRows.map(r => r._id).filter(Boolean)
     const votePostIds = validRows
       .filter(r => r && r._id && r.vote && Array.isArray(r.vote.options) && r.vote.options.length > 0)
@@ -743,7 +673,7 @@ async function list(event, openid) {
     }
   }
 
-  const list = validRows.map(row => input.scope === 'around' ? publicAround(row, actorId) : publicPost(row, actorId, input.scope, postCommentsMap, voteResultMap))
+  const list = validRows.map(row => publicPost(row, actorId, input.scope, postCommentsMap, voteResultMap))
   return { success: true, list, hasMore: rows.length === limit }
 }
 
@@ -1058,6 +988,6 @@ exports.main = async (event = {}) => {
   }
 }
 
-exports._private = { list, detail, hotBoards, recordSearch, getHotKeywords, getBoardPostCounts, getSearchSuggestions, getTagPostCount, publicPost, publicAround, detailPost, detailAround, publicComment, escapeRegex, isPostUnavailable, isPostExplicitlyRestored, formatV2CommentPreview }
+exports._private = { list, detail, hotBoards, recordSearch, getHotKeywords, getBoardPostCounts, getSearchSuggestions, getTagPostCount, publicPost, detailPost, publicComment, escapeRegex, isPostUnavailable, isPostExplicitlyRestored, formatV2CommentPreview }
 
 

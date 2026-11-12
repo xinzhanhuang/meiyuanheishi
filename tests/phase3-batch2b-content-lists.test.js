@@ -94,26 +94,6 @@ test('invalid school, sort and pagination fail before content query', async () =
   assert.equal((await api.main({ ...base, limit: 20 })).success, true)
 })
 
-test('around list returns only the public card fields for each module', () => {
-  const { api } = loadCloudFunction([])
-  const base = { _id: 'z1', schoolId: 'a', ss_xx: {
-    tp: ['cover'], lianxi: 'private-contact', latitude: 12.3, longitude: 45.6,
-    weizhi: '公开店铺地址', link: '公开资料链接', fujian: [{ name: '资料', fileID: 'private-file' }]
-  } }
-  const shop = api._private.publicAround({ ...base, ss_xx: { ...base.ss_xx, zilei: 0 } }, 'actor')
-  const database = api._private.publicAround({ ...base, ss_xx: { ...base.ss_xx, zilei: 1 } }, 'actor')
-  assert.equal(shop.ss_xx.weizhi, '公开店铺地址')
-  assert.equal(shop.ss_xx.link, undefined)
-  assert.equal(database.ss_xx.link, '公开资料链接')
-  assert.equal(database.ss_xx.weizhi, undefined)
-  for (const result of [shop, database]) {
-    const value = JSON.stringify(result)
-    assert.equal(value.includes('private-contact'), false)
-    assert.equal(value.includes('private-file'), false)
-    assert.equal(value.includes('latitude'), false)
-  }
-})
-
 test('twenty cards still use one user lookup and one content query', async () => {
   const rows = Array.from({ length: 20 }, (_, index) => ({
     _id: `p${index}`, schoolId: 'a', time: 100 - index,
