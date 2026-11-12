@@ -73,6 +73,16 @@
     </view>
   </view>
 
+  <!-- 处罚时长（与帖子违规处置保持一致：3 / 7 / 30 天） -->
+  <view class="duration-row" wx:if="{{!isRestoreMode && selectedType !== 'freeze'}}">
+    <text class="duration-label">处罚时长</text>
+    <view class="duration-pills">
+      <text class="dur-pill {{durationDays === 3 ? 'dur-active' : ''}}" bindtap="onSelectDays" data-days="3">3天</text>
+      <text class="dur-pill {{durationDays === 7 ? 'dur-active' : ''}}" bindtap="onSelectDays" data-days="7">7天</text>
+      <text class="dur-pill {{durationDays === 30 ? 'dur-active' : ''}}" bindtap="onSelectDays" data-days="30">30天</text>
+    </view>
+  </view>
+
   <!-- 快捷理由标签（随操作类型智能切换惩罚/解除标签） -->
   <view class="section-title">{{isRestoreMode ? '解除说明（可一键点击）' : '处置理由（必填）'}}</view>
   <view class="preset-reasons-wrap">

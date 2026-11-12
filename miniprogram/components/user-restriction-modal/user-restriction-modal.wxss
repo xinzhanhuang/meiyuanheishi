@@ -377,3 +377,36 @@
   visibility: visible;
   pointer-events: auto;
 }
+/* 处罚时长选择（对齐帖子违规处置的胶囊样式） */
+.duration-row {
+  display: flex;
+  align-items: center;
+  margin: 4rpx 0 20rpx;
+}
+
+.duration-label {
+  font-size: 24rpx;
+  color: var(--color-text-secondary, #8f959e);
+  margin-right: 16rpx;
+  flex-shrink: 0;
+}
+
+.duration-pills {
+  display: flex;
+  gap: 10rpx;
+}
+
+.dur-pill {
+  font-size: 22rpx;
+  padding: 8rpx 22rpx;
+  border-radius: 24rpx;
+  background: rgba(0, 0, 0, 0.06);
+  color: var(--color-text-secondary, #475569);
+  transition: all 0.15s ease;
+}
+
+.dur-pill.dur-active {
+  background: #3b82f6;
+  color: #ffffff;
+  font-weight: 600;
+}

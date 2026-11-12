@@ -100,7 +100,7 @@ function getHqHome(skip = 0) { return adminAction('getHqHome', { skip, limit: 6 
 function aiAutoPost(action, data = {}) { return callCloudFunction('aiAutoPost', { action, ...data }) }
 function deletePost(id, reason) { return adminAction('softDeletePost', { postId: id, reason }) }
 function deleteComment(data) { return adminAction('deleteComment', data) }
-function setUserRestriction(userId, restriction, reason) { const type = restriction && restriction.post ? 'post' : restriction && restriction.comment ? 'comment' : 'both'; return adminAction(restriction && (restriction.post === false || restriction.comment === false) ? 'restoreRestriction' : 'restrictUser', { userId, restrictionType: type, reason }) }
+function setUserRestriction(userId, restriction, reason, durationDays) { const type = restriction && restriction.post ? 'post' : restriction && restriction.comment ? 'comment' : 'both'; const days = Number(durationDays); const payload = { userId, restrictionType: type, reason }; if ([3, 7, 30].includes(days)) payload.durationDays = days; return adminAction(restriction && (restriction.post === false || restriction.comment === false) ? 'restoreRestriction' : 'restrictUser', payload) }
 function emergencyFreeze(userId, reason, postId) { return adminAction('emergencyFreeze', { userId, postId, reason }) }
 function listUserRestrictions(userId) { return adminAction('listUserRestrictions', { userId }).then(r => r.restrictions || r.list || []) }
 function restoreRestriction(restrictionId, reason) { return adminAction('restoreRestriction', { restrictionId, reason }) }

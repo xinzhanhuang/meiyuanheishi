@@ -91,12 +91,19 @@ Component({
     currentRestrictionText: '',
     violationCount: null,
     recentHistory: [],
-    scopeLabel: ''
+    scopeLabel: '',
+    durationDays: 7
   },
 
   methods: {
     preventD() {},
     preventBubble() {},
+
+    onSelectDays(e) {
+      const days = Number(e && e.currentTarget && e.currentTarget.dataset && e.currentTarget.dataset.days)
+      if ([3, 7, 30].indexOf(days) === -1) return
+      this.setData({ durationDays: days })
+    },
 
     onClose() {
       this.setData({
@@ -221,13 +228,13 @@ Component({
         if (hasCommentRestriction && commentRestriction) {
           actionPromise = adminService.restoreRestriction(commentRestriction._id, cleanReason)
         } else {
-          actionPromise = adminService.setUserRestriction(userId, { comment: true }, cleanReason)
+          actionPromise = adminService.setUserRestriction(userId, { comment: true }, cleanReason, this.data.durationDays)
         }
       } else if (selectedType === 'post') {
         if (hasPostRestriction && postRestriction) {
           actionPromise = adminService.restoreRestriction(postRestriction._id, cleanReason)
         } else {
-          actionPromise = adminService.setUserRestriction(userId, { post: true }, cleanReason)
+          actionPromise = adminService.setUserRestriction(userId, { post: true }, cleanReason, this.data.durationDays)
         }
       } else if (selectedType === 'freeze') {
         actionPromise = adminService.emergencyFreeze(userId, cleanReason, postId)
