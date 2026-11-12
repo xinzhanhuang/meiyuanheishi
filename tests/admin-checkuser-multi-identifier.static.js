@@ -3,9 +3,9 @@ const assert = require('node:assert/strict')
 const fs = require('fs')
 const path = require('path')
 
-const ADMIN_ACTION_FILES = ['index', 'base', 'shared', 'host', 'moderation', 'user', 'ops']
 function readAdminAction(dir) {
-  return ADMIN_ACTION_FILES.map(name => fs.readFileSync(path.join(dir, name + '.js'), 'utf8')).join('\n')
+  return fs.readdirSync(dir).filter(name => name.endsWith('.js')).sort()
+    .map(name => fs.readFileSync(path.join(dir, name), 'utf8')).join('\n')
 }
 
 

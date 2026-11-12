@@ -43,8 +43,8 @@ test('2. audit-detail handles targetType comment and submits comment appeal', ()
 
 test('3. cloudfunctions adminAction supports createAppeal and processAppeal for comments', () => {
   const adminActionDir = path.join(__dirname, '../cloudfunctions/adminAction')
-  const adminActionSource = ['index', 'base', 'shared', 'host', 'moderation', 'user', 'ops']
-    .map(name => fs.readFileSync(path.join(adminActionDir, name + '.js'), 'utf8')).join('\n')
+  const adminActionSource = fs.readdirSync(adminActionDir).filter(name => name.endsWith('.js')).sort()
+    .map(name => fs.readFileSync(path.join(adminActionDir, name), 'utf8')).join('\n')
 
   assert.ok(adminActionSource.includes('notifyCommentAuthorModerated'), 'Must define notifyCommentAuthorModerated')
   assert.ok(adminActionSource.includes('notifyUserCommentAppealResult'), 'Must define notifyUserCommentAppealResult')

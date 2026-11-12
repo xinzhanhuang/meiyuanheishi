@@ -5,7 +5,9 @@ const path = require('node:path')
 
 test('现行主持人考核由 smallHostMonthly 结算，旧 KPI action 不再暴露', () => {
   const root = path.resolve(__dirname, '..')
-  const cloud = fs.readFileSync(path.join(root, 'cloudfunctions/adminAction/index.js'), 'utf8')
+  const adminActionDir = path.join(root, 'cloudfunctions/adminAction')
+  const cloud = fs.readdirSync(adminActionDir).filter(name => name.endsWith('.js')).sort()
+    .map(name => fs.readFileSync(path.join(adminActionDir, name), 'utf8')).join('\n')
   const worker = fs.readFileSync(path.join(root, 'cloudfunctions/smallHostMonthly/index.js'), 'utf8')
   assert.match(cloud, /handleHostMonthlyAction/)
   assert.match(worker, /small_host_monthly_v2/)

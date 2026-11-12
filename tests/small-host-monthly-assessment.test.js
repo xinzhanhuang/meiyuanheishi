@@ -454,8 +454,8 @@ test('small host team tab loads monthly progress without calling HQ-only grant l
 
 test('existing big host KPI and direct appointment dispatch remain present', () => {
   const adminActionDir = path.join(root, 'cloudfunctions/adminAction')
-  const source = ['index', 'base', 'shared', 'host', 'moderation', 'user', 'ops']
-    .map(name => fs.readFileSync(path.join(adminActionDir, name + '.js'), 'utf8')).join('\n')
+  const source = fs.readdirSync(adminActionDir).filter(name => name.endsWith('.js')).sort()
+    .map(name => fs.readFileSync(path.join(adminActionDir, name), 'utf8')).join('\n')
   assert.doesNotMatch(source, /handleHostKpiAction/)
   assert.match(source, /handleHostMonthlyAction/)
   assert.match(source, /applyHostGrantInTx/)
