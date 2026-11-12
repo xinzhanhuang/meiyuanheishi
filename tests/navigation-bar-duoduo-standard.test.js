@@ -82,7 +82,6 @@ test('朵朵 1:1 通用导航栏组件 NavigationBar 与首页顶栏质感测试
     'miniprogram/package-post/pages/post/audit-detail/audit-detail.json',
     'miniprogram/package-admin/pages/admin-governance/admin-governance.json',
     'miniprogram/package-admin/pages/ai-operations/ai-operations.json',
-    'miniprogram/package-admin/pages/audit-list/audit-list.json'
   ]
 
   restoredOfficialPages.forEach(json => {

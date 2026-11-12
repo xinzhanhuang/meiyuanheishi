@@ -35,15 +35,9 @@ function loadLegacy(functionName, user, glids) {
   try { return require(filename) } finally { Module._load = original }
 }
 
-test('retired management endpoints reject direct callers without writes', async () => {
-  for (const user of [
-    { _id: 'ordinary-doc', userId: 'ordinary-user', _openid: 'ordinary-openid' },
-    { _id: 'school-doc', userId: 'school-user', _openid: 'school-openid', role: 'school_admin' }
-  ]) {
-    const endpoint = loadLegacy('jubaoplus', user, ['hq-doc'])
-    const result = await endpoint.main({ id: 'post', type: 'ss', schoolId: 'A' })
-    assert.equal(result.errCode, 'FEATURE_NOT_AVAILABLE')
-  }
+test('jubaoplus 旧管理入口不再随当前版本发布', () => {
+  const fs = require('node:fs')
+  assert.equal(fs.existsSync(require('node:path').resolve(__dirname, '../cloudfunctions/jubaoplus')), false)
 })
 
 test('scheduled queue entry cannot be triggered by an ordinary or school-role client with an empty event', async () => {

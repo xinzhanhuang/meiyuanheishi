@@ -132,16 +132,10 @@ test('同帖并发有效举报在事务序列化下只触发一次阈值通知',
   assert.equal(f.users[0].ban, false)
 })
 
-test('退役的 jubaoplus 对帖子和账号均不产生写入', async () => {
-  const f = fixture()
-  f.setActor('hq-openid')
-  f.users[0].ban = true
-  const result = await report(f.load('jubaoplus'))
-  assert.equal(result.code, 'FEATURE_NOT_AVAILABLE')
-  assert.equal(f.posts[0].status, 'active')
-  assert.equal(f.users[0].ban, true)
-  assert.equal(f.logs.length, 0)
-  assert.equal(f.writes.length, 0)
+test('旧 jubaoplus 管理入口已物理移除', () => {
+  const fs = require('node:fs')
+  const path = require('node:path')
+  assert.equal(fs.existsSync(path.resolve(__dirname, '../cloudfunctions/jubaoplus')), false)
 })
 
 test('派单和周边仍在第10次保留旧标记通知行为，不自动改变帖子状态或封禁账号', async () => {

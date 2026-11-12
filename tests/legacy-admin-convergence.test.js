@@ -1,6 +1,8 @@
 const test = require('node:test')
 const assert = require('node:assert/strict')
 const Module = require('node:module')
+const fs = require('node:fs')
+const path = require('node:path')
 
 function matches(doc, query) {
   if (!doc || !query) return false
@@ -84,16 +86,8 @@ Module._load = function (request, parent, isMain) {
   return originalLoad.call(this, request, parent, isMain)
 }
 
-const jubaoplus = require('../cloudfunctions/jubaoplus/index')
-
-test('retired jubaoplus rejects all direct callers without opening the database', async () => {
-  for (const openid of ['normal-openid', 'big-a-openid', 'hq-openid', 'legacy-hq-openid', '']) {
-    currentOpenid = openid
-    const result = await jubaoplus.main({ id: 'p1', type: 'ss', schoolId: 'A',
-      userId: 'hq-user', role: 'hq_admin' })
-    assert.equal(result.code, 'FEATURE_NOT_AVAILABLE')
-  }
-  assert.equal(writes.length, 0)
+test('jubaoplus 旧管理云函数已从当前源码移除', () => {
+  assert.equal(fs.existsSync(path.resolve(__dirname, '../cloudfunctions/jubaoplus')), false)
 })
 
 test('retired checknotice has been completely removed', async () => {

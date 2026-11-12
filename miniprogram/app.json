@@ -31,8 +31,7 @@
             "name": "admin",
             "pages": [
                 "pages/admin-governance/admin-governance",
-                "pages/ai-operations/ai-operations",
-                "pages/audit-list/audit-list"
+                "pages/ai-operations/ai-operations"
             ]
         },
         {
