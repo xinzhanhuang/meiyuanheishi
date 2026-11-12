@@ -1,0 +1,9 @@
+#!/bin/sh
+# 提交门禁：语法、JSON、页面完整性、共享模块同步、全部测试
+echo "[pre-commit] npm run check ..."
+if ! npm run check; then
+  echo ""
+  echo "提交被拦截：自检或测试未通过。"
+  echo "紧急情况可用 git commit --no-verify 跳过。"
+  exit 1
+fi
