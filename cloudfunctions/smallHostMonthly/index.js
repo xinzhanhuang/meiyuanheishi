@@ -91,7 +91,7 @@ async function appendMessageInTx(tx, userDocId, message) {
   if (!user || !user.userId) throw new Error('USER_NOT_FOUND')
   const messages = Array.isArray(user.message) ? user.message : []
   if (messages.some(item => item && item.id === message.id)) return false
-  await ref.update({ data: { message: [...messages, message] } })
+  await ref.update({ data: { message: [...messages, message].slice(-99) } })
   return true
 }
 

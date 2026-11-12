@@ -41,7 +41,7 @@ test('pushNotification 按字段 push 到指定用户文档', async () => {
   const ok = await pushNotification(db.collection, 'user_doc_1', 'dzmessage', { id: 'n1' }, db.command)
   assert.equal(ok, true)
   assert.equal(calls.length, 1)
-  assert.deepEqual(calls[0], { kind: 'doc', id: 'user_doc_1', data: { dzmessage: { $push: { id: 'n1' } } } })
+  assert.deepEqual(calls[0], { kind: 'doc', id: 'user_doc_1', data: { dzmessage: { $push: { each: [{ id: 'n1' }], slice: -99 } } } })
 })
 
 test('pushNotificationByOpenId 通过 _openid 定位用户', async () => {
@@ -50,7 +50,7 @@ test('pushNotificationByOpenId 通过 _openid 定位用户', async () => {
   assert.equal(ok, true)
   assert.equal(calls[0].kind, 'where')
   assert.deepEqual(calls[0].query, { _openid: 'openid_1' })
-  assert.deepEqual(calls[0].data, { message: { $push: { id: 'n2' } } })
+  assert.deepEqual(calls[0].data, { message: { $push: { each: [{ id: 'n2' }], slice: -99 } } })
 })
 
 test('缺少必要参数时返回 false 且不写库', async () => {

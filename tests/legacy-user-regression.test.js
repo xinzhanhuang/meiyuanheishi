@@ -43,7 +43,11 @@ function createCloudFixture() {
         target = target[part]
       }
       const field = parts[parts.length - 1]
-      if (value && value.operation === 'push') target[field] = [...(target[field] || []), value.value]
+      if (value && value.operation === 'push') {
+        const toPush = value.value && value.value.each ? value.value.each : [value.value]
+        const nextList = [...(target[field] || []), ...toPush]
+        target[field] = value.value && typeof value.value.slice === 'number' ? nextList.slice(value.value.slice) : nextList
+      }
       else if (value && value.operation === 'pull') target[field] = (target[field] || []).filter(item => item !== value.value)
       else if (value && value.operation === 'inc') target[field] = (target[field] || 0) + value.value
       else target[field] = value

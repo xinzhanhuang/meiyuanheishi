@@ -728,7 +728,7 @@ async function main(event = {}, context) {
             time: now,
             read: false
           }
-          await transaction.collection('users').doc(target._id).update({ data: { message: [...userMsgs, unbanNotice] } })
+          await transaction.collection('users').doc(target._id).update({ data: { message: [...userMsgs, unbanNotice].slice(-99) } })
         }
       } else {
         const added = await transaction.collection('user_restrictions').add({ data: restriction })
@@ -776,7 +776,7 @@ async function main(event = {}, context) {
             time: now,
             read: false
           }
-          await transaction.collection('users').doc(target._id).update({ data: { message: [...userMsgs, banNotice] } })
+          await transaction.collection('users').doc(target._id).update({ data: { message: [...userMsgs, banNotice].slice(-99) } })
         }
       }
       await appendLog(transaction, logData(actor, role, action, requestId, { userId: target.userId }, null, result, schoolId, result))
@@ -883,7 +883,7 @@ async function main(event = {}, context) {
               time: now,
               read: false
             }
-            await transaction.collection('users').doc(targetUser._id).update({ data: { message: [...userMsgs, banNotice] } })
+            await transaction.collection('users').doc(targetUser._id).update({ data: { message: [...userMsgs, banNotice].slice(-99) } })
           }
         }
       } else if (isFreezeRequest && freezeIdsToClose.length > 0) {
@@ -912,7 +912,7 @@ async function main(event = {}, context) {
               time: now,
               read: false
             }
-            await transaction.collection('users').doc(targetUser._id).update({ data: { message: [...userMsgs, unbanNotice] } })
+            await transaction.collection('users').doc(targetUser._id).update({ data: { message: [...userMsgs, unbanNotice].slice(-99) } })
           }
         }
       }

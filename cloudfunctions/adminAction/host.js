@@ -978,7 +978,7 @@ async function sendDirectHostGrantNotification(grant, action) {
       role: grant.role, decision: appointed ? 'approved' : 'revoked', time: changedAt,
       name: appointed ? '主持人任命通知' : '主持人身份撤销通知',
       plnr: appointed ? `你已被总部任命为本校${roleName}。` : `你在本校的${roleName}身份已由总部撤销。` })
-    await ref.update({ data: { message: messages } })
+    await ref.update({ data: { message: messages.slice(-99) } })
     isNew = true
   })
   if (!isNew) return

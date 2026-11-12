@@ -29,7 +29,7 @@ async function pushNotification(collection, documentId, field, payload, command)
   if (!command || typeof command.push !== 'function') {
     throw new Error('notification-write: 缺少 db.command（无法构造 push 操作）')
   }
-  await collection('users').doc(documentId).update({ data: { [field]: command.push(payload) } })
+  await collection('users').doc(documentId).update({ data: { [field]: command.push({ each: [payload], slice: -99 }) } })
   return true
 }
 
@@ -38,7 +38,7 @@ async function pushNotificationByOpenId(db, openid, field, payload, command) {
   if (!command || typeof command.push !== 'function') {
     throw new Error('notification-write: 缺少 db.command（无法构造 push 操作）')
   }
-  await db.collection('users').where({ _openid: openid }).update({ data: { [field]: command.push(payload) } })
+  await db.collection('users').where({ _openid: openid }).update({ data: { [field]: command.push({ each: [payload], slice: -99 }) } })
   return true
 }
 

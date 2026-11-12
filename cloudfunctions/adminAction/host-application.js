@@ -33,7 +33,7 @@ function createHostApplicationManager(deps) {
     } else {
       messages.push(notification)
     }
-    await db.collection('users').doc(user._id).update({ data: { message: messages } })
+    await db.collection('users').doc(user._id).update({ data: { message: messages.slice(-99) } })
     try {
       await db.collection('user_notification_signals').doc(userId).update({
         data: { version: _.inc(1), updatedAt: Date.now() }

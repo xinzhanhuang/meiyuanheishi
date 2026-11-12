@@ -299,7 +299,9 @@ function createFixture(initialRows = {}) {
         if (Array.isArray(curr) && curr.length > 0) {
           const item = curr[0]
           if (value && value.operation === 'push') {
-            item[field] = Array.isArray(item[field]) ? [...item[field], value.value] : [value.value]
+            const toPush = value.value && value.value.each ? value.value.each : [value.value]
+            const nextList = Array.isArray(item[field]) ? [...item[field], ...toPush] : [...toPush]
+            item[field] = value.value && typeof value.value.slice === 'number' ? nextList.slice(value.value.slice) : nextList
           } else if (value && value.operation === 'inc') {
             item[field] = (item[field] || 0) + value.value
           } else {
@@ -315,7 +317,9 @@ function createFixture(initialRows = {}) {
       }
       const field = parts[parts.length - 1]
       if (value && value.operation === 'push') {
-        curr[field] = Array.isArray(curr[field]) ? [...curr[field], value.value] : [value.value]
+        const toPush = value.value && value.value.each ? value.value.each : [value.value]
+        const nextList = Array.isArray(curr[field]) ? [...curr[field], ...toPush] : [...toPush]
+        curr[field] = value.value && typeof value.value.slice === 'number' ? nextList.slice(value.value.slice) : nextList
       } else if (value && value.operation === 'pull') {
         curr[field] = (curr[field] || []).filter(item => item !== value.value)
       } else if (value && value.operation === 'inc') {

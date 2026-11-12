@@ -233,7 +233,7 @@ exports.main = async (event = {}) => {
         const violationCount = Number(owner.weiguinb || 0) + 1
         await transaction.collection('users').doc(owner._id).update({
           data: {
-            message: messages, weiguinb: violationCount
+            message: messages.slice(-99), weiguinb: violationCount
           }
         })
         notifiedOwnerId = owner._id

@@ -299,7 +299,7 @@ async function syncAuthorModerationState(db, _, { postId, authorId, action, reas
       }
     }
 
-    await db.collection('users').doc(owner._id).update({ data: { message: messages } })
+    await db.collection('users').doc(owner._id).update({ data: { message: messages.slice(-99) } })
 
     try {
       await db.collection('user_notification_signals').doc(owner.userId).update({
@@ -373,7 +373,7 @@ async function notifyUserAppealResult(db, _, { targetUserId, appealId, decision,
     }
 
     await db.collection('users').doc(owner._id).update({
-      data: { message: messages }
+      data: { message: messages.slice(-99) }
     })
 
     if (typeof bumpForDocumentId === 'function') {
@@ -422,7 +422,7 @@ async function notifyUserCommentAppealResult(db, _, { targetUserId, commentId, p
     }
 
     await db.collection('users').doc(owner._id).update({
-      data: { message: messages }
+      data: { message: messages.slice(-99) }
     })
 
     try {
@@ -480,7 +480,7 @@ async function notifyCommentAuthorModerated(db, _, { authorUserId, commentId, po
     }
 
     await db.collection('users').doc(owner._id).update({
-      data: { message: messages }
+      data: { message: messages.slice(-99) }
     })
 
     try {

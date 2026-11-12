@@ -655,7 +655,7 @@ async function handleUserAction(event, openid) {
 
       if (localUpdated) {
         await transaction.collection('users').doc(user._id).update({
-          data: { message: newMsg, dzmessage: newDz }
+          data: { message: newMsg.slice(-99), dzmessage: newDz.slice(-99) }
         })
         updated = true
       }

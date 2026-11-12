@@ -64,7 +64,9 @@ function createFixture(initialRows = {}) {
       }
       const field = parts[parts.length - 1]
       if (value && value.operation === 'push') {
-        curr[field] = Array.isArray(curr[field]) ? [...curr[field], value.value] : [value.value]
+        const toPush = value.value && value.value.each ? value.value.each : [value.value]
+        const nextList = Array.isArray(curr[field]) ? [...curr[field], ...toPush] : [...toPush]
+        curr[field] = value.value && typeof value.value.slice === 'number' ? nextList.slice(value.value.slice) : nextList
       } else if (value && value.operation === 'inc') {
         curr[field] = (curr[field] || 0) + value.value
       } else {
