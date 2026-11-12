@@ -33,13 +33,6 @@ function getEditablePost(collection, postId, schoolId) {
   }).then(result => result.post || null)
 }
 
-function getPendingPosts(limit = 20) {
-  const app = getApp()
-  return callCloudFunction('getworkmessage', {
-    action: 'listPendingPosts', limit, schoolId: app.getCurrentSchoolId()
-  }).then(result => result.list || [])
-}
-
 function incrementView(postId, postType) {
   return callCloudFunction('look', { id: postId, type: postType, num: 1 })
 }
@@ -552,7 +545,6 @@ async function runPublishTask(snapshot, onProgress) {
 module.exports = {
   getPost,
   getEditablePost,
-  getPendingPosts,
   incrementView,
   incrementDownload,
   incrementShare,

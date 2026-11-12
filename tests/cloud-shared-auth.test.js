@@ -144,7 +144,6 @@ test('各云函数 lib/auth.js 副本必须与 scripts/cloud-shared/auth.js 完�
     'cloudfunctions/getPublicContent/lib/auth.js',
     'cloudfunctions/delete/lib/auth.js',
     'cloudfunctions/publishPost/lib/auth.js',
-    'cloudfunctions/getworkmessage/lib/auth.js',
     'cloudfunctions/aiAutoPost/lib/auth.js'
   ]
   for (const rel of targets) {

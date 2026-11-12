@@ -27,7 +27,6 @@ const SHARED_FILES = {
     'cloudfunctions/getPublicContent',
     'cloudfunctions/delete',
     'cloudfunctions/publishPost',
-    'cloudfunctions/getworkmessage',
     'cloudfunctions/aiAutoPost'
   ],
   'comment-count.js': [

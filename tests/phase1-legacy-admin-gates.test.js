@@ -40,18 +40,7 @@ test('jubaoplus 旧管理入口不再随当前版本发布', () => {
   assert.equal(fs.existsSync(require('node:path').resolve(__dirname, '../cloudfunctions/jubaoplus')), false)
 })
 
-test('scheduled queue entry cannot be triggered by an ordinary or school-role client with an empty event', async () => {
-  for (const user of [
-    { _id: 'ordinary-doc', userId: 'ordinary-user', _openid: 'ordinary-openid' },
-    { _id: 'school-doc', userId: 'school-user', _openid: 'school-openid', role: 'school_admin' }
-  ]) {
-    const endpoint = loadLegacy('getworkmessage', user, ['hq-doc'])
-    assert.equal((await endpoint.main({})).errCode, 'PERMISSION_DENIED')
-    assert.equal((await endpoint.main({ Type: 'Timer', TriggerName: 'process_articles_3times_daily' })).errCode, 'PERMISSION_DENIED')
-  }
-  const hq = { _id: 'hq-doc', userId: 'hq-user', _openid: 'hq-openid' }
-  const endpoint = loadLegacy('getworkmessage', hq, [])
-  assert.equal((await endpoint.main({})).success, true)
-  const timer = loadLegacy('getworkmessage', { _id: '', userId: '', _openid: '' }, [])
-  assert.equal((await timer.main({ Type: 'Timer', TriggerName: 'process_articles_3times_daily' })).success, true)
+test('公众号文章抓取任务（getworkmessage）已下线', () => {
+  const fs = require('node:fs')
+  assert.equal(fs.existsSync(require('node:path').resolve(__dirname, '../cloudfunctions/getworkmessage')), false)
 })
