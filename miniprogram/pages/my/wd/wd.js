@@ -70,7 +70,8 @@ Page({
       console.warn('[我的] 权限上下文获取失败', {
         userId,
         errCode: error && (error.errCode || error.code),
-        errMsg: error && (error.errMsg || error.message)
+        errMsg: error && (error.errMsg || error.message),
+        debug: error && error.result && error.result.debug
       })
       if (app.userInfo && app.userInfo.userId === userId) {
         this.setData({ isgl: false, roleTitle: '', adminRole: '' })

@@ -3326,24 +3326,28 @@ async function main(event = {}, context) {
     const v2 = v2Context(roleRecords.filter(item => item && item.schemaVersion === 2 &&
       (item.role === 'hq_admin' || allowedSchools.has(item.schoolId))), actor.userId, requestedSchoolId)
     if (!v2.isHqAdmin && !v2.schools.length) {
-      console.warn('[getContext] 无管理权限', JSON.stringify({
+      const debugPayload = {
         userId: actor.userId,
         recordCount: roleRecords.length,
         records: roleRecords.map(item => ({
           id: item && item._id,
           userId: item && item.userId,
+          userIdType: typeof (item && item.userId),
           role: item && item.role,
           schoolId: item && item.schoolId,
           active: item && item.active,
           schemaVersion: item && item.schemaVersion,
+          schemaVersionType: typeof (item && item.schemaVersion),
           subjectIdType: item && item.subjectIdType,
           revokedAt: item && item.revokedAt,
           startsAt: item && item.startsAt,
           expiresAt: item && item.expiresAt,
           schoolIds: item && item.schoolIds
         }))
-      }))
-      return fail('PERMISSION_DENIED', '无管理权限', requestId)
+      }
+      console.warn('[getContext] 无管理权限', JSON.stringify(debugPayload))
+      // 同一用户只回传自己的授权记录摘要，便于在小程序端直接定位脏字段
+      return Object.assign(fail('PERMISSION_DENIED', '无管理权限', requestId), { debug: debugPayload })
     }
     if (!v2.isHqAdmin && requestedSchoolId && !v2Permission(v2, V2_CONTEXT_PERMISSION, requestedSchoolId))
       return fail('SCHOOL_SCOPE_DENIED', '无该校管理权限', requestId)
