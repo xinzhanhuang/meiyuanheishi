@@ -33,8 +33,10 @@
 | 2026-11-12 | P1-1 收口：3 个弱鉴权函数改用共享 `auth.js`，补 9 个回归测试 | ✅ |
 | 2026-11-12 | R7 收口：6 份 `notification-signal.js` 合并为 1 份源码 + 6 份同步副本，消除红点行为漂移 | ✅ |
 | 2026-11-12 | P1-1 收口：publishPost / getworkmessage / aiAutoPost 迁移到共享 `auth.js`（roles/requireV2/exactlyOne） | ✅ 6/7 个函数 |
+| 2026-11-12 | P1-5 部分收口：首页点赞/收藏/马住接入 `post-feed-interaction`，删除 plate1 死实现，净减 307 行 | ✅ 首页 + plate1 |
 | — | P1-1 剩余：`adminAction` 的 `v2Context`（权限矩阵权威实现，需单独评估后迁移） | ⏳ |
-| — | P1-2 身份主键、P1-3 计数双写、P1-4 收藏双存储、P1-5 交互重复 | ⏳ |
+| — | P1-5 剩余：详情页（plate2）的帖子收藏/马住与评论点赞仍为独立实现 | ⏳ |
+| — | P1-2 身份主键、P1-3 计数双写、P1-4 收藏双存储 | ⏳ |
 
 ---
 
