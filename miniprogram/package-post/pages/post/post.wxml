@@ -130,7 +130,7 @@
           <view class="weui-demo-dialog {{istrue ? 'weui-demo-dialog_show' : ''}}">
             <view class="weui-mask" bindtap="closeDialog"></view>
             <view class="weui-half-screen-dialog" catchtap="preventTouchMove">
-              <view class="dialog-title-box">
+              <view class="dialog-title-box" wx:if="{{tctitle}}">
                 <text class="weui-half-screen-dialog__title">{{tctitle}}</text>
               </view>
               <view class="type-select-box">

@@ -1136,7 +1136,7 @@ Page({
     }
 
     var posttitle = "说说你需要什么帮助（选填）"
-    var tctitle = "派单类型"
+    var tctitle = ""  // 派单弹窗不再显示标题
     wx.navigateTo({
       url: '/package-post/pages/post/post?neworder=' + true + "&posttitle=" + posttitle + "&tctitle=" + tctitle
     })
