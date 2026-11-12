@@ -112,9 +112,6 @@ function isPostUnavailable(post, collectionName = 'ss') {
       return true
     }
   }
-  if (collectionName === 'tianmeizhoubian' && detail.checked !== undefined && [false, 2].includes(detail.checked)) {
-    return true
-  }
   return false
 }
 
@@ -173,7 +170,6 @@ async function togglePostLike(event, actorId, collectionName, postType) {
       schoolId: toggleResult.schoolId,
       isorder: false
     }
-    if (collectionName === 'tianmeizhoubian') notification.subtype = 'tianmeizhoubian'
     await db.collection('users').doc(owner._id).update({
       data: { dzmessage: _.push(notification) }
     })
@@ -196,7 +192,6 @@ async function togglePostLike(event, actorId, collectionName, postType) {
       schoolId: toggleResult.schoolId,
       isorder: false
     }
-    if (collectionName === 'tianmeizhoubian') notification.subtype = 'tianmeizhoubian'
     await db.collection('users').where({ _openid: toggleResult.ownerOpenid }).update({
       data: { dzmessage: _.push(notification) }
     })
@@ -386,7 +381,7 @@ async function toggleCommentLikeV2(event, actor, collectionName) {
           id: messageId(),
           ssid: postId,
           postId: postId,
-          postType: collectionName === 'tianmeizhoubian' ? 'zhoubian' : 'ss',
+          postType: 'ss',
           commentId: commentId,
           bhfpl: commentSummary,
           plnr: commentSummary,
@@ -443,7 +438,7 @@ async function toggleFavorite(event, actorId) {
   if (!isValidEntityId(actorId) || !isValidEntityId(event.id)) {
     return { success: false, errCode: 'INVALID_ID', errMsg: 'Invalid id format' }
   }
-  const collectionName = event.collection === 'tianmeizhoubian' || event.postType === 'zhoubian' ? 'tianmeizhoubian' : 'ss'
+  const collectionName = 'ss'
   const favId = `fav:${actorId}:${event.id}`
 
   // 1. 验证目标帖子存在性与学校作用域
@@ -486,7 +481,7 @@ async function toggleFavorite(event, actorId) {
       data: {
         userId: actorId,
         postId: event.id,
-        postType: collectionName === 'tianmeizhoubian' ? 'zhoubian' : 'ss',
+        postType: 'ss',
         schoolId: schoolId || '',
         createdAt: Date.now()
       }
@@ -513,12 +508,11 @@ async function toggleFavorite(event, actorId) {
             id: messageId(),
             ssid: event.id,
             postId: event.id,
-            postType: collectionName === 'tianmeizhoubian' ? 'zhoubian' : 'ss',
+            postType: 'ss',
             source: 'message',
             schoolId: schoolId || '',
             isorder: isOrder
           }
-          if (collectionName === 'tianmeizhoubian') notification.subtype = 'tianmeizhoubian'
           await db.collection('users').doc(owner._id).update({
             data: { dzmessage: _.push(notification) }
           })
@@ -542,12 +536,11 @@ async function toggleFavorite(event, actorId) {
           id: messageId(),
           ssid: event.id,
           postId: event.id,
-          postType: collectionName === 'tianmeizhoubian' ? 'zhoubian' : 'ss',
+          postType: 'ss',
           source: 'message',
           schoolId: schoolId || '',
           isorder: isOrder
         }
-        if (collectionName === 'tianmeizhoubian') notification.subtype = 'tianmeizhoubian'
         await db.collection('users').where({ _openid: ownerOpenid }).update({
           data: { dzmessage: _.push(notification) }
         })
@@ -583,27 +576,21 @@ exports.main = async (event = {}) => {
   if (actor.ban === true) {
     return { success: false, code: 'ACCOUNT_BANNED', errCode: 'ACCOUNT_BANNED', errMsg: '当前账号已被封禁' }
   }
-  const collectionName = event.type === 'tianmeizhoubian' || (event.type === 'sspinglun' && event.collection === 'tianmeizhoubian') ? 'tianmeizhoubian' : 'ss'
-  if (collectionName === 'ss' && !actor.userId) return { success: false, errCode: 'USER_ID_MISSING' }
-  const actorId = collectionName === 'ss' ? actor.userId : actor._id
+  const collectionName = 'ss'
+  if (!actor.userId) return { success: false, errCode: 'USER_ID_MISSING' }
+  const actorId = actor.userId
   if (await activeGlobalRestriction(actorId)) return { success: false, code: 'ACCOUNT_RESTRICTED', errCode: 'ACCOUNT_RESTRICTED', errMsg: '当前账号暂时受到限制' }
-  const trustedEvent = collectionName === 'ss'
-    ? Object.assign({}, event, {
-      name: actor.userinfo && actor.userinfo.username || '校园用户',
-      photo: actor.userinfo && actor.userinfo.userphoto || '/images/message/touxiang1.png'
-    })
-    : event
+  const trustedEvent = Object.assign({}, event, {
+    name: actor.userinfo && actor.userinfo.username || '校园用户',
+    photo: actor.userinfo && actor.userinfo.userphoto || '/images/message/touxiang1.png'
+  })
 
   if (event.type === 'favorite') return toggleFavorite(trustedEvent, actorId)
   if (event.type === 'mazhu') return toggleBookmark(trustedEvent, actorId)
   if (event.type === 'ss') return togglePostLike(trustedEvent, actorId, 'ss', 'ss')
-  if (event.type === 'tianmeizhoubian') {
-    return togglePostLike(event, actorId, 'tianmeizhoubian', 'zhoubian')
-  }
-
   if (event.type === 'sspinglun') {
     const commentCollection = event.collection || 'ss'
-    if (!['ss', 'tianmeizhoubian'].includes(commentCollection)) {
+    if (commentCollection !== 'ss') {
       return { success: false, errCode: 'INVALID_COLLECTION', errMsg: 'Unsupported collection' }
     }
     // 黑市 2.0 全面统一 V2 独立评论点赞

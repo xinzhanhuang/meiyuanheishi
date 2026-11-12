@@ -62,7 +62,7 @@ async function handleReportCommentV2(event, actor, commentId) {
   }
 
   // 4. 读取帖子以获取权威 schoolId（归属以帖子 schoolId 为准）
-  const postCol = event.collection === 'tianmeizhoubian' ? 'tianmeizhoubian' : 'ss'
+  const postCol = 'ss'
   let post = null
   try {
     const pRes = await db.collection(postCol).doc(postId).get()
@@ -161,7 +161,7 @@ exports.main = async (event = {}) => {
   }
 
   if (typeof event.id !== 'string' || !event.id) return fail('INVALID_ARGUMENT')
-  const collectionName = event.type === 'tianmeizhoubian' ? 'tianmeizhoubian' : 'ss'
+  const collectionName = 'ss'
   const actorId = collectionName === 'ss' ? actor.userId : actor._id
 
   let notifiedOwnerId = ''
@@ -228,7 +228,7 @@ exports.main = async (event = {}) => {
         const existingIdx = messages.findIndex(m => m && (m.id === eventId || (m.postId === event.id && (m.type === 'jubao' || m.type === 'post_moderation'))))
         const notification = {
           type: 'jubao', time: now, ssid: event.id, postId: event.id,
-          postType: collectionName === 'ss' ? 'ss' : 'zhoubian', source: 'message',
+          postType: 'ss', source: 'message',
           plnr: ordinaryPost ? postUpdate.moderationReasonPublic : event.ywnr || '',
           schoolId,
           name: '帖子被封：', id: eventId, liuyan: false,

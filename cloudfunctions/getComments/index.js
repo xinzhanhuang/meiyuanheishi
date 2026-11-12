@@ -37,9 +37,6 @@ function isPostUnavailable(post, collectionName = 'ss') {
   if (collectionName === 'ss' && Array.isArray(detail.jubao) && Number(detail.jubao[1]) >= 10) {
     if (!isPostExplicitlyRestored(post)) return true
   }
-  if (collectionName === 'tianmeizhoubian' && detail.checked !== undefined && [false, 2].includes(detail.checked)) {
-    return true
-  }
   return false
 }
 
@@ -221,7 +218,7 @@ exports.main = async (event = {}, context) => {
 
   // 1. 验证主贴及学校状态与访问权限
   let post = null
-  const postCol = event.collection === 'tianmeizhoubian' ? 'tianmeizhoubian' : 'ss'
+  const postCol = 'ss'
   try {
     const postRes = await db.collection(postCol).doc(postId).get()
     post = postRes.data || null

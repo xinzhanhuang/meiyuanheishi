@@ -38,7 +38,7 @@ const ROLE_PERMISSIONS = {
   ],
   small_host: []
 }
-const POST_COLLECTIONS = ['ss', 'tianmeizhoubian']
+const POST_COLLECTIONS = ['ss']
 
 
 function text(value, max) {
@@ -1586,9 +1586,7 @@ async function readAppealPost(postId, collectionHint) {
   }
   if (collectionHint) return { collection: collectionHint, post: await read(collectionHint) }
   const ordinary = await read('ss')
-  const nearby = await read('tianmeizhoubian')
-  if (ordinary && nearby) return { ambiguous: true }
-  return { collection: ordinary ? 'ss' : 'tianmeizhoubian', post: ordinary || nearby }
+  return { collection: 'ss', post: ordinary }
 }
 
 function appealPostDecision(post) {
@@ -2298,7 +2296,7 @@ async function getHqHome(event, actor, roleRecords, requestId) {
       { status: 'hidden' },
       { moderationStatus: 'hidden' }
     ]))
-    const [users, activeUsers, newPosts, pendingApplications, pendingCampusAuth, postReports, nearbyReports,
+    const [users, activeUsers, newPosts, pendingApplications, pendingCampusAuth, postReports,
       commentReports, suggestions, assessmentErrors, appealsCount, hiddenPostsRes] = await Promise.all([
       safeCount('users', { homeSchoolId: schoolId, registrationCompleted: true }),
       safeCount('users', { homeSchoolId: schoolId, registrationCompleted: true, logintime: _.gte(since) }),
@@ -2306,7 +2304,6 @@ async function getHqHome(event, actor, roleRecords, requestId) {
       safeCount('host_applications', { schoolId, status: 'pending', createdAt: _.gt(0) }),
       safeCount('campus_auth', { schoolId, status: 'pending' }),
       safeCount('ss', pendingPostReportQuery),
-      safeCount('tianmeizhoubian', pendingPostReportQuery),
       safeCount('comment_reports', { schoolId, status: 'pending' }),
       safeCount('moderation_suggestions', { schoolId, status: 'pending' }),
       safeCount('host_assessments', { schoolId, status: 'verification_required' }),
@@ -2332,7 +2329,7 @@ async function getHqHome(event, actor, roleRecords, requestId) {
       bigHostConflict: bigHosts.length > 1,
       smallHostCount: smallHosts.length, pendingApplications: pendingApplications.total || 0,
       pendingCampusAuth: pendingCampusAuth.total || 0,
-      pendingReports: (postReports.total || 0) + (nearbyReports.total || 0) + (commentReports.total || 0),
+      pendingReports: (postReports.total || 0) + (commentReports.total || 0),
       pendingSuggestions: suggestions.total || 0,
       pendingAppeals: appealsCount.total || 0,
       hiddenPostsCount: hiddenPostsRes.total || 0,
@@ -2347,7 +2344,7 @@ async function getHqHome(event, actor, roleRecords, requestId) {
       challengeOpen: bigHosts.some(item => item.challengeOpen === true),
       assessmentErrors: assessmentErrors.total || 0,
       partialData: [users, activeUsers, newPosts, pendingApplications, pendingCampusAuth, postReports,
-        nearbyReports, commentReports, suggestions, assessmentErrors, appealsCount, hiddenPostsRes].some(item => !item.available) }
+        commentReports, suggestions, assessmentErrors, appealsCount, hiddenPostsRes].some(item => !item.available) }
   }))
   return ok({ schools, hasMore: rows.length > limit, nextSkip: skip + schools.length }, requestId)
 }
@@ -3541,7 +3538,7 @@ async function main(event = {}, context) {
       if (duplicate) return ok(Object.assign({}, duplicate, { duplicate: true }), requestId)
 
       const now = Date.now()
-      const collectionName = event.collection === 'tianmeizhoubian' ? 'tianmeizhoubian' : 'ss'
+      const collectionName = 'ss'
       const isHqAdmin = Boolean(role && role.role === 'hq_admin')
       const actorRole = isHqAdmin ? { role: 'hq_admin' } : (roleForSchool(role, realSchoolId) || { role: 'big_host' })
 

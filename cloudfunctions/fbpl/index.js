@@ -69,9 +69,6 @@ function isPostUnavailable(post, collectionName = 'ss') {
       return true
     }
   }
-  if (collectionName === 'tianmeizhoubian' && detail.checked !== undefined && [false, 2].includes(detail.checked)) {
-    return true
-  }
   return false
 }
 

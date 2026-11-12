@@ -56,11 +56,9 @@ exports.main = async (event = {}) => {
   if (actor.ban === true) {
     return { success: false, code: 'ACCOUNT_BANNED', errCode: 'ACCOUNT_BANNED', errMsg: '当前账号已被封禁' }
   }
-  const collectionName = event.liuyan
-    ? 'tj'
-    : (event.postType === 'zhoubian' ? 'tianmeizhoubian' : 'ss')
+  const collectionName = event.liuyan ? 'tj' : 'ss'
   if (collectionName === 'ss' && !actor.userId) return { success: false, errCode: 'USER_ID_MISSING' }
-  const actorId = collectionName === 'ss' ? actor.userId : actor._id
+  const actorId = collectionName === 'tj' ? actor._id : actor.userId
   if (await activeGlobalRestriction(actorId)) return { success: false, code: 'ACCOUNT_RESTRICTED', errCode: 'ACCOUNT_RESTRICTED', errMsg: '当前账号暂时受到限制' }
   const postResult = await db.collection(collectionName).doc(event.orderid).get()
   if (!postResult.data) return { success: false, errCode: 'POST_NOT_FOUND' }
@@ -118,7 +116,7 @@ exports.main = async (event = {}) => {
     ywnr: ordertitle,
     ssid: event.orderid,
     postId: event.orderid,
-    postType: event.postType === 'zhoubian' ? 'zhoubian' : 'ss',
+    postType: 'ss',
     source: 'message',
     schoolId: schoolId,
     id: `${Date.now()}${Math.random().toString(36).slice(2, 11)}`,
@@ -162,7 +160,7 @@ exports.main = async (event = {}) => {
       ywnr: ordertitle,
       ssid: event.orderid,
       postId: event.orderid,
-      postType: event.postType === 'zhoubian' ? 'zhoubian' : 'ss',
+      postType: 'ss',
       source: 'message',
       schoolId: schoolId,
       id: `${Date.now()}${Math.random().toString(36).slice(2, 11)}`,
@@ -183,9 +181,7 @@ exports.main = async (event = {}) => {
     try {
       await cloud.openapi.subscribeMessage.send({
         touser: owner._openid,
-        page: event.postType === 'zhoubian'
-          ? `pages/plate-zhoubian/plate-zhoubian?id=${event.orderid}&zhoubianfenxiang=true&schoolId=${encodeURIComponent(schoolId)}`
-          : `pages/plate2/plate2?id=${event.orderid}&fenxiang=true&liuyan=${Boolean(event.liuyan)}&schoolId=${encodeURIComponent(schoolId)}`,
+        page: `pages/plate2/plate2?id=${event.orderid}&fenxiang=true&liuyan=${Boolean(event.liuyan)}&schoolId=${encodeURIComponent(schoolId)}`,
         lang: 'zh_CN',
         data: {
           thing1: { value: ordertitle.slice(0, 20) },

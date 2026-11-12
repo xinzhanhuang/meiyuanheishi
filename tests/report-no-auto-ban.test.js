@@ -138,18 +138,13 @@ test('旧 jubaoplus 管理入口已物理移除', () => {
   assert.equal(fs.existsSync(path.resolve(__dirname, '../cloudfunctions/jubaoplus')), false)
 })
 
-test('派单和周边仍在第10次保留旧标记通知行为，不自动改变帖子状态或封禁账号', async () => {
+test('派单仍在第10次保留旧标记通知行为，不自动改变帖子状态或封禁账号', async () => {
   const f = fixture()
   const api = f.load('jubao')
   const order = await report(api, 'order-1')
   assert.equal(order.total, 10)
   assert.equal(f.posts[2].status, 'active')
   assert.equal(f.users[0].message.length, 1)
-  f.setActor('openid-b')
-  const around = await report(api, 'around-1', 'tianmeizhoubian')
-  assert.equal(around.total, 10)
-  assert.equal(f.around[0].status, undefined)
-  assert.equal(f.users[0].message.length, 2)
   assert.equal(f.users[0].ban, false)
   assert.equal(f.writes.filter(w => w.name === 'users').every(w => !w.fields.includes('ban')), true)
 })

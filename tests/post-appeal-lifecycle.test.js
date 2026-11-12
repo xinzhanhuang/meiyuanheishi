@@ -485,25 +485,7 @@ test('P0-4 撤权与未授权用户不能裁决，伪造帖子 ID 和学校不�
   assert.equal(posts[0].status, 'hidden')
 })
 
-test('P0-4 周边与普通帖同 ID 时只识别申诉真实集合，周边保持待复核', async () => {
-  nearbyPosts = [{ _id: 'post-1', schoolId: 'A', status: 'hidden', moderationStatus: 'hidden',
-    authorId: 'author-user', moderatedAt: 1699999999000, ss_xx: { nr: '周边内容' } }]
-  openid = 'author-openid'
-  const created = await admin.main({ action: 'createAppeal', postId: 'post-1',
-    postCollection: 'tianmeizhoubian', reason: '周边内容申诉' })
-  assert.equal(created.success, true)
-  assert.equal(appeals[0].postCollection, 'tianmeizhoubian')
-  openid = 'hq-openid'
-  const result = await admin.main({ action: 'processAppeal', appealId: appeals[0]._id,
-    status: 'approved', reason: '尝试恢复同 ID 普通帖' })
-  assert.equal(result.code, 'MANUAL_REVIEW_REQUIRED')
-  assert.equal(appeals[0].status, 'pending')
-  assert.equal(posts[0].status, 'hidden')
-  assert.equal(nearbyPosts[0].status, 'hidden')
-  const legacy = addPendingPostAppeal({ postCollection: null })
-  assert.equal((await admin.main({ action: 'processAppeal', appealId: legacy._id,
-    status: 'approved', reason: '集合不明' })).code, 'MANUAL_REVIEW_REQUIRED')
-})
+
 
 test('P0-4 帖子处理状态变化及来源不明时不自动恢复', async () => {
   const appeal = addPendingPostAppeal({ postDecision: {

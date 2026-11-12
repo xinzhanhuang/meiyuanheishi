@@ -7,7 +7,7 @@ cloud.init({ env: cloud.DYNAMIC_CURRENT_ENV })
 
 const db = cloud.database()
 const _ = db.command
-const POST_COLLECTIONS = new Set(['ss', 'tianmeizhoubian'])
+const POST_COLLECTIONS = new Set(['ss'])
 const DEFAULT_SCHOOL_ID = 'tjarts'
 
 function getPostSchoolId(post) {
@@ -75,7 +75,7 @@ async function managePost(event, actor) {
   if (!postResult.data) return { success: false, errCode: 'POST_NOT_FOUND' }
   const schoolId = getPostSchoolId(post)
   const detail = post.ss_xx || {}
-  const actorId = collectionName === 'ss' ? actor.userId : actor._id
+  const actorId = actor.userId
   const isAuthor = Boolean(actorId && (actorId === detail.lzid || actorId === post.userId))
   const isHq = await isHqAdmin(actor.userId)
 
@@ -93,16 +93,10 @@ async function managePost(event, actor) {
     const updates = { 'ss_xx.nr': String(event.nr || '') }
     if (detail.orderdetail && detail.orderdetail.openlocationtitle) {
       updates['ss_xx.orderdetail.ordertitle'] = String(event.ordertitle || '')
-      const contactField = collectionName === 'tianmeizhoubian' ? 'phone' : 'lianxi'
+      const contactField = 'lianxi'
       updates[`ss_xx.orderdetail.${contactField}`] = String(event.phone || event.lianxi || '')
       updates['ss_xx.orderdetail.jg'] = event.jg
       updates['ss_xx.orderdetail.weixin'] = String(event.weixin || '')
-    }
-    if (collectionName === 'tianmeizhoubian') {
-      const allowed = ['zbtitle', 'link', 'lianxi', 'weizhi', 'latitude', 'longitude']
-      for (const field of allowed) {
-        if (event[field] !== undefined) updates[`ss_xx.${field}`] = event[field]
-      }
     }
     await db.collection(collectionName).doc(event.postId).update({ data: updates })
     if (isHq && !isAuthor) {
@@ -187,7 +181,7 @@ async function handleDeleteCommentV2(event, actor) {
     return { success: false, errCode: 'INVALID_ARGUMENT', errMsg: 'commentId 和 postId 不能为空' }
   }
 
-  const postCol = event.collection === 'tianmeizhoubian' ? 'tianmeizhoubian' : 'ss'
+  const postCol = 'ss'
 
   try {
     const runTx = typeof db.runTransaction === 'function' ? db.runTransaction.bind(db) : async (fn) => fn(db)

@@ -121,7 +121,7 @@ exports.main = async (event = {}) => {
 
   const now = Date.now()
   const profile = actor.userinfo || {}
-  const businessAuthorId = event.postType === 'zhoubian' ? actor._id : actor.userId
+  const businessAuthorId = actor.userId
   // 作者来源必须取云端 users 记录，不能信任客户端随帖传入的字段。
   const authorSchoolId = getActorSchoolId(actor)
   const cleanSsXx = Object.assign({}, event.ss_xx)
@@ -147,9 +147,7 @@ exports.main = async (event = {}) => {
   }
 
   const orderdetail = ss_xx.orderdetail || {}
-  const postType = event.postType === 'zhoubian'
-    ? 'zhoubian'
-    : (orderdetail.openlocationtitle ? 'order' : (ss_xx.isActivity ? 'activity' : 'post'))
+  const postType = orderdetail.openlocationtitle ? 'order' : (ss_xx.isActivity ? 'activity' : 'post')
 
   // 2. 筹备状态 (preparing)：
   // 仅授权运营人员（超管/本校大主持）可发布种子内容与互助派单；小主持与普通学生仍然受限
@@ -208,7 +206,7 @@ exports.main = async (event = {}) => {
     requestId,
     commentStorageVersion: 2
   }
-  const targetCollection = event.postType === 'zhoubian' ? 'tianmeizhoubian' : 'ss'
+  const targetCollection = 'ss'
   let duplicateDoc = null
   if (requestId) {
     const duplicate = await db.collection(targetCollection)
@@ -261,60 +259,6 @@ exports.main = async (event = {}) => {
       postType: duplicateDoc.postType || postType,
       authorSchoolId: duplicateDoc.authorSchoolId || (duplicateDoc.ss_xx && duplicateDoc.ss_xx.authorSchoolId) || authorSchoolId
     }, requestId)
-  }
-  if (event.postType === 'zhoubian') {
-    ss_xx.checked = false
-    if (event.editId) {
-      const existing = await db.collection('tianmeizhoubian').doc(event.editId).get()
-      if (!existing.data || !existing.data.ss_xx || existing.data.ss_xx.lzid !== actor._id) {
-        return fail('PERMISSION_DENIED', 'Post owner required', requestId)
-      }
-      await db.collection('tianmeizhoubian').doc(event.editId).update({ data: Object.assign({ ss_xx, time: ss_xx.firsttime }, commonFields, { createdAt: existing.data.createdAt || now }) })
-      return ok({ id: event.editId, edited: true }, requestId)
-    }
-    const t_pre_check_ms = Date.now() - t_start
-    const t_tx_start = Date.now()
-    const zbResult = await db.runTransaction(async (transaction) => {
-      const addResult = await transaction.collection('tianmeizhoubian').add({ data: Object.assign({ ss_xx, time: ss_xx.firsttime }, commonFields) })
-      const record = {
-        time: ss_xx.firsttime,
-        zilei: ss_xx.zilei,
-        nr: ss_xx.nr || ss_xx.zbtitle || `分享了${(ss_xx.tp || []).length}张图片`,
-        zbtitle: ss_xx.zbtitle,
-        id: addResult._id,
-        postId: addResult._id,
-        schoolId,
-        authorSchoolId,
-        postType,
-        weigui: false,
-        type: 'zhoubiantype'
-      }
-      await transaction.collection('users').doc(actor._id).update({
-        data: { wenzhang: _.push({ each: [record], slice: -50 }) }
-      })
-      console.log(JSON.stringify({ action: 'publishPost', requestId, postId: addResult._id, postType }))
-      triggerReferralActivationSafely(db, businessAuthorId, addResult._id).catch(() => {})
-      return ok({ id: addResult._id, record }, requestId)
-    })
-    const t_db_write_ms = Date.now() - t_tx_start
-    const t_total_ms = Date.now() - t_start
-    console.log(JSON.stringify({
-      action: 'publishPost_metrics',
-      requestId,
-      schoolId,
-      postType: 'zhoubian',
-      pre_check_ms: t_pre_check_ms,
-      db_write_ms: t_db_write_ms,
-      total_ms: t_total_ms
-    }))
-    if (zbResult && zbResult.success) {
-      zbResult.perfMetrics = {
-        pre_check_ms: t_pre_check_ms,
-        db_write_ms: t_db_write_ms,
-        total_ms: t_total_ms
-      }
-    }
-    return zbResult
   }
   // 新普通内容的参与者和计数由服务端初始化，避免客户端伪造旧结构里的内部字段。
   ss_xx.huifunr = []

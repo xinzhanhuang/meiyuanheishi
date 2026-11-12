@@ -8,7 +8,7 @@ function createCommentGovernance(deps) {
   } = deps
 
   async function handleHideCommentV2(event, actor, role, roleRecords, requestId) {
-    const collectionName = event.collection === 'tianmeizhoubian' ? 'tianmeizhoubian' : 'ss'
+    const collectionName = 'ss'
     const reason = text(event.reason, 500)
     if (!reason) return fail('INVALID_ARGUMENT', '请填写删除理由', requestId)
 
@@ -362,7 +362,7 @@ function createCommentGovernance(deps) {
       return fail('POST_MISMATCH', '评论与帖子不匹配', requestId)
     }
 
-    const collectionName = event.collection === 'tianmeizhoubian' ? 'tianmeizhoubian' : 'ss'
+    const collectionName = 'ss'
     const postResult = await db.collection(collectionName).doc(actualPostId).get().catch(error => {
       if (error && (error.code === 'DOCUMENT_NOT_FOUND' || error.code === 'DATABASE_DOCUMENT_NOT_EXIST')) return { data: null }
       throw error

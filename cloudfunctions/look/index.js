@@ -14,11 +14,6 @@ exports.main = async (event, context) => {
       field: 'ss_xx.look',
       increment: event.num == 1 ? 1 : 6
     },
-    tianmeizhoubian: {
-      collection: 'tianmeizhoubian',
-      field: 'ss_xx.zoubianlook',
-      increment: 7
-    },
     tj: {
       collection: 'tj',
       field: 'look',
@@ -30,7 +25,7 @@ exports.main = async (event, context) => {
     if (typeof id !== 'string' || !id.trim()) {
       return { success: false, errCode: 'INVALID_ID', errMsg: 'Missing post id' }
     }
-    const result = await cloud.database().collection('tianmeizhoubian').doc(id).update({
+    const result = await cloud.database().collection('ss').doc(id).update({
       data: { 'ss_xx.downloads': cloud.database().command.inc(1) }
     })
     return { success: true, action: event.action, stats: result.stats }
@@ -40,7 +35,7 @@ exports.main = async (event, context) => {
     if (typeof id !== 'string' || !id.trim()) {
       return { success: false, errCode: 'INVALID_ID', errMsg: 'Missing post id' }
     }
-    const targetCollection = type === 'tianmeizhoubian' ? 'tianmeizhoubian' : 'ss'
+    const targetCollection = 'ss'
     const result = await cloud.database().collection(targetCollection).doc(id).update({
       data: { 'ss_xx.sharenb': cloud.database().command.inc(1) }
     })
