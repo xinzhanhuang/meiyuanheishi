@@ -157,6 +157,7 @@ Page({
     } catch (_) {}
     this.updateMessageData()
     this.checkSubscribeStatus()
+    this.bindRealtimeMessages()
     if (app.ensureCurrentUser) {
       app.ensureCurrentUser({ refresh: true })
         .then(() => {
@@ -166,6 +167,30 @@ Page({
           console.warn('刷新用户信息失败', err)
         })
     }
+  },
+
+  // 订阅 app 级实时用户监听：有人回复/点赞时无需下拉，消息页自动刷新
+  bindRealtimeMessages() {
+    if (this._unsubscribeRealtimeMessages) return
+    if (!app || typeof app.subscribeUserWatcher !== 'function') return
+    this._unsubscribeRealtimeMessages = app.subscribeUserWatcher(() => {
+      this.updateMessageData()
+    })
+  },
+
+  unbindRealtimeMessages() {
+    if (typeof this._unsubscribeRealtimeMessages === 'function') {
+      this._unsubscribeRealtimeMessages()
+    }
+    this._unsubscribeRealtimeMessages = null
+  },
+
+  onHide() {
+    this.unbindRealtimeMessages()
+  },
+
+  onUnload() {
+    this.unbindRealtimeMessages()
   },
 
   onPullDownRefresh() {

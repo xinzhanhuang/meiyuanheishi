@@ -33,6 +33,10 @@ async function ensureSignal(db, user) {
     await db.collection(COLLECTION).doc(user.userId).get()
     return true
   } catch (error) {
+    // 集合可能从未创建过：先尝试建集合，再写入信号文档
+    try {
+      if (typeof db.createCollection === 'function') await db.createCollection(COLLECTION)
+    } catch (_) {}
     try {
       await db.collection(COLLECTION).add({
         data: {
