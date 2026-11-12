@@ -6,7 +6,7 @@ const homePin = require('./home-pin')
 const { createHostApplicationManager } = require('./host-application')
 const { createCommentGovernance } = require('./comment-governance')
 const { createCampusAuthGovernance } = require('./campus-auth-governance')
-const { bumpForDocumentId } = require('./notification-signal')
+const { bumpForDocumentId } = require('./lib/notification-signal')
 
 cloud.init({ env: cloud.DYNAMIC_CURRENT_ENV })
 

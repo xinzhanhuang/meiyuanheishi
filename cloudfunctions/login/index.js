@@ -3,7 +3,7 @@
 
 const cloud = require('wx-server-sdk')
 const { newUserId, newUserDocumentId, reserveUserId } = require('./identity')
-const { ensureSignal, bumpForUser } = require('./notification-signal')
+const { ensureSignal, bumpForUser } = require('./lib/notification-signal')
 const { pendingReferral, settlePendingReferral } = require('./referral')
 
 // 初始化 cloud

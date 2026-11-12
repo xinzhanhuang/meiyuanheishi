@@ -73,7 +73,7 @@ test('message watch fetches whitelisted updates once per version and closes clea
 })
 
 test('signal update failure is contained and preserves the message write', async () => {
-  const signal = require('../cloudfunctions/login/notification-signal')
+  const signal = require('../cloudfunctions/login/lib/notification-signal')
   let messageWritten = false
   const db = {
     command: { inc: value => value },

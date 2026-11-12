@@ -1,5 +1,5 @@
 const cloud = require('wx-server-sdk')
-const { bumpForDocumentId } = require('./notification-signal')
+const { bumpForDocumentId } = require('./lib/notification-signal')
 
 cloud.init({ env: cloud.DYNAMIC_CURRENT_ENV })
 

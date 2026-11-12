@@ -1,5 +1,5 @@
 const cloud = require('wx-server-sdk')
-const { bumpForDocumentId, bumpForUser } = require('./notification-signal')
+const { bumpForDocumentId, bumpForUser } = require('./lib/notification-signal')
 
 // 初始化 cloud
 cloud.init({

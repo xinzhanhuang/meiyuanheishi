@@ -4,7 +4,8 @@
  *
  * 背景：微信云函数按目录独立部署，无法 require 到函数目录之外的文件。
  * 因此以 scripts/cloud-shared 为唯一源文件，同步出各函数的本地副本。
- * scripts/verify.js 会校验副本与源文件完全一致，防止再次出现"复制粘贴后又各自演化"。
+ * scripts/verify.js / npm run verify 会校验副本与源文件完全一致，
+ * 防止再次出现"复制粘贴后又各自演化"。
  *
  * 用法：
  *   node scripts/sync-cloud-shared.js          # 写入副本
@@ -16,19 +17,24 @@ const path = require('node:path')
 const ROOT = path.resolve(__dirname, '..')
 const SOURCE_DIR = path.join(ROOT, 'scripts/cloud-shared')
 
-// 目前接入共享鉴权的函数；后续迁移其它函数时在此追加
-const TARGETS = [
-  'cloudfunctions/getComments',
-  'cloudfunctions/getPublicContent',
-  'cloudfunctions/delete'
-]
-
-function sourceFiles() {
-  return fs.readdirSync(SOURCE_DIR).filter(name => name.endsWith('.js')).sort()
-}
-
-function targetPath(fnDir, name) {
-  return path.join(ROOT, fnDir, 'lib', name)
+/**
+ * 共享文件 → 需要该副本的云函数。
+ * 新增共享模块或迁移新函数时，在这里登记即可。
+ */
+const SHARED_FILES = {
+  'auth.js': [
+    'cloudfunctions/getComments',
+    'cloudfunctions/getPublicContent',
+    'cloudfunctions/delete'
+  ],
+  'notification-signal.js': [
+    'cloudfunctions/adminAction',
+    'cloudfunctions/dianzan',
+    'cloudfunctions/fbpl',
+    'cloudfunctions/jubao',
+    'cloudfunctions/login',
+    'cloudfunctions/ordernotice'
+  ]
 }
 
 function readIfExists(file) {
@@ -40,15 +46,22 @@ function readIfExists(file) {
 }
 
 const checkOnly = process.argv.includes('--check')
-const names = sourceFiles()
 const problems = []
 let written = 0
+let checked = 0
 
-for (const fnDir of TARGETS) {
-  for (const name of names) {
-    const source = fs.readFileSync(path.join(SOURCE_DIR, name), 'utf8')
-    const dest = targetPath(fnDir, name)
+for (const [name, fnDirs] of Object.entries(SHARED_FILES)) {
+  const sourcePath = path.join(SOURCE_DIR, name)
+  if (!fs.existsSync(sourcePath)) {
+    problems.push(`缺少源文件 scripts/cloud-shared/${name}`)
+    continue
+  }
+  const source = fs.readFileSync(sourcePath, 'utf8')
+
+  for (const fnDir of fnDirs) {
+    const dest = path.join(ROOT, fnDir, 'lib', name)
     const existing = readIfExists(dest)
+    checked += 1
 
     if (checkOnly) {
       if (existing !== source) problems.push(`${path.relative(ROOT, dest)} 与源文件不一致`)
@@ -69,7 +82,7 @@ if (checkOnly) {
     for (const line of problems) console.error(`  ${line}`)
     process.exit(1)
   }
-  console.log(`✔ 云函数共享模块已同步（${TARGETS.length} 个函数 × ${names.length} 个文件）`)
+  console.log(`✔ 云函数共享模块已同步（${checked} 个副本）`)
 } else {
   console.log(written ? `✔ 已同步 ${written} 个文件` : '✔ 所有副本已是最新')
 }
