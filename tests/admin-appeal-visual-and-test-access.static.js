@@ -3,6 +3,12 @@ const assert = require('node:assert/strict')
 const fs = require('node:fs')
 const path = require('node:path')
 
+const ADMIN_ACTION_FILES = ['index', 'base', 'shared', 'host', 'moderation', 'user', 'ops']
+function readAdminAction(dir) {
+  return ADMIN_ACTION_FILES.map(name => fs.readFileSync(path.join(dir, name + '.js'), 'utf8')).join('\n')
+}
+
+
 test('admin-appeal-visual-and-test-access: WXML 与 JS 支持申诉视觉区分和主页跳转', () => {
   const wxmlPath = path.resolve(__dirname, '../miniprogram/package-admin/pages/admin-governance/admin-governance.wxml')
   const jsPath = path.resolve(__dirname, '../miniprogram/package-admin/pages/admin-governance/admin-governance.js')
@@ -71,7 +77,7 @@ test('admin-appeal-visual-and-test-access: viewUserProfile 行为逻辑测试', 
 
 test('admin-appeal-visual-and-test-access: 受限管理员不在运行时代码中获得测试豁免', () => {
   const indexJsPath = path.resolve(__dirname, '../cloudfunctions/adminAction/index.js')
-  const code = fs.readFileSync(indexJsPath, 'utf8')
+  const code = readAdminAction(path.resolve(__dirname, '../cloudfunctions/adminAction'))
 
   // 自动化测试不应通过生产运行时分支改变管理员的账号限制行为。
   assert.ok(!code.includes('ALLOW_RESTRICTED_ADMIN_IN_TEST'), '生产 action 不应包含受限管理员测试豁免')

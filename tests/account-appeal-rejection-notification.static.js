@@ -3,9 +3,15 @@ const assert = require('node:assert/strict')
 const fs = require('node:fs')
 const path = require('node:path')
 
+const ADMIN_ACTION_FILES = ['index', 'base', 'shared', 'host', 'moderation', 'user', 'ops']
+function readAdminAction(dir) {
+  return ADMIN_ACTION_FILES.map(name => fs.readFileSync(path.join(dir, name + '.js'), 'utf8')).join('\n')
+}
+
+
 test('account-appeal-rejection-notification: 云函数 processAppeal 支持账号申诉通知下发与信号同步', () => {
   const indexJsPath = path.resolve(__dirname, '../cloudfunctions/adminAction/index.js')
-  const code = fs.readFileSync(indexJsPath, 'utf8')
+  const code = readAdminAction(path.resolve(__dirname, '../cloudfunctions/adminAction'))
 
   assert.ok(code.includes('notifyUserAppealResult'), 'adminAction index.js 必须定义 notifyUserAppealResult 函数')
   assert.ok(code.includes('appeal_rejected'), 'notifyUserAppealResult 必须支持 appeal_rejected 驳回通知类型')
@@ -69,7 +75,7 @@ test('account-appeal-rejection-notification: 账号处罚通知必须展示具�
   const xiaoxiWxmlPath = path.resolve(__dirname, '../miniprogram/pages/message/xiaoxi/xiaoxi.wxml')
   const xiaoxiWxssPath = path.resolve(__dirname, '../miniprogram/pages/message/xiaoxi/xiaoxi.wxss')
 
-  const adminActionCode = fs.readFileSync(adminActionPath, 'utf8')
+  const adminActionCode = readAdminAction(path.resolve(__dirname, '../cloudfunctions/adminAction'))
   const jsCode = fs.readFileSync(xiaoxiJsPath, 'utf8')
   const wxmlCode = fs.readFileSync(xiaoxiWxmlPath, 'utf8')
   const wxssCode = fs.readFileSync(xiaoxiWxssPath, 'utf8')

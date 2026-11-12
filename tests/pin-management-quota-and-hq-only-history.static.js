@@ -3,6 +3,12 @@ const assert = require('node:assert/strict')
 const fs = require('node:fs')
 const path = require('node:path')
 
+const ADMIN_ACTION_FILES = ['index', 'base', 'shared', 'host', 'moderation', 'user', 'ops']
+function readAdminAction(dir) {
+  return ADMIN_ACTION_FILES.map(name => fs.readFileSync(path.join(dir, name + '.js'), 'utf8')).join('\n')
+}
+
+
 const root = path.join(__dirname, '..')
 
 test('pin management displays quota rules and restricts history list to HQ view only', () => {
@@ -12,7 +18,7 @@ test('pin management displays quota rules and restricts history list to HQ view 
     'miniprogram/package-admin/pages/admin-governance/governance-moderation.js'
   ].map(rel => fs.readFileSync(path.join(root, rel), 'utf8')).join('\n')
   const wxss = fs.readFileSync(path.join(root, 'miniprogram/package-admin/pages/admin-governance/admin-governance.wxss'), 'utf8')
-  const cfIndex = fs.readFileSync(path.join(root, 'cloudfunctions/adminAction/index.js'), 'utf8')
+  const cfIndex = readAdminAction(path.join(root, 'cloudfunctions/adminAction'))
 
   // 1. WXML 包含置顶权限与额度卡片
   assert.ok(wxml.includes('pin-quota-card'))

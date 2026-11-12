@@ -3,9 +3,15 @@ const assert = require('node:assert/strict')
 const fs = require('fs')
 const path = require('path')
 
+const ADMIN_ACTION_FILES = ['index', 'base', 'shared', 'host', 'moderation', 'user', 'ops']
+function readAdminAction(dir) {
+  return ADMIN_ACTION_FILES.map(name => fs.readFileSync(path.join(dir, name + '.js'), 'utf8')).join('\n')
+}
+
+
 test('adminAction getUser 多标识兼容与 plate2 头像标识优先级', async (t) => {
   const adminJsPath = path.join(__dirname, '../cloudfunctions/adminAction/index.js')
-  const adminJs = fs.readFileSync(adminJsPath, 'utf8')
+  const adminJs = readAdminAction(path.join(__dirname, '../cloudfunctions/adminAction'))
 
   await t.test('1. adminAction getUser 必须使用 _.or 兼容 userId, _id, _openid，且支持数字 ID 与主键 doc 读取', () => {
     assert.match(adminJs, /async\s+function\s+getUser\([\s\S]*?_\.or\(/, 'getUser 必须使用 _.or 兼容多标识查询')

@@ -49,7 +49,9 @@ test('post-moderation-workflow 一体化自由裁量治理规范', async (t) => 
   await t.test('4. cloudfunctions/adminAction 具备 notification-signal 并且安全导出 bumpForDocumentId', () => {
     const signal = require('../cloudfunctions/adminAction/lib/notification-signal')
     assert.equal(typeof signal.bumpForDocumentId, 'function', 'adminAction 必须包含 bumpForDocumentId 函数')
-    const adminIndex = fs.readFileSync(path.join(__dirname, '../cloudfunctions/adminAction/index.js'), 'utf8')
-    assert.match(adminIndex, /require\(['"]\.\/lib\/notification-signal['"]\)/, 'adminAction/index.js 必须引入共享 notification-signal')
+    const adminActionDir = path.join(__dirname, '../cloudfunctions/adminAction')
+    const adminIndex = ['index', 'base', 'shared', 'host', 'moderation', 'user', 'ops']
+      .map(name => fs.readFileSync(path.join(adminActionDir, name + '.js'), 'utf8')).join('\n')
+    assert.match(adminIndex, /require\(['"]\.\/lib\/notification-signal['"]\)/, 'adminAction 必须引入共享 notification-signal')
   })
 })
