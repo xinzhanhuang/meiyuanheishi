@@ -606,6 +606,18 @@ async function main(event = {}, context) {
       existingRestriction = restrictionResult.data
       if (!existingRestriction) return fail('RESTRICTION_NOT_FOUND', '限制不存在', requestId)
       target = await getUser(existingRestriction.userId)
+    } else if (text(event.identityId, 128)) {
+      // 马甲处罚：按 identityId 反查主账号，处罚仍落在主账号 userId 上，
+      // 因此该账号的所有马甲会同时失效（写入链路统一按 userId 校验）。
+      const identityId = text(event.identityId, 128)
+      if (identityId.startsWith('ai:')) return fail('AI_ACCOUNT_NOT_PUNISHABLE', 'AI 账号不支持账号处罚', requestId)
+      const maskResult = await db.collection('users')
+        .where({ 'masks.identityId': identityId })
+        .limit(3).get().catch(() => ({ data: [] }))
+      const owners = (maskResult.data || []).filter(item => item && item.userId && item._id)
+      if (!owners.length) return fail('IDENTITY_NOT_FOUND', '未找到该马甲对应的主账号', requestId)
+      if (owners.length > 1) return fail('IDENTITY_AMBIGUOUS', '该马甲对应多个账号，请联系总部排查', requestId)
+      target = owners[0]
     } else {
       target = await getUser(event.userId)
     }
@@ -637,6 +649,7 @@ async function main(event = {}, context) {
       : (['post', 'comment', 'both'].includes(requestedType) ? requestedType : 'both')
     const restriction = {
       userId: target.userId,
+      sourceIdentityId: text(event.identityId, 128) || undefined,
       scopeSchoolId: action === 'emergencyFreeze' ? '*' : schoolId,
       type: normalizedType,
       reason: text(event.reason, 500),
@@ -691,7 +704,8 @@ async function main(event = {}, context) {
       type: restriction.type,
       active: restriction.active,
       expiresAt: restriction.expiresAt,
-      durationText: banDurationText
+      durationText: banDurationText,
+      sourceIdentityId: restriction.sourceIdentityId || ''
     }
     await db.runTransaction(async transaction => {
       if (action === 'restoreRestriction' && restrictionId) {

@@ -84,6 +84,10 @@ async function changanshanchu(deps, e) {
       const restrictTargetUserId = (!isMaskComment && !isAnonymousComment)
         ? (dataset.authorUserId || (dataset.id1 !== undefined ? dataset.id1 : dataset.id0) || '')
         : '';
+      // 马甲评论：按 identityId 反查主账号处罚（主账号处罚后所有马甲同时失效）
+      const restrictTargetIdentityId = isMaskComment && !isAiComment
+        ? (dataset.identityId || dataset.maskId || '')
+        : '';
 
       let canRestrictUser = Boolean(this.data.canRestrictAuthor);
       let syncContextReady = canRestrictUser;
@@ -113,11 +117,11 @@ async function changanshanchu(deps, e) {
         reportingCommentDataset: dataset,
         // 能定位到作者且（有权限 或 权限上下文尚未加载）时展示联动模块；
         // 上下文未加载时先展示，最终由服务端 restrictUser 校验，避免入口被藏掉
-        commentDeleteRestrictVisible: Boolean(restrictTargetUserId && (canRestrictUser || !syncContextReady)),
-        commentDeleteRestrictMasked: Boolean(isMaskComment || isAnonymousComment),
+        commentDeleteRestrictVisible: Boolean((restrictTargetUserId || restrictTargetIdentityId) && (canRestrictUser || !syncContextReady)),
         commentDeleteRestrictAi: isAiComment,
         commentDeleteRestrictDays: 0,
         commentDeleteRestrictUserId: restrictTargetUserId,
+        commentDeleteRestrictIdentityId: restrictTargetIdentityId,
         checkedReportIndex: -1,
         selectedReportIndices: [],
         checkedReportMap: {},

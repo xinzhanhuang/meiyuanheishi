@@ -588,6 +588,7 @@ module.exports = {
       const restrictVisible = Boolean(this.data.commentDeleteRestrictVisible);
       const restrictDays = Number(this.data.commentDeleteRestrictDays || 0);
       const restrictUserId = this.data.commentDeleteRestrictUserId || '';
+      const restrictIdentityId = this.data.commentDeleteRestrictIdentityId || '';
       this.setData({ isSubmittingReport: true });
       try {
         let deleted = true;
@@ -599,16 +600,18 @@ module.exports = {
           this.setData({ isSubmittingReport: false });
           return;
         }
-        if (restrictVisible && restrictDays > 0 && restrictUserId) {
+        if (restrictVisible && restrictDays > 0 && (restrictUserId || restrictIdentityId)) {
           try {
-            await adminService.adminAction('restrictUser', {
-              userId: restrictUserId,
-              restrictionType: 'both',
-              durationDays: restrictDays,
-              schoolId: this.data.schoolId,
-              reason,
-              postId: ssid
-            });
+            await adminService.adminAction('restrictUser', Object.assign(
+              restrictIdentityId ? { identityId: restrictIdentityId } : { userId: restrictUserId },
+              {
+                restrictionType: 'both',
+                durationDays: restrictDays,
+                schoolId: this.data.schoolId,
+                reason,
+                postId: ssid
+              }
+            ));
             wx.showToast({ title: `已删评并禁言禁发${restrictDays}天`, icon: 'none', duration: 2200 });
           } catch (restrictErr) {
             console.error('删评后附加禁言失败', restrictErr);

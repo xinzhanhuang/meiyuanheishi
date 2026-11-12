@@ -148,7 +148,7 @@ test('3. plate2 评论违规删除弹窗支持管理员可选“顺手禁言禁�
     assert.equal(adminCalls.length, 0)
     assert.equal(hqPage.data.showReportDialog, true)
 
-    // 3.3 马甲评论禁止展示顺手禁言开关（避免误将 identityId 当成 userId）
+    // 3.3 马甲评论：允许处罚，但目标是 identityId（服务端反查主账号），不是把马甲当 userId
     await hqPage.changanshanchu({
       currentTarget: {
         dataset: {
@@ -159,8 +159,9 @@ test('3. plate2 评论违规删除弹窗支持管理员可选“顺手禁言禁�
         }
       }
     })
-    assert.equal(hqPage.data.commentDeleteRestrictVisible, false)
+    assert.equal(hqPage.data.commentDeleteRestrictVisible, true)
     assert.equal(hqPage.data.commentDeleteRestrictUserId, '')
+    assert.equal(hqPage.data.commentDeleteRestrictIdentityId, 'mask_id_99')
 
     // 3.4 无 restrictUser 权限的大主持（第3步放权前）不展示开关
     adminService.getContextSync = () => ({ v2: { isHqAdmin: false, schools: [{ schoolId: 'tjarts', role: 'big_host' }] }, permissions: [] })
