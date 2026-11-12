@@ -51,7 +51,7 @@ Page({
       themeService.applyThemeToPage(this)
     } catch (_) {}
     const schoolId = (app.getCurrentSchoolId && app.getCurrentSchoolId()) ||
-      (app.userInfo && (app.userInfo.homeSchoolId || app.userInfo.schoolId)) || DEFAULT_SCHOOL_ID
+      (app.userInfo && (app.userInfo.homeSchoolId || app.userInfo.schoolId)) || ''
     this.setData({ schoolId })
     this.initNavBar()
 
@@ -225,7 +225,7 @@ Page({
     const limit = this.data.pageSize
 
     const schoolId = (app.getCurrentSchoolId && app.getCurrentSchoolId()) ||
-      (app.userInfo && (app.userInfo.homeSchoolId || app.userInfo.schoolId)) || DEFAULT_SCHOOL_ID
+      (app.userInfo && (app.userInfo.homeSchoolId || app.userInfo.schoolId)) || ''
 
     try {
       let res
@@ -349,7 +349,7 @@ Page({
 
     const schoolId = utils.getPostSchoolId(item) ||
       (app.getCurrentSchoolId && app.getCurrentSchoolId()) ||
-      (app.userInfo && (app.userInfo.homeSchoolId || app.userInfo.schoolId)) || DEFAULT_SCHOOL_ID
+      (app.userInfo && (app.userInfo.homeSchoolId || app.userInfo.schoolId)) || ''
 
     wx.navigateTo({
       url: utils.getPostTargetUrl({

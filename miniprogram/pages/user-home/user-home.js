@@ -639,7 +639,7 @@ Page({
     const schoolId = utils.getPostSchoolId(item) ||
       (this.data.profile && this.data.profile.schoolId) ||
       (app.getCurrentSchoolId && app.getCurrentSchoolId()) ||
-      (app.userInfo && (app.userInfo.homeSchoolId || app.userInfo.schoolId)) || DEFAULT_SCHOOL_ID
+      (app.userInfo && (app.userInfo.homeSchoolId || app.userInfo.schoolId)) || ''
 
     wx.navigateTo({
       url: utils.getPostTargetUrl({
