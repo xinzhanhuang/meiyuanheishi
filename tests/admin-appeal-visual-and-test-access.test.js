@@ -69,13 +69,14 @@ test('admin-appeal-visual-and-test-access: viewUserProfile 行为逻辑测试', 
   assert.equal(toastMsg, '未获取到用户标识')
 })
 
-test('admin-appeal-visual-and-test-access: 云函数测试阶段管理员放行及数据丰富', () => {
+test('admin-appeal-visual-and-test-access: 受限管理员不在运行时代码中获得测试豁免', () => {
   const indexJsPath = path.resolve(__dirname, '../cloudfunctions/adminAction/index.js')
   const code = fs.readFileSync(indexJsPath, 'utf8')
 
-  // 验证测试阶段放行开关和逻辑
-  assert.ok(code.includes('ALLOW_RESTRICTED_ADMIN_IN_TEST'), 'adminAction 云函数必须定义 ALLOW_RESTRICTED_ADMIN_IN_TEST')
-  assert.ok(code.includes('isPermittedAdminInTest'), 'adminAction 云函数须对测试阶段有效管理员放行')
+  // 自动化测试不应通过生产运行时分支改变管理员的账号限制行为。
+  assert.ok(!code.includes('ALLOW_RESTRICTED_ADMIN_IN_TEST'), '生产 action 不应包含受限管理员测试豁免')
+  assert.ok(!code.includes('isPermittedAdminInTest'), '生产 action 不应跳过管理员账号限制检查')
+  assert.ok(code.includes("return fail('ACCOUNT_RESTRICTED'"), '受限管理员应由服务端限制')
 
   // 验证 listAppeals 中丰富了 targetUserInfo 与 restrictionDetail
   assert.ok(code.includes('targetUserInfo'), 'listAppeals 须补充 targetUserInfo')

@@ -422,14 +422,7 @@ const util = {
       }
     }
 
-    // 4. 首屏未命中 -> 评论 V2 跨页服务端精准定位 locateComment
-    if (!page.data || page.data.commentStorageVersion !== 2) {
-      if (typeof wx !== 'undefined' && wx.showToast) {
-        wx.showToast({ title: '评论未找到或已被删除', icon: 'none' });
-      }
-      return Promise.resolve(false);
-    }
-
+    // 4. 首屏未命中 -> 由 V2 评论服务端精准定位。
     let commentService = null;
     try {
       commentService = require('../services/comment-service');

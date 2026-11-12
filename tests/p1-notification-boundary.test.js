@@ -89,7 +89,15 @@ function createCloudFixture(initialData = {}) {
       'u_mazhu_1': { _id: 'u_mazhu_1', userId: 'u_mazhu_1', _openid: 'openid_mazhu_1', version: 0, updatedAt: 1700000000 },
       ...initialData.user_notification_signals
     },
-    user_restrictions: {}
+    user_restrictions: {},
+    post_comments: {
+      'c_parent_owner': {
+        _id: 'c_parent_owner', postId: 'post_multi_role', level: 1,
+        authorUserId: 'u_owner', identityId: 'u_owner', status: 'normal',
+        content: '楼主自己发表的一级评论', authorSnapshot: { nickname: '帖子楼主' }
+      },
+      ...initialData.post_comments
+    }
   }
 
   let currentOpenid = 'openid_actor'
@@ -250,6 +258,8 @@ test('黑市2.0: P1 通知缓存边界验证', async (t) => {
       const fbpl = require(fbplPath)
 
       const event = {
+        postId: 'post_multi_role',
+        content: '测试多身份排除',
         schoolId: 'tjarts',
         pinglunnr: {
           ssid: 'post_multi_role',
@@ -304,6 +314,10 @@ test('黑市2.0: P1 通知缓存边界验证', async (t) => {
       const fbpl = require(fbplPath)
 
       const event = {
+        postId: 'post_multi_role',
+        content: '回复楼主的评论',
+        rootCommentId: 'c_parent_owner',
+        replyToCommentId: 'c_parent_owner',
         schoolId: 'tjarts',
         pinglunnr: {
           ssid: 'post_multi_role',
@@ -365,6 +379,8 @@ test('黑市2.0: P1 通知缓存边界验证', async (t) => {
       const fbpl = require(fbplPath)
 
       const event = {
+        postId: 'post_multi_role',
+        content: '测试在线用户不发微信订阅',
         schoolId: 'tjarts',
         pinglunnr: {
           ssid: 'post_multi_role',
@@ -428,6 +444,8 @@ test('黑市2.0: P1 通知缓存边界验证', async (t) => {
 
       // 模拟两次连续/并发评论调用
       const makeEvent = (commentId, time) => ({
+        postId: 'post_multi_role',
+        content: `并发评论 ${commentId}`,
         schoolId: 'tjarts',
         pinglunnr: {
           ssid: 'post_multi_role',
@@ -494,6 +512,8 @@ test('黑市2.0: P1 通知缓存边界验证', async (t) => {
       const fbpl = require(fbplPath)
 
       const event = {
+        postId: 'post_dup_mazhu',
+        content: '测试重复马住去重',
         schoolId: 'tjarts',
         pinglunnr: {
           ssid: 'post_dup_mazhu',

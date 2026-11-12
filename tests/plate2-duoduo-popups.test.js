@@ -69,6 +69,8 @@ test('1. plate2.wxml contains duoduo style top-right dots trigger and two-level 
   assert.ok(plate2Wxml.includes('class="container1" wx:if="{{bannerList2}}"'), 'Bottom banner should be rendered with banner condition')
   assert.ok(plate2Wxml.includes('class="empty-footer"'), 'Empty footer placeholder should be maintained')
   assert.ok(plate2Wxml.includes('comment-bottom-spacer'), 'Should provide spacer for input-panel avoidance')
+  assert.ok(plate2Wxml.indexOf('class="detail-comments-section"') < plate2Wxml.indexOf('class="footer-tip"'), 'Footer tip and banner should follow the comments area')
+  assert.match(plate2Wxml, /class="detail-comments-section \{\{commentsLoading \|\| commentsLoadError \|\| .*detail-comments-section-empty/, 'Comments area should use a transparent background while loading, failed, or empty')
 })
 
 test('2. plate2.wxss styling specifications adhere to duoduo design, blur mask and safe avoidance', () => {
@@ -88,6 +90,9 @@ test('2. plate2.wxss styling specifications adhere to duoduo design, blur mask a
   assert.ok(plate2Wxss.includes('.comment-sort-segmented'), 'Should style comment sort segmented control')
   assert.ok(plate2Wxss.includes('.sort-segment-item.segment-active'), 'Should style active segment item')
   assert.ok(plate2Wxss.includes('.comment-bottom-spacer'), 'Should style comment bottom spacer')
+  assert.match(plate2Wxss, /\.A\s*\{[^}]*min-height:\s*100vh;[^}]*display:\s*flex;[^}]*flex-direction:\s*column;/s, 'Detail page content should fill the viewport as a vertical layout')
+  assert.match(plate2Wxss, /\.detail-comments-section\s*\{[^}]*flex:\s*1 0 auto;/s, 'Comments area should absorb spare height and keep the footer at the bottom')
+  assert.match(plate2Wxss, /\.detail-comments-section-empty\s*\{[^}]*background-color:\s*transparent;/s, 'Comments area should hide its background when no comments are available')
 })
 
 test('3. plate2-management popup logic: multi-select, combine string, failure retain and auto-close', async () => {

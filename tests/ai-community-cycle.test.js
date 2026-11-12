@@ -329,7 +329,7 @@ test('browse prompt sends only numbered AI candidates and keeps the model respon
   assert.match(source, /choice\.finish_reason === 'length'/)
 })
 
-test('legacy independent actions and hourly timer remain in the cloud function source', () => {
+test('legacy independent actions and hourly timer remain in the cloud function source and ai-operations page triggers simulation', () => {
   const entry = fs.readFileSync(path.resolve(__dirname, '../cloudfunctions/aiAutoPost/index.js'), 'utf8')
   assert.match(entry, /event\.action !== 'runNow'/)
   assert.match(entry, /event\.action === 'runCommentNow'/)
@@ -337,15 +337,16 @@ test('legacy independent actions and hourly timer remain in the cloud function s
   assert.match(entry, /\[TRIGGER_NAME, INTERACTION_TRIGGER_NAME\]\.includes\(event\.TriggerName\)/)
   assert.match(entry, /event\.TriggerName === INTERACTION_TRIGGER_NAME/)
   const wxml = fs.readFileSync(path.resolve(__dirname,
-    '../miniprogram/package-admin/pages/admin-governance/admin-governance.wxml'), 'utf8')
-  assert.match(wxml, /一键测试 AI 社区运营/)
-  assert.match(wxml, /wx:if="\{\{false\}\}"[^>]*>立即发帖/)
-  assert.doesNotMatch(wxml, /disabled="\{\{aiCommunityBusy\}\}"[^>]*bindtap="runAiCommunityCycle"/)
+    '../miniprogram/package-admin/pages/ai-operations/ai-operations.wxml'), 'utf8')
+  assert.match(wxml, /立即启动一键演练/)
+  assert.match(wxml, /disabled="\{\{aiCommunityBusy\}\}"[^>]*bindtap="runAiCommunityCycle"/)
+  assert.match(wxml, /bindtap="viewAiCommentPost"/)
 
-  const adminJs = fs.readFileSync(path.resolve(__dirname,
-    '../miniprogram/package-admin/pages/admin-governance/admin-governance.js'), 'utf8')
-  assert.match(adminJs, /开启发帖提示/)
-  assert.match(adminJs, /updateConfig/)
-  assert.match(adminJs, /测试未能完成/)
-  assert.match(adminJs, /console\.error\('\[runAiCommunityCycle\] error:'/)
+  const aiOpsJs = fs.readFileSync(path.resolve(__dirname,
+    '../miniprogram/package-admin/pages/ai-operations/ai-operations.js'), 'utf8')
+  assert.match(aiOpsJs, /开启发帖提示/)
+  assert.match(aiOpsJs, /updateConfig/)
+  assert.match(aiOpsJs, /测试未能完成/)
+  assert.match(aiOpsJs, /runInterleavedSimulation/)
+  assert.match(aiOpsJs, /aiPostErrorDetail/)
 })

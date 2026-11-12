@@ -12,7 +12,6 @@ var feedInitialData = (feedInteraction && typeof feedInteraction.getFeedInitialD
 var feedMethods = (feedInteraction && typeof feedInteraction.createFeedInteraction === 'function')
   ? feedInteraction.createFeedInteraction({ listKey: 'ss_xx' })
   : {}
-var command = postListService.command
 Page({
   //页面的初始数据
   data: {
@@ -66,10 +65,8 @@ Page({
       title: '搜索中',
       mask: true
     })
-    //console.log("查询")//
     postListService.queryPosts({ scope: 'boardSearch', board: this.data.choosetitle,
       keyword: text, sort: 'time', since: yizhou, skip: 0, limit: 20 }).then(async (res) => {
-      console.log(res.data)//这里一下取回了所有
       wx.hideLoading({})
       var xx = await this.love(res.data)
       if (xx.length > 0) {
@@ -139,7 +136,6 @@ Page({
       menuButtonInfo: menuButtonInfo
     })
 
-    console.log(menuButtonInfo)
     const { top, width, height, right } = menuButtonInfo
     const { statusBarHeight } = systeminfo
     const margin = top - statusBarHeight
@@ -174,7 +170,6 @@ Page({
           } else {
             //登录上了就监听user
 
-            console.log("已经登录，开启监听user")
             var _id = app.userInfo._id
             var that = this
             app.startUserWatcher()
@@ -262,7 +257,6 @@ Page({
     postListService.queryPosts({ scope: 'board', board: this.data.choosetitle,
       sort: zuixinorzuire === 'time' ? 'time' : 'likes', since: yizhou,
       skip: head, limit: 20 }).then(async (res) => {
-      console.log(res)//这里已经取到了相应的数组
       if (res.data == "") {
         this.setData({
           kong: true,
@@ -349,12 +343,6 @@ Page({
       }
     }
   },
-  //生命周期函数--监听页面隐藏
-  onHide: function () { },
-  //生命周期函数--监听页面卸载
-  onUnload: function () { },
-  //页面相关事件处理函数--监听用户下拉动作
-  onPullDownRefresh: function () { },
   //页面上拉触底事件的处理函数！！！！！！！！！！！！！！！
   onReachBottom: function () {
     if (this.data.kong) return
@@ -400,7 +388,6 @@ Page({
     //所有图片
     var imgs = e.currentTarget.dataset.tp[1];
 
-    console.log(index1)
     wx.previewImage({
       //当前显示图片
       current: index[index1],
@@ -425,12 +412,10 @@ Page({
         ss_xx: ss_xx,
         _ss_xx: _ss_xx
       })
-      console.log(ss_xx)
       if (ss_xx.length == 0) {
         this.setData({
           kong: false
         })
-        console.log("数组空，加载")
         this.jiazai()
       }
     } else {
@@ -465,12 +450,10 @@ Page({
   },
   //处理点赞数据
   async love(e) {
-    console.log(e)
     var l = e.length
     for (var i = 0; i < l; i++) {
       var yn = typeof e[i].love === 'boolean' ? (e[i].love ? 0 : -1)
         : (e[i].ss_xx.dianzanid || []).indexOf(app.userInfo.userId)
-      console.log(yn)
       if (yn == -1) {
         e[i].love = false
       } else {
@@ -494,7 +477,7 @@ Page({
   },
   //图片预加载失败
   imageOnLoadError(e) {
-    console.log("预加载失败：", e)
+    console.warn("预加载失败：", e)
   },
 
 
@@ -526,11 +509,9 @@ Page({
         cancelColor: '#FF4D49',
         success(res) {
           if (res.confirm) {
-            console.log('用户点击确定')
             wx.switchTab({ url: "../my/wd/wd" })
             return
           } else if (res.cancel) {
-            console.log('用户点击取消')
             return
           }
         }
@@ -641,7 +622,7 @@ Page({
         currentTarget: { dataset }
       });
     } else {
-      console.log("guanlifengtiezi not defined in plate1.js");
+      console.warn("guanlifengtiezi not defined in plate1.js");
     }
   },
 

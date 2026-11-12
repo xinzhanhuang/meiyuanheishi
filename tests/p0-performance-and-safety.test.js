@@ -393,7 +393,8 @@ test('P0性能与安全: fbpl 并行拉取学校与受限状态，且严格优�
   // 3.1 当学校为 paused 时，优先抛出 SCHOOL_NOT_ACTIVE，而不是 ACCOUNT_RESTRICTED
   fixture.rows.ss.post_active_1.schoolId = 'paused_school'
   const pausedRes = await fbpl.main({
-    id: 'post_active_1',
+    postId: 'post_active_1',
+    content: '评论',
     schoolId: 'paused_school',
     pinglunnr: { ssid: 'post_active_1', schoolId: 'paused_school', wbnr: '评论' },
     pd: ['', '']
@@ -404,7 +405,8 @@ test('P0性能与安全: fbpl 并行拉取学校与受限状态，且严格优�
   // 3.2 当学校为 active 但用户被受限时，返回 ACCOUNT_RESTRICTED
   fixture.rows.ss.post_active_1.schoolId = 'tjarts'
   const restrictedRes = await fbpl.main({
-    id: 'post_active_1',
+    postId: 'post_active_1',
+    content: '评论',
     schoolId: 'tjarts',
     pinglunnr: { ssid: 'post_active_1', schoolId: 'tjarts', wbnr: '评论' },
     pd: ['', '']
@@ -415,7 +417,8 @@ test('P0性能与安全: fbpl 并行拉取学校与受限状态，且严格优�
   // 3.3 无受限时正常发表成功，返回 true，并产生性能统计日志
   delete fixture.rows.user_restrictions.r1
   const successRes = await fbpl.main({
-    id: 'post_active_1',
+    postId: 'post_active_1',
+    content: '正常评论',
     schoolId: 'tjarts',
     pinglunnr: { ssid: 'post_active_1', schoolId: 'tjarts', wbnr: '正常评论' },
     pd: ['', '']

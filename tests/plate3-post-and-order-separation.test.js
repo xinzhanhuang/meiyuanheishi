@@ -38,6 +38,9 @@ function createPlate3Context(app, customServices = {}) {
       if (name.endsWith('user-service')) {
         return customServices.userService || { getMyFavorites: async () => [] }
       }
+      if (name.endsWith('/theme')) {
+        return customServices.themeService || {}
+      }
       return {}
     },
     wx,
@@ -124,6 +127,20 @@ test('3. My Orders mode (ISorder=2): shows only orders (filters out posts) and s
   await page.refreshList()
   assert.equal(page.data.wenzhang.length, 2)
   assert.equal(page.data.wenzhang.every(item => item.type === 'order'), true)
+})
+
+test('My publication page applies the theme and refreshes once when shown', async () => {
+  const calls = []
+  const { page } = createPlate3Context({ userInfo: { wenzhang: [] } }, {
+    themeService: { applyThemeToPage: currentPage => calls.push(currentPage) }
+  })
+  let refreshCount = 0
+  page.refreshList = () => { refreshCount += 1 }
+
+  await page.onShow()
+
+  assert.deepEqual(calls, [page])
+  assert.equal(refreshCount, 1)
 })
 
 test('4. Item click in plate3 directly navigates to detail for both active and hidden posts', () => {

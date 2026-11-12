@@ -35,11 +35,6 @@ page {
   box-sizing: border-box;
 }
 
-.cell-picker {
-  display: block;
-  width: 100%;
-}
-
 /* 卡片单元格 */
 .cell-item {
   display: flex;

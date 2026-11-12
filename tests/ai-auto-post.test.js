@@ -475,101 +475,77 @@ test('client with forged Timer payload cannot enter privileged function', async 
   assert.equal(res.code, 'PERMISSION_DENIED')
 })
 
-test('immediate-post button shows progress and safe diagnostics for skips and cloud failures', async () => {
+test('ai-operations page loads/saves config with HQ guard and sanitizes error details in simulation logs', async () => {
   const originalPage = global.Page
   const originalWx = global.wx
   const originalLoad = Module._load
-  const originalInfo = console.info
-  const originalWarn = console.warn
-  const logs = []
   const toasts = []
+  const modals = []
   const requests = []
   let definition
   let calls = 0
-  let next = { status: 'skipped', reason: 'DISABLED', requestId: 'cloud-1' }
+  let stepError = null
   global.Page = value => { definition = value }
-  global.wx = { showToast: value => toasts.push(value) }
-  console.info = (...args) => logs.push(args)
-  console.warn = (...args) => logs.push(args)
+  global.wx = {
+    showToast: value => toasts.push(value),
+    showModal: value => {
+      modals.push(value)
+      if (typeof value.success === 'function') value.success({ confirm: true })
+    }
+  }
   Module._load = function (request, parent, isMain) {
     if (request.endsWith('admin-service')) return { aiAutoPost: async (action, data) => {
-      if (action === 'getOperationsStatus') return { pending: 0, recent: [] }
+      if (action === 'getOperationsStatus') return { pending: 0, failed: [] }
       calls += 1
       requests.push({ action, data })
       if (action === 'getConfig') return { config: { enabled: false, roles: [
-        { id: 'amo', name: '阿墨', enabled: true }, { id: 'xiaoyu', name: '小鱼', enabled: true },
-        { id: 'mutou', name: '木头', enabled: true }, { id: 'qiqi', name: '七七', enabled: true }
+        { id: 'amo', name: '阿墨', enabled: true }, { id: 'xiaoyu', name: '小鱼', enabled: true }
       ] } }
-      return next
+      if (action === 'runSimulationStep' && stepError) throw stepError
+      return { success: true, status: 'skipped', reason: 'DISABLED' }
     } }
     return originalLoad.call(this, request, parent, isMain)
   }
   try {
-    const filename = path.resolve(__dirname, '../miniprogram/package-admin/pages/admin-governance/admin-governance.js')
+    const filename = path.resolve(__dirname, '../miniprogram/package-admin/pages/ai-operations/ai-operations.js')
     delete require.cache[filename]
     require(filename)
     const page = { ...definition, data: { ...definition.data, isHq: true },
       setData(value) { Object.assign(this.data, value) } }
     const controls = require('node:fs').readFileSync(path.resolve(__dirname,
-      '../miniprogram/package-admin/pages/admin-governance/admin-governance.wxml'), 'utf8')
-    assert.match(controls, /bindtap="onAiPostRoleTap"/)
-    assert.doesNotMatch(controls, /每日最多|onAiPostMaxInput/)
+      '../miniprogram/package-admin/pages/ai-operations/ai-operations.wxml'), 'utf8')
+    assert.match(controls, /bindtap="saveAiPostConfig"/)
+    assert.match(controls, /bindtap="runAiCommunityCycle"/)
+
     await page.loadAiPostConfig()
-    assert.deepEqual(page.data.aiPostRoleIds, ['', 'amo', 'xiaoyu', 'mutou', 'qiqi'])
-    page.onAiPostRoleTap({ currentTarget: { dataset: { index: 2 } } })
-    assert.equal(page.data.aiPostRoleIndex, 2)
-    page.onAiPostRoleTap({ currentTarget: { dataset: { index: 99 } } })
-    assert.equal(page.data.aiPostRoleIndex, 2)
-    const pending = page.runAiPostNow()
-    assert.equal(page.data.aiPostResult, '正在生成并检查文字…')
-    await pending
-    assert.match(page.data.aiPostResult, /总开关未开启/)
-    assert.equal(page.data.aiPostBusy, false)
-    assert.equal(logs.some(([, item]) => item && item.stage === 'request' && item.roleId === 'xiaoyu'), true)
-    assert.equal(logs.some(([, item]) => item && item.stage === 'response' && item.cloudRequestId === 'cloud-1'), true)
+    assert.equal(page.data.aiCommunityRoleNames, '阿墨、小鱼')
 
-    next = { status: 'published', roleId: 'xiaoyu', diagnostics: { motive: '讨论', topic: '游戏地图',
-      rawBoardId: 'unknown', boardId: 'tg_xysx', boardName: '校园随想',
-      boardFallback: true, boardFallbackReason: 'INVALID_BOARD_ID' }, boardFallbacksToday: 2 }
-    await page.runAiPostNow()
-    assert.match(page.data.aiPostResult, /角色：小鱼.*动机：讨论.*板块：校园随想（默认回退）/)
-    assert.equal(logs.some(([, item]) => item && item.stage === 'response' &&
-      item.rawBoardId === 'unknown' && item.boardFallbacksToday === 2), true)
-
-    next = Promise.reject(Object.assign(new Error('internal details'), {
-      code: 'PERMISSION_DENIED', requestId: 'cloud-2', result: { reason: 'PERMISSION_DENIED' }
-    }))
-    await page.runAiPostNow()
-    assert.match(page.data.aiPostResult, /没有总部权限.*cloud-2/)
-    assert.equal(logs.some(([, item]) => item && item.stage === 'error' && item.cloudRequestId === 'cloud-2'), true)
-
-    next = Promise.reject(Object.assign(new Error('cloud.callFunction:fail document with _id usr_sensitive123 does not exist; sk-secret123'), {
+    stepError = Object.assign(new Error('cloud.callFunction:fail document with _id usr_sensitive123 does not exist; sk-secret123'), {
       code: -1,
       errMsg: 'cloud.callFunction:fail document with _id usr_sensitive123 does not exist; sk-secret123'
-    }))
-    await page.runAiPostNow()
-    assert.match(page.data.aiPostResult, /document with _id.*does not exist/)
-    assert.equal(logs.some(([, item]) => item && item.stage === 'error' && item.code === -1 &&
-      item.hasServerResult === false && item.detail.includes('document with _id')), true)
-    assert.equal(logs.some(entry => JSON.stringify(entry).includes('usr_sensitive123') ||
-      JSON.stringify(entry).includes('sk-secret123')), false)
+    })
+    await page.runInterleavedSimulation()
+    assert.equal(page.data.aiCommunityBusy, false)
+    assert.equal(page.data.simulationLogs.length > 0, true)
+    assert.equal(page.data.simulationLogs[0].type, 'fail')
+    assert.match(page.data.simulationLogs[0].text, /\[用户标识已隐藏\]/)
+    assert.match(page.data.simulationLogs[0].text, /\[密钥已隐藏\]/)
+    assert.equal(JSON.stringify(page.data.simulationLogs).includes('usr_sensitive123'), false)
+    assert.equal(JSON.stringify(page.data.simulationLogs).includes('sk-secret123'), false)
 
+    const beforeCalls = calls
     page.data.isHq = false
-    await page.runAiPostNow()
-    assert.match(page.data.aiPostResult, /没有总部权限/)
-    assert.equal(calls, 5)
-    assert.equal(toasts.length, 4)
+    await page.saveAiPostConfig()
+    assert.equal(calls, beforeCalls)
 
     page.data.isHq = true
-    next = { status: 'updated' }
     await page.saveAiPostConfig()
     assert.deepEqual(requests.at(-1), { action: 'updateConfig', data: { enabled: false,
       dailyPostLimit: 8, dailyPostTarget: 5, activeStartHour: 9, activeEndHour: 23, topicBias: '' } })
-    assert.equal(calls, 6)
+    assert.equal(page.data.aiPostResult, '设置已保存')
+    assert.equal(toasts.some(t => t && t.title === '设置已保存'), true)
   } finally {
     Module._load = originalLoad
-    console.info = originalInfo
-    console.warn = originalWarn
     global.Page = originalPage
     global.wx = originalWx
   }

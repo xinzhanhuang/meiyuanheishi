@@ -722,26 +722,19 @@ Page({
   async executeModerateDeleteComment(dataset, reason) {
     if (!dataset || !reason) return false;
     var that = this;
-    var id = dataset.id0;
     var index = dataset.index;
     var ss_xx = that.data.ss_xx && that.data.ss_xx.ss_xx;
-    var time = dataset.time;
     var index1 = dataset.index1;
-    var id1 = dataset.id1;
-    var time1 = dataset.time1;
-    var jianqu = 0;
-    var nb = dataset.huifunb;
-    if (index1 === undefined && nb !== undefined && nb !== 0) {
-      jianqu = nb;
-    }
 
     if (that._commentDeleting) return false;
     that._commentDeleting = true;
 
-    if (that.commentStorageVersion === 2) {
+    if (that.commentStorageVersion !== 2) {
+      that._commentDeleting = false;
+      return false;
+    }
       const commentId = dataset.commentId;
       const isReply = dataset.index1 !== undefined;
-      const index1 = dataset.index1;
       const isPinnedTarget = Boolean(
         dataset.isPinned === true ||
         index === 'pinned' ||
@@ -826,43 +819,6 @@ Page({
       } finally {
         that._commentDeleting = false;
       }
-    }
-
-    try {
-      await adminService.deleteComment({
-        postId: that.data.id,
-        id0: id,
-        time: time,
-        id1: id1,
-        time1: time1,
-        reason: reason,
-        schoolId: that.data.schoolId
-      });
-      // 更新界面与列表
-      if (index1 === undefined) {
-        ss_xx.huifunr.splice(index, 1);
-      } else {
-        ss_xx.huifunr[index].huifu.splice(index1, 1);
-        ss_xx.huifunr[index].huifunb = Math.max(0, (ss_xx.huifunr[index].huifunb || 0) - 1);
-      }
-
-      that.setData({ "ss_xx.ss_xx": ss_xx });
-      wx.showToast({ title: '治理删除成功', icon: 'none' });
-
-      if (app && app.ssinfo) {
-        app.ssinfo.plnb = Math.max(0, app.ssinfo.plnb - 1 - jianqu);
-      }
-      var xx = that.data.ss_xx;
-      xx.ss_xx.huifunb = (app && app.ssinfo && app.ssinfo.plnb) || Math.max(0, Number(ss_xx.huifunb || 0) - 1 - jianqu);
-      that.setData({ ss_xx: xx });
-      return true;
-    } catch (err) {
-      console.error('管理员删除评论失败', err);
-      wx.showToast({ title: errorMessage(err, '删除失败'), icon: 'none' });
-      return false;
-    } finally {
-      that._commentDeleting = false;
-    }
   },
 
   async changanshanchu(e) {
@@ -993,15 +949,17 @@ Page({
         cancelColor: '#8b8b8b',
         async success(res) {
           if (res.confirm) {
-            var id = e.currentTarget.dataset.id0;
             var index = e.currentTarget.dataset.index;
             var ss_xx = that.data.ss_xx.ss_xx;
-            var time = e.currentTarget.dataset.time;
 
             if (that._commentDeleting) return;
             that._commentDeleting = true;
 
-            if (that.commentStorageVersion === 2) {
+            if (that.commentStorageVersion !== 2) {
+              that._commentDeleting = false;
+              wx.showToast({ title: '评论数据尚未加载完成', icon: 'none' });
+              return;
+            }
               const commentId = e.currentTarget.dataset.commentId;
               const isReply = e.currentTarget.dataset.index1 !== undefined;
               const index1 = e.currentTarget.dataset.index1;
@@ -1226,46 +1184,6 @@ Page({
               } finally {
                 that._commentDeleting = false;
               }
-            }
-
-            var _data = {
-              id0: id,
-              id1: id1,
-              time: time,
-              time1: time1,
-              id: that.data.id,
-              schoolId: that.data.schoolId,
-              liuyan: that.data.liuyan
-            };
-            try {
-              await commentService.deleteComment(_data);
-            } catch (err) {
-              console.error('删除评论失败', err);
-              wx.showToast({ title: errorMessage(err, '删除失败'), icon: 'none' });
-              return;
-            }
-
-            if (e.currentTarget.dataset.index1 === undefined) {
-              ss_xx.huifunr.splice(index, 1);
-            } else {
-              ss_xx.huifunr[index].huifu.splice(index1, 1);
-              ss_xx.huifunr[index].huifunb = Math.max(0, (ss_xx.huifunr[index].huifunb || 0) - 1);
-            }
-
-            that.setData({ "ss_xx.ss_xx": ss_xx });
-            wx.showToast({ title: '删除成功', icon: 'none' });
-
-            app.ssinfo.plnb = Math.max(0, app.ssinfo.plnb - 1 - jianqu);
-            var xx = that.data.ss_xx;
-            xx.ss_xx.huifunb = app.ssinfo.plnb;
-            that.setData({ ss_xx: xx });
-
-            var haiyou = JSON.stringify(ss_xx.huifunr).includes(app.userInfo.userId);
-            if (!haiyou) {
-              userService.runUserAction('removeCommentHistory', {
-                postId: that.data.id
-              }).catch(err => console.error('清理评论记录失败', err));
-            }
           }
         }
       });
@@ -1835,15 +1753,12 @@ Page({
     let targetName = '校园用户';
     let huifub = null;
     let replySnapshot = null;
-    const isV2 = this.commentStorageVersion === 2 || Boolean(xx.commentId || (xx1 && xx1.commentId));
+    // V2 回复目标使用稳定评论 ID；仅构造上下文副本，不修改原评论对象 xx / xx1。
+    const rootCommentId = xx.commentId || xx._id || '';
+    let replyToCommentId = rootCommentId;
+    let replyToTarget = null;
 
-    if (isV2) {
-      // V2 模式回复目标提取（独立构造回复上下文，绝不修改原评论对象 xx / xx1）
-      const rootCommentId = xx.commentId || xx._id || xx.pinglunID || '';
-      let replyToCommentId = rootCommentId;
-      let replyToTarget = null;
-
-      if (index1 == undefined || index1 === null) {
+    if (index1 == undefined || index1 === null) {
         // 回复一级根评论（包含普通一级、楼主置顶一级、跨页定位一级）
         targetName = xx.name || (xx.authorSnapshot && xx.authorSnapshot.nickname) || '校园用户';
         replyToCommentId = rootCommentId;
@@ -1861,7 +1776,7 @@ Page({
           replyToCommentId: rootCommentId,
           replyToTarget: replyToTarget
         });
-      } else if (xx1) {
+    } else if (xx1) {
         // 回复二级子评论
         targetName = xx1.rawNickname || xx1.name || (xx1.authorSnapshot && xx1.authorSnapshot.nickname) || '校园用户';
         if (targetName.includes(' 回复 ')) {
@@ -1888,36 +1803,13 @@ Page({
           replyToCommentId: replyToCommentId,
           replyToTarget: replyToTarget
         });
-      }
-
-      huifub = {
-        rootCommentId: rootCommentId,
-        replyToCommentId: replyToCommentId,
-        replyToTarget: replyToTarget
-      };
-    } else {
-      // V1 兼容分支：使用副本对象，绝不修改原评论对象 xx / xx1
-      replySnapshot = Object.assign({}, xx);
-      if (index1 == undefined || index1 === null) {
-        targetName = xx.name || '校园用户';
-        replySnapshot.id = xx.plrid;
-        replySnapshot.lv0 = xx.plrid;
-        replySnapshot.targetPinglunId = xx.pinglunID || '';
-        replySnapshot.lv = 0;
-      } else if (xx1) {
-        replySnapshot.wbnr = xx1.wbnr;
-        replySnapshot.id = xx1.plrid;
-        replySnapshot.lv0 = xx.plrid;
-        replySnapshot.targetPinglunId = xx.pinglunID || '';
-        replySnapshot.lv = xx1.lv;
-        if (xx1.lv == 1) {
-          targetName = xx1.name || '校园用户';
-        } else {
-          targetName = xx1.yuanname || xx1.name || '校园用户';
-        }
-      }
-      replySnapshot.name = targetName;
     }
+
+    huifub = {
+      rootCommentId: rootCommentId,
+      replyToCommentId: replyToCommentId,
+      replyToTarget: replyToTarget
+    };
 
     // 计算高亮ID - 适用于所有评论类型
     let activeReplyId = '';

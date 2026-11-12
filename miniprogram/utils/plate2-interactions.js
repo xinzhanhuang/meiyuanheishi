@@ -225,31 +225,14 @@ module.exports = {
 
           const targetState = task.desiredState;
           let res;
-          const isV2 = this.commentStorageVersion === 2 ||
-            (this.data && this.data.commentStorageVersion === 2) ||
-            Boolean(comment && (comment.commentId || comment.level === 2));
-          if (isV2) {
-            const commentId = comment.commentId || comment._id || targetPlid;
-            res = await commentService.toggleLikeV2({
-              schoolId: schoolId,
-              postId: id,
-              id: id,
-              commentId: commentId,
-              action: targetState ? 'like' : 'unlike'
-            });
-          } else {
-            res = await commentService.toggleLike({
-              schoolId: schoolId,
-              id: id,
-              dzrid: userId,
-              plid: targetPlid,
-              name: (app.userInfo && app.userInfo.userinfo && app.userInfo.userinfo.username) || '',
-              photo: (app.userInfo && app.userInfo.userinfo && app.userInfo.userinfo.userphoto) || '',
-              time: Date.now(),
-              pllzid: pllzid,
-              plnr: plnr
-            });
-          }
+          const commentId = comment.commentId || comment._id || targetPlid;
+          res = await commentService.toggleLikeV2({
+            schoolId: schoolId,
+            postId: id,
+            id: id,
+            commentId: commentId,
+            action: targetState ? 'like' : 'unlike'
+          });
 
           if (this._isPageUnloaded) break;
 

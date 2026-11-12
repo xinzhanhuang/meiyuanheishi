@@ -475,6 +475,29 @@ test('5. 学校权限隔离与关闭校区不可访问', async () => {
   const pausedRes = await api.main({ postId: 'post-paused' })
   assert.equal(pausedRes.errCode, 'SCHOOL_NOT_ACTIVE')
 
+  // 学校状态只认规范枚举；open 等旧别名不开放评论读取。
+  const aliasSchools = mockSchools.map(school => school._id === 'tjarts' ? Object.assign({}, school, { status: 'open' }) : school)
+  const aliasApi = createInMemoryCloud({
+    ss: [mockPost],
+    schools: aliasSchools,
+    users: mockUsers,
+    post_comments: [],
+    comment_likes: []
+  }).api
+  const aliasRes = await aliasApi.main({ postId: 'post-100', schoolId: 'tjarts' })
+  assert.equal(aliasRes.errCode, 'SCHOOL_NOT_ACTIVE')
+
+  // 学校记录缺失时 fail closed，不允许按无校区状态开放评论读取。
+  const missingSchoolApi = createInMemoryCloud({
+    ss: [mockPost],
+    schools: mockSchools.filter(school => school._id !== 'tjarts'),
+    users: mockUsers,
+    post_comments: [],
+    comment_likes: []
+  }).api
+  const missingSchoolRes = await missingSchoolApi.main({ postId: 'post-100', schoolId: 'tjarts' })
+  assert.equal(missingSchoolRes.errCode, 'SCHOOL_NOT_ACTIVE')
+
   // 3. 帖子不存在
   const notFoundRes = await api.main({ postId: 'no_such_post' })
   assert.equal(notFoundRes.errCode, 'POST_NOT_FOUND')

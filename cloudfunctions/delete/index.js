@@ -207,22 +207,7 @@ async function handleDeleteCommentV2(event, actor) {
 
       // 2. 读取目标评论
       const commentRes = await transaction.collection('post_comments').doc(commentId).get().catch(() => ({ data: null }))
-      let comment = commentRes && commentRes.data
-      if (!comment && post && post.ss_xx && Array.isArray(post.ss_xx.huifunr)) {
-        const legacyPl = post.ss_xx.huifunr.find(p => p.pinglunID === commentId || (p.plrid === (event._data && event._data.id0) && (!event._data.time || Number(p.time) === Number(event._data.time))))
-        if (legacyPl) {
-          comment = {
-            _id: commentId,
-            postId,
-            authorUserId: legacyPl.plrid || 'user',
-            level: 1,
-            content: legacyPl.wbnr || '',
-            status: 'normal',
-            replyCount: (legacyPl.huifu && legacyPl.huifu.length) || 0,
-            createdAt: legacyPl.time || Date.now()
-          }
-        }
-      }
+      const comment = commentRes && commentRes.data
       if (!comment) throw new Error('COMMENT_NOT_FOUND')
 
       // 3. 校验关联关系，杜绝跨帖非法删除
@@ -282,13 +267,6 @@ async function handleDeleteCommentV2(event, actor) {
           const postUpdates = {}
           if (comment.status === 'normal') {
             postUpdates['ss_xx.huifunb'] = nextHuifunb
-            if (post.ss_xx && Array.isArray(post.ss_xx.huifunr)) {
-              const hIdx = post.ss_xx.huifunr.findIndex(p => p.pinglunID === commentId || (p.plrid === (event._data && event._data.id0) && (!event._data.time || Number(p.time) === Number(event._data.time))))
-              if (hIdx >= 0) {
-                post.ss_xx.huifunr.splice(hIdx, 1)
-                postUpdates['ss_xx.huifunr'] = post.ss_xx.huifunr
-              }
-            }
           }
           if (isPinnedOnPost) {
             postUpdates.pinnedCommentId = null
@@ -393,29 +371,8 @@ exports.main = async (event = {}) => {
   }
 
   // 黑市 2.0 全面统一 V2 独立评论删除
-  const targetPostId = typeof event.postId === 'string' && event.postId.trim()
-    ? event.postId.trim()
-    : (event._data && typeof event._data.id === 'string' ? event._data.id.trim() : '')
-  let targetCommentId = typeof event.commentId === 'string' && event.commentId.trim()
-    ? event.commentId.trim()
-    : (event._data && typeof event._data.commentId === 'string' ? event._data.commentId.trim() : '')
-
-  if (!targetCommentId && event._data && typeof event._data.pinglunID === 'string' && event._data.pinglunID.trim()) {
-    targetCommentId = event._data.pinglunID.trim()
-  }
-
-  if (!targetCommentId && event._data && event._data.id0) {
-    try {
-      const pDoc = await db.collection(event.collection === 'tianmeizhoubian' ? 'tianmeizhoubian' : 'ss').doc(targetPostId).get()
-      if (pDoc && pDoc.data && pDoc.data.ss_xx && Array.isArray(pDoc.data.ss_xx.huifunr)) {
-        const found = pDoc.data.ss_xx.huifunr.find(p => p.plrid === event._data.id0 && (!event._data.time || Number(p.time) === Number(event._data.time)))
-        if (found && found.pinglunID) targetCommentId = found.pinglunID
-      }
-    } catch (_) {}
-    if (!targetCommentId) {
-      targetCommentId = `${targetPostId}_${event._data.id0}_${event._data.time || ''}`
-    }
-  }
+  const targetPostId = typeof event.postId === 'string' ? event.postId.trim() : ''
+  const targetCommentId = typeof event.commentId === 'string' ? event.commentId.trim() : ''
 
   if (!targetPostId || !targetCommentId) {
     return { success: false, errCode: 'INVALID_ARGUMENT', errMsg: '缺少 postId 或 commentId' }
@@ -424,7 +381,7 @@ exports.main = async (event = {}) => {
   const normalizedEvent = Object.assign({}, event, {
     postId: targetPostId,
     commentId: targetCommentId,
-    schoolId: event.schoolId || (event._data && event._data.schoolId)
+    schoolId: event.schoolId
   })
   return handleDeleteCommentV2(normalizedEvent, actor)
 }

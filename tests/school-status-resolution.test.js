@@ -172,15 +172,16 @@ function createFixture(initialRows = {}) {
   }
 }
 
-test('fbpl: 兼容 active、大小写与首尾空格 (Active )', async () => {
+test('fbpl: 只接受规范学校状态 active', async () => {
   const fixture = createFixture({
     schools: {
-      tjarts: { _id: 'tjarts', id: 'tjarts', status: 'Active ' }
+      tjarts: { _id: 'tjarts', id: 'tjarts', status: 'active' }
     }
   })
   const fbpl = fixture.loadFunction('cloudfunctions/fbpl/index.js')
   const res = await fbpl.main({
-    id: 'post_active',
+    postId: 'post_active',
+    content: '评论测试',
     schoolId: 'tjarts',
     pinglunnr: { ssid: 'post_active', schoolId: 'tjarts', wbnr: '评论测试' },
     pd: ['', '']
@@ -188,25 +189,48 @@ test('fbpl: 兼容 active、大小写与首尾空格 (Active )', async () => {
   assert.ok(!res || res.success !== false)
 })
 
-test('fbpl: 兼容历史开放字段值 (open / opened / true / 1)', async () => {
-  for (const legacyValue of ['open', 'opened', 'enabled', true, 1]) {
+test('fbpl: 拒绝旧状态别名、大小写变体和旧 state 字段', async () => {
+  for (const school of [
+    { status: 'open' },
+    { status: 'opened' },
+    { status: 'enabled' },
+    { status: 'normal' },
+    { status: 'online' },
+    { status: 'Active ' },
+    { status: 'ACTIVE' },
+    { status: true },
+    { status: 1 },
+    { state: 'active' }
+  ]) {
     const fixture = createFixture({
       schools: {
-        tjarts: { _id: 'tjarts', id: 'tjarts', status: legacyValue }
+        tjarts: { _id: 'tjarts', id: 'tjarts', ...school }
       }
     })
     const fbpl = fixture.loadFunction('cloudfunctions/fbpl/index.js')
     const res = await fbpl.main({
-      id: 'post_active',
+      postId: 'post_active',
+      content: '评论测试',
       schoolId: 'tjarts',
       pinglunnr: { ssid: 'post_active', schoolId: 'tjarts', wbnr: '评论测试' },
       pd: ['', '']
     })
-    assert.ok(!res || res.success !== false, `legacy value [${legacyValue}] should be allowed`)
+    assert.equal(res.success, false)
+    assert.equal(res.errCode, 'SCHOOL_NOT_ACTIVE')
   }
 })
 
-test('fbpl: 兼容文档 _id 为 UUID 但 id / schoolId 字段为 tjarts 的多键查询', async () => {
+test('ordernotice: 旧学校状态别名不能开放接单', async () => {
+  const fixture = createFixture({
+    schools: { tjarts: { _id: 'tjarts', id: 'tjarts', status: 'opened' } }
+  })
+  const ordernotice = fixture.loadFunction('cloudfunctions/ordernotice/index.js')
+  const res = await ordernotice.main({ orderid: 'post_active', schoolId: 'tjarts' })
+  assert.equal(res.success, false)
+  assert.equal(res.errCode, 'SCHOOL_NOT_ACTIVE')
+})
+
+test('fbpl: 学校文档 ID 不匹配时拒绝按 id / schoolId 字段回退查询', async () => {
   const fixture = createFixture({
     schools: {
       'uuid-school-123': { _id: 'uuid-school-123', id: 'tjarts', schoolId: 'tjarts', status: 'active' }
@@ -215,12 +239,34 @@ test('fbpl: 兼容文档 _id 为 UUID 但 id / schoolId 字段为 tjarts 的多�
   delete fixture.rows.schools['tjarts']
   const fbpl = fixture.loadFunction('cloudfunctions/fbpl/index.js')
   const res = await fbpl.main({
-    id: 'post_active',
+    postId: 'post_active',
+    content: '评论测试',
     schoolId: 'tjarts',
     pinglunnr: { ssid: 'post_active', schoolId: 'tjarts', wbnr: '评论测试' },
     pd: ['', '']
   })
-  assert.ok(!res || res.success !== false)
+  assert.equal(res.success, false)
+  assert.equal(res.errCode, 'SCHOOL_NOT_ACTIVE')
+})
+
+test('fbpl 和 ordernotice: 学校记录缺失时拒绝操作', async () => {
+  const commentFixture = createFixture()
+  delete commentFixture.rows.schools.tjarts
+  const fbpl = commentFixture.loadFunction('cloudfunctions/fbpl/index.js')
+  const commentRes = await fbpl.main({
+    postId: 'post_active',
+    content: '评论测试',
+    schoolId: 'tjarts'
+  })
+  assert.equal(commentRes.success, false)
+  assert.equal(commentRes.errCode, 'SCHOOL_NOT_ACTIVE')
+
+  const orderFixture = createFixture()
+  delete orderFixture.rows.schools.tjarts
+  const ordernotice = orderFixture.loadFunction('cloudfunctions/ordernotice/index.js')
+  const orderRes = await ordernotice.main({ orderid: 'post_active', schoolId: 'tjarts' })
+  assert.equal(orderRes.success, false)
+  assert.equal(orderRes.errCode, 'SCHOOL_NOT_ACTIVE')
 })
 
 test('fbpl: preparing / paused / closed 仍严格拦截并返回 SCHOOL_NOT_ACTIVE', async () => {
@@ -232,7 +278,8 @@ test('fbpl: preparing / paused / closed 仍严格拦截并返回 SCHOOL_NOT_ACTI
     })
     const fbpl = fixture.loadFunction('cloudfunctions/fbpl/index.js')
     const res = await fbpl.main({
-      id: 'post_active',
+      postId: 'post_active',
+      content: '评论测试',
       schoolId: 'tjarts',
       pinglunnr: { ssid: 'post_active', schoolId: 'tjarts', wbnr: '评论测试' },
       pd: ['', '']

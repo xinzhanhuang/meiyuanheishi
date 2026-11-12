@@ -39,3 +39,6 @@ tools/
 legacy-data/
 research/
 
+# Local source snapshots (pre-refactor backups, never committed)
+.backups/
+

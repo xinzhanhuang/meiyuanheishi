@@ -31,28 +31,6 @@ function createCommentGovernance(deps) {
       if (subFound) {
         commentDoc = subFound
         commentId = subFound._id
-      } else if (prePost && prePost.ss_xx && Array.isArray(prePost.ss_xx.huifunr)) {
-        const parentPl = prePost.ss_xx.huifunr.find(p => (p.pinglunID && p.pinglunID === event.id0) || (p.plrid === event.id0 && (!event.time || Number(p.time) === Number(event.time))))
-        if (parentPl && Array.isArray(parentPl.huifu)) {
-          const subItem = parentPl.huifu.find(r => (r.plrid === event.id1 || r.identityId === event.id1 || r.maskId === event.id1) && (!event.time1 || Number(r.time) === Number(event.time1)))
-          if (subItem) {
-            const isSubMask = Boolean(subItem.isMask)
-            commentId = `${requestedPostId}_sub_${event.id1}_${event.time1}`
-            commentDoc = {
-              _id: commentId,
-              postId: requestedPostId,
-              schoolId: postSchoolId(prePost),
-              authorUserId: isSubMask ? '' : (subItem.plrid || event.id1),
-              level: 2,
-              rootCommentId: parentPl.pinglunID || `${requestedPostId}_${parentPl.plrid}_${parentPl.time}`,
-              content: subItem.wbnr || '',
-              status: 'normal',
-              isMask: isSubMask,
-              identityId: subItem.identityId || subItem.maskId || (isSubMask ? (subItem.plrid || event.id1) : ''),
-              createdAt: subItem.time || Date.now()
-            }
-          }
-        }
       }
       if (!commentDoc) {
         return fail('REPLY_NOT_FOUND', '回复不存在', requestId)
@@ -78,26 +56,6 @@ function createCommentGovernance(deps) {
         throw error
       })
       commentDoc = commentRes && commentRes.data
-      if (!commentDoc && prePost && prePost.ss_xx && Array.isArray(prePost.ss_xx.huifunr)) {
-        const legacyPl = prePost.ss_xx.huifunr.find(p => (p.pinglunID && p.pinglunID === commentId) || (p.plrid === event.id0 && (!event.time || Number(p.time) === Number(event.time))))
-        if (legacyPl) {
-          const isMask = Boolean(legacyPl.isMask)
-          const activeReplies = Array.isArray(legacyPl.huifu) ? legacyPl.huifu.length : 0
-          commentDoc = {
-            _id: commentId,
-            postId: requestedPostId,
-            schoolId: postSchoolId(prePost),
-            authorUserId: isMask ? '' : (legacyPl.plrid || 'user'),
-            level: 1,
-            content: legacyPl.wbnr || '',
-            status: 'normal',
-            isMask,
-            identityId: legacyPl.identityId || legacyPl.maskId || (isMask ? legacyPl.plrid : ''),
-            replyCount: activeReplies,
-            createdAt: legacyPl.time || Date.now()
-          }
-        }
-      }
       if (!commentDoc) return fail('COMMENT_NOT_FOUND', '评论不存在', requestId)
     }
 
@@ -234,13 +192,6 @@ function createCommentGovernance(deps) {
           if (currentPost.pinnedCommentId === commentId) {
             postUpdates.pinnedCommentId = null
           }
-          if (currentPost.ss_xx && Array.isArray(currentPost.ss_xx.huifunr)) {
-            const hIdx = currentPost.ss_xx.huifunr.findIndex(p => p.pinglunID === commentId || (p.plrid === event.id0 && (!event.time || Number(p.time) === Number(event.time))))
-            if (hIdx >= 0) {
-              currentPost.ss_xx.huifunr.splice(hIdx, 1)
-              postUpdates['ss_xx.huifunr'] = currentPost.ss_xx.huifunr
-            }
-          }
 
           await transaction.collection(collectionName).doc(actualPostId).update({
             data: postUpdates
@@ -323,17 +274,6 @@ function createCommentGovernance(deps) {
           const postUpdates = {
             'ss_xx.huifunb': nextHuifunb,
             updatedAt: now
-          }
-          if (currentPost.ss_xx && Array.isArray(currentPost.ss_xx.huifunr)) {
-            const parentPl = currentPost.ss_xx.huifunr.find(p => p.pinglunID === rootCommentId || (p.plrid === event.id0 && (!event.time || Number(p.time) === Number(event.time))))
-            if (parentPl && Array.isArray(parentPl.huifu)) {
-              const sIdx = parentPl.huifu.findIndex(r => (r.plrid === event.id1 || r.identityId === event.id1 || r.maskId === event.id1) && (!event.time1 || Number(r.time) === Number(event.time1)))
-              if (sIdx >= 0) {
-                parentPl.huifu.splice(sIdx, 1)
-                parentPl.huifunb = Math.max(0, (parentPl.huifunb || 1) - 1)
-                postUpdates['ss_xx.huifunr'] = currentPost.ss_xx.huifunr
-              }
-            }
           }
 
           await transaction.collection(collectionName).doc(actualPostId).update({

@@ -6,7 +6,6 @@ const userMethods = require('../../../utils/wd-user')
 const userService = require('../../../services/user-service')
 const adminService = require('../../../services/admin-service')
 const messageService = require('../../../services/message-service')
-const identityService = require('../../../services/identity-service')
 const themeService = require('../../../utils/theme')
 
 Page({
@@ -35,8 +34,6 @@ Page({
     wx.navigateTo({ url: utils.getPostTargetUrl(target) })
     return true
   },
-
-  goAppeal() { wx.navigateTo({ url: '../appeal/appeal' }) },
 
   goToRegistration(user) {
     // 仅明确标记为未完成注册的用户进入资料页；旧用户缺字段不强制补录。
@@ -233,10 +230,6 @@ Page({
     }).catch(e => {})
   },
 
-  toSchoolSelector() {
-    wx.navigateTo({ url: '/pages/school-selector/school-selector?returnUrl=pages/my/wd/wd' })
-  },
-
   toSchoolHome() {
     if (!app.getCurrentSchoolId || !app.getCurrentSchoolId()) {
       wx.showToast({ title: '请先选择学校', icon: 'none' })
@@ -261,49 +254,6 @@ Page({
     }
     wx.navigateTo({
       url: `/pages/user-home/user-home?userId=${encodeURIComponent(userId)}`
-    })
-  },
-
-  /**
-   * 马甲身份管理面板 (Phase 9 朵朵同款)
-   */
-  toMaskManagement() {
-    const user = app.userInfo
-    if (!user || !user.userId) {
-      wx.showToast({ title: '请先登录', icon: 'none' })
-      return
-    }
-    const info = identityService.buildIdentities(user)
-    const masks = info.masks || []
-    const itemList = ['查看我的真实公开主页']
-    masks.forEach((m) => {
-      itemList.push(`查看马甲: ${m.nickname}`)
-    })
-    if (masks.length < 2) {
-      itemList.push('+ 创建新马甲身份')
-    }
-
-    wx.showActionSheet({
-      itemList: itemList,
-      success: (res) => {
-        const tapIdx = res.tapIndex
-        if (tapIdx === 0) {
-          this.toMyPublicHome()
-        } else if (tapIdx <= masks.length) {
-          const selectedMask = masks[tapIdx - 1]
-          wx.navigateTo({
-            url: `/pages/user-home/user-home?maskId=${encodeURIComponent(selectedMask.identityId)}&maskName=${encodeURIComponent(selectedMask.nickname)}&maskAvatar=${encodeURIComponent(selectedMask.avatar)}`
-          })
-        } else {
-          // 创建新马甲身份
-          identityService.createMask(user).then(res => {
-            wx.showToast({ title: '马甲创建成功', icon: 'success' })
-            this.loadUserAssets()
-          }).catch(err => {
-            wx.showToast({ title: err.message || '创建失败', icon: 'none' })
-          })
-        }
-      }
     })
   },
 

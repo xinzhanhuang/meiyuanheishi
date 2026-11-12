@@ -77,34 +77,9 @@ exports.main = async (event = {}) => {
   try {
     const docRes = await db.collection('schools').doc(schoolId).get()
     if (docRes && docRes.data) schoolDoc = docRes.data
-  } catch (_) {
-    try {
-      const byIdRes = await db.collection('schools').where({ id: schoolId }).limit(1).get()
-      if (byIdRes.data && byIdRes.data[0]) {
-        schoolDoc = byIdRes.data[0]
-      } else {
-        const bySchoolIdRes = await db.collection('schools').where({ schoolId }).limit(1).get()
-        if (bySchoolIdRes.data && bySchoolIdRes.data[0]) schoolDoc = bySchoolIdRes.data[0]
-      }
-    } catch (_) {}
-  }
+  } catch (_) {}
 
-  let schoolStatus = 'active'
-  if (schoolDoc) {
-    const rawStatus = schoolDoc.status !== undefined ? schoolDoc.status : schoolDoc.state
-    if (rawStatus === true || rawStatus === 1) {
-      schoolStatus = 'active'
-    } else if (rawStatus === false || rawStatus === 0) {
-      schoolStatus = 'paused'
-    } else if (rawStatus !== undefined && rawStatus !== null && rawStatus !== '') {
-      const normalized = String(rawStatus).trim().toLowerCase()
-      if (['active', 'open', 'opened', 'enabled', 'normal', 'online'].includes(normalized)) {
-        schoolStatus = 'active'
-      } else {
-        schoolStatus = normalized
-      }
-    }
-  }
+  const schoolStatus = schoolDoc && typeof schoolDoc.status === 'string' ? schoolDoc.status : 'invalid'
 
   if (schoolStatus !== 'active') {
     return { success: false, code: 'SCHOOL_NOT_ACTIVE', errCode: 'SCHOOL_NOT_ACTIVE', errMsg: '该校区尚未开放或已暂停运营，无法接单' }

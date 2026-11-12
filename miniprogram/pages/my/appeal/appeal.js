@@ -211,10 +211,6 @@ Page({
       let matchedAppeal = null
       if (latestRest && latestRest._id) {
         matchedAppeal = aList.find(a => a && a.restrictionId === latestRest._id)
-        // 兼容历史未写 restrictionId 的旧申诉数据：仅当申诉时间晚于等于当前限制创建时间时才予关联
-        if (!matchedAppeal && latestRest.createdAt) {
-          matchedAppeal = aList.find(a => a && !a.restrictionId && a.targetType !== 'post' && !a.postId && Number(a.createdAt) >= Number(latestRest.createdAt))
-        }
       }
 
       let appealData = {

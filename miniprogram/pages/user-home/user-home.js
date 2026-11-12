@@ -502,10 +502,6 @@ Page({
     })
   },
 
-  onUserRestrictionSuccess: function (e) {
-    console.log('[user-home] 处置成功回调:', e && e.detail)
-  },
-
   // 同步并加载马甲与主身份数据
   loadIdentityState: function () {
     const user = (app && app.userInfo) || null

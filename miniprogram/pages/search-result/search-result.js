@@ -196,15 +196,6 @@ Page({
     })
   },
 
-  // 兼容旧接口调用
-  switchType: function (e) {
-    this.onTapTab(e)
-  },
-
-  switchSort: function (e) {
-    this.onSelectSortOption(e)
-  },
-
   /**
    * 执行搜索
    * @param {boolean} isRefresh 是否重置刷新

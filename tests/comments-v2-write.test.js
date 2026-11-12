@@ -563,7 +563,7 @@ test('5. 内容安全、超长限制与停运校区拦截', async () => {
   assert.equal((await closedApi.main({ postId: 'post_closed', content: '正常内容' })).errCode, 'SCHOOL_NOT_ACTIVE')
 })
 
-test('6. 兼容性保证：未带 V2 标识的旧版传参原汁原味走旧逻辑', async () => {
+test('6. 旧版 pinglunnr/pd 请求被拒绝且不写入评论', async () => {
   const legacyPost = {
     _id: 'post_legacy',
     schoolId: 'tjarts',
@@ -583,7 +583,7 @@ test('6. 兼容性保证：未带 V2 标识的旧版传参原汁原味走旧逻�
     users: mockUsers
   }, 'openid_commenter')
 
-  // 旧版参数格式：pinglunnr + pd: ['', '']
+  // 新接口只接受 postId/content 等规范字段，不再把旧页面载荷当作发布请求。
   const legacyRes = await api.main({
     pinglunnr: {
       ssid: 'post_legacy',
@@ -594,11 +594,10 @@ test('6. 兼容性保证：未带 V2 标识的旧版传参原汁原味走旧逻�
     pd: [false, '']
   })
 
-  assert.equal(legacyRes.success, true, '旧版传参统一成功写入 V2')
-  // 验证统一写入了 post_comments，不再写入 ss_xx.huifunr
-  assert.equal(dbData.post_comments.length, 1)
-  assert.equal(dbData.post_comments[0].content, '旧版评论内容')
-  assert.equal(dbData.ss[0].ss_xx.huifunb, 1)
+  assert.equal(legacyRes.success, false)
+  assert.equal(legacyRes.errCode, 'INVALID_ARGUMENT')
+  assert.equal(dbData.post_comments.length, 0)
+  assert.equal(dbData.ss[0].ss_xx.huifunb, 0)
 })
 
 test('7. 同时回复不同评论与并发计数一致性', async () => {

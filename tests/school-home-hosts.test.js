@@ -50,6 +50,7 @@ test('P1-1 学校主页展示本校主持人团队并支持申请小主持弹窗
   const originalLoad = Module._load
   Module._load = function (request, parent, isMain) {
     if (request === '../../services/school-home-service') return mockSchoolHomeService
+    if (request === '../../services/school-contribution-service') return { beijingDay: () => '2026-11-11', getRanking: async () => ({ top: [], list: [] }) }
     return originalLoad.call(this, request, parent, isMain)
   }
 
@@ -122,6 +123,7 @@ test('P0-5 学校主页即使收到旧竞选数据也不展示投票入口', asy
       election: { _id: 'old-open', status: 'open', candidates: [{ userId: 'candidate' }] }
     }) }
     if (request === '../../services/admin-service') return { castHostElectionVote: async () => { voteCalls++ } }
+    if (request === '../../services/school-contribution-service') return { beijingDay: () => '2026-11-11', getRanking: async () => ({ top: [], list: [] }) }
     return oldLoad.call(this, request, parent, isMain)
   }
   try {
@@ -151,11 +153,9 @@ test('P0-5 学校主页数据读取保留公告与主持人，不调用已禁用
   const oldLoad = Module._load
   let electionReads = 0
   Module._load = function (request, parent, isMain) {
-    if (request === './home-service') return { getBannerConfig: async () => ({ lunbotu: [
-      {}, {}, {}, {}, { cover: 'qr.png' }, { gonggao: '学校公告' }
-    ] }) }
     if (request === './admin-service') return {
       listPublicHosts: async () => [{ userId: 'host' }],
+      listPublicAnnouncements: async () => ({ enabledV2: true, announcements: [{ content: '学校公告' }] }),
       getPublicElection: async () => { electionReads++; return { status: 'open' } }
     }
     return oldLoad.call(this, request, parent, isMain)
@@ -164,9 +164,9 @@ test('P0-5 学校主页数据读取保留公告与主持人，不调用已禁用
     delete require.cache[require.resolve('../miniprogram/services/school-home-service.js')]
     const service = require('../miniprogram/services/school-home-service.js')
     const app = { schoolConfigReady: true, getCurrentSchoolId: () => 'school-a',
-      getSchools: () => ({ 'school-a': { id: 'school-a', name: '测试大学', status: 'active' } }) }
+      getSchools: () => ({ 'school-a': { id: 'school-a', name: '测试大学', status: 'active', communityQrCode: 'qr.png' } }) }
     const result = await service.load(app)
-    assert.deepEqual(result.announcements, ['学校公告'])
+    assert.deepEqual(result.announcements.map(item => item.content), ['学校公告'])
     assert.equal(result.communityQrCode, 'qr.png')
     assert.equal(result.hosts.length, 1)
     assert.equal(result.election, null)

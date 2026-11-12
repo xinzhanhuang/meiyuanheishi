@@ -11,17 +11,6 @@ function schoolIdOf(value) {
   return typeof value === 'string' ? value.trim() : ''
 }
 
-function publishComment(pinglunnr, pd, contentSchoolId, identityId) {
-  const currentSchoolId = schoolIdOf(contentSchoolId) || schoolIdOf(pinglunnr && pinglunnr.schoolId)
-  if (!currentSchoolId) return missingSchool()
-  const activeIdentityId = identityId || (pinglunnr && pinglunnr.identityId) || ''
-  return callCloudFunction('fbpl', {
-    schoolId: currentSchoolId,
-    identityId: activeIdentityId,
-    pinglunnr: Object.assign({}, pinglunnr, { schoolId: currentSchoolId, identityId: activeIdentityId }), pd
-  })
-}
-
 function publishNearbyComment(pinglunnr, pd, contentSchoolId) {
   const currentSchoolId = schoolIdOf(contentSchoolId) || schoolIdOf(pinglunnr && pinglunnr.schoolId)
   if (!currentSchoolId) return missingSchool()
@@ -37,11 +26,7 @@ function rateNearbyPost(postId, rating, contentSchoolId) {
   return callCloudFunction('fbzbpj', { action: 'ratePost', id: postId, rating, schoolId })
 }
 
-function deleteComment(data) {
-  const schoolId = schoolIdOf(data && data.schoolId)
-  if (!schoolId) return missingSchool()
-  return callCloudFunction('delete', { _data: Object.assign({}, data, { schoolId }), type: 'ss' })
-}
+
 
 const _commentStateMap = new Map()
 
@@ -62,46 +47,6 @@ function clearCommentState(commentId) {
   } else {
     _commentStateMap.clear()
   }
-}
-
-function applyCommentState(comments) {
-  if (!Array.isArray(comments) || comments.length === 0) return { changed: false, list: comments }
-  let changed = false
-  const updatedList = comments.map(item => {
-    if (!item) return item
-    const id = item.pinglunID
-    if (!id) return item
-    const state = getCommentState(id)
-    if (!state) return item
-
-    let itemChanged = false
-    const cloned = Object.assign({}, item)
-    if (state.pllove !== undefined && cloned.pllove !== state.pllove) {
-      cloned.pllove = state.pllove
-      itemChanged = true
-    }
-    if (state.pldianzannb !== undefined && cloned.pldianzannb !== state.pldianzannb) {
-      cloned.pldianzannb = state.pldianzannb
-      itemChanged = true
-    }
-    if (itemChanged) {
-      changed = true
-      return cloned
-    }
-    return item
-  })
-  return { changed, list: updatedList }
-}
-
-function toggleLike(data) {
-  const schoolId = schoolIdOf(data && data.schoolId)
-  if (!schoolId) return missingSchool()
-  return callCloudFunction('dianzan', Object.assign({ type: 'sspinglun' }, data, { schoolId })).then(res => {
-    if (res && res.success && res.liked !== undefined && data.plid) {
-      notifyCommentState(data.plid, { pllove: res.liked })
-    }
-    return res
-  })
 }
 
 function checkText(text) {
@@ -251,7 +196,7 @@ function adaptReplyToViewModel(r, rootComment, postContext) {
   const isDeleted = r.status === 'deleted_by_user' || r.isPlaceholder === true
   
   const authorSnapshot = r.authorSnapshot || {}
-  const publicAuthorId = r.publicAuthorId || (r.isMask ? (r.identityId || 'mask') : (r.identityId || ''))
+  const publicAuthorId = r.publicAuthorId || ''
   const rawNickname = authorSnapshot.nickname || (r.isMask ? '匿名学友' : '校园用户')
   
   let displayName = rawNickname
@@ -275,13 +220,13 @@ function adaptReplyToViewModel(r, rootComment, postContext) {
     targetNickname: isDeleted ? '' : replyToNickname,
     photo: isDeleted ? '/images/message/touxiang1.png' : (authorSnapshot.avatar || '/images/message/touxiang1.png'),
     gender: isDeleted ? '' : (authorSnapshot.gender || ''),
-    wbnr: isDeleted ? '该回复已删除' : (r.content || r.wbnr || ''),
-    content: isDeleted ? '该回复已删除' : (r.content || r.wbnr || ''),
-    tp: isDeleted ? [] : (Array.isArray(r.images) ? r.images : (r.tp || [])),
+    wbnr: isDeleted ? '该回复已删除' : (r.content || ''),
+    content: isDeleted ? '该回复已删除' : (r.content || ''),
+    tp: isDeleted ? [] : (Array.isArray(r.images) ? r.images : []),
     images: isDeleted ? [] : (Array.isArray(r.images) ? r.images : []),
-    time: Number(r.createdAt || r.time || 0),
-    riqi: Number(r.createdAt || r.time || 0),
-    createdAt: Number(r.createdAt || r.time || 0),
+    time: Number(r.createdAt || 0),
+    riqi: Number(r.createdAt || 0),
+    createdAt: Number(r.createdAt || 0),
     plrid: publicAuthorId,
     identityId: publicAuthorId,
     publicAuthorId: publicAuthorId,
@@ -295,8 +240,8 @@ function adaptReplyToViewModel(r, rootComment, postContext) {
     bhfid: isDeleted ? '' : (replyToTarget.publicAuthorId || ''),
     bhfpl: '',
     lv: isDirectToRoot ? 1 : 2,
-    pldianzannb: isDeleted ? 0 : Math.max(0, Number(r.likeCount || r.pldianzannb || 0)),
-    likeCount: isDeleted ? 0 : Math.max(0, Number(r.likeCount || r.pldianzannb || 0)),
+    pldianzannb: isDeleted ? 0 : Math.max(0, Number(r.likeCount || 0)),
+    likeCount: isDeleted ? 0 : Math.max(0, Number(r.likeCount || 0)),
     pllove: isDeleted ? false : Boolean(r.pllove),
     status: r.status || (isDeleted ? 'deleted_by_user' : 'normal'),
     isPlaceholder: isDeleted
@@ -309,10 +254,10 @@ function adaptCommentToViewModel(c, postContext) {
   const isDeleted = c.status === 'deleted_by_user' || c.isPlaceholder === true
   
   const authorSnapshot = c.authorSnapshot || {}
-  const publicAuthorId = c.publicAuthorId || (c.isMask ? (c.identityId || 'mask') : (c.identityId || ''))
+  const publicAuthorId = c.publicAuthorId || ''
   
   const previewReplies = Array.isArray(c.previewReplies) ? c.previewReplies : []
-  const replyCount = Math.max(0, Number(c.replyCount || c.huifunb || 0))
+  const replyCount = Math.max(0, Number(c.replyCount || 0))
   
   const adaptedReplies = previewReplies.map(r => adaptReplyToViewModel(r, { commentId, _id: commentId }, postContext)).filter(Boolean)
   
@@ -333,12 +278,12 @@ function adaptCommentToViewModel(c, postContext) {
     name: isDeleted ? '已删除' : (authorSnapshot.nickname || (c.isMask ? '匿名学友' : '校园用户')),
     photo: isDeleted ? '/images/message/touxiang1.png' : (authorSnapshot.avatar || '/images/message/touxiang1.png'),
     gender: isDeleted ? '' : (authorSnapshot.gender || ''),
-    wbnr: isDeleted ? '该评论已删除' : (c.content || c.wbnr || ''),
-    content: isDeleted ? '该评论已删除' : (c.content || c.wbnr || ''),
-    tp: isDeleted ? [] : (Array.isArray(c.images) ? c.images : (c.tp || [])),
+    wbnr: isDeleted ? '该评论已删除' : (c.content || ''),
+    content: isDeleted ? '该评论已删除' : (c.content || ''),
+    tp: isDeleted ? [] : (Array.isArray(c.images) ? c.images : []),
     images: isDeleted ? [] : (Array.isArray(c.images) ? c.images : []),
-    time: Number(c.createdAt || c.time || 0),
-    createdAt: Number(c.createdAt || c.time || 0),
+    time: Number(c.createdAt || 0),
+    createdAt: Number(c.createdAt || 0),
     plrid: publicAuthorId,
     identityId: publicAuthorId,
     publicAuthorId: publicAuthorId,
@@ -349,8 +294,8 @@ function adaptCommentToViewModel(c, postContext) {
     authorSchoolVisible,
     authorSchoolLabel,
     authorSchoolId: isDeleted ? '' : authorSchoolId,
-    pldianzannb: isDeleted ? 0 : Math.max(0, Number(c.likeCount || c.pldianzannb || 0)),
-    likeCount: isDeleted ? 0 : Math.max(0, Number(c.likeCount || c.pldianzannb || 0)),
+    pldianzannb: isDeleted ? 0 : Math.max(0, Number(c.likeCount || 0)),
+    likeCount: isDeleted ? 0 : Math.max(0, Number(c.likeCount || 0)),
     pllove: isDeleted ? false : Boolean(c.pllove),
     huifunb: replyCount,
     replyCount: replyCount,
@@ -363,7 +308,7 @@ function adaptCommentToViewModel(c, postContext) {
     canReply: !isDeleted && c.canReply !== false,
     canLike: !isDeleted && c.canLike !== false,
     isFeatured: c.isFeatured === true,
-    isHot: isDeleted ? false : Boolean(c.isHot || (Number(c.likeCount || c.pldianzannb || 0) >= 10)),
+    isHot: isDeleted ? false : Boolean(c.isHot || Number(c.likeCount || 0) >= 10),
     isPinned: isDeleted ? false : Boolean(c.isPinned)
   }
 }
@@ -506,17 +451,13 @@ function reportCommentV2(params) {
 }
 
 module.exports = {
-  publishComment,
   publishNearbyComment,
   rateNearbyPost,
-  deleteComment,
-  toggleLike,
   checkText,
   checkImage,
   notifyCommentState,
   getCommentState,
   clearCommentState,
-  applyCommentState,
   getComments,
   getReplies,
   adaptCommentToViewModel,

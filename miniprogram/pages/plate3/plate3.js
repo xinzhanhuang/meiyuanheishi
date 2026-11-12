@@ -1,6 +1,5 @@
 var app = getApp()
 var utils = require('../../utils/util')
-var adminService = require('../../services/admin-service')
 var userService = require('../../services/user-service')
 var postService = require('../../services/post-service')
 var themeService = require('../../utils/theme')
@@ -29,18 +28,11 @@ Page({
     pageTitle: '我的发布',
     emptyTipText: '暂无发布内容~',
     footerTipText: '左滑可删除内容',
-    appealsMap: {},
     slideButtons: [{
       text: '删除',
       type: 'warn',
       extClass: 'delete-btn'
     }]
-  },
-
-  onShow() {
-    try {
-      themeService.applyThemeToPage(this)
-    } catch (_) {}
   },
 
   async onLoad(options) {
@@ -69,7 +61,7 @@ Page({
     this.setData({ pageTitle, emptyTipText, footerTipText, isFavoritesMode, ISorder })
 
     var originalArray = app.userInfo && app.userInfo.wenzhang || []
-    let initialList = this.normalizeWenzhang(originalArray, {})
+    let initialList = this.normalizeWenzhang(originalArray)
     if (ISorder === '1') {
       initialList = initialList.filter(item => item.type !== 'order')
     } else if (ISorder === '2') {
@@ -87,10 +79,13 @@ Page({
   },
 
   onShow() {
+    try {
+      themeService.applyThemeToPage(this)
+    } catch (_) {}
     this.refreshList()
   },
 
-  normalizeWenzhang(rawList, appealsMap) {
+  normalizeWenzhang(rawList) {
     return (Array.isArray(rawList) ? rawList : []).map(item => {
       const postId = item.id || item.postId || ''
       const type = item.type || 'post'
@@ -107,20 +102,11 @@ Page({
         isModeratedHidden = true
       }
 
-      const appeal = appealsMap && appealsMap[postId] || null
-      const appealStatus = appeal ? appeal.status : ''
-      let appealText = '申诉'
-      if (appealStatus === 'pending') appealText = '申诉处理中'
-      else if (appealStatus === 'approved') appealText = '申诉已通过'
-      else if (appealStatus === 'rejected') appealText = '申诉被驳回'
-
       return Object.assign({}, item, {
         postId,
         isModeratedHidden,
         moderationReason: item.moderationReason || (isModeratedHidden ? '因违反校园社区规范被隐藏' : ''),
-        formattedModeratedAt: item.moderatedAt ? formatTime(item.moderatedAt) : '',
-        appealStatus,
-        appealText
+        formattedModeratedAt: item.moderatedAt ? formatTime(item.moderatedAt) : ''
       })
     })
   },
@@ -138,23 +124,15 @@ Page({
       })
     }
 
-    return Promise.all([
-      app.ensureCurrentUser({ refresh: true }).catch(() => null),
-      adminService.listMyAppeals().catch(() => [])
-    ]).then(([user, appeals]) => {
-      const appealsList = Array.isArray(appeals) ? appeals : []
-      const appealsMap = {}
-      appealsList.forEach(a => {
-        if (a && a.postId) appealsMap[a.postId] = a
-      })
+    return app.ensureCurrentUser({ refresh: true }).catch(() => null).then(user => {
       const rawList = Array.isArray(user && user.wenzhang) ? user.wenzhang : (app.userInfo && app.userInfo.wenzhang || [])
-      let wenzhang = this.normalizeWenzhang(rawList, appealsMap)
+      let wenzhang = this.normalizeWenzhang(rawList)
       if (this.data.ISorder === '1') {
         wenzhang = wenzhang.filter(item => item.type !== 'order')
       } else if (this.data.ISorder === '2') {
         wenzhang = wenzhang.filter(item => item.type === 'order')
       }
-      this.setData({ wenzhang, appealsMap })
+      this.setData({ wenzhang })
     })
   },
 
@@ -195,67 +173,8 @@ Page({
     }
   },
 
-  showHiddenExplanation(article) {
-    const reason = article.moderationReason || '该帖已被隐藏，具体原因暂不可查'
-    const appealStatus = article.appealStatus
-    let content = reason
-    if (appealStatus === 'pending') content += '\n\n【申诉状态：正在审核中】'
-    else if (appealStatus === 'approved') content += '\n\n【申诉状态：已通过并恢复】'
-    else if (appealStatus === 'rejected') content += '\n\n【申诉状态：已被驳回】'
-
-    wx.showModal({
-      title: '帖子已隐藏',
-      content: content,
-      showCancel: !article.appealStatus,
-      confirmText: !article.appealStatus ? '我要申诉' : '知道了',
-      cancelText: '知道了',
-      success: (res) => {
-        if (res && res.confirm && !article.appealStatus) {
-          this.startAppealByPost(article)
-        }
-      }
-    })
-  },
-
-  startAppeal(e) {
-    const index = Number(e.currentTarget.dataset.index)
-    const article = (this.data.wenzhang || [])[index]
-    if (!article) return
-    this.startAppealByPost(article)
-  },
-
-  startAppealByPost(article) {
-    const postId = article.id || article.postId
-    const schoolId = article.schoolId || ''
-    if (article.appealStatus === 'pending') {
-      wx.showToast({ title: '申诉正在处理中', icon: 'none' })
-      return
-    }
-    wx.showModal({
-      title: '提交申诉',
-      content: '请填写申诉理由（作者可见，将由管理员复核）：',
-      editable: true,
-      placeholderText: '请输入申诉理由',
-      success: modal => {
-        if (!modal.confirm) return
-        const reason = String(modal.content || '').trim()
-        if (!reason) return wx.showToast({ title: '理由必填', icon: 'none' })
-        wx.showLoading({ title: '提交中' })
-        adminService.createPostAppeal(postId, reason, schoolId).then(() => {
-          wx.hideLoading()
-          wx.showToast({ title: '申诉已提交' })
-          this.refreshList()
-        }).catch(err => {
-          wx.hideLoading()
-          wx.showToast({ title: err.message || '提交失败', icon: 'none' })
-        })
-      }
-    })
-  },
-
   /* WeUI Slideview Button Tap */
   slideButtonTap(e) {
-    console.log('slide button tap', e.detail)
     if (e.detail.index === 0) {
       this.delete(e);
     }

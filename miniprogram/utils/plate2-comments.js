@@ -286,17 +286,7 @@ module.exports = {
     const item = isPinned ? this.data.pinnedComment : huifunr[index]
     if (!item) return
 
-    // V1 模式：直接展开本地预存数组
-    if (this.commentStorageVersion !== 2) {
-      if (isPinned) {
-        this.setData({ 'pinnedComment.zhankai': true })
-      } else {
-        this.setData({ [`ss_xx.ss_xx.huifunr[${index}].zhankai`]: true })
-      }
-      return
-    }
-
-    // V2 模式：检查是否需要从服务端拉取更多二级回复
+    // 检查是否需要从服务端拉取更多二级回复
     const currentReplies = Array.isArray(item.huifu) ? item.huifu : []
     const totalReplies = Number(item.replyCount || item.huifunb || 0)
 
@@ -492,7 +482,6 @@ module.exports = {
   },
 
   async loadMoreComments() {
-    if (this.commentStorageVersion !== 2) return
     if (this._loadingMoreComments) return
     if (!this._commentCursor || !this._commentCursor.hasMore) return
 
@@ -566,13 +555,11 @@ module.exports = {
   },
 
   retryLoadComments() {
-    if (this.commentStorageVersion === 2) {
-      this.setData({ commentsLoading: true, commentsLoadError: false })
-      if (typeof this.jiazai === 'function') {
-        this.jiazai(this.data.id)
-      } else {
-        this.refreshComments()
-      }
+    this.setData({ commentsLoading: true, commentsLoadError: false })
+    if (typeof this.jiazai === 'function') {
+      this.jiazai(this.data.id)
+    } else {
+      this.refreshComments()
     }
   },
 
@@ -586,42 +573,35 @@ module.exports = {
         ? activeIdentity.identityId
         : (pinglunnr && pinglunnr.identityId || '')
 
-      if (this.commentStorageVersion === 2) {
-        const content = typeof pinglunnr === 'string' ? pinglunnr : (pinglunnr && pinglunnr.wbnr || '')
-        const images = (pinglunnr && Array.isArray(pinglunnr.tp)) ? pinglunnr.tp : []
-        
-        // 幂等 token 闭环：在同一次发送的网络重试中保持稳定，发表成功或重新输入后轮转
-        let clientToken = this._currentCommentDraftToken
-        if (!clientToken) {
-          clientToken = 'cmt_' + Date.now() + '_' + Math.random().toString(36).substring(2, 9)
-          this._currentCommentDraftToken = clientToken
-        }
-
-        const params = {
-          postId: this.data.id,
-          schoolId: this.data.schoolId,
-          content,
-          images,
-          identityId: activeIdentityId,
-          clientToken
-        }
-
-        const inDefaultCommentState = this.data.input === '留下你的评论吧' && !this.data.xx && (!pd || !pd[1])
-        const replyContext = inDefaultCommentState ? {} : (this.data.huifub || this.data.xx || {})
-        const isReplying = Boolean(replyContext.rootCommentId || (pd && pd[1] !== ""))
-        if (isReplying) {
-          params.rootCommentId = replyContext.rootCommentId || (pd && pd[1]) || ''
-          params.replyToCommentId = replyContext.replyToCommentId || params.rootCommentId
-          params.replyToTarget = replyContext.replyToTarget || null
-        }
-
-        const result = await commentService.publishCommentV2(params)
-        this._currentCommentDraftToken = null
-        this.setData({ commentSubmitState: 'success' })
-        return result
+      const content = typeof pinglunnr === 'string' ? pinglunnr : (pinglunnr && pinglunnr.wbnr || '')
+      const images = (pinglunnr && Array.isArray(pinglunnr.tp)) ? pinglunnr.tp : []
+      // 幂等 token 闭环：在同一次发送的网络重试中保持稳定，发表成功或重新输入后轮转
+      let clientToken = this._currentCommentDraftToken
+      if (!clientToken) {
+        clientToken = 'cmt_' + Date.now() + '_' + Math.random().toString(36).substring(2, 9)
+        this._currentCommentDraftToken = clientToken
       }
 
-      const result = await commentService.publishComment(pinglunnr, pd, this.data.schoolId, activeIdentityId)
+      const params = {
+        postId: this.data.id,
+        schoolId: this.data.schoolId,
+        content,
+        images,
+        identityId: activeIdentityId,
+        clientToken
+      }
+
+      const inDefaultCommentState = this.data.input === '留下你的评论吧' && !this.data.xx && (!pd || !pd[1])
+      const replyContext = inDefaultCommentState ? {} : (this.data.huifub || this.data.xx || {})
+      const isReplying = Boolean(replyContext.rootCommentId || (pd && pd[1] !== ""))
+      if (isReplying) {
+        params.rootCommentId = replyContext.rootCommentId || (pd && pd[1]) || ''
+        params.replyToCommentId = replyContext.replyToCommentId || params.rootCommentId
+        params.replyToTarget = replyContext.replyToTarget || null
+      }
+
+      const result = await commentService.publishCommentV2(params)
+      this._currentCommentDraftToken = null
       this.setData({ commentSubmitState: 'success' })
       return result
     } catch (error) {

@@ -42,18 +42,8 @@ function isPostUnavailable(post, collectionName = 'ss') {
 }
 
 function resolveSchoolStatus(schoolDoc) {
-  if (!schoolDoc) return 'active'
-  const rawStatus = schoolDoc.status !== undefined ? schoolDoc.status : schoolDoc.state
-  if (rawStatus === true || rawStatus === 1) return 'active'
-  if (rawStatus === false || rawStatus === 0) return 'paused'
-  if (rawStatus !== undefined && rawStatus !== null && rawStatus !== '') {
-    const normalized = String(rawStatus).trim().toLowerCase()
-    if (['active', 'open', 'opened', 'enabled', 'normal', 'online'].includes(normalized)) {
-      return 'active'
-    }
-    return normalized
-  }
-  return 'active'
+  if (!schoolDoc) return 'invalid'
+  return typeof schoolDoc.status === 'string' ? schoolDoc.status : 'invalid'
 }
 
 async function isUserAdmin(db, userId, schoolId) {
@@ -277,12 +267,7 @@ exports.main = async (event = {}, context) => {
   let schoolDoc = null
   try {
     const sRes = await db.collection('schools').doc(postSchoolId).get().catch(() => null)
-    if (sRes && sRes.data) {
-      schoolDoc = sRes.data
-    } else {
-      const bySchoolId = await db.collection('schools').where({ schoolId: postSchoolId }).limit(1).get().catch(() => ({ data: [] }))
-      schoolDoc = bySchoolId.data && bySchoolId.data[0] || null
-    }
+    if (sRes && sRes.data) schoolDoc = sRes.data
   } catch (_) {}
 
   const schoolStatus = resolveSchoolStatus(schoolDoc)

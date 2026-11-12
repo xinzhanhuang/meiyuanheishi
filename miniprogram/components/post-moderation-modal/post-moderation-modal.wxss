@@ -142,11 +142,6 @@
   background: rgba(59, 130, 246, 0.04);
 }
 
-.tier-card.tier-freeze.tier-active {
-  border-color: #ef4444;
-  background: rgba(239, 68, 68, 0.04);
-}
-
 .tier-radio {
   width: 36rpx;
   height: 36rpx;

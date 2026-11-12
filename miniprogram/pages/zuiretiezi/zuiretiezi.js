@@ -357,11 +357,6 @@ Page({
     })
   },
 
-  // 兼容旧接口
-  xiangqing: function (e) {
-    this.toPostDetail(e)
-  },
-
   changetitle: function (e) {
     const val = Number(e.currentTarget.dataset.value)
     const map = ['hotTen', 'hotTopic', 'hotHistory']

@@ -39,6 +39,7 @@ test('黑市2.0: plate2 评论区点赞即时响应优化', async (t) => {
   function createPageInstance(customHuifunr = null) {
     const defaultHuifunr = [
       {
+        commentId: 'c_1',
         pinglunID: 'c_1',
         plrid: 'user_author_1',
         wbnr: '第一条评论',
@@ -48,6 +49,7 @@ test('黑市2.0: plate2 评论区点赞即时响应优化', async (t) => {
         dianzhanID: ['other_user_a', 'other_user_b']
       },
       {
+        commentId: 'c_2',
         pinglunID: 'c_2',
         plrid: 'user_author_2',
         wbnr: '第二条评论',
@@ -121,8 +123,8 @@ test('黑市2.0: plate2 评论区点赞即时响应优化', async (t) => {
     const page = createPageInstance()
     let networkFinished = false
 
-    const origToggle = commentService.toggleLike
-    commentService.toggleLike = async (data) => {
+    const origToggle = commentService.toggleLikeV2
+    commentService.toggleLikeV2 = async (data) => {
       await new Promise(r => setTimeout(r, 40))
       networkFinished = true
       return { success: true, liked: true }
@@ -154,7 +156,7 @@ test('黑市2.0: plate2 评论区点赞即时响应优化', async (t) => {
       assert.equal(comment.pllove, true)
       assert.equal(comment.pldianzannb, 3)
     } finally {
-      commentService.toggleLike = origToggle
+      commentService.toggleLikeV2 = origToggle
     }
   })
 
@@ -165,8 +167,8 @@ test('黑市2.0: plate2 评论区点赞即时响应优化', async (t) => {
     commentService.clearCommentState()
     const page = createPageInstance()
 
-    const origToggle = commentService.toggleLike
-    commentService.toggleLike = async () => ({ success: true, liked: false })
+    const origToggle = commentService.toggleLikeV2
+    commentService.toggleLikeV2 = async () => ({ success: true, liked: false })
 
     try {
       const event = {
@@ -186,7 +188,7 @@ test('黑市2.0: plate2 评论区点赞即时响应优化', async (t) => {
       assert.equal(comment.pllove, false)
       assert.equal(comment.pldianzannb, 0)
     } finally {
-      commentService.toggleLike = origToggle
+      commentService.toggleLikeV2 = origToggle
     }
   })
 
@@ -198,11 +200,11 @@ test('黑市2.0: plate2 评论区点赞即时响应优化', async (t) => {
     const page = createPageInstance()
     const calls = []
 
-    const origToggle = commentService.toggleLike
-    commentService.toggleLike = async (data) => {
-      calls.push(data.plid)
+    const origToggle = commentService.toggleLikeV2
+    commentService.toggleLikeV2 = async (data) => {
+      calls.push(data.commentId)
       await new Promise(r => setTimeout(r, 20))
-      return { success: true, liked: data.plid === 'c_1' ? true : false }
+      return { success: true, liked: data.commentId === 'c_1' ? true : false }
     }
 
     try {
@@ -221,7 +223,7 @@ test('黑市2.0: plate2 评论区点赞即时响应优化', async (t) => {
       assert.ok(calls.includes('c_1'))
       assert.ok(calls.includes('c_2'))
     } finally {
-      commentService.toggleLike = origToggle
+      commentService.toggleLikeV2 = origToggle
     }
   })
 
@@ -233,8 +235,8 @@ test('黑市2.0: plate2 评论区点赞即时响应优化', async (t) => {
     const page = createPageInstance()
     let requestCount = 0
 
-    const origToggle = commentService.toggleLike
-    commentService.toggleLike = async (data) => {
+    const origToggle = commentService.toggleLikeV2
+    commentService.toggleLikeV2 = async (data) => {
       requestCount++
       await new Promise(r => setTimeout(r, 30))
       // 模拟服务器按切换行为返回
@@ -261,7 +263,7 @@ test('黑市2.0: plate2 评论区点赞即时响应优化', async (t) => {
       assert.equal(page.data.ss_xx.ss_xx.huifunr[0].pldianzannb, 2, '最终点赞数应为基准数 2')
       assert.equal(requestCount, 2, '快速连点最多发送 2 次网络请求以对齐状态')
     } finally {
-      commentService.toggleLike = origToggle
+      commentService.toggleLikeV2 = origToggle
     }
   })
 
@@ -273,8 +275,8 @@ test('黑市2.0: plate2 评论区点赞即时响应优化', async (t) => {
     const page = createPageInstance()
     toastMessage = ''
 
-    const origToggle = commentService.toggleLike
-    commentService.toggleLike = async () => {
+    const origToggle = commentService.toggleLikeV2
+    commentService.toggleLikeV2 = async () => {
       await new Promise(r => setTimeout(r, 20))
       throw new Error('网络断开，请重试')
     }
@@ -300,7 +302,7 @@ test('黑市2.0: plate2 评论区点赞即时响应优化', async (t) => {
       assert.equal(shared.pllove, false, '共享状态应回滚')
       assert.equal(shared.pldianzannb, 2)
     } finally {
-      commentService.toggleLike = origToggle
+      commentService.toggleLikeV2 = origToggle
     }
   })
 
@@ -311,8 +313,8 @@ test('黑市2.0: plate2 评论区点赞即时响应优化', async (t) => {
     commentService.clearCommentState()
     const page = createPageInstance()
 
-    const origToggle = commentService.toggleLike
-    commentService.toggleLike = async () => ({ success: true, liked: true })
+    const origToggle = commentService.toggleLikeV2
+    commentService.toggleLikeV2 = async () => ({ success: true, liked: true })
 
     try {
       const ev = { currentTarget: { dataset: { plid: 'c_1', index0: 0 } } }
@@ -333,7 +335,7 @@ test('黑市2.0: plate2 评论区点赞即时响应优化', async (t) => {
       assert.equal(processed[0].pllove, true, 'c_1 应保留最新的点赞状态 true')
       assert.equal(processed[0].pldianzannb, 3, 'c_1 应保留最新的点赞数 3')
     } finally {
-      commentService.toggleLike = origToggle
+      commentService.toggleLikeV2 = origToggle
     }
   })
 
@@ -345,8 +347,8 @@ test('黑市2.0: plate2 评论区点赞即时响应优化', async (t) => {
     const page = createPageInstance()
     let setDataCalledAfterUnload = false
 
-    const origToggle = commentService.toggleLike
-    commentService.toggleLike = async () => {
+    const origToggle = commentService.toggleLikeV2
+    commentService.toggleLikeV2 = async () => {
       await new Promise(r => setTimeout(r, 30))
       return { success: true, liked: true }
     }
@@ -369,7 +371,7 @@ test('黑市2.0: plate2 评论区点赞即时响应优化', async (t) => {
       await p
       assert.equal(setDataCalledAfterUnload, false, '页面卸载后不应再触发 setData 校准')
     } finally {
-      commentService.toggleLike = origToggle
+      commentService.toggleLikeV2 = origToggle
     }
   })
 

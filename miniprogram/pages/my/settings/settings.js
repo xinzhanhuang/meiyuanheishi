@@ -1,5 +1,4 @@
 const themeService = require('../../../utils/theme');
-const userService = require('../../../services/user-service');
 
 const APPEARANCE_OPTIONS = [
   { key: 'light', name: '浅色模式' }

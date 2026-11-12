@@ -32,14 +32,10 @@ Page({
     //console.log(e.currentTarget.dataset.item)
     wx.setClipboardData({
       data: e.currentTarget.dataset.item,
-      success (res) {
-        console.log("成功")
-      }
     })
   },
   //获取
   huoqu(){
-    console.log(app.system1)
     if(app.system1==""||app.system1==undefined){
       //获取写入
       configService.getClientConfig()

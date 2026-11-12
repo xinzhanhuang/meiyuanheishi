@@ -149,25 +149,6 @@ page {
   overflow: hidden;
 }
 
-.recommend-top-itemshijian2 {
-  flex: 1;
-  width: auto;
-  display: flex;
-  height: inherit;
-  justify-content: space-between;
-  margin-left: 12rpx;
-  background: linear-gradient(135deg, #fff7f5 0%, #ffffff 100%);
-  border: 1rpx solid #ffe8e2;
-  box-shadow: 0 4rpx 12rpx rgba(235, 87, 87, 0.06);
-  border-radius: 16rpx;
-  overflow: hidden;
-}
-
-.recommend-top-itemshijian2.full-width {
-  margin-left: 0;
-  width: 100%;
-}
-
 /* 朵朵原版全校热帖（高度 120rpx，宽度与普通帖子卡片 96% 严格对齐，精致极简浅红描边) */
 .top-hot-card-wrap,
 .hot-strip-container {
@@ -321,16 +302,10 @@ page {
   line-height: 44rpx;
 }
 
-.item-hot-index.top-rank,
-.hot-strip-rank-num.top-rank {
-  color: #64748b;
-}
-
 /* 标题单行文本：加粗深色，超长自动截断 */
 .hot-card-title-text,
 .hot-content-flow,
-.hot-item-content,
-.hot-strip-text {
+.hot-item-content {
   flex: 1;
   min-width: 0;
   font-size: 28rpx;

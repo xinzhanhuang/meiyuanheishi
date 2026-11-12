@@ -199,6 +199,18 @@ function createStep3Fixture() {
   }
 }
 
+test('受限总部管理员不能利用运行时测试豁免执行主持人任命', async () => {
+  const fx = createStep3Fixture()
+  fx.dbState.users.doc_hq.ban = true
+  fx.setOpenid('openid-hq')
+  const adminAction = fx.loadCloudFn('cloudfunctions/adminAction/index.js')
+
+  const result = await adminAction.main({ action: 'appointHost', schoolId: 'A', userId: 'u_target', role: 'small_host' })
+  assert.equal(result.code, 'ACCOUNT_RESTRICTED')
+  assert.equal(fx.dbState.admin_logs.length, 0)
+  assert.equal(fx.dbState.admin_roles.length, 4)
+})
+
 test('1. big_host 校级处罚授权、跨校隔离与冻结自动进总部审核队列', async () => {
   const fx = createStep3Fixture()
   const adminAction = fx.loadCloudFn('cloudfunctions/adminAction/index.js')

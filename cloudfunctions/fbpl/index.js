@@ -44,23 +44,8 @@ async function resolveSchoolStatus(db, postSchoolId) {
   try {
     const sRes = await db.collection('schools').doc(postSchoolId).get()
     if (sRes && sRes.data) schoolDoc = sRes.data
-  } catch (_) {
-    try {
-      const byId = await db.collection('schools').where({ schoolId: postSchoolId }).limit(1).get()
-      if (byId.data && byId.data[0]) schoolDoc = byId.data[0]
-    } catch (_) {}
-  }
-  let status = 'active'
-  if (schoolDoc) {
-    const rawStatus = schoolDoc.status !== undefined ? schoolDoc.status : schoolDoc.state
-    if (rawStatus === true || rawStatus === 1) status = 'active'
-    else if (rawStatus === false || rawStatus === 0) status = 'paused'
-    else if (rawStatus !== undefined && rawStatus !== null && rawStatus !== '') {
-      const normalized = String(rawStatus).trim().toLowerCase()
-      if (['active', 'open', 'opened', 'enabled', 'normal', 'online'].includes(normalized)) status = 'active'
-      else status = normalized
-    }
-  }
+  } catch (_) {}
+  const status = schoolDoc && typeof schoolDoc.status === 'string' ? schoolDoc.status : 'invalid'
   schoolCache.set(postSchoolId, { status, cachedAt: now })
   return status
 }
@@ -143,16 +128,12 @@ async function handleCommentV2(event, context, wxContext, t_start, cachedPost = 
   if (actor.ban === true) return { success: false, code: 'ACCOUNT_BANNED', errCode: 'ACCOUNT_BANNED', message: '当前账号已被封禁' }
 
   // 2. 提取并校验 postId 与集合名
-  const postId = typeof event.postId === 'string' && event.postId.trim()
-    ? event.postId.trim()
-    : (event.pinglunnr && typeof event.pinglunnr.ssid === 'string' ? event.pinglunnr.ssid.trim() : '')
+  const postId = typeof event.postId === 'string' ? event.postId.trim() : ''
   if (!postId) {
     return { success: false, errCode: 'INVALID_ARGUMENT', errMsg: 'postId 不能为空' }
   }
 
-  const postCol = (event.pinglunnr && event.pinglunnr.liuyan)
-    ? 'tj'
-    : (event.collection === 'tianmeizhoubian' ? 'tianmeizhoubian' : 'ss')
+  const postCol = 'ss'
 
   // 3. 读取主帖并校验有效性、学校与存储版本
   let post = cachedPost
@@ -202,11 +183,7 @@ async function handleCommentV2(event, context, wxContext, t_start, cachedPost = 
   const t_school_end = Date.now()
 
   // 5. 校验发评内容安全与格式
-  const content = (typeof event.content === 'string' && event.content.trim())
-    ? event.content.trim()
-    : (event.pinglunnr && typeof event.pinglunnr.nr === 'string' && event.pinglunnr.nr.trim()
-      ? event.pinglunnr.nr.trim()
-      : (event.pinglunnr && typeof event.pinglunnr.wbnr === 'string' ? event.pinglunnr.wbnr.trim() : ''))
+  const content = typeof event.content === 'string' ? event.content.trim() : ''
   if (!content) {
     return { success: false, errCode: 'INVALID_COMMENT', errMsg: '评论内容不能为空' }
   }
@@ -214,16 +191,12 @@ async function handleCommentV2(event, context, wxContext, t_start, cachedPost = 
     return { success: false, errCode: 'CONTENT_TOO_LONG', errMsg: '评论内容不能超过1000字' }
   }
 
-  const rawImages = Array.isArray(event.images)
-    ? event.images
-    : (event.pinglunnr && Array.isArray(event.pinglunnr.tp) ? event.pinglunnr.tp : [])
+  const rawImages = Array.isArray(event.images) ? event.images : []
   const images = rawImages.filter(img => typeof img === 'string' && img.trim())
 
   // 6. 确定发评身份（主号 vs 马甲）
   const authorSchoolId = actor.homeSchoolId || actor.schoolId || (actor.userinfo && actor.userinfo.schoolId) || ''
-  const requestedIdentityId = typeof event.identityId === 'string' && event.identityId.trim()
-    ? event.identityId.trim()
-    : (event.pinglunnr && typeof event.pinglunnr.identityId === 'string' ? event.pinglunnr.identityId.trim() : '')
+  const requestedIdentityId = typeof event.identityId === 'string' ? event.identityId.trim() : ''
 
   let isMask = false
   let identityId = actor.userId
@@ -264,9 +237,6 @@ async function handleCommentV2(event, context, wxContext, t_start, cachedPost = 
   const explicitRootId = typeof event.rootCommentId === 'string' && event.rootCommentId.trim()
     ? event.rootCommentId.trim()
     : ''
-  const legacyReplyUserId = (!explicitRootId && event.pinglunnr && typeof event.pinglunnr.bhfid === 'string' && event.pinglunnr.bhfid.trim())
-    || (!explicitRootId && Array.isArray(event.pd) && event.pd[1] && typeof event.pd[1] === 'string' && event.pd[1] !== 'false' && event.pd[1] !== 'true' ? event.pd[1].trim() : '')
-
   const rootCommentId = explicitRootId
   const level = rootCommentId ? 2 : 1
 
@@ -274,13 +244,13 @@ async function handleCommentV2(event, context, wxContext, t_start, cachedPost = 
   let replyToCommentId = ''
   let replyToTarget = null
   let rootCommentDoc = null
-  let replyTargetUserId = legacyReplyUserId || ''
+  let replyTargetUserId = ''
   let needsTargetDoc = false
 
   if (level === 2) {
     replyToCommentId = typeof event.replyToCommentId === 'string' && event.replyToCommentId.trim()
       ? event.replyToCommentId.trim()
-      : (Array.isArray(event.pd) && event.pd[2] ? String(event.pd[2]).trim() : rootCommentId)
+      : rootCommentId
 
     needsTargetDoc = Boolean(replyToCommentId && replyToCommentId !== rootCommentId)
 
@@ -336,11 +306,7 @@ async function handleCommentV2(event, context, wxContext, t_start, cachedPost = 
   const t_target_end = Date.now()
 
   // 9. 幂等性校验（基于复合主键与事务保证天然排重）
-  const clientToken = typeof event.clientToken === 'string' && event.clientToken.trim()
-    ? event.clientToken.trim()
-    : (typeof event.idempotencyKey === 'string' && event.idempotencyKey.trim()
-      ? event.idempotencyKey.trim()
-      : (event.pinglunnr && typeof event.pinglunnr.clientToken === 'string' ? event.pinglunnr.clientToken.trim() : ''))
+  const clientToken = typeof event.clientToken === 'string' ? event.clientToken.trim() : ''
 
   if (clientToken) {
     if (!/^[a-zA-Z0-9_\-]{1,64}$/.test(clientToken)) {
@@ -755,7 +721,7 @@ async function handleCommentV2(event, context, wxContext, t_start, cachedPost = 
 
   const lzid = postDetail.lzid || post.authorId || post.userId || ''
 
-  // 1. 回复通知（二级回复或旧版带 bhfid 的回复）
+  // 1. 回复通知（二级回复）
   if (replyTargetUserId && replyTargetUserId !== actor.userId) {
     notificationPromises.push((async () => {
       try {
@@ -772,7 +738,7 @@ async function handleCommentV2(event, context, wxContext, t_start, cachedPost = 
             schoolId: postSchoolId,
             type: 'huifu',
             time: now,
-            bhfpl: (event.pinglunnr && event.pinglunnr.bhfpl) || event.bhfpl || (replyToTarget && replyToTarget.content) || (rootCommentDoc && rootCommentDoc.content) || (replyToTarget && replyToTarget.nickname) || '',
+            bhfpl: (rootCommentDoc && rootCommentDoc.content) || (replyToTarget && replyToTarget.nickname) || '',
             plnr: content,
             name: authorSnapshot.nickname,
             photo: authorSnapshot.avatar,
@@ -1012,16 +978,12 @@ exports.main = async (event = {}, context) => {
   if (!wxContext.OPENID) return { success: false, errCode: 'UNAUTHENTICATED' }
 
   // 1. 提取目标 postId 与集合名
-  const targetPostId = typeof event.postId === 'string' && event.postId.trim()
-    ? event.postId.trim()
-    : (event.pinglunnr && typeof event.pinglunnr.ssid === 'string' ? event.pinglunnr.ssid.trim() : '')
+  const targetPostId = typeof event.postId === 'string' ? event.postId.trim() : ''
   if (!targetPostId) {
     return { success: false, errCode: 'INVALID_ARGUMENT', errMsg: '缺少 postId' }
   }
 
-  const postCol = (event.pinglunnr && event.pinglunnr.liuyan)
-    ? 'tj'
-    : (event.collection === 'tianmeizhoubian' ? 'tianmeizhoubian' : 'ss')
+  const postCol = 'ss'
 
   // 2. 并行读取主帖权威记录与当前发评人（消除串行网络往返，立省50-100ms）
   const db = cloud.database()
@@ -1048,7 +1010,6 @@ exports._private = {
   mazhuRecipients,
   handleCommentV2,
   _setTrustedConfig: () => {},
-  isCommentsV2Enabled: () => true,
   // 仅供单测重置本地测试进程缓存，不能用于线上分布式跨实例清除
   _clearSchoolCache: () => schoolCache.clear()
 }

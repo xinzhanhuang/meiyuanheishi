@@ -455,8 +455,8 @@ test('学校状态硬拦截 1：paused 状态下服务端禁止发帖、派单�
 
   // 2. 评论与回复拦截 (fbpl)
   const commentRes = await commentEndpoint.main({
-    id: 'post-paused-normal',
-    ku: 'ss',
+    postId: 'post-paused-normal',
+    content: '尝试在暂停学校评论',
     schoolId: 'paused_school',
     pinglunnr: { wbnr: '尝试在暂停学校评论', ssid: 'post-paused-normal' },
     pd: []
@@ -516,8 +516,8 @@ test('学校状态硬拦截 2：preparing 状态下普通用户禁止发帖和�
 
   // 4. 评论与接单在 preparing 状态下同样拦截
   const commentRes = await commentEndpoint.main({
-    id: 'post-prep-order',
-    ku: 'ss',
+    postId: 'post-prep-order',
+    content: '筹备期评论',
     schoolId: 'prep_school',
     pinglunnr: { wbnr: '筹备期评论', ssid: 'post-prep-order' },
     pd: []

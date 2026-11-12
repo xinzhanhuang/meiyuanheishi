@@ -282,8 +282,8 @@ test('Phase 19: 小主持查看个人成长看板 (仅限本人增长、发帖�
   assert.equal(res.data.myContributions.suggestions, 2)
   assert.equal(res.data.myContributions.adoptedSuggestions, 1)
 
-  // 考核进行中
-  assert.equal(res.data.assessment.passed, false)
+  // 保留增长与贡献参考值，不再把旧指标当成考核标准。
+  assert.equal(res.data.assessment, undefined)
 })
 
 test('Phase 19: 大主持查看本校运营全盘 (涵盖用户规模、互助单、来源分布与团队排行)', async () => {

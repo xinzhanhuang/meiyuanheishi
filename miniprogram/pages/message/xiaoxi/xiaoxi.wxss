@@ -170,8 +170,8 @@ page {
 }
 
 .empty-icon-img {
-  width: 180rpx;
-  height: 180rpx;
+  width: 100rpx;
+  height: 135rpx;
   margin-bottom: 28rpx;
   opacity: 0.8;
 }

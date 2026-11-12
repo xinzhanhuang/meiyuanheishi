@@ -48,8 +48,8 @@
 
 .empty-image {
   opacity: 0.65;
-  width: 140rpx;
-  height: 166rpx;
+  width: 100rpx;
+  height: 135rpx;
   display: block;
   margin: 0 auto 24rpx;
 }
@@ -123,42 +123,6 @@
   text-overflow: ellipsis;
   white-space: nowrap;
   margin-right: 12rpx;
-}
-
-.appeal-action-box {
-  flex-shrink: 0;
-}
-
-.appeal-btn {
-  margin: 0 !important;
-  padding: 0 18rpx !important;
-  height: 44rpx !important;
-  line-height: 44rpx !important;
-  font-size: 22rpx !important;
-  background-color: #384f8f !important;
-  color: #fff !important;
-  border-radius: var(--ui-btn-radius-sm, 12rpx) !important;
-}
-
-.appeal-status-tag {
-  font-size: 20rpx;
-  padding: 4rpx 12rpx;
-  border-radius: 16rpx;
-}
-
-.appeal-pending {
-  background-color: #fff0db;
-  color: #e67e22;
-}
-
-.appeal-approved {
-  background-color: #eafaf1;
-  color: #27ae60;
-}
-
-.appeal-rejected {
-  background-color: #f2f3f4;
-  color: #7f8c8d;
 }
 
 .header-row {

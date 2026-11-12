@@ -245,13 +245,13 @@ test('Search V2: search-result executes post query and records history', async (
   assert.equal(resultInstance.data.searchedKeyword, '自行车')
 
   // 验证切换为最热讨论时，排序参数映射为 likes
-  resultInstance.switchSort({ currentTarget: { dataset: { sort: 'hot' } } })
+  resultInstance.onSelectSortOption({ currentTarget: { dataset: { sort: 'hot' } } })
   assert.equal(resultInstance.data.currentSort, 'hot')
   await resultInstance.doSearch(true)
   assert.equal(queryPostsParam.sort, 'likes', '最热讨论必须映射为合法排序 likes')
 
   // 验证品类 Tab 切换（全部 / 动态帖子 / 校园派单）
-  resultInstance.switchType({ currentTarget: { dataset: { type: 'order' } } })
+  resultInstance.onTapTab({ currentTarget: { dataset: { type: 'order' } } })
   assert.equal(resultInstance.data.currentType, 'order')
   await resultInstance.doSearch(true)
   assert.equal(queryPostsParam.contentType, 'order', '品类切换必须携带 contentType: order')

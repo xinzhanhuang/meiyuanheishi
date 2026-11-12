@@ -40,7 +40,8 @@ function normalizeSchool(record) {
     city: String(record.city || '').trim(),
     logo: String(record.logo || '').trim(),
     description: String(record.description || '').trim(),
-    contact: typeof record.contact === 'string' ? record.contact.trim() : ''
+    contact: typeof record.contact === 'string' ? record.contact.trim() : '',
+    communityQrCode: typeof record.communityQrCode === 'string' ? record.communityQrCode.trim() : ''
   }
 }
 

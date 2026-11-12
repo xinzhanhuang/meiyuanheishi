@@ -1170,11 +1170,6 @@ function hostGrantSummary(record, now = Date.now()) {
   }
 }
 
-function legacyHostAssessment(record) {
-  return !record || typeof record.recordType !== 'string' ||
-    !/^(small|big)_host_monthly_/.test(record.recordType)
-}
-
 async function listHostGrants(event, actor, roleRecords, requestId) {
   const v2 = v2Context(roleRecords.filter(item => item && item.schemaVersion === 2), actor.userId, '')
   if (!v2.isHqAdmin) return fail('PERMISSION_DENIED', '仅总部可查询主持人授权', requestId)
@@ -2026,7 +2021,6 @@ async function handleAppealsAction(event, actor, role, roleRecords, requestId, a
   if (isPostAppeal && !appealData.postId) return fail('POST_NOT_FOUND', '申诉缺少目标帖子', requestId)
   let target = null
   let currentDecision = null
-  let verifiedLegacyDecision = false
   if (isPostAppeal) {
     target = await readAppealPost(appealData.postId, appealData.postCollection)
     if (target.ambiguous || !target.post || !postSchoolId(target.post))
@@ -2050,20 +2044,6 @@ async function handleAppealsAction(event, actor, role, roleRecords, requestId, a
         originalModeratorUserId !== currentDecision.moderatorUserId)
       return fail('POST_STATE_CHANGED', '原处理人记录与当前帖子不一致', requestId)
     originalModeratorUserId = originalModeratorUserId || currentDecision.moderatorUserId
-    if (!originalModeratorUserId && target.post.moderationRequestId) {
-      const logResult = await db.collection('admin_logs').where({ requestId: target.post.moderationRequestId,
-        'target.postId': appealData.postId }).limit(2).get()
-      const matching = (logResult.data || []).filter(item => item &&
-        ['hideHostPost', 'hidePost'].includes(item.action) && item.after &&
-        item.after.moderationStatus === 'hidden' && item.actorIdType !== 'users._id')
-      if (matching.length === 1 && text(matching[0].actorId, 128)) {
-        const loggedUser = await db.collection('users').where({ userId: matching[0].actorId }).limit(1).get()
-        if (loggedUser.data && loggedUser.data.length === 1) {
-          originalModeratorUserId = matching[0].actorId
-          verifiedLegacyDecision = true
-        }
-      }
-    }
     const automaticReport = !originalModeratorUserId && currentDecision.reportCount >= 10 &&
       currentDecision.moderationSource === 'report_threshold'
     if (!originalModeratorUserId && !automaticReport && !isHqAdmin && !hostGrants.some(g => g.schoolId === appealSchoolId))
@@ -2111,8 +2091,7 @@ async function handleAppealsAction(event, actor, role, roleRecords, requestId, a
     const hostSource = (source === 'host_action' || source === 'small_host_suggestion') &&
       ['big_host', 'hq_admin'].includes(postToRestore.hostHiddenByRole)
     const reportSource = currentDecision.reportCount >= 10 && source === 'report_threshold'
-    const legacySource = source === 'legacy_admin' && verifiedLegacyDecision
-    if (!hostSource && !reportSource && !legacySource)
+    if (!hostSource && !reportSource)
       return fail('MANUAL_REVIEW_REQUIRED', '隐藏来源不明确，须由总部人工核实', requestId)
     if (!isHqAdmin && postToRestore.hostHiddenByRole === 'hq_admin') {
       return fail('PERMISSION_DENIED', '总部管理员隐藏的帖子须由总部恢复', requestId)
@@ -2433,31 +2412,6 @@ function getMonthRange(monthStr) {
   return { start, end, monthKey }
 }
 
-function parseKpiPeriod(event = {}) {
-  const period = String(event.period || event.month || '').trim()
-  const now = Date.now()
-  if (period === '7d') {
-    const start = now - 7 * 86400 * 1000
-    return { start, end: now, periodKey: '7d', periodLabel: '近7天', monthKey: '7d' }
-  }
-  if (period === '30d') {
-    const start = now - 30 * 86400 * 1000
-    return { start, end: now, periodKey: '30d', periodLabel: '近30天', monthKey: '30d' }
-  }
-  if (/^\d{4}-\d{2}$/.test(period)) {
-    const range = getMonthRange(period)
-    const parts = period.split('-')
-    return { start: range.start, end: range.end, periodKey: range.monthKey, periodLabel: `${parts[0]}年${Number(parts[1])}月`, monthKey: range.monthKey }
-  }
-  if (event.month) {
-    const range = getMonthRange(event.month)
-    return { start: range.start, end: range.end, periodKey: range.monthKey, periodLabel: range.monthKey, monthKey: range.monthKey }
-  }
-  // 默认近30天
-  const start = now - 30 * 86400 * 1000
-  return { start, end: now, periodKey: '30d', periodLabel: '近30天', monthKey: '30d' }
-}
-
 async function computeHostMetrics(userId, schoolId, start, end) {
   // 1. 真实拉新与转化
   const refRes = await db.collection('host_referral_events').where({
@@ -2526,7 +2480,7 @@ async function computeHostMetrics(userId, schoolId, start, end) {
           : (Array.isArray(detail.dianzanid) ? detail.dianzanid.length : 0)
         const comments = (detail.huifunb !== undefined && detail.huifunb !== null && !Number.isNaN(Number(detail.huifunb)))
           ? Math.max(0, Number(detail.huifunb))
-          : (Array.isArray(detail.huifunr) ? detail.huifunr.length : 0)
+          : 0
         receivedLikes += likes
         receivedComments += comments
       }
@@ -2567,216 +2521,6 @@ async function computeHostMetrics(userId, schoolId, start, end) {
     suggestions,
     adoptedSuggestions
   }
-}
-
-async function handleHostKpiAction(event, actor, roleRecords, requestId, action) {
-  const schoolId = actionSchool(event)
-  if (!schoolId) return fail('INVALID_ARGUMENT', '缺少学校参数', requestId)
-  const context = v2Context(roleRecords || [], actor.userId, schoolId)
-  const isHqAdmin = context.isHqAdmin
-  const isBigHost = context.schools.some(r => r.role === 'big_host' && r.schoolId === schoolId)
-  const isSmallHost = context.schools.some(r => r.role === 'small_host' && r.schoolId === schoolId)
-
-  const { start, end, periodKey, periodLabel, monthKey } = parseKpiPeriod(event)
-
-  if (action === 'getMyHostKpi') {
-    if (!isHqAdmin && !isBigHost && !isSmallHost) {
-      return fail('PERMISSION_DENIED', '非本校主持人无权查看KPI', requestId)
-    }
-    const currentRole = isHqAdmin ? 'hq_admin' : (isBigHost ? 'big_host' : 'small_host')
-    const metrics = await computeHostMetrics(actor.userId, schoolId, start, end)
-
-    const historyRes = await db.collection('host_assessments').where({
-      userId: actor.userId,
-      schoolId
-    }).orderBy('createdAt', 'desc').limit(100).get().catch(() => ({ data: [] }))
-
-    return ok({
-      userId: actor.userId,
-      schoolId,
-      role: currentRole,
-      period: periodKey,
-      periodLabel,
-      month: monthKey,
-      metrics,
-      rule: { minReferrals: 10, minPosts: 5, minSuggestions: 2 },
-      history: (historyRes.data || []).filter(legacyHostAssessment).slice(0, 12)
-    }, requestId)
-  }
-
-  if (action === 'listSchoolHostKpis') {
-    if (!isHqAdmin) {
-      return fail('PERMISSION_DENIED', '仅总部可查看完整主持人KPI列表', requestId)
-    }
-    const roleQuery = {
-      schemaVersion: 2,
-      active: true
-    }
-    if (schoolId !== '*') {
-      roleQuery.schoolId = schoolId
-    }
-    if (!isHqAdmin) {
-      roleQuery.role = 'small_host'
-    } else {
-      roleQuery.role = db.command.in(['big_host', 'small_host'])
-    }
-
-    const smallHostsRes = await db.collection('admin_roles').where(roleQuery).limit(100).get().catch(() => ({ data: [] }))
-
-    const list = []
-    for (const grant of (smallHostsRes.data || [])) {
-      const grantSchoolId = grant.schoolId || schoolId
-      const metrics = await computeHostMetrics(grant.userId, grantSchoolId, start, end)
-      const uRes = await db.collection('users').where({ userId: grant.userId }).limit(1).get().catch(() => ({ data: [] }))
-      const u = uRes.data && uRes.data[0]
-
-      const latestAssessRes = await db.collection('host_assessments')
-        .where({ userId: grant.userId, schoolId: grantSchoolId })
-        .orderBy('createdAt', 'desc')
-        .limit(100)
-        .get()
-        .catch(() => ({ data: [] }))
-      const latestAssessment = (latestAssessRes.data || []).find(legacyHostAssessment) || null
-
-      list.push({
-        userId: grant.userId,
-        schoolId: grantSchoolId,
-        role: grant.role,
-        roleName: grant.role === 'big_host' ? '大主持人' : '小主持人',
-        username: (u && u.userinfo && u.userinfo.username) || (grant.role === 'big_host' ? '大主持人' : '小主持人'),
-        userphoto: (u && u.userinfo && u.userinfo.userphoto) || '',
-        metrics,
-        grantCreatedAt: grant.createdAt,
-        latestAssessment
-      })
-    }
-    return ok({ list, schoolId, period: periodKey, periodLabel, month: monthKey }, requestId)
-  }
-
-  if (action === 'recordHostAssessment') {
-    if (!isHqAdmin) {
-      return fail('PERMISSION_DENIED', '仅总部可记录人工考核', requestId)
-    }
-    const targetUserId = text(event.targetUserId, 128)
-    if (!targetUserId) return fail('INVALID_ARGUMENT', '被考核用户ID必填', requestId)
-    const rating = text(event.rating, 32)
-    const validRatings = ['excellent', 'good', 'needs_improvement']
-    if (!validRatings.includes(rating)) {
-      return fail('INVALID_ARGUMENT', '考核结果无效，必须为优秀、合格或待改进', requestId)
-    }
-    const comments = text(event.comments, 500)
-    if (!comments) {
-      return fail('INVALID_ARGUMENT', '请填写评价意见', requestId)
-    }
-    const targetSchoolId = schoolId
-
-    const targetRoleRes = await db.collection('admin_roles').where({
-      schemaVersion: 2,
-      userId: targetUserId,
-      schoolId: targetSchoolId,
-      active: true
-    }).limit(5).get().catch(() => ({ data: [] }))
-    const targetGrant = targetRoleRes.data && targetRoleRes.data[0]
-    if (!targetGrant) {
-      return fail('TARGET_NOT_HOST', '目标用户不是该校活跃主持人', requestId)
-    }
-    if (!isHqAdmin && targetGrant.role !== 'small_host') {
-      return fail('PERMISSION_DENIED', '校园大主持仅可考核本校小主持', requestId)
-    }
-
-    const metricsSnapshot = await computeHostMetrics(targetUserId, targetSchoolId, start, end)
-    const ratingTextMap = {
-      excellent: '优秀',
-      good: '合格',
-      needs_improvement: '待改进'
-    }
-
-    const now = Date.now()
-    const assessId = `assess_${targetSchoolId}_${targetUserId}_${now}`
-    const record = {
-      _id: assessId,
-      userId: targetUserId,
-      schoolId: targetSchoolId,
-      targetRole: targetGrant.role,
-      period: periodKey,
-      periodLabel,
-      rating,
-      ratingText: ratingTextMap[rating] || rating,
-      comments,
-      metricsSnapshot,
-      evaluatedBy: actor.userId,
-      evaluatorRole: isHqAdmin ? 'hq_admin' : 'big_host',
-      createdAt: now
-    }
-
-    await db.collection('host_assessments').doc(assessId).set({ data: record })
-
-    await appendLog(db, logData(actor, isHqAdmin ? 'hq_admin' : 'big_host', 'recordHostAssessment', requestId,
-      { targetUserId, schoolId: targetSchoolId, assessId, rating }, null, { rating, comments }, targetSchoolId, { assessId }))
-
-    return ok({ assessment: record }, requestId)
-  }
-
-  if (action === 'listHostAssessments') {
-    const targetUserId = text(event.targetUserId, 128)
-    if (!isHqAdmin) {
-      if (targetUserId && targetUserId !== actor.userId) {
-        return fail('PERMISSION_DENIED', '无权查看他人考核记录', requestId)
-      }
-    }
-    const query = { schoolId }
-    if (targetUserId) {
-      query.userId = targetUserId
-    } else if (!isHqAdmin) {
-      query.userId = actor.userId
-    }
-
-    const res = await db.collection('host_assessments')
-      .where(query)
-      .orderBy('createdAt', 'desc')
-      .limit(100)
-      .get()
-      .catch(() => ({ data: [] }))
-
-    return ok({ assessments: (res.data || []).filter(legacyHostAssessment).slice(0, 50), schoolId }, requestId)
-  }
-
-  if (action === 'settleHostMonthlyAssessment') {
-    if (!isHqAdmin) return fail('PERMISSION_DENIED', '仅总部可执行月度结算', requestId)
-    const smallHostsRes = await db.collection('admin_roles').where({
-      schemaVersion: 2,
-      schoolId,
-      role: 'small_host',
-      active: true
-    }).limit(100).get().catch(() => ({ data: [] }))
-
-    const settled = []
-    const now = Date.now()
-    for (const grant of (smallHostsRes.data || [])) {
-      const metrics = await computeHostMetrics(grant.userId, schoolId, start, end)
-      const assessId = `assess_${schoolId}_${grant.userId}_${monthKey}`
-      const passed = metrics.referrals >= 10 && metrics.posts >= 5 && metrics.suggestions >= 2
-      const status = passed ? 'pass' : 'fail'
-      const record = {
-        _id: assessId,
-        userId: grant.userId,
-        schoolId,
-        role: 'small_host',
-        month: monthKey,
-        metrics,
-        status,
-        settledBy: actor.userId,
-        settledAt: now
-      }
-      await db.collection('host_assessments').doc(assessId).set({ data: record }).catch(err => {
-        console.warn('保存月结记录异常:', err)
-      })
-      settled.push(record)
-    }
-    return ok({ settled, schoolId, month: monthKey, count: settled.length }, requestId)
-  }
-
-  return fail('UNKNOWN_ACTION', '未知的KPI操作', requestId)
 }
 
 // Natural-month assessments are independent from the legacy KPI/manual evaluation.
@@ -2958,7 +2702,6 @@ async function getOperationsDashboard(event, actor, roleRecords, requestId) {
   // 1. 小主持视角
   if (isSmallHost && !isBigHost && !isHqAdmin) {
     const metrics = await computeHostMetrics(actor.userId, activeSchoolId, start, end)
-    const passed = metrics.referrals >= 10 && metrics.posts >= 5 && metrics.suggestions >= 2
     return ok({
       view: 'small_host',
       role: 'small_host',
@@ -2973,10 +2716,6 @@ async function getOperationsDashboard(event, actor, roleRecords, requestId) {
         posts: metrics.posts,
         suggestions: metrics.suggestions,
         adoptedSuggestions: metrics.adoptedSuggestions
-      },
-      assessment: {
-        passed,
-        requirements: { minReferrals: 10, minPosts: 5, minSuggestions: 2 }
       }
     }, requestId)
   }
@@ -3124,238 +2863,6 @@ async function getOperationsDashboard(event, actor, roleRecords, requestId) {
   }
 
   return ok(Object.assign({ view: 'big_host', role: 'big_host' }, schoolDetail), requestId)
-}
-
-async function getPublicElection(event, actor, requestId) {
-  const schoolId = actionSchool(event)
-  if (!schoolId) return fail('INVALID_ARGUMENT', '缺少学校参数', requestId)
-  const eleRes = await db.collection('host_elections').where({
-    schoolId,
-    status: 'open'
-  }).orderBy('createdAt', 'desc').limit(1).get().catch(() => ({ data: [] }))
-
-  const election = eleRes.data && eleRes.data[0]
-  if (!election) {
-    return ok({ election: null, schoolId }, requestId)
-  }
-
-  const candidates = []
-  for (const cUserId of (election.candidateUserIds || [])) {
-    const voteCountRes = await db.collection('host_election_votes').where({
-      electionId: election._id,
-      candidateUserId: cUserId
-    }).count().catch(() => ({ total: 0 }))
-    const uRes = await db.collection('users').where({ userId: cUserId }).limit(1).get().catch(() => ({ data: [] }))
-    const u = uRes.data && uRes.data[0]
-    candidates.push({
-      userId: cUserId,
-      username: u && u.userinfo && u.userinfo.username || '候选人',
-      userphoto: u && u.userinfo && u.userinfo.userphoto || '',
-      voteCount: voteCountRes.total || 0
-    })
-  }
-
-  let hasVoted = false
-  let votedCandidateUserId = null
-  if (actor && actor.userId) {
-    const myVoteRes = await db.collection('host_election_votes').where({
-      electionId: election._id,
-      voterUserId: actor.userId
-    }).limit(1).get().catch(() => ({ data: [] }))
-    if (myVoteRes.data && myVoteRes.data.length > 0) {
-      hasVoted = true
-      votedCandidateUserId = myVoteRes.data[0].candidateUserId
-    }
-  }
-
-  return ok({
-    election: {
-      _id: election._id,
-      schoolId: election.schoolId,
-      title: election.title,
-      status: election.status,
-      startTime: election.startTime,
-      endTime: election.endTime,
-      candidates,
-      hasVoted,
-      votedCandidateUserId
-    },
-    schoolId
-  }, requestId)
-}
-
-async function castHostElectionVote(event, actor, requestId) {
-  const electionId = text(event.electionId, 128)
-  const candidateUserId = text(event.candidateUserId, 128)
-  if (!electionId || !candidateUserId) return fail('INVALID_ARGUMENT', '竞选ID和候选人必填', requestId)
-
-  const eleDoc = await db.collection('host_elections').doc(electionId).get().catch(() => ({ data: null }))
-  const election = eleDoc.data
-  if (!election || election.status !== 'open') return fail('INVALID_STATE', '该竞选未处于开放投票期', requestId)
-
-  const now = Date.now()
-  if (election.startTime && now < election.startTime) return fail('INVALID_STATE', '竞选投票尚未开始', requestId)
-  if (election.endTime && now > election.endTime) return fail('INVALID_STATE', '竞选投票已经截止', requestId)
-
-  if (!election.candidateUserIds || !election.candidateUserIds.includes(candidateUserId)) {
-    return fail('INVALID_ARGUMENT', '所投候选人不在候选名单中', requestId)
-  }
-
-  if (actor.registrationCompleted !== true) {
-    return fail('REGISTRATION_REQUIRED', '请先完成学生认证注册后再投票', requestId)
-  }
-  const actorSchool = actor.schoolId || actor.homeSchoolId
-  if (!actorSchool || actorSchool !== election.schoolId) {
-    return fail('SCHOOL_SCOPE_DENIED', '仅本校认证学生可参与本校竞选投票', requestId)
-  }
-
-  const voteId = `vote_${electionId}_${actor.userId}`
-  const existingVote = await db.collection('host_election_votes').doc(voteId).get().catch(() => ({ data: null }))
-  if (existingVote.data) {
-    return fail('ALREADY_VOTED', '每位同学每场竞选限投一票', requestId)
-  }
-
-  await db.collection('host_election_votes').doc(voteId).set({
-    data: {
-      electionId,
-      schoolId: election.schoolId,
-      voterUserId: actor.userId,
-      candidateUserId,
-      createdAt: now
-    }
-  })
-
-  return ok({ electionId, candidateUserId, success: true }, requestId)
-}
-
-async function handleElectionAdminAction(event, actor, roleRecords, requestId, action) {
-  const isHqAdmin = v2Context(roleRecords || [], actor.userId, '').isHqAdmin
-  if (!isHqAdmin) return fail('PERMISSION_DENIED', '仅总部可发起或决议竞选', requestId)
-
-  const now = Date.now()
-  if (action === 'createHostElection') {
-    const schoolId = actionSchool(event)
-    const title = text(event.title, 100) || '校园大主持人竞选'
-    const candidateUserIds = Array.isArray(event.candidateUserIds) ? event.candidateUserIds.map(id => text(id, 128)).filter(Boolean) : []
-    if (!schoolId || !candidateUserIds.length) return fail('INVALID_ARGUMENT', '学校与候选人列表必填', requestId)
-
-    for (const cUserId of candidateUserIds) {
-      const grantRes = await db.collection('admin_roles').where({
-        schemaVersion: 2,
-        schoolId,
-        userId: cUserId,
-        role: 'small_host',
-        active: true
-      }).limit(1).get()
-      if (!grantRes.data || !grantRes.data.length) {
-        return fail('CANDIDATE_NOT_QUALIFIED', `候选人 ${cUserId} 须为本校有效小主持人`, requestId)
-      }
-    }
-
-    const electionId = `elec_${schoolId}_${now}`
-    const electionData = {
-      id: electionId,
-      schoolId,
-      title,
-      candidateUserIds,
-      status: 'open',
-      startTime: Number(event.startTime) || now,
-      endTime: Number(event.endTime) || (now + 7 * 24 * 3600 * 1000),
-      createdBy: actor.userId,
-      createdAt: now,
-      updatedAt: now
-    }
-
-    await db.collection('host_elections').doc(electionId).set({ data: electionData })
-    await appendLog(db, logData(actor, { role: 'hq_admin' }, 'createHostElection', requestId,
-      { electionId, schoolId }, null, { status: 'open' }, schoolId, { success: true }))
-
-    return ok({ electionId, schoolId, status: 'open' }, requestId)
-  }
-
-  if (action === 'resolveHostElection') {
-    const electionId = text(event.electionId, 128)
-    const decision = text(event.decision, 32)
-    const winnerUserId = text(event.winnerUserId, 128)
-    const reason = text(event.reason, 1000)
-    if (!electionId || !['appoint_candidate', 'keep_incumbent', 'cancel'].includes(decision) || !reason) {
-      return fail('INVALID_ARGUMENT', '决议参数无效', requestId)
-    }
-
-    const eleDoc = await db.collection('host_elections').doc(electionId).get().catch(() => ({ data: null }))
-    const election = eleDoc.data
-    if (!election || election.status !== 'open') return fail('INVALID_STATE', '该竞选未处于开放状态', requestId)
-    const schoolId = election.schoolId
-
-    if (decision === 'appoint_candidate') {
-      if (!winnerUserId || !election.candidateUserIds.includes(winnerUserId)) {
-        return fail('INVALID_ARGUMENT', '胜出者须在候选名单中', requestId)
-      }
-
-      const currentBigHosts = await db.collection('admin_roles').where({
-        schemaVersion: 2,
-        schoolId,
-        role: 'big_host',
-        active: true
-      }).limit(10).get()
-
-      for (const oldBig of (currentBigHosts.data || [])) {
-        if (oldBig.userId !== winnerUserId) {
-          await db.collection('admin_roles').doc(oldBig._id).update({
-            data: { role: 'small_host', updatedAt: now, updatedBy: actor.userId }
-          })
-        }
-      }
-
-      const winnerOldRoles = await db.collection('admin_roles').where({
-        schemaVersion: 2,
-        schoolId,
-        userId: winnerUserId,
-        active: true
-      }).limit(10).get().catch(() => ({ data: [] }))
-
-      const seatId = hostSeatId(winnerUserId, schoolId)
-      for (const oldRole of (winnerOldRoles.data || [])) {
-        if (oldRole._id !== seatId) {
-          await db.collection('admin_roles').doc(oldRole._id).update({
-            data: { active: false, updatedAt: now, updatedBy: actor.userId }
-          })
-        }
-      }
-
-      await db.collection('admin_roles').doc(seatId).set({
-        data: {
-          schemaVersion: 2,
-          subjectIdType: 'userId',
-          userId: winnerUserId,
-          schoolId,
-          role: 'big_host',
-          active: true,
-          createdAt: now,
-          updatedAt: now,
-          createdBy: actor.userId,
-          updatedBy: actor.userId
-        }
-      })
-    }
-
-    const update = {
-      status: 'closed',
-      decision,
-      winnerUserId: decision === 'appoint_candidate' ? winnerUserId : null,
-      resolvedBy: actor.userId,
-      resolveReason: reason,
-      resolvedAt: now,
-      updatedAt: now
-    }
-    await db.collection('host_elections').doc(electionId).update({ data: update })
-    await appendLog(db, logData(actor, { role: 'hq_admin' }, 'resolveHostElection', requestId,
-      { electionId, schoolId, decision }, { status: 'open' }, { status: 'closed', decision }, schoolId, { success: true }))
-
-    return ok({ electionId, decision, winnerUserId: update.winnerUserId, status: 'closed' }, requestId)
-  }
-
-  return fail('UNKNOWN_ACTION', '未知竞选操作', requestId)
 }
 
 function generateFingerprint(content = '') {
@@ -3731,41 +3238,24 @@ async function main(event = {}, context) {
   const actor = await readActor(openid)
   if (!actor) return fail('USER_NOT_FOUND', '用户不存在', requestId)
   if (!actor.userId) return fail('USER_ID_MISSING', '当前用户缺少永久 ID', requestId)
-  if (action === 'getPublicElection') return getPublicElection(event, actor, requestId)
-  if (action === 'castHostElectionVote') return castHostElectionVote(event, actor, requestId)
-
   const USER_SELF_ACTIONS = [
     'checkRestriction', 'getMyRestrictions', 'listMyAppeals', 'createAppeal',
-    'getPublicElection', 'castHostElectionVote', 'trackGrowthEvent', 'listPublicHosts',
+    'trackGrowthEvent', 'listPublicHosts',
     'listPublicAnnouncements', 'submitHostApplication', 'getMyHostApplication',
     'getContext', 'getHqHome', 'listUserRestrictions', 'restoreRestriction', 'restrictUser',
     'listAppeals', 'processAppeal', 'dashboard', 'listUsers', 'getUser'
   ]
 
-  // 测试阶段特性：小程序实际运行测试期间，即便管理员账号被封禁，也允许在管理后台自由执行所有操作以闭环测试。
-  // 若处于自动化单元测试环境，则保持安全拦截测试用例的原有预期。
-  const isRunningUnitTests = Boolean(process.env.NODE_TEST_CONTEXT || process.env.NODE_ENV === 'test' || (Array.isArray(process.argv) && process.argv.some(a => typeof a === 'string' && a.includes('test'))))
-  const ALLOW_RESTRICTED_ADMIN_IN_TEST = !isRunningUnitTests
-
   let roleRecords = null
-  const needRoleCheck = action === 'getContext' || action === 'getHqHome' || action === 'getOperationsDashboard' || action === 'listHostGrants' || action === 'appointHost' || action === 'revokeHost' || action === 'listAppeals' || action === 'processAppeal' || action === 'getMyHostKpi' || action === 'listSchoolHostKpis' || action === 'settleHostMonthlyAssessment' || action === 'recordHostAssessment' || action === 'listHostAssessments' || action === 'getSmallHostMonthlyProgress' || action === 'listSmallHostMonthlyResults' || action === 'getBigHostMonthlyProgress' || action === 'listBigHostMonthlyResults' || action === 'createHostElection' || action === 'resolveHostElection' || action === 'listSpamSamples' || action === 'createSpamSample' || action === 'toggleSpamSampleStatus' || action === 'deleteComment' || action === 'hideComment' || action === 'restoreComment' || action === 'listCampusAuthTodos' || action === 'reviewCampusAuth' || ['restrictUser', 'restoreRestriction', 'emergencyFreeze', 'createGlobalBanRequest', 'listUserRestrictions', 'listSchoolsAdmin', 'createSchool', 'updateSchoolConfig', 'setSchoolStatus', 'listSchoolAnnouncementsAdmin', 'createSchoolAnnouncement', 'updateSchoolAnnouncement', 'setSchoolAnnouncementStatus', 'listHostApplicationsAdmin', 'resolveHostApplication'].includes(action) || V2_CONTENT_ACTIONS.includes(action)
+  const needRoleCheck = action === 'getContext' || action === 'getHqHome' || action === 'getOperationsDashboard' || action === 'listHostGrants' || action === 'appointHost' || action === 'revokeHost' || action === 'listAppeals' || action === 'processAppeal' || action === 'getSmallHostMonthlyProgress' || action === 'listSmallHostMonthlyResults' || action === 'getBigHostMonthlyProgress' || action === 'listBigHostMonthlyResults' || action === 'listSpamSamples' || action === 'createSpamSample' || action === 'toggleSpamSampleStatus' || action === 'deleteComment' || action === 'hideComment' || action === 'restoreComment' || action === 'listCampusAuthTodos' || action === 'reviewCampusAuth' || ['restrictUser', 'restoreRestriction', 'emergencyFreeze', 'createGlobalBanRequest', 'listUserRestrictions', 'listSchoolsAdmin', 'createSchool', 'updateSchoolConfig', 'setSchoolStatus', 'listSchoolAnnouncementsAdmin', 'createSchoolAnnouncement', 'updateSchoolAnnouncement', 'setSchoolAnnouncementStatus', 'listHostApplicationsAdmin', 'resolveHostApplication'].includes(action) || V2_CONTENT_ACTIONS.includes(action)
 
-  if (needRoleCheck || ALLOW_RESTRICTED_ADMIN_IN_TEST) {
+  if (needRoleCheck) {
     roleRecords = await readActiveRoleRecords(actor.userId)
   }
 
   if (!USER_SELF_ACTIONS.includes(action)) {
     if (actor.ban === true || await activeGlobalRestriction(actor.userId)) {
-      let isPermittedAdminInTest = false
-      if (ALLOW_RESTRICTED_ADMIN_IN_TEST && roleRecords && roleRecords.length > 0) {
-        const testCtx = v2Context(roleRecords, actor.userId, '')
-        if (testCtx && (testCtx.isHqAdmin || (testCtx.schools && testCtx.schools.length > 0))) {
-          isPermittedAdminInTest = true
-        }
-      }
-      if (!isPermittedAdminInTest) {
-        return fail('ACCOUNT_RESTRICTED', '管理员账号已被限制，无法执行管理操作', requestId)
-      }
+      return fail('ACCOUNT_RESTRICTED', '管理员账号已被限制，无法执行管理操作', requestId)
     }
   }
   const role = await readRole(actor, roleRecords)
@@ -3781,7 +3271,6 @@ async function main(event = {}, context) {
   }
   if (action === 'listHostGrants') return listHostGrants(event, actor, roleRecords, requestId)
   if (action === 'appointHost' || action === 'revokeHost') return changeHostGrant(event, actor, roleRecords, requestId, action)
-  if (action === 'createHostElection' || action === 'resolveHostElection') return handleElectionAdminAction(event, actor, roleRecords, requestId, action)
   if (action === 'listSpamSamples' || action === 'createSpamSample' || action === 'toggleSpamSampleStatus') {
     return handleSpamSampleAction(event, actor, role, roleRecords, requestId, action)
   }
@@ -3799,9 +3288,6 @@ async function main(event = {}, context) {
   // 申诉是普通用户能力，必须在管理角色校验之前处理。
   if (action === 'createAppeal') return createAppeal(event, actor, role, requestId)
   if (action === 'listAppeals' || action === 'processAppeal') return handleAppealsAction(event, actor, role, roleRecords, requestId, action)
-  if (['getMyHostKpi', 'listSchoolHostKpis', 'settleHostMonthlyAssessment', 'recordHostAssessment', 'listHostAssessments'].includes(action)) {
-    return handleHostKpiAction(event, actor, roleRecords, requestId, action)
-  }
   if (['getSmallHostMonthlyProgress', 'listSmallHostMonthlyResults',
     'getBigHostMonthlyProgress', 'listBigHostMonthlyResults'].includes(action)) {
     return handleHostMonthlyAction(event, actor, roleRecords, requestId, action)

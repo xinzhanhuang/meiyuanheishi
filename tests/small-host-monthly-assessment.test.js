@@ -418,7 +418,6 @@ test('small host team tab loads monthly progress without calling HQ-only grant l
   const service = {
     listHostGrantsPage: async () => { grantCalls++; throw new Error('HQ_ONLY') },
     listSpamSamples: async () => [],
-    getMyHostKpi: async () => ({ userId: 'u1', metrics: {} }),
     getSmallHostMonthlyProgress: async () => ({ month: '2026-11', schoolId: 'A', posts: 3,
       comments: 4, status: 'in_progress', remainingPosts: 2, remainingComments: 1 })
   }
@@ -455,8 +454,8 @@ test('small host team tab loads monthly progress without calling HQ-only grant l
 
 test('existing big host KPI and direct appointment dispatch remain present', () => {
   const source = fs.readFileSync(path.join(root, 'cloudfunctions/adminAction/index.js'), 'utf8')
-  assert.match(source, /async function handleHostKpiAction/)
-  assert.match(source, /settleHostMonthlyAssessment/)
+  assert.doesNotMatch(source, /handleHostKpiAction/)
+  assert.match(source, /handleHostMonthlyAction/)
   assert.match(source, /applyHostGrantInTx/)
   assert.match(source, /appointedAt: now/)
   assert.match(source, /getSmallHostMonthlyProgress/)

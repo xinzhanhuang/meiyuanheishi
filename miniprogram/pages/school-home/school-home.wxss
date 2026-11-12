@@ -120,7 +120,6 @@ page { background: var(--color-page-soft, #f6f7fb); }
 .announcement-title-text { color: #222; font-size: 28rpx; font-weight: 500; line-height: 1.4; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
 .announcement-meta-line { display: flex; align-items: center; gap: 14rpx; margin-top: 8rpx; margin-left: 20rpx; }
 .announcement-badge { font-size: 20rpx; padding: 2rpx 10rpx; border-radius: 6rpx; background: rgba(56, 79, 143, 0.1); color: var(--color-primary, #384f8f); font-weight: 600; }
-.announcement-badge.hq_admin { background: #fff0f0; color: #d93025; }
 .announcement-date { font-size: 22rpx; color: #999; }
 .announcement-arrow { color: #ccc; font-size: 32rpx; flex-shrink: 0; }
 
@@ -133,8 +132,6 @@ page { background: var(--color-page-soft, #f6f7fb); }
 .announcement-modal-text { font-size: 28rpx; color: #333; line-height: 1.6; white-space: pre-wrap; word-break: break-all; }
 .modal-btn-full { width: 100% !important; }
 
-/* 主持人在线申请弹窗样式 */
-.apply-modal-box { max-width: 640rpx; max-height: 82vh; display: flex; flex-direction: column; }
 .apply-status-card { background: #f8f9fc; border-radius: 12rpx; padding: 22rpx; margin-bottom: 20rpx; border: 1rpx solid #ebedf0; }
 .apply-status-header { display: flex; justify-content: space-between; align-items: center; margin-bottom: 14rpx; }
 .apply-status-title { font-size: 28rpx; font-weight: 600; color: #222; }

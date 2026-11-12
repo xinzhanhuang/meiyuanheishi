@@ -89,8 +89,8 @@ test('prompt strategy allows fragments and skipping without changing output cont
   assert.equal(aiReply.acceptableReply('暗部。', root), true)
 })
 
-test('HQ role picker reads enabled roles from existing config response', async () => {
-  const filename = path.resolve(__dirname, '../miniprogram/package-admin/pages/admin-governance/admin-governance.js')
+test('ai-operations page reads enabled roles from existing config response', async () => {
+  const filename = path.resolve(__dirname, '../miniprogram/package-admin/pages/ai-operations/ai-operations.js')
   const originalLoad = Module._load
   const originalPage = global.Page
   let page
@@ -108,10 +108,12 @@ test('HQ role picker reads enabled roles from existing config response', async (
     global.Page = originalPage
     delete require.cache[filename]
   }
-  const state = { data: { isHq: true, aiPostRoleIds: [''], aiPostRoleIndex: 0 },
-    setData(update) { Object.assign(this.data, update) } }
+  const state = {
+    data: { isHq: true },
+    setData(update) { Object.assign(this.data, update) },
+    loadAiOperationsStatus() {}
+  }
   await page.loadAiPostConfig.call(state)
-  assert.deepEqual(state.data.aiPostRoleIds, ['', 'amo', 'photo'])
-  assert.deepEqual(state.data.aiPostRoleNames, ['随机角色', '阿墨', '小照'])
+  assert.equal(state.data.aiPostEnabled, true)
   assert.equal(state.data.aiCommunityRoleNames, '阿墨、小照')
 })

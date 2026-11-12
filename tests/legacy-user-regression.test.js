@@ -15,6 +15,9 @@ function createCloudFixture() {
       own: { _id: 'own', schoolId: 'B', ss_xx: { lzid: 'actor-user', Mazhu: [] } },
       order: { _id: 'order', schoolId: 'B', postType: 'order', ss_xx: { lzid: 'owner-user', orderdetail: { openlocationtitle: '取件', ordertitle: '帮取件', takeorder: false } } }
     },
+    schools: {
+      B: { _id: 'B', id: 'B', schoolId: 'B', status: 'active' }
+    },
     tj: {
       'tj-own': { _id: 'tj-own', schoolId: 'B', ss_xx: { lzid: 'actor', huifunr: [], huifunb: 0, Mazhu: [] } },
       'tj-other': { _id: 'tj-other', schoolId: 'B', ss_xx: { lzid: 'owner', huifunr: [], huifunb: 0, Mazhu: [] } }
@@ -158,6 +161,8 @@ test('comment cloud entry rejects a cross-school request before changing post or
   const comment = fixture.load('fbpl')
   const result = await comment.main({
     schoolId: 'A',
+    postId: 'post',
+    content: '回复',
     pinglunnr: { ssid: 'post', schoolId: 'A', wbnr: '回复', lzid: 'forged-owner' },
     pd: ['', '']
   })
@@ -167,7 +172,7 @@ test('comment cloud entry rejects a cross-school request before changing post or
   assert.equal(fixture.calls.filter(call => call[0] === 'update').length, 0)
 })
 
-test('active tj message comments write permanent userId and preserve legacy owner resolution', async () => {
+test('legacy tj message comment payload is rejected without writing', async () => {
   const fixture = createCloudFixture()
   const comment = fixture.load('fbpl')
   const result = await comment.main({
@@ -175,31 +180,27 @@ test('active tj message comments write permanent userId and preserve legacy owne
     pinglunnr: { ssid: 'tj-own', schoolId: 'B', liuyan: true, wbnr: '留言', title: '旧留言', plrid: 'forged' },
     pd: ['', '']
   })
-  assert.equal(Boolean(result && (result === true || result.success)), true)
+  assert.equal(result.errCode, 'INVALID_ARGUMENT')
   const commentsOwn = Object.values(fixture.rows.post_comments || {}).filter(c => c.postId === 'tj-own')
-  assert.equal(commentsOwn.length, 1)
-  assert.equal(commentsOwn[0].authorUserId, 'actor-user')
-  assert.equal(fixture.rows.users.actor.message, undefined)
+  assert.equal(commentsOwn.length, 0)
   const toOther = await comment.main({
     schoolId: 'B',
     pinglunnr: { ssid: 'tj-other', schoolId: 'B', liuyan: true, wbnr: '给旧楼主留言', title: '旧留言' },
     pd: ['', '']
   })
-  assert.equal(Boolean(toOther && (toOther === true || toOther.success)), true)
+  assert.equal(toOther.errCode, 'INVALID_ARGUMENT')
   const commentsOther = Object.values(fixture.rows.post_comments || {}).filter(c => c.postId === 'tj-other')
-  assert.equal(commentsOther.length, 1)
-  assert.equal(commentsOther[0].authorUserId, 'actor-user')
-  assert.equal(fixture.rows.users.owner.message.length, 1)
-  assert.equal(fixture.rows.users.owner.message[0].schoolId, 'B')
+  assert.equal(commentsOther.length, 0)
+  assert.equal(fixture.rows.users.owner.message, undefined)
 })
 
-test('tj message comments enforce restrictions by permanent userId', async () => {
+test('legacy tj comment payload is rejected before any restriction side effect', async () => {
   const fixture = createCloudFixture()
   fixture.rows.user_restrictions.restricted = { userId: 'actor-user', active: true, scopeSchoolId: 'B', type: 'comment' }
   const result = await fixture.load('fbpl').main({
     schoolId: 'B', pinglunnr: { ssid: 'tj-own', schoolId: 'B', liuyan: true, wbnr: '受限留言' }, pd: ['', '']
   })
-  assert.equal(result.errCode, 'ACCOUNT_RESTRICTED')
+  assert.equal(result.errCode, 'INVALID_ARGUMENT')
   assert.deepEqual(fixture.rows.tj['tj-own'].ss_xx.huifunr, [])
 })
 

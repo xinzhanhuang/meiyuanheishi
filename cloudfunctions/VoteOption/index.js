@@ -42,25 +42,6 @@ async function activeGlobalRestriction(userId) {
   return (result.data || []).find(item => (item.scopeSchoolId === '*' || !item.scopeSchoolId) && ['global_ban', 'emergency_freeze'].includes(item.type) && (!Number(item.expiresAt) || Number(item.expiresAt) > now)) || null
 }
 
-async function legacyVote(event) {
-  if (!event.id || !event.itemid) {
-    return { success: false, errCode: 'INVALID_ARGUMENT', errMsg: 'Missing vote target' }
-  }
-  const postResult = await db.collection('ss').doc(event.itemid).get()
-  if (!postResult.data) return { success: false, errCode: 'POST_NOT_FOUND', errMsg: 'Post not found' }
-  const schoolId = getPostSchoolId(postResult.data)
-  if (!matchesSchoolContext(event, schoolId)) return { success: false, errCode: 'SCHOOL_MISMATCH', errMsg: 'School mismatch' }
-  const optionResult = await db.collection('VoteOption').doc(event.id).get()
-  if (!optionResult.data || optionResult.data.id !== event.itemid) {
-    return { success: false, errCode: 'OPTION_MISMATCH', errMsg: 'Vote option does not belong to post' }
-  }
-  const results = await Promise.all([
-    db.collection('VoteOption').doc(event.id).update({ data: { voteNumber: _.inc(1) } }),
-    db.collection('ss').doc(event.itemid).update({ data: { votepeopleNumber: _.inc(1) } })
-  ])
-  return { success: true, legacy: true, schoolId, stats: results.map((result) => result.stats) }
-}
-
 async function getVoteState(event) {
   if (!event.itemid) {
     return { success: false, errCode: 'INVALID_ARGUMENT', errMsg: 'Missing post id' }

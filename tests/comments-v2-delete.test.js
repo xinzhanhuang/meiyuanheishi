@@ -6,7 +6,7 @@ const Module = require('node:module')
 function createInMemoryCloud(initialData = {}, openid = 'user-openid-1') {
   const dbData = {
     ss: (initialData.ss || []).map(d => JSON.parse(JSON.stringify(d))),
-    schools: (initialData.schools || []).map(d => JSON.parse(JSON.stringify(d))),
+    schools: (initialData.schools || [{ _id: 'tjarts', id: 'tjarts', schoolId: 'tjarts', status: 'active' }]).map(d => JSON.parse(JSON.stringify(d))),
     users: (initialData.users || []).map(d => JSON.parse(JSON.stringify(d))),
     user_restrictions: (initialData.user_restrictions || []).map(d => JSON.parse(JSON.stringify(d))),
     post_comments: (initialData.post_comments || []).map(d => JSON.parse(JSON.stringify(d))),

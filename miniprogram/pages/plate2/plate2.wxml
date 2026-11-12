@@ -239,7 +239,7 @@
       </view>
 
       <!-- 评论区分层结构 (朵朵同款整洁白底分层) -->
-      <view class="detail-comments-section">
+      <view class="detail-comments-section {{commentsLoading || commentsLoadError || ((!ss_xx.ss_xx.huifunr || ss_xx.ss_xx.huifunr.length <= 0) && !pinnedComment) ? 'detail-comments-section-empty' : ''}}">
 
         <!-- 加入天美黑市群聊，实时互动链接万人校友！ -->
         <view catchtap="noticet" class="group-chat-container">
@@ -287,7 +287,7 @@
           </view>
 
           <!-- 评论列表展示区 -->
-          <view class="{{commentStorageVersion === 2 ? 'v2-normal-container' : 'daoxu reverse-container'}}" wx:elif="{{(ss_xx.ss_xx.huifunr && ss_xx.ss_xx.huifunr.length > 0) || pinnedComment}}">
+          <view class="v2-normal-container" wx:elif="{{(ss_xx.ss_xx.huifunr && ss_xx.ss_xx.huifunr.length > 0) || pinnedComment}}">
 
             <!-- 楼主置顶评论独立卡片 (固定在普通评论流之前) -->
             <view class="C2 comment-item comment-pinned-item" id="{{pinnedComment.commentId ? 'c_' + pinnedComment.commentId : 'comment-pinned'}}" wx:if="{{pinnedComment}}" catchlongpress="showCommentMenu" data-item="{{pinnedComment}}" data-type="pinned" data-index="pinned" data-index0="pinned">
@@ -688,11 +688,12 @@
             </view>
 
             <!-- V2 一级评论加载更多 -->
-            <view class="load-more-comments-bar" wx:if="{{commentStorageVersion === 2 && commentHasMore}}" bindtap="loadMoreComments" style="text-align:center; padding: 24rpx; font-size: 26rpx; color: #888888;">
+            <view class="load-more-comments-bar" wx:if="{{commentHasMore}}" bindtap="loadMoreComments" style="text-align:center; padding: 24rpx; font-size: 26rpx; color: #888888;">
               <text wx:if="{{loadingMoreComments}}">正在加载更多评论...</text>
               <text wx:else>点击加载更多评论</text>
             </view>
           </view>
+
       </view>
 
       <!-- 底部提示 -->

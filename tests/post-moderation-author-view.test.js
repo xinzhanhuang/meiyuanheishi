@@ -46,7 +46,7 @@ test('author publication opens post detail for hidden post directly without moda
   assert.equal(navigations[0].url, '/post/post-a')
 })
 
-test('normalizeWenzhang: restored post with legacy weigui=true is not blocked; appeal status is mapped', () => {
+test('normalizeWenzhang: restored post with legacy weigui=true is not blocked; hidden state remains compatible', () => {
   const app = { userInfo: { wenzhang: [] } }
   const { page } = createPlate3Page(app, {})
   const rawArticles = [
@@ -54,51 +54,25 @@ test('normalizeWenzhang: restored post with legacy weigui=true is not blocked; a
     { id: 'p2', weigui: true, moderationStatus: 'hidden', moderationReason: '违规推广' },
     { id: 'p3', weigui: true } // 历史旧标记，无 moderationStatus
   ]
-  const appealsMap = {
-    p2: { status: 'pending', reason: '误判申诉' }
-  }
-
-  const normalized = page.normalizeWenzhang(rawArticles, appealsMap)
+  const normalized = page.normalizeWenzhang(rawArticles)
   assert.equal(normalized[0].isModeratedHidden, false) // active 覆盖旧 weigui
   assert.equal(normalized[1].isModeratedHidden, true)
-  assert.equal(normalized[1].appealStatus, 'pending')
-  assert.equal(normalized[1].appealText, '申诉处理中')
   assert.equal(normalized[2].isModeratedHidden, true) // 历史旧封帖兼容
 })
 
-test('startAppeal submits post appeal and refreshes appeal status', async () => {
-  let createdAppeal = null
+test('plate3 list page does not fetch or expose the legacy appeal flow', async () => {
+  let appealReads = 0
   const app = {
     userInfo: { wenzhang: [{ id: 'post-b', schoolId: 'A', moderationStatus: 'hidden' }] },
     ensureCurrentUser: async () => ({ wenzhang: [{ id: 'post-b', schoolId: 'A', moderationStatus: 'hidden' }] })
   }
-  const adminService = {
-    createPostAppeal: async (postId, reason, schoolId) => {
-      createdAppeal = { postId, reason, schoolId }
-      return { success: true }
-    },
-    listMyAppeals: async () => [
-      { postId: 'post-b', status: 'pending', reason: '请求解封' }
-    ]
-  }
+  const adminService = { listMyAppeals: async () => { appealReads += 1; return [] } }
+  const { page } = createPlate3Page(app, adminService)
+  await page.refreshList()
 
-  const wxOverrides = {
-    showModal: opt => {
-      if (opt.editable && opt.success) {
-        opt.success({ confirm: true, content: '本人没有违规，请求复核' })
-      }
-    }
-  }
-
-  const { page, toasts } = createPlate3Page(app, adminService, wxOverrides)
-  page.data.wenzhang = page.normalizeWenzhang(app.userInfo.wenzhang, {})
-  page.startAppeal({ currentTarget: { dataset: { index: 0 } } })
-  await new Promise(resolve => setImmediate(resolve))
-  await new Promise(resolve => setImmediate(resolve))
-
-  assert.equal(createdAppeal.postId, 'post-b')
-  assert.equal(createdAppeal.reason, '本人没有违规，请求复核')
-  assert.equal(toasts.some(t => t.title === '申诉已提交'), true)
-  assert.equal(page.data.wenzhang[0].appealStatus, 'pending')
+  assert.equal(appealReads, 0)
+  assert.equal(typeof page.startAppeal, 'undefined')
+  assert.equal(typeof page.showHiddenExplanation, 'undefined')
+  assert.equal(page.data.wenzhang[0].isModeratedHidden, true)
 })
 

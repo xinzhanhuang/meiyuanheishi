@@ -134,31 +134,6 @@ function listHostSuggestions(schoolId, options = {}) { return adminAction('listH
 function resolveHostSuggestion(suggestionId, decision, reviewReason) { return adminAction('resolveHostSuggestion', { suggestionId, decision, reviewReason }) }
 function listMyHostSuggestions(schoolId) { return adminAction('listMyHostSuggestions', schoolId ? { schoolId } : {}) }
 function listPublicHosts(schoolIdOverride) { return adminAction('listPublicHosts', schoolIdOverride ? { schoolId: schoolIdOverride } : {}).then(r => r.hosts || []) }
-function getMyHostKpi(schoolIdOverride, periodOrMonth) {
-  const payload = {}
-  if (schoolIdOverride) payload.schoolId = schoolIdOverride
-  if (periodOrMonth) {
-    if (periodOrMonth === '7d' || periodOrMonth === '30d') payload.period = periodOrMonth
-    else payload.month = periodOrMonth
-  }
-  return adminAction('getMyHostKpi', payload)
-}
-function listSchoolHostKpis(schoolIdOverride, periodOrMonth) {
-  const payload = {}
-  if (schoolIdOverride) payload.schoolId = schoolIdOverride
-  if (periodOrMonth) {
-    if (periodOrMonth === '7d' || periodOrMonth === '30d') payload.period = periodOrMonth
-    else payload.month = periodOrMonth
-  }
-  return adminAction('listSchoolHostKpis', payload).then(r => r.list || [])
-}
-function recordHostAssessment(data) {
-  return adminAction('recordHostAssessment', data)
-}
-function listHostAssessments(data) {
-  return adminAction('listHostAssessments', data || {})
-}
-function settleHostMonthlyAssessment(schoolIdOverride, month) { return adminAction('settleHostMonthlyAssessment', { ...(schoolIdOverride ? { schoolId: schoolIdOverride } : {}), ...(month ? { month } : {}) }) }
 function getSmallHostMonthlyProgress(schoolId) {
   return adminAction('getSmallHostMonthlyProgress', { schoolId })
 }
@@ -171,10 +146,6 @@ function getBigHostMonthlyProgress(schoolId) {
 function listBigHostMonthlyResults(schoolId, month, skip = 0) {
   return adminAction('listBigHostMonthlyResults', { schoolId, month, skip, limit: 20 })
 }
-function getPublicElection(schoolIdOverride) { return adminAction('getPublicElection', schoolIdOverride ? { schoolId: schoolIdOverride } : {}).then(r => r.election || null).catch(() => null) }
-function castHostElectionVote(electionId, candidateUserId) { return adminAction('castHostElectionVote', { electionId, candidateUserId }) }
-function createHostElection(schoolIdOverride, title, candidateUserIds, startTime, endTime) { return adminAction('createHostElection', { ...(schoolIdOverride ? { schoolId: schoolIdOverride } : {}), title, candidateUserIds, startTime, endTime }) }
-function resolveHostElection(electionId, winnerUserId) { return adminAction('resolveHostElection', { electionId, winnerUserId }) }
 function listHostPosts(schoolId, options = {}) {
   return adminAction('listHostPosts', { schoolId, ...options }).then(r => ({ posts: r.posts || [], hasMore: !!r.hasMore, nextSkip: r.nextSkip || 0 }))
 }
@@ -375,7 +346,7 @@ function reviewCampusAuth(authId, decision, rejectReason) {
   return adminAction('reviewCampusAuth', { authId, decision, rejectReason })
 }
 
-module.exports = { adminAction, getContext, getAdminContext, getContextCached, getContextSync, clearContextCache, hasPermission, hasSchoolPermission, isMaskPostRecord, getDashboard, getPendingNearbyPosts, updatePostStatus, deletePost, deleteComment, getRecentUsers, searchUsers, countUsers, countTodayLoginUsers, setUserBan, setUserRestriction, emergencyFreeze, submitGlobalBan, getUserById, listUserRestrictions, restoreRestriction, listHostGrants, listHostGrantsPage, appointHost, revokeHost, listGlobalBanRequests, approveGlobalBan, rejectGlobalBan, listAppeals, processAppeal, listLogs, getMyRestrictions, listMyAppeals, createAppeal, createPostAppeal, createCommentAppeal, getMyModeratedPosts, suggestHostPost, listHostSuggestions, resolveHostSuggestion, listMyHostSuggestions, listPublicHosts, getMyHostKpi, listSchoolHostKpis, recordHostAssessment, listHostAssessments, settleHostMonthlyAssessment, getSmallHostMonthlyProgress, listSmallHostMonthlyResults, getBigHostMonthlyProgress, listBigHostMonthlyResults, getPublicElection, castHostElectionVote, createHostElection, resolveHostElection, listHostPosts, hideHostPost, restoreHostPost, getHostPinStatus, pinHostPost, cancelHostPin, listHostPinHistory, listHostPostLogs, listReports, resolveReport, listSpamSamples, createSpamSample, toggleSpamSampleStatus, getOperationsDashboard, trackGrowthEvent, parseRoleInfo, listSchoolsAdmin, createSchool, updateSchoolConfig, setSchoolStatus, listPublicAnnouncements, listSchoolAnnouncementsAdmin, createSchoolAnnouncement, updateSchoolAnnouncement, setSchoolAnnouncementStatus, submitHostApplication, getMyHostApplication, listHostApplicationsAdmin, resolveHostApplication, listCampusAuthTodos, reviewCampusAuth }
+module.exports = { adminAction, getContext, getAdminContext, getContextCached, getContextSync, clearContextCache, hasPermission, hasSchoolPermission, isMaskPostRecord, getDashboard, getPendingNearbyPosts, updatePostStatus, deletePost, deleteComment, getRecentUsers, searchUsers, countUsers, countTodayLoginUsers, setUserBan, setUserRestriction, emergencyFreeze, submitGlobalBan, getUserById, listUserRestrictions, restoreRestriction, listHostGrants, listHostGrantsPage, appointHost, revokeHost, listGlobalBanRequests, approveGlobalBan, rejectGlobalBan, listAppeals, processAppeal, listLogs, getMyRestrictions, listMyAppeals, createAppeal, createPostAppeal, createCommentAppeal, getMyModeratedPosts, suggestHostPost, listHostSuggestions, resolveHostSuggestion, listMyHostSuggestions, listPublicHosts, getSmallHostMonthlyProgress, listSmallHostMonthlyResults, getBigHostMonthlyProgress, listBigHostMonthlyResults, listHostPosts, hideHostPost, restoreHostPost, getHostPinStatus, pinHostPost, cancelHostPin, listHostPinHistory, listHostPostLogs, listReports, resolveReport, listSpamSamples, createSpamSample, toggleSpamSampleStatus, getOperationsDashboard, trackGrowthEvent, parseRoleInfo, listSchoolsAdmin, createSchool, updateSchoolConfig, setSchoolStatus, listPublicAnnouncements, listSchoolAnnouncementsAdmin, createSchoolAnnouncement, updateSchoolAnnouncement, setSchoolAnnouncementStatus, submitHostApplication, getMyHostApplication, listHostApplicationsAdmin, resolveHostApplication, listCampusAuthTodos, reviewCampusAuth }
 module.exports.getHqHome = getHqHome
 module.exports.aiAutoPost = aiAutoPost
 module.exports.moderatePostAndAuthor = moderatePostAndAuthor

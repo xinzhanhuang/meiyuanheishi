@@ -192,9 +192,9 @@
     <!-- 说说显示所有 -->
     <view class="A posts-container">
       <!-- 帖子加载中动图 -->
-      <view class="home-posts-loading" wx:if="{{isPostsLoading && ss_xx.length === 0}}">
+      <!-- <view class="home-posts-loading" wx:if="{{isPostsLoading && ss_xx.length === 0}}">
         <image class="loading-img" src="/images/loading2.gif" mode="aspectFit" />
-      </view>
+      </view> -->
 
       <!-- 暂无动态空状态 -->
       <view class="home-empty-state" wx:if="{{!isPostsLoading && ss_xx.length === 0}}">
@@ -244,7 +244,7 @@
 
 
   <!-- 底部加载动画：仅在触底加载中且未空时展示 -->
-  <view class="bottom-loading" wx:if="{{jiazaizhong && !kong}}">
+  <view class="bottom-loading" wx:if="{{jiazaizhong && !kong||isPostsLoading && ss_xx.length === 0}}">
     <image src="/images/loading2.gif" mode="aspectFit" class="bottom-loading-img" />
   </view>
   

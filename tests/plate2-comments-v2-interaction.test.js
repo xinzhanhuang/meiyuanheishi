@@ -423,18 +423,19 @@ test('6. V2 评论举报：长按菜单呼出举报项，唤起举报原因弹�
   commentService.reportCommentV2 = origReport
 })
 
-test('7. V1 帖子评论互动兼容：历史老帖子保持旧版点赞、菜单与删除行为', async () => {
+test('7. 评论互动统一走 V2，不再提供 V1 点赞请求', async () => {
   toasts.length = 0
-  const page = createMockPlate2Page({ id: 'post_legacy_99' })
+  const page = createMockPlate2Page({ id: 'post_v2_only' })
   page.commentStorageVersion = 1
   page.data.ss_xx = {
     ss_xx: {
       huifunb: 1,
       huifunr: [
         {
-          pinglunID: 'legacy_pl_01',
+          commentId: 'c_v2_only',
+          _id: 'c_v2_only',
           time: 1234567,
-          wbnr: '旧版评论',
+          wbnr: 'V2 评论',
           plrid: 'u_tester_01',
           pldianzannb: 0,
           pllove: false,
@@ -444,26 +445,26 @@ test('7. V1 帖子评论互动兼容：历史老帖子保持旧版点赞、菜�
     }
   }
 
-  // 7.1 V1 评论长按菜单
+  // 列表菜单仍按当前 V2 视图模型工作，不存在旧写入 API。
   page.showCommentMenu({ currentTarget: { dataset: { item: page.data.ss_xx.ss_xx.huifunr[0], index0: 0, type: 'main' } } })
   assert.equal(page.data.showDialog, true)
   const groupTexts = (page.data.groups || []).map(g => g.text)
   assert.ok(groupTexts.includes('回复'))
   assert.ok(groupTexts.includes('删除'))
 
-  // 7.2 V1 点赞调用旧版 toggleLike
-  let capturedLegacyLike = false
-  const origLegacyToggle = commentService.toggleLike
-  commentService.toggleLike = async () => {
-    capturedLegacyLike = true
-    return { liked: true }
+  let capturedV2Like = null
+  const origV2Toggle = commentService.toggleLikeV2
+  commentService.toggleLikeV2 = async (params) => {
+    capturedV2Like = params
+    return { success: true, liked: true, likeCount: 1 }
   }
 
-  await page.pldianzan({ currentTarget: { dataset: { plid: 'legacy_pl_01', index0: 0 } } })
-  assert.equal(capturedLegacyLike, true, 'V1 帖子走旧版 toggleLike 链路')
+  await page.pldianzan({ currentTarget: { dataset: { plid: 'c_v2_only', index0: 0 } } })
+  assert.equal(capturedV2Like.commentId, 'c_v2_only', '评论点赞始终使用 post_comments ID')
   assert.equal(page.data.ss_xx.ss_xx.huifunr[0].pllove, true)
+  assert.equal(typeof commentService.toggleLike, 'undefined', '旧版评论点赞 API 已移除')
 
-  commentService.toggleLike = origLegacyToggle
+  commentService.toggleLikeV2 = origV2Toggle
 })
 
 test('8. 回复入口点击交互 (huifu)：覆盖四类入口且无 ReferenceError', async () => {

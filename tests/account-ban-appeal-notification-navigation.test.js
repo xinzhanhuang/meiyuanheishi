@@ -12,6 +12,12 @@ const appealWxml = fs.readFileSync(path.join(__dirname, '../miniprogram/pages/my
 const appealJs = fs.readFileSync(path.join(__dirname, '../miniprogram/pages/my/appeal/appeal.js'), 'utf8')
 
 test('账号处罚通知点击直达专属申诉详情页面与申诉闭环测试', async (t) => {
+  await t.test('申诉仅按 restrictionId 精确关联，不使用旧时间推断回退', () => {
+    assert.match(appealJs, /a\.restrictionId === latestRest\._id/)
+    assert.doesNotMatch(appealJs, /!a\.restrictionId/)
+    assert.doesNotMatch(appealJs, /Number\(a\.createdAt\).*latestRest\.createdAt/)
+  })
+
   await t.test('1. xiaoxi 页面点击 user_restriction 直接跳转 /pages/my/appeal/appeal', () => {
     let page
     const navigations = []

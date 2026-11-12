@@ -45,18 +45,22 @@ test('3. index.wxml conditionally renders broadcastbox and removes obsolete blac
   assert.ok(indexWxss.includes('background-color: #f0f4fa'), 'Modern announcement box background should be used')
 })
 
-test('4. hot posts card background has reduced visual weight with clean gradient', () => {
+test('4. current hot posts card keeps the light card style without obsolete recommendation styles', () => {
   assert.ok(
     !indexWxss.includes('rgb(255, 168, 153)'),
     'Heavy high-saturation red background should be removed'
   )
   assert.ok(
-    indexWxss.includes('linear-gradient(135deg, #fff7f5 0%, #ffffff 100%)'),
-    'Elegant light warm tint background should be applied'
+    indexWxss.includes('.top-hot-card-wrap') && indexWxss.includes('background-color: #ffffff;'),
+    'Current hot card should use the light card surface'
   )
   assert.ok(
-    indexWxss.includes('.recommend-top-itemshijian2.full-width'),
-    'Full width class should be defined in wxss'
+    indexWxss.includes('width: 96% !important;'),
+    'Current hot card width should align with the post card width'
+  )
+  assert.ok(
+    !indexWxss.includes('.recommend-top-itemshijian2'),
+    'Obsolete recommendation card styles should be removed'
   )
 })
 

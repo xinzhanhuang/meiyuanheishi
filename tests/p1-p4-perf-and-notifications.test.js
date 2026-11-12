@@ -115,7 +115,15 @@ function createCloudFixture(initialData = {}) {
       'u_mazhu_1': { _id: 'u_mazhu_1', userId: 'u_mazhu_1', _openid: 'openid_mazhu_1', version: 0, updatedAt: 1700000000 },
       ...initialData.user_notification_signals
     },
-    user_restrictions: {}
+    user_restrictions: {},
+    post_comments: {
+      'c_parent_1': {
+        _id: 'c_parent_1', postId: 'post_1', level: 1,
+        authorUserId: 'u_target', identityId: 'u_target', status: 'normal',
+        content: '被回复的父评论', authorSnapshot: { nickname: '被回复人' }
+      },
+      ...initialData.post_comments
+    }
   }
 
   let currentOpenid = 'openid_actor'
@@ -271,6 +279,8 @@ test('黑市2.0: P1 (fbpl通知链路去重优化) 与 P4 (postService客户端�
       const fbpl = require(fbplPath)
 
       const event = {
+        postId: 'post_1',
+        content: '一条全新的一级评论',
         schoolId: 'tjarts',
         pinglunnr: {
           ssid: 'post_1',
@@ -336,6 +346,10 @@ test('黑市2.0: P1 (fbpl通知链路去重优化) 与 P4 (postService客户端�
       const fbpl = require(fbplPath)
 
       const event = {
+        postId: 'post_1',
+        content: '回复父评论的内容',
+        rootCommentId: 'c_parent_1',
+        replyToCommentId: 'c_parent_1',
         schoolId: 'tjarts',
         pinglunnr: {
           ssid: 'post_1',
@@ -396,6 +410,8 @@ test('黑市2.0: P1 (fbpl通知链路去重优化) 与 P4 (postService客户端�
       const fbpl = require(fbplPath)
 
       const event = {
+        postId: 'post_with_mazhu',
+        content: '带有马住的评论',
         schoolId: 'tjarts',
         pinglunnr: {
           ssid: 'post_with_mazhu',
@@ -447,6 +463,8 @@ test('黑市2.0: P1 (fbpl通知链路去重优化) 与 P4 (postService客户端�
       const fbpl = require(fbplPath)
 
       const event = {
+        postId: 'post_1',
+        content: '测试推送容错',
         schoolId: 'tjarts',
         pinglunnr: {
           ssid: 'post_1',

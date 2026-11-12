@@ -294,7 +294,6 @@ Page({
 
   ////////////////头像上传云端
   upload(filepath) {
-    // console.log(filepath)
     userService.updateProfile({ userphoto: filepath }).then(res => {
       if (!res || !res.success) throw new Error('头像保存失败')
       wx.showToast({
@@ -304,7 +303,6 @@ Page({
       })
     })
     app.userInfo.userinfo.userphoto = filepath
-    console.log("hahhahahh", filepath)
   },
 
 
@@ -326,7 +324,6 @@ Page({
         title: '处理中...',
         mask: true
       })
-      console.log(e.detail.cloudID)
       userService.fetchPhoneNumber({ id: e.detail.cloudID }).then((res) => {
         //console.log("取回：",res)
         if (res && res.success) {
@@ -385,8 +382,6 @@ Page({
     var name = options.name
     // 确保 ss_xxid 有明确的值，避免 undefined
     var ss_xxid = options.ss_xxid ? options.ss_xxid : "nothing"
-
-    console.log('lllll', gender)
 
     if (gender == 0) {
       wx.showToast({

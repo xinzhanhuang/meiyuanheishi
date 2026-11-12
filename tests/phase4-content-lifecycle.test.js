@@ -486,6 +486,8 @@ test('fbpl: 正常公开帖子能够正常发表评论', async () => {
   const fbpl = fixture.loadFunction('cloudfunctions/fbpl/index.js')
 
   const res = await fbpl.main({
+    postId: 'post_active',
+    content: '正常评论测试',
     schoolId: 'school-A',
     pinglunnr: { ssid: 'post_active', schoolId: 'school-A', wbnr: '正常评论测试' },
     pd: ['', '']
@@ -501,6 +503,8 @@ test('fbpl: 历史缺少状态字段的老帖子能够正常发表评论 (向后
   const fbpl = fixture.loadFunction('cloudfunctions/fbpl/index.js')
 
   const res = await fbpl.main({
+    postId: 'post_legacy_no_status',
+    content: '兼容老贴评论',
     schoolId: 'school-A',
     pinglunnr: { ssid: 'post_legacy_no_status', schoolId: 'school-A', wbnr: '兼容老贴评论' },
     pd: ['', '']
@@ -519,6 +523,8 @@ test('fbpl: status === "hidden" 或 moderationStatus === "hidden" 拒绝新增�
 
   // 1. status: 'hidden'
   const res1 = await fbpl.main({
+    postId: 'post_hidden_by_status',
+    content: '试图评论隐藏帖',
     schoolId: 'school-A',
     pinglunnr: { ssid: 'post_hidden_by_status', schoolId: 'school-A', wbnr: '试图评论隐藏帖' },
     pd: ['', '']
@@ -528,6 +534,8 @@ test('fbpl: status === "hidden" 或 moderationStatus === "hidden" 拒绝新增�
 
   // 2. moderationStatus: 'hidden'
   const res2 = await fbpl.main({
+    postId: 'post_hidden_by_moderation',
+    content: '试图评论机审隐藏帖',
     schoolId: 'school-A',
     pinglunnr: { ssid: 'post_hidden_by_moderation', schoolId: 'school-A', wbnr: '试图评论机审隐藏帖' },
     pd: ['', '']
@@ -542,6 +550,8 @@ test('fbpl: status === "deleted" 软删除帖子拒绝新增评论', async () =>
   const fbpl = fixture.loadFunction('cloudfunctions/fbpl/index.js')
 
   const res = await fbpl.main({
+    postId: 'post_deleted',
+    content: '试图评论已删帖子',
     schoolId: 'school-A',
     pinglunnr: { ssid: 'post_deleted', schoolId: 'school-A', wbnr: '试图评论已删帖子' },
     pd: ['', '']
@@ -556,6 +566,8 @@ test('fbpl: 举报达到阈值 (>=10) 的帖子自动拦截评论', async () => 
   const fbpl = fixture.loadFunction('cloudfunctions/fbpl/index.js')
 
   const res = await fbpl.main({
+    postId: 'post_reported_threshold',
+    content: '试图评论违规帖',
     schoolId: 'school-A',
     pinglunnr: { ssid: 'post_reported_threshold', schoolId: 'school-A', wbnr: '试图评论违规帖' },
     pd: ['', '']
@@ -688,6 +700,8 @@ test('dianzan & fbpl: 账号封禁校验优先于内容生命周期校验', asyn
 
   // 即使针对已隐藏帖子，封号用户依然首先返回 ACCOUNT_BANNED
   const commentRes = await fbpl.main({
+    postId: 'post_hidden_by_status',
+    content: '封号者评论',
     schoolId: 'school-A',
     pinglunnr: { ssid: 'post_hidden_by_status', schoolId: 'school-A', wbnr: '封号者评论' },
     pd: ['', '']
@@ -757,6 +771,8 @@ test('举报恢复一致性: 恢复帖子正常查询、评论、点赞，达阈
   // 3. fbpl 评论检查
   // a) 对已恢复的帖子发表评论 -> 成功
   const commentRestoredRes = await fbpl.main({
+    postId: 'post_reported_and_restored',
+    content: '对申诉恢复帖子的新评论',
     schoolId: 'school-A',
     pinglunnr: {
       ssid: 'post_reported_and_restored',
@@ -770,6 +786,8 @@ test('举报恢复一致性: 恢复帖子正常查询、评论、点赞，达阈
 
   // b) 对未恢复的举报达标帖子发表评论 -> 拦截
   const commentReportedRes = await fbpl.main({
+    postId: 'post_reported_threshold',
+    content: '试图对未恢复的举报帖评论',
     schoolId: 'school-A',
     pinglunnr: {
       ssid: 'post_reported_threshold',
@@ -783,6 +801,8 @@ test('举报恢复一致性: 恢复帖子正常查询、评论、点赞，达阈
 
   // c) 对再次封禁的帖子发表评论 -> 拦截
   const commentBannedAgainRes = await fbpl.main({
+    postId: 'post_restored_then_banned_again',
+    content: '试图对再次封禁帖评论',
     schoolId: 'school-A',
     pinglunnr: {
       ssid: 'post_restored_then_banned_again',

@@ -265,17 +265,18 @@ test('Plate2 Phase 2: 多图帖与评论图片状态恢复及马甲身份保持'
         commentId: 'c_img',
         content: '带有图片的马甲评论',
         isMask: true,
-        identityId: 'mask_u9',
-        name: '热心喵星人',
-        tp: ['cloud://c_old.jpg'],
+        publicAuthorId: 'mask_u9',
+        authorSnapshot: { nickname: '热心喵星人', avatar: '/mask.png', gender: '' },
+        images: ['cloud://c_old.jpg'],
         previewReplies: [
           {
             replyId: 'sub_1',
             commentId: 'sub_1',
             replyToTarget: { publicAuthorId: 'mask_u9' },
             content: '二级回复带图',
-            tp: ['cloud://sub_img.jpg'],
-            identityId: 'mask_u8'
+            images: ['cloud://sub_img.jpg'],
+            publicAuthorId: 'mask_u8',
+            authorSnapshot: { nickname: '马甲八号', avatar: '/mask8.png', gender: '' }
           }
         ]
       }

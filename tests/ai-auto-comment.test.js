@@ -646,57 +646,71 @@ test('ordinary client cannot invoke AI comment action by spoofing identity field
     'PERMISSION_DENIED')
 })
 
-test('HQ page shows batch counts and per-post results, while keeping the single-comment control', async () => {
-  const filename = path.resolve(__dirname, '../miniprogram/package-admin/pages/admin-governance/admin-governance.js')
+test('ai-operations page runs interleaved simulation steps and records post/comment/reply/skip logs', async () => {
+  const filename = path.resolve(__dirname, '../miniprogram/package-admin/pages/ai-operations/ai-operations.js')
   const wxml = fs.readFileSync(path.resolve(__dirname,
-    '../miniprogram/package-admin/pages/admin-governance/admin-governance.wxml'), 'utf8')
-  assert.match(wxml, /bindtap="runAiCommentBatch">一键测试 AI 互动/)
-  assert.match(wxml, /bindtap="runAiCommentNow">立即测试 AI 评论/)
+    '../miniprogram/package-admin/pages/ai-operations/ai-operations.wxml'), 'utf8')
+  assert.match(wxml, /bindtap="runAiCommunityCycle">立即启动一键演练/)
   assert.match(wxml, /bindtap="viewAiCommentPost"/)
   const calls = []
+  const modals = []
   const originalLoad = Module._load
   const originalPage = global.Page
+  const originalWx = global.wx
   let page
+  let commentStepCount = 0
   Module._load = function (request, parent, isMain) {
     if (request === '../../../services/admin-service' && parent && parent.filename === filename) {
       return { aiAutoPost: async (action, data) => {
         calls.push([action, data])
-        if (action === 'prepareCommentBatch') return { status: 'ready', tasks: [
-          { postId: 'ai-post-1', roleId: 'xiaoyu', excerpt: '第一篇' },
-          { postId: 'ai-post-2', roleId: 'mutou', excerpt: '第二篇' },
-          { postId: 'ai-post-3', roleId: 'qiqi', excerpt: '第三篇' }
-        ] }
-        if (action === 'runAuthorReply') {
-          if (data.commentId === 'comment-2') throw new Error('回复调用失败')
-          return { status: 'published', reason: 'PUBLISHED', replyText: '第二版更顺手。' }
+        if (action === 'getConfig') {
+          return { config: { enabled: true, roles: [
+            { id: 'xiaoyu', name: '小鱼', enabled: true },
+            { id: 'mutou', name: '木头', enabled: true }
+          ] } }
         }
-        return data.step < 2 ? { status: 'published', reason: 'PUBLISHED', commentId: `comment-${data.step + 1}` }
-          : { status: 'skipped', reason: 'MODEL_SKIPPED' }
+        if (action === 'runSimulationStep') {
+          if (data.actionType === 'post') {
+            return { success: true, status: 'published', actionType: 'post', postId: `post-${data.roleId}`, roleName: data.roleId, text: '测试发帖' }
+          }
+          if (data.actionType === 'comment') {
+            commentStepCount += 1
+            return commentStepCount === 2
+              ? { success: false, status: 'skipped', reason: 'MODEL_SKIPPED' }
+              : { success: true, status: 'published', actionType: 'comment', commentId: 'comment-1', postId: data.targetPostId, roleName: '木头', text: '来串门了' }
+          }
+          if (data.actionType === 'reply') {
+            return { success: true, status: 'published', actionType: 'reply', postId: 'post-mutou', roleName: '小鱼', targetRoleName: '木头', text: '欢迎' }
+          }
+        }
+        return { success: true }
       } }
     }
     return originalLoad.call(this, request, parent, isMain)
   }
   global.Page = definition => { page = definition }
+  global.wx = { showModal: opts => modals.push(opts) }
   delete require.cache[filename]
   try { require(filename) } finally {
     Module._load = originalLoad
     global.Page = originalPage
     delete require.cache[filename]
   }
-  const state = { data: { isHq: true, aiCommentBatchBusy: false,
-    aiPostRoleIds: ['', 'amo', 'xiaoyu', 'mutou', 'qiqi'],
-    aiPostRoleNames: ['随机角色', '阿墨', '小鱼', '木头', '七七'] },
-  setData(update) { Object.assign(this.data, update) } }
-  await page.runAiCommentBatch.call(state)
-  assert.equal(calls.length, 6)
-  assert.equal(calls[2][0], 'runAuthorReply')
-  assert.equal(calls[2][1].commentId, 'comment-1')
-  assert.match(state.data.aiCommentBatchSummary, /成功 2，跳过 1，失败 0/)
-  assert.match(state.data.aiCommentBatchSummary, /二级判断 2：回复 1，主动不回 0，失败 1/)
-  assert.equal(state.data.aiCommentBatchResults.length, 3)
-  assert.equal(state.data.aiCommentBatchResults[0].roleName, '小鱼')
-  assert.equal(state.data.aiCommentBatchResults[0].replyText, '第二版更顺手。')
-  assert.equal(state.data.aiCommentBatchResults[1].replyStatus, 'failed')
-  assert.equal(state.data.aiCommentBatchResults[2].status, 'skipped')
-  assert.equal(state.data.aiCommentBatchBusy, false)
+  const state = {
+    data: { isHq: true, aiCommunityBusy: false, simulationLogs: [] },
+    setData(update) { Object.assign(this.data, update) }
+  }
+  try {
+    await page.runInterleavedSimulation.call(state)
+    assert.equal(calls[0][0], 'getConfig')
+    const stepCalls = calls.filter(([action]) => action === 'runSimulationStep')
+    assert.equal(stepCalls.length, 5)
+    assert.match(state.data.aiCommunitySummary, /共发帖 2 篇，评论 1 条，回复 1 条/)
+    assert.equal(state.data.simulationLogs.some(item => item.type === 'fail' && /角色决定本次不评论/.test(item.text)), true)
+    assert.equal(state.data.simulationLogs.some(item => item.type === 'reply' && item.text === '欢迎'), true)
+    assert.equal(state.data.aiCommunityBusy, false)
+    assert.equal(modals.some(m => m.title === '演练完成'), true)
+  } finally {
+    global.wx = originalWx
+  }
 })

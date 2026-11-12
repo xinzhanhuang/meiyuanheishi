@@ -34,7 +34,6 @@ Component({
   ready: function() {
     // 判断是否已经显示过
     const cache = wx.getStorageSync(STORAGE_KEY)
-    console.log("sssssssss",cache)
     if (cache) return
     // 没显示过，则进行展示
     this.setData({

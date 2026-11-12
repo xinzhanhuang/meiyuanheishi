@@ -288,6 +288,8 @@ test('马甲系统：评论快照支持马甲，底层 plrid 锁定真实 userId
 
   const commentRes = await fbplFn.main({
     schoolId: 'tjarts',
+    postId: 'post_target',
+    content: '马甲评论测试',
     identityId: 'mask_comment_01',
     pd: ['first', '', ''],
     pinglunnr: { ssid: 'post_target', wbnr: '马甲评论测试', lzid: 'other_author' }
@@ -393,6 +395,8 @@ test('马甲系统：历史存量用户缺少 masks 字段与楼主通知异常�
 
   const commentRes = await fbplFn.main({
     schoolId: 'tjarts',
+    postId: 'post_orphan_owner',
+    content: '容错评论发布测试',
     identityId: createRes.mask.identityId,
     pd: ['first', '', ''],
     pinglunnr: { ssid: 'post_orphan_owner', wbnr: '容错评论发布测试', lzid: 'non_existent_author' }
@@ -405,7 +409,7 @@ test('马甲系统：历史存量用户缺少 masks 字段与楼主通知异常�
   assert.equal(orphanComment.authorUserId, 'user_u5_real')
 })
 
-test('马甲与主号：二级回复时保留“回复 目标”后缀及楼主前缀，不被粗暴抹除', async () => {
+test('旧版 pd/name 二级回复载荷被拒绝，不信任客户端回复目标', async () => {
   currentOpenid = 'openid_u6'
   users = [{
     _id: 'doc_u6',
@@ -443,6 +447,8 @@ test('马甲与主号：二级回复时保留“回复 目标”后缀及楼主�
   // 1. 主号作为楼主进行二级回复：name 必须为 "楼主 回复 受访人小李"
   const res1 = await fbplFn.main({
     schoolId: 'tjarts',
+    postId: 'post_reply_format',
+    content: '主号楼主回复内容',
     identityId: 'user_u6',
     pd: ['first', 'target_u7', 1700000000000],
     pinglunnr: {
@@ -454,10 +460,15 @@ test('马甲与主号：二级回复时保留“回复 目标”后缀及楼主�
     }
   })
   assert.equal(Boolean(res1 && (res1 === true || res1.success)), true)
+  const mainReplyPayload = postComments.find(c => c.authorUserId === 'user_u6' && c.content === '主号楼主回复内容')
+  assert.equal(mainReplyPayload.level, 1, '旧 pd 与 targetPinglunId 不会把 V2 一级评论伪装成二级回复')
+  assert.equal(mainReplyPayload.rootCommentId || '', '')
 
   // 2. 马甲进行二级回复：name 必须为 "马甲六号 回复 受访人小李"
   const res2 = await fbplFn.main({
     schoolId: 'tjarts',
+    postId: 'post_reply_format',
+    content: '马甲回复内容',
     identityId: 'mask_u6_a',
     pd: ['first', 'target_u7', 1700000000000],
     pinglunnr: {
@@ -469,6 +480,9 @@ test('马甲与主号：二级回复时保留“回复 目标”后缀及楼主�
     }
   })
   assert.equal(Boolean(res2 && (res2 === true || res2.success)), true)
+  const maskReplyPayload = postComments.find(c => c.identityId === 'mask_u6_a' && c.content === '马甲回复内容')
+  assert.equal(maskReplyPayload.level, 1)
+  assert.equal(maskReplyPayload.rootCommentId || '', '')
 })
 
 

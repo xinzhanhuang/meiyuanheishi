@@ -356,22 +356,11 @@ scroll-view ::-webkit-scrollbar {
   line-height: 1 !important;
 }
 
-.vote-btn-wrapper {
-  display: flex;
-  margin-block-end: -3rpx;
-}
-
 .vote-icon {
   display: flex;
   width: 60rpx;
   height: 55rpx;
   margin-left: 20rpx;
-}
-
-.vote-text {
-  color: var(--color-text-secondary, #777);
-  font-size: 22rpx;
-  margin-left: 28rpx;
 }
 
 .submit-btn-wrapper,
@@ -568,8 +557,7 @@ scroll-view ::-webkit-scrollbar {
   background: rgba(0, 0, 0, 0.05) !important;
 }
 
-.tool-btn-post .upload-icon-wrapper,
-.tool-btn-post .vote-btn-wrapper {
+.tool-btn-post .upload-icon-wrapper {
   margin: 0 !important;
   display: flex !important;
   align-items: center !important;
