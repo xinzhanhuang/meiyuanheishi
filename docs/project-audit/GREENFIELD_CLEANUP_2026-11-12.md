@@ -35,8 +35,8 @@
 
 | # | 功能 | 位置 | 判断依据 | 建议 |
 |---|---|---|---|---|
-| B1 | **留言（`tj` 集合）** | `plate2` 的 `liuyan` 分支、`ordernotice` 的 `event.liuyan`、`utils.getPostTarget` 的 `tj` 兜底 | 前端无任何"发留言"入口，只有历史消息会带 `liuyan=true` | 连同 `tj` 集合一起下线 |
-| B2 | **公众号文章抓取** | `cloudfunctions/getworkmessage`（axios + cheerio）+ 每日 12:00 定时器 | 往 `ss` 写入假作者 `lzid: '1111112222233334444'` 的文章 | 若产品不需要"自动搬运文章"，整函数删除，连带去掉两个依赖 |
+| B1 | **留言（`tj` 集合）** | `plate2` 的 `liuyan` 分支、`ordernotice` 的 `event.liuyan`、`utils.getPostTarget` 的 `tj` 兜底 | 前端无任何"发留言"入口 | ✅ 已下线（2026-11-12） |
+| B2 | **公众号文章抓取** | `cloudfunctions/getworkmessage`（axios + cheerio）+ 每日 12:00 定时器 | 往 `ss` 写入假作者的文章 | ✅ 已删除（2026-11-12），连带移除 axios/cheerio 与唯一死调用方 |
 | B3 | **板块探索页** | `pages/plate4`（1075 行） | 与 `plate1`（板块列表）、`search-result`（搜索）职责重叠，仅 2 处入口 | 确认哪个是主入口，保留一个 |
 | B4 | **热榜页** | `pages/zuiretiezi`（约 400 行） | 仅从首页热榜模块进入 | 确认是否在 V1 规划内 |
 | B5 | **身份三路兼容** | `_id` / `_openid` 作为业务 ID 的兜底比较（已收敛到 `scripts/cloud-shared/identity.js`） | 新用户全部有 `userId`，`_openid` 只应出现在登录映射 | 新数据只写 `userId`，读侧兼容可逐步删 |
@@ -51,7 +51,7 @@
 |---|---|---|---|---|
 | C1 | **首页「更多」菜单/举报弹窗** | `utils/index-more.js`（726 行）自建一套；`components/post-more-modal`（164 行）被 plate1 / user-home / search-result 使用 | 首页改用组件，删除 `index-more.js` | **~500 行** |
 | C2 | **投票** | `ss.vote`（新）+ `ss.voteOption`（旧字段，仍在双写）+ `VoteOption` 集合 + `VoteRecord` 集合 | 只保留 `ss.vote` + `VoteRecord`，删 `voteOption` 与 `VoteOption` 集合读写 | ~150 行 + 1 个集合 |
-| C3 | **列表出口** | `home-service` / `post-list-service` 都是 `content-list-service.list` 的薄壳 | 合并为单一 `content-list-service` | ~80 行 |
+| C3 | **列表出口** | `home-service` / `post-list-service` 都是 `content-list-service.list` 的薄壳 | ✅ 已合并 `post-list-service` 进 `content-list-service`；`home-service` 仅保留首页专属数据 | ~110 行 |
 | C4 | **搜索/找内容页** | `search-result`（890 行）与 `plate4`（1075 行） | 见 B3，保留一个 | ~890 行 |
 | C5 | **站内通知写入** | `fbpl` push 单条 / `adminAction` 整数组覆盖 / `dianzan` 写 `dzmessage` | 收敛为 `notifyUser()` 单一入口 | ~100 行 |
 | C6 | **详情页交互** | `plate2-interactions` 手写 280 行 | 给 mixin 加单帖模式 | 已评估：**收益低、暂不做** |
