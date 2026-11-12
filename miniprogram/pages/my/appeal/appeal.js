@@ -182,12 +182,12 @@ Page({
       const pList = Array.isArray(moderatedPosts) ? moderatedPosts : []
 
       // 1. 查找当前限制记录：优先生效中的限制，若无生效则取最新一条历史处罚
-      const activeRest = rList.find(r => r && r.active)
+      const activeRest = rList.find(r => r && r.active && !r.expired)
       const latestRest = activeRest || (rList.length > 0 ? rList[0] : null)
 
       let resData = {
         hasRecord: !!latestRest,
-        active: !!(latestRest && latestRest.active),
+        active: !!(latestRest && latestRest.active && !latestRest.expired),
         _id: latestRest ? latestRest._id : '',
         type: latestRest ? latestRest.type : '',
         typeText: '正常',

@@ -21,7 +21,7 @@ const {
   notifyUserAppealResult, notifyUserCommentAppealResult, notifyCommentAuthorModerated,
   readAllowedSchools, readRole, actionSchool, scopeError, getPost, getUser, postSnapshot,
   alreadyDone, logData, appendLog, duration, requiredReason, safeAnnouncement,
-  generateFingerprint, getMonthRange, computeHostMetrics
+  generateFingerprint, getMonthRange, computeHostMetrics, expiryState
 } = shared
 const {
   schoolForPin, missingPinDocument, canCancelHostPin, hostPinAction, hostContentAction,
@@ -1015,7 +1015,7 @@ async function main(event = {}, context) {
     const visible = role.role === 'hq_admin' || !visibleScope
       ? (result.data || [])
       : (result.data || []).filter(item => item.scopeSchoolId === visibleScope || item.scopeSchoolId === '*')
-    return ok({ restrictions: visible.map(safe) }, requestId)
+    return ok({ restrictions: visible.map(item => safe(Object.assign({}, item, expiryState(item)))) }, requestId)
   }
 
   if (['listSchoolsAdmin', 'createSchool', 'updateSchoolConfig', 'setSchoolStatus'].includes(action)) {

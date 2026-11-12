@@ -163,7 +163,7 @@ Component({
 
       adminService.listUserRestrictions(userId, identityId).then(list => {
         const rawList = Array.isArray(list) ? list : []
-        const activeList = rawList.filter(r => r && r.active)
+        const activeList = rawList.filter(r => r && r.active && !r.expired)
         const postRes = activeList.find(r => r.type === 'post') || null
         const commentRes = activeList.find(r => r.type === 'comment' || r.type === 'both') || null
 
@@ -182,8 +182,8 @@ Component({
           dateText: formatShortTime(r.createdAt),
           typeLabel: getTypeLabel(r.type),
           reasonText: (r.reason || '违规处置').trim(),
-          statusLabel: r.active ? '生效中' : '已解除',
-          isActive: Boolean(r.active)
+          statusLabel: r.expired ? '已过期' : (r.active ? '生效中' : '已解除'),
+          isActive: Boolean(r.active) && !r.expired
         }))
 
         const hasPost = Boolean(postRes)

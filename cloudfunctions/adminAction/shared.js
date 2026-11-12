@@ -88,9 +88,19 @@ function safeUser(user) {
   })
 }
 
+// 到期判定：active=true 但 expiresAt 已过，视为已过期（不再生效）
+function expiryState(item) {
+  const now = Date.now()
+  const expiresAt = Number(item && item.expiresAt)
+  const expired = Boolean(item && item.active === true && expiresAt > 0 && expiresAt <= now)
+  return { expired, effectiveActive: Boolean(item && item.active === true) && !expired }
+}
+
 function publicRestriction(item) {
+  const state = expiryState(item)
   return safe({
     _id: item._id, scopeSchoolId: item.scopeSchoolId, type: item.type, active: item.active === true,
+    expired: state.expired, effectiveActive: state.effectiveActive,
     startsAt: item.startsAt, expiresAt: item.expiresAt, reason: item.reason, createdAt: item.createdAt,
     endedAt: item.endedAt
   })
@@ -804,4 +814,4 @@ async function computeHostMetrics(userId, schoolId, start, end) {
 
 // Natural-month assessments are independent from the legacy KPI/manual evaluation.
 
-module.exports = { text, requestIdOf, validObject, fail, ok, isCollectionNotExistError, ensureCollection, schoolIdOf, postSchoolId, targetAuthorId, schoolWhere, safe, safeUser, publicRestriction, activeGlobalRestriction, permission, roleForSchool, readActor, normalizeRoleRecord, readActiveRoleRecords, validV2Grant, v2Context, v2Permission, ordinaryHostPost, hostPostView, syncAuthorModerationState, notifyUserAppealResult, notifyUserCommentAppealResult, notifyCommentAuthorModerated, readAllowedSchools, readRole, actionSchool, scopeError, getPost, getUser, postSnapshot, alreadyDone, logData, appendLog, duration, requiredReason, safeAnnouncement, generateFingerprint, getMonthRange, computeHostMetrics }
+module.exports = { text, requestIdOf, validObject, fail, ok, isCollectionNotExistError, ensureCollection, schoolIdOf, postSchoolId, targetAuthorId, schoolWhere, safe, safeUser, publicRestriction, expiryState, activeGlobalRestriction, permission, roleForSchool, readActor, normalizeRoleRecord, readActiveRoleRecords, validV2Grant, v2Context, v2Permission, ordinaryHostPost, hostPostView, syncAuthorModerationState, notifyUserAppealResult, notifyUserCommentAppealResult, notifyCommentAuthorModerated, readAllowedSchools, readRole, actionSchool, scopeError, getPost, getUser, postSnapshot, alreadyDone, logData, appendLog, duration, requiredReason, safeAnnouncement, generateFingerprint, getMonthRange, computeHostMetrics }
