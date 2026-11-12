@@ -487,10 +487,10 @@ module.exports = {
     });
   },
 
-  // 管理员删评弹窗：切换可选的同步禁言天数（0=仅删评，3/7=禁言禁发天数）
+  // 管理员删评弹窗：切换可选的同步禁言天数（0=仅删评，3/7/30=禁言禁发天数）
   selectCommentDeleteRestrictDays(e) {
     const days = Number(e && e.currentTarget && e.currentTarget.dataset && e.currentTarget.dataset.days) || 0;
-    this.setData({ commentDeleteRestrictDays: [0, 3, 7].includes(days) ? days : 0 });
+    this.setData({ commentDeleteRestrictDays: [0, 3, 7, 30].includes(days) ? days : 0 });
   },
 
   // 多选切换举报原因

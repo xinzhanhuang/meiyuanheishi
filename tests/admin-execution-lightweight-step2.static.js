@@ -122,6 +122,9 @@ test('3. plate2 评论违规删除弹窗支持管理员可选“顺手禁言禁�
     }
     hqPage.selectCommentDeleteRestrictDays({ currentTarget: { dataset: { days: '3' } } })
     assert.equal(hqPage.data.commentDeleteRestrictDays, 3)
+    hqPage.selectCommentDeleteRestrictDays({ currentTarget: { dataset: { days: '30' } } })
+    assert.equal(hqPage.data.commentDeleteRestrictDays, 30, '30 天档位必须可选')
+    hqPage.selectCommentDeleteRestrictDays({ currentTarget: { dataset: { days: '3' } } })
 
     await hqPage.submitReport()
     assert.equal(deleteExecuted, 1)
