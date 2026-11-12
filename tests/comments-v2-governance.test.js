@@ -1099,3 +1099,49 @@ test('14. 管理员违规屏蔽置顶评论时，帖子的 pinnedCommentId 在�
 })
 
 
+
+test('【评论 V2 治理】管理员违规删除评论后，作者收到含原因的站内通知', async () => {
+  const env = createInMemoryCloud({
+    users: [
+      { _id: 'u_hq', userId: 'user_hq', _openid: 'hq_openid', message: [] },
+      { _id: 'u_author', userId: 'user_bad', _openid: 'bad_openid', message: [] }
+    ],
+    schools: [{ _id: 'school-A', schoolId: 'school-A', status: 'active' }],
+    admin_roles: [
+      { _id: 'r_hq', schemaVersion: 2, subjectIdType: 'userId', userId: 'user_hq', role: 'hq_admin', schoolId: '*', active: true }
+    ],
+    ss: [{
+      _id: 'post_notice',
+      schoolId: 'school-A',
+      ss_xx: { schoolId: 'school-A', lzid: 'author_A', nr: '原帖标题', huifunb: 1 }
+    }],
+    post_comments: [{
+      _id: 'c_notice',
+      postId: 'post_notice',
+      schoolId: 'school-A',
+      authorUserId: 'user_bad',
+      level: 1,
+      status: 'normal',
+      content: '违规评论内容'
+    }]
+  })
+  const { adminAction } = loadCloudModules(env.cloud)
+  env.setOpenid('hq_openid')
+
+  const res = await adminAction.main({
+    action: 'deleteComment',
+    commentId: 'c_notice',
+    postId: 'post_notice',
+    schoolId: 'school-A',
+    reason: '发布广告'
+  })
+  assert.equal(res.success, true)
+
+  const author = env.dbData.users.find(u => u.userId === 'user_bad')
+  const notices = (author.message || []).filter(m => m && m.type === 'comment_moderation')
+  assert.equal(notices.length, 1, '删除评论必须通知作者')
+  assert.equal(notices[0].commentId, 'c_notice')
+  assert.equal(notices[0].reason, '发布广告')
+  assert.equal(notices[0].content, '违规评论内容')
+  assert.equal(notices[0].read, false)
+})

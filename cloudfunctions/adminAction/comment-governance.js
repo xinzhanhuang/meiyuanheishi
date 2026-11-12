@@ -4,7 +4,7 @@ function createCommentGovernance(deps) {
   const {
     db, _, text, fail, ok, postSchoolId, actionSchool,
     readAllowedSchools, v2Context, roleForSchool, scopeError,
-    appendLog, logData
+    appendLog, logData, notifyCommentAuthorModerated
   } = deps
 
   async function handleHideCommentV2(event, actor, role, roleRecords, requestId) {
@@ -14,6 +14,7 @@ function createCommentGovernance(deps) {
 
     const requestedPostId = text(event.postId, 128)
     let prePost = null
+    let commentNoticePayload = null
     if (requestedPostId) {
       const postResult = await db.collection(collectionName).doc(requestedPostId).get().catch(() => ({ data: null }))
       prePost = postResult && postResult.data
@@ -316,7 +317,26 @@ function createCommentGovernance(deps) {
           realSchoolId,
           { success: true, removedCount, nextTotal: outcome.nextTotal }
         ))
+
+        // 违规删除评论：给作者发一条站内通知（含删除原因与评论内容）
+        commentNoticePayload = {
+          authorUserId: targetComment.authorUserId || beforeSnapshot.authorUserId || '',
+          commentId,
+          postId: actualPostId,
+          postTitle: (prePost && prePost.ss_xx && (prePost.ss_xx.nr || prePost.ss_xx.zbtitle)) || '',
+          commentContent: targetComment.content || '',
+          reason,
+          isReply: targetComment.level === 2,
+          targetName: '',
+          imgs: Array.isArray(targetComment.images) ? targetComment.images : [],
+          schoolId: realSchoolId,
+          now
+        }
       })
+
+      if (commentNoticePayload && commentNoticePayload.authorUserId && typeof notifyCommentAuthorModerated === 'function') {
+        notifyCommentAuthorModerated(db, _, commentNoticePayload).catch(() => {})
+      }
 
       return ok(outcome, requestId)
     } catch (txError) {
