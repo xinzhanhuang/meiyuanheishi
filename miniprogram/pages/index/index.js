@@ -260,7 +260,6 @@ Page({
     this.updateSchoolSelectorState()
     var tjid = options.id
     var fenxiang = options.fenxiang
-    var liuyan = options.liuyan
 
     // 优先读取缓存红点
     var badgeCount = wx.getStorageSync('badgeCount')
@@ -352,7 +351,7 @@ Page({
 
     // 处理分享进入的参数
     if (tjid != "" && tjid != undefined && tjid != null) {
-      const target = utils.getPostTarget({ id: tjid, liuyan, schoolId: options.schoolId, source: fenxiang ? 'share' : 'home' }, 'ss')
+      const target = utils.getPostTarget({ id: tjid, schoolId: options.schoolId, source: fenxiang ? 'share' : 'home' }, 'ss')
       if (target.schoolId) wx.navigateTo({ url: utils.getPostTargetUrl(target) })
       else wx.showToast({ title: '内容学校无法确定', icon: 'none' })
     }

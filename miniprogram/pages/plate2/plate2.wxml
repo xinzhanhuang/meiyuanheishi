@@ -51,7 +51,7 @@
     <!-- 下面为整个说说及评论区 -->
     <view class="A">
       <!-- 下面为说说主体 -->
-      <view class="B" wx:if="{{liuyan==false}}">
+      <view class="B">
         <!-- 非派单帖子活动结束背景水印 -->
         <view wx:if="{{ss_xx.ss_xx.isover && !ss_xx.ss_xx.orderdetail.openlocationtitle}}" class="activity-over-watermark">活动结束</view>
 
@@ -208,7 +208,7 @@
 
           <!-- 马住按钮（保留现有 Mazhu 及后续通知） -->
           <view class="grid-item">
-            <view wx:if="{{liuyan==false}}" class="grid-item-center {{(ss_xx.isModeratedHidden || ss_xx.ss_xx.isModeratedHidden || isModeratedHidden) ? 'action-disabled' : ''}}" catchtap="mazhu" data-id="{{ss_xx._id}}" data-dianzanid="{{ss_xx.ss_xx.dianzanid}}">
+            <view class="grid-item-center {{(ss_xx.isModeratedHidden || ss_xx.ss_xx.isModeratedHidden || isModeratedHidden) ? 'action-disabled' : ''}}" catchtap="mazhu" data-id="{{ss_xx._id}}" data-dianzanid="{{ss_xx.ss_xx.dianzanid}}">
               <image class="tp action-icon {{(ss_xx.isModeratedHidden || ss_xx.ss_xx.isModeratedHidden || isModeratedHidden) ? 'action-icon-disabled' : ''}}" wx:if="{{PDMazhu}}" src="/images/icon/mazhu1.png"></image>
               <image class="tp action-icon {{(ss_xx.isModeratedHidden || ss_xx.ss_xx.isModeratedHidden || isModeratedHidden) ? 'action-icon-disabled' : ''}}" wx:if="{{!PDMazhu}}" src="/images/icon/mazhu.png"></image>
               <view class="wz {{PDMazhu ? 'action-text-active' : 'action-text'}} {{(ss_xx.isModeratedHidden || ss_xx.ss_xx.isModeratedHidden || isModeratedHidden) ? 'action-text-disabled' : ''}}"> {{PDMazhu ? '弃坑' : '马住'}}</view>
@@ -217,7 +217,7 @@
 
           <!-- 收藏按钮（独立功能） -->
           <view class="grid-item">
-            <view wx:if="{{liuyan==false}}" class="grid-item-center {{(ss_xx.isModeratedHidden || ss_xx.ss_xx.isModeratedHidden || isModeratedHidden) ? 'action-disabled' : ''}}" catchtap="shoucang" data-id="{{ss_xx._id}}">
+            <view class="grid-item-center {{(ss_xx.isModeratedHidden || ss_xx.ss_xx.isModeratedHidden || isModeratedHidden) ? 'action-disabled' : ''}}" catchtap="shoucang" data-id="{{ss_xx._id}}">
               <image class="tp action-icon {{(ss_xx.isModeratedHidden || ss_xx.ss_xx.isModeratedHidden || isModeratedHidden) ? 'action-icon-disabled' : ''}}" wx:if="{{isFavorite}}" src="/images/icon/icon_collect_on.png"></image>
               <image class="tp action-icon {{(ss_xx.isModeratedHidden || ss_xx.ss_xx.isModeratedHidden || isModeratedHidden) ? 'action-icon-disabled' : ''}}" wx:if="{{!isFavorite}}" src="/images/icon/icon_collect_no.png"></image>
               <view class="wz {{isFavorite ? 'action-text-active' : 'action-text'}} {{(ss_xx.isModeratedHidden || ss_xx.ss_xx.isModeratedHidden || isModeratedHidden) ? 'action-text-disabled' : ''}}"> 收藏</view>
@@ -226,7 +226,7 @@
 
           <!-- 点赞按钮 -->
           <view class="grid-item">
-            <view wx:if="{{liuyan==false}}" class="grid-item-center {{(ss_xx.isModeratedHidden || ss_xx.ss_xx.isModeratedHidden || isModeratedHidden) ? 'action-disabled' : ''}}" catchtap="dianzan" data-id="{{ss_xx._id}}" data-dianzanid="{{ss_xx.ss_xx.dianzanid}}">
+            <view class="grid-item-center {{(ss_xx.isModeratedHidden || ss_xx.ss_xx.isModeratedHidden || isModeratedHidden) ? 'action-disabled' : ''}}" catchtap="dianzan" data-id="{{ss_xx._id}}" data-dianzanid="{{ss_xx.ss_xx.dianzanid}}">
               <image class="tp action-icon {{(ss_xx.isModeratedHidden || ss_xx.ss_xx.isModeratedHidden || isModeratedHidden) ? 'action-icon-disabled' : ''}} {{likeAnim ? 'like-bounce-anim' : ''}}" wx:if="{{dianzan}}" src="/images/icon/icon_like_on.png"></image>
               <image class="tp action-icon {{(ss_xx.isModeratedHidden || ss_xx.ss_xx.isModeratedHidden || isModeratedHidden) ? 'action-icon-disabled' : ''}}" wx:if="{{!dianzan}}" src="/images/icon/icon_like_no.png"></image>
               <view class="wz {{dianzan ? 'action-text-red' : 'action-text'}} {{(ss_xx.isModeratedHidden || ss_xx.ss_xx.isModeratedHidden || isModeratedHidden) ? 'action-text-disabled' : ''}}" wx:if="{{dianzan}}"> {{ss_xx.ss_xx.dianzannb}}</view>

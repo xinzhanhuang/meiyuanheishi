@@ -284,7 +284,6 @@ const util = {
   },
   getPostTarget(options, defaultPostType) {
     const source = options || {};
-    const isMessage = source.liuyan === true || source.liuyan === 'true';
     const rawType = source.postType || defaultPostType || 'ss';
     const postType = 'ss';
     let sourceFrom = String(source.source || '').trim();
@@ -298,8 +297,7 @@ const util = {
       commentId: source.commentId || '',
       replyId: source.replyId || '',
       source: sourceFrom || 'home',
-      schoolId: source.schoolId || '',
-      liuyan: isMessage || rawType === 'tj'
+      schoolId: source.schoolId || ''
     };
   },
   getPostTargetUrl(target) {
@@ -319,7 +317,6 @@ const util = {
     const schoolId = target.schoolId || '';
     if (schoolId) params.push(`schoolId=${encodeURIComponent(schoolId)}`);
     if (target.restoreSchoolId) params.push(`restoreSchoolId=${encodeURIComponent(target.restoreSchoolId)}`);
-    if (target.liuyan || rawType === 'tj') params.push('liuyan=true');
     return `${page}?${params.join('&')}`;
   },
   getPostSchoolId(post) {

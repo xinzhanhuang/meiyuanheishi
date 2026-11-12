@@ -287,7 +287,7 @@ async function syncAuthorModerationState(db, _, { postId, authorId, action, reas
         moderationAction: decision === 'approved' ? 'appeal_approved' : 'appeal_rejected',
         moderationReason: reason,
         name: decision === 'approved' ? '帖子已恢复展示' : '帖子申诉未通过',
-        plnr: reason, ywnr: postContent, nr: postContent, liuyan: false
+        plnr: reason, ywnr: postContent, nr: postContent
       }
       if (existingIdx !== -1) {
         messages[existingIdx] = notification
@@ -304,7 +304,7 @@ async function syncAuthorModerationState(db, _, { postId, authorId, action, reas
         moderationAction: isHide ? 'hidden' : 'restored',
         moderationReason: reason,
         name: isHide ? '帖子已隐藏' : '帖子已恢复展示',
-        plnr: reason, ywnr: postContent, nr: postContent, liuyan: false
+        plnr: reason, ywnr: postContent, nr: postContent
       }
       if (existingIdx !== -1) {
         messages[existingIdx] = notification

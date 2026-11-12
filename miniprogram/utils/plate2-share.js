@@ -19,7 +19,7 @@ function shareData(page) {
   const detail = page.data.ss_xx.ss_xx
   const order = detail.orderdetail || {}
   const schoolId = page.data.schoolId || ''
-  let query = `id=${encodeURIComponent(page.data.id)}&postId=${encodeURIComponent(page.data.id)}&postType=ss&source=share&schoolId=${encodeURIComponent(schoolId)}&fenxiang=ture&liuyan=${page.data.liuyan}`
+  let query = `id=${encodeURIComponent(page.data.id)}&postId=${encodeURIComponent(page.data.id)}&postType=ss&source=share&schoolId=${encodeURIComponent(schoolId)}&fenxiang=ture`
   if (!order.ordertitle && app && app.userInfo && /^usr_[0-9a-f]{32}$/.test(app.userInfo.userId || '')) {
     query += `&inviterUserId=${encodeURIComponent(app.userInfo.userId)}`
   }

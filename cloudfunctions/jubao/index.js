@@ -231,7 +231,7 @@ exports.main = async (event = {}) => {
           postType: 'ss', source: 'message',
           plnr: ordinaryPost ? postUpdate.moderationReasonPublic : event.ywnr || '',
           schoolId,
-          name: '帖子被封：', id: eventId, liuyan: false,
+          name: '帖子被封：', id: eventId,
           ...(ordinaryPost ? { moderationReason: postUpdate.moderationReasonPublic } : {})
         }
         if (existingIdx !== -1) {

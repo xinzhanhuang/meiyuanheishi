@@ -71,9 +71,9 @@ function formatSummary(msg) {
     case 'shoucang':
       return `${name} 收藏了你的${isOrder ? '派单' : '帖子'}`
     case 'pinglun':
-      return msg.liuyan ? `${name}: ${msg.liuyan}` : `${name} 评论了你的${isOrder ? '派单' : '帖子'}`
+      return `${name} 评论了你的${isOrder ? '派单' : '帖子'}`
     case 'huifu':
-      return msg.liuyan ? `${name}: ${msg.liuyan}` : `${name} 回复了你的评论`
+      return `${name} 回复了你的评论`
     case 'Mazhupinglun':
       return `${name} 评论了你马住的${isOrder ? '订单' : '帖子'}`
     case 'takeorder':
@@ -117,7 +117,6 @@ function formatSummary(msg) {
     case 'post_network_retry':
       return `${isOrder ? '派单' : '发帖'}未完成（草稿已保存，点击继续）`
     default:
-      if (msg.liuyan) return `${name}: ${msg.liuyan}`
       if (msg.content) return msg.content
       if (msg.title) return msg.title
       return isOrder ? '有一条派单新动态' : '有一条新互动消息'
@@ -225,7 +224,7 @@ Page({
     const recentMessages = trackList.slice(0, 50).map(item => {
       const isSystem = SYSTEM_TYPES.has(item.type)
       const actionText = formatSummary(item)
-      const desc = item.bhfpl || item.plnr || item.ywnr || item.zbtitle || item.liuyan || item.content || ''
+      const desc = item.bhfpl || item.plnr || item.ywnr || item.zbtitle || item.content || ''
       return {
         id: item.id || item._id,
         ssid: item.ssid,

@@ -65,7 +65,7 @@ function messageFor(record) {
   const base = {
     id: `host_monthly:${record._id}`, type: 'host_assessment',
     schoolId: record.schoolId, time: record.settledAt, month: record.month,
-    assessmentStatus: record.status, liuyan: false
+    assessmentStatus: record.status
   }
   if (record.role === 'big_host') {
     if (record.status === 'passed') return { ...base, name: '大主持人月度考核结果',
@@ -211,7 +211,7 @@ async function remindOne(db, grant, month, now) {
       metrics, createdAt: now } })
     await appendMessageInTx(tx, user._id, {
       id: `host_monthly_reminder:${id}`, type: 'host_assessment',
-      schoolId: grant.schoolId, month, time: now, liuyan: false,
+      schoolId: grant.schoolId, month, time: now,
       name: `${role === 'big_host' ? '大' : '小'}主持人月度考核进度提醒`,
       plnr: `本月还差${Math.max(0, MIN_POSTS - metrics.posts)}篇有效帖子、${Math.max(0, MIN_COMMENTS - metrics.comments)}条有效评论，请在月底前完成。`
     })
@@ -236,7 +236,7 @@ async function notifyHeadquarters(db, record, hqGrants, now) {
     if (!user || !user._id) continue
     const inserted = await db.runTransaction(async tx => appendMessageInTx(tx, user._id, {
       id: `small_host_monthly_hq:${record._id}:${userId}`, type: 'host_assessment',
-      schoolId: record.schoolId, month: record.month, time: now, liuyan: false,
+      schoolId: record.schoolId, month: record.month, time: now,
       name: record.status === 'revoked' ? '小主持人自动撤权通知' : '大主持人考核待处理提醒',
       plnr: record.status === 'revoked'
         ? `学校 ${record.schoolId} 的一名小主持人连续两个正式考核月未达标，系统已撤销该校身份。`

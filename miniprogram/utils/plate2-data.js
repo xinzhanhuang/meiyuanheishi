@@ -146,7 +146,7 @@ module.exports = {
         if (cachedPostState.dianzannb !== undefined && ss_xx && ss_xx.ss_xx) {
           ss_xx.ss_xx.dianzannb = cachedPostState.dianzannb;
         }
-      } else if (dianzan == -1 && this.data.liuyan == false) {
+      } else if (dianzan == -1) {
         var yn = post.love ? 0 : -1;
         if (yn != -1) {
           updates.dianzan = true;
@@ -155,38 +155,30 @@ module.exports = {
         }
       }
 
-      if (this.data.liuyan == false) {
-        if (app && !app.ssinfo) app.ssinfo = {};
-        if (app && app.ssinfo) {
-          app.ssinfo.lovenb = ss_xx.ss_xx.dianzannb;
-          app.ssinfo.plnb = ss_xx.ss_xx.huifunb;
-          app.ssinfo.looknb = ss_xx.ss_xx.look;
-          app.ssinfo.reping = this.data.reping;
-          app.ssinfo.nr = ss_xx.ss_xx.nr || "刚刚在天美社区看到个帖子，真是绝了！";
-          app.ssinfo.tp = ss_xx.ss_xx.tp;
-        }
-
-        var PDMazhu = (post.isMazhu !== undefined ? post.isMazhu : post.bookmarked) === true;
-        var isFavorite = post.isFavorite === true;
-
-        updates.ss_xx = ss_xx;
-        updates.isOwner = post.isOwner === true;
-        updates.PDMazhu = PDMazhu;
-        updates.isFavorite = isFavorite;
-        updates.loadingHidden = true;
-        updates.previewMode = false;
-        updates.detailVerified = true;
-        updates.commentsLoading = shouldShowCommentsLoading;
-        updates.orderlzid = post.isOwner === true || post.isCurrentTaker === true;
-
-        this.addlookhistory(ss_xx);
-      } else {
-        updates.ss_xx = ss_xx;
-        updates.previewMode = false;
-        updates.detailVerified = true;
-        updates.commentsLoading = shouldShowCommentsLoading;
-        updates.loadingHidden = true;
+      if (app && !app.ssinfo) app.ssinfo = {};
+      if (app && app.ssinfo) {
+        app.ssinfo.lovenb = ss_xx.ss_xx.dianzannb;
+        app.ssinfo.plnb = ss_xx.ss_xx.huifunb;
+        app.ssinfo.looknb = ss_xx.ss_xx.look;
+        app.ssinfo.reping = this.data.reping;
+        app.ssinfo.nr = ss_xx.ss_xx.nr || "刚刚在天美社区看到个帖子，真是绝了！";
+        app.ssinfo.tp = ss_xx.ss_xx.tp;
       }
+
+      var PDMazhu = (post.isMazhu !== undefined ? post.isMazhu : post.bookmarked) === true;
+      var isFavorite = post.isFavorite === true;
+
+      updates.ss_xx = ss_xx;
+      updates.isOwner = post.isOwner === true;
+      updates.PDMazhu = PDMazhu;
+      updates.isFavorite = isFavorite;
+      updates.loadingHidden = true;
+      updates.previewMode = false;
+      updates.detailVerified = true;
+      updates.commentsLoading = shouldShowCommentsLoading;
+      updates.orderlzid = post.isOwner === true || post.isCurrentTaker === true;
+
+      this.addlookhistory(ss_xx);
 
       // 执行阶段一 setData：主帖正文与关键属性立即生效
       this.setData(updates, () => {

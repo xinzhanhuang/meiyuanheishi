@@ -70,7 +70,6 @@ Page({
     input: "留下你的评论吧",
     focus: false,
     xx: "",
-    liuyan: false,
     ku: 'ss',
     reping: "",
     orderlzid: false,
@@ -251,7 +250,7 @@ Page({
       this.setData({
         show: true
       });
-      if (!this.data.liuyan && this.data.id && this.data.schoolId &&
+      if (this.data.id && this.data.schoolId &&
           this.data.ss_xx && this.data.ss_xx.ss_xx &&
           !(this.data.ss_xx.ss_xx.orderdetail || {}).openlocationtitle) this.loadHostMenuAccess();
     }
@@ -636,7 +635,6 @@ Page({
               const lzopenid = that.data.lzopenid;
               const orderid = that.data.ss_xx && that.data.ss_xx._id;
               const ordertitle = that.data.ss_xx && that.data.ss_xx.ss_xx && that.data.ss_xx.ss_xx.orderdetail && that.data.ss_xx.ss_xx.orderdetail.ordertitle;
-              const liuyan = that.data.liuyan;
               const lzid = that.data.ss_xx && that.data.ss_xx.ss_xx && that.data.ss_xx.ss_xx.lzid;
 
               await postService.takeOrder({
@@ -647,7 +645,6 @@ Page({
                 takeordername,
                 takeorderphone,
                 takeorderphoto: (app.userInfo && app.userInfo.userinfo && app.userInfo.userinfo.userphoto) || '/images/message/touxiang1.png',
-                liuyan,
                 lzid
               });
 
@@ -1416,7 +1413,6 @@ Page({
         dianzhanID: [],
         pldianzannb: 0,
         pinglunID: pendingCommentId,
-        liuyan: this.data.liuyan,
         title: this.data.ss_xx.title,
         photo: commentPhoto,
         gender: (app.userInfo && app.userInfo.userinfo && app.userInfo.userinfo.gender) || '',
@@ -1437,12 +1433,9 @@ Page({
         lzid: this.data.ss_xx && this.data.ss_xx.ss_xx && this.data.ss_xx.ss_xx.lzid,
         lv: 0,
         huifu: [],
-        path: utils.getPostTargetUrl({ postId: this.data.id, postType: 'ss', source: 'comment', schoolId: this.data.schoolId, liuyan: this.data.liuyan }).replace(/^\//, '')
+        path: utils.getPostTargetUrl({ postId: this.data.id, postType: 'ss', source: 'comment', schoolId: this.data.schoolId }).replace(/^\//, '')
       };
 
-      if (this.data.liuyan == true) {
-        pinglunnr.ywnr = "【推文】" + this.data.ss_xx.title;
-      }
       if (!pinglunnr.ywnr) {
         pinglunnr.ywnr = '分享的' + ((this.data.ss_xx && this.data.ss_xx.ss_xx && this.data.ss_xx.ss_xx.tp && this.data.ss_xx.ss_xx.tp.length) || 0) + '张图片';
       }

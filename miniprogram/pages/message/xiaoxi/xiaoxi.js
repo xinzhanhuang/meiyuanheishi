@@ -308,7 +308,6 @@ Page({
   chakan(e) {
     var ssid = e.currentTarget.dataset.ssid
     var id = e.currentTarget.dataset.id
-    var liuyan = e.currentTarget.dataset.liuyan
     var type = e.currentTarget.dataset.type
     var postType = e.currentTarget.dataset.postType || 'ss'
 
@@ -453,7 +452,7 @@ Page({
       url: utils.getPostTargetUrl(utils.getPostTarget({
         postId: e.currentTarget.dataset.postId || ssid,
         postType, commentId, replyId: e.currentTarget.dataset.replyId,
-        source: 'message', liuyan,
+        source: 'message',
         schoolId: e.currentTarget.dataset.schoolId
       }, postType))
     })

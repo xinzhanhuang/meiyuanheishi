@@ -14,11 +14,6 @@ exports.main = async (event, context) => {
       field: 'ss_xx.look',
       increment: event.num == 1 ? 1 : 6
     },
-    tj: {
-      collection: 'tj',
-      field: 'look',
-      increment: 1
-    }
   }
 
   if (event && event.action === 'incrementDownload') {

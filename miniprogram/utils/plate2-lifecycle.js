@@ -175,7 +175,7 @@ module.exports = {
     var choosetitle1 = app.choosetitle1 || false;
   }
 
-  postService.incrementView(id, target.liuyan ? 'tj' : 'ss')
+  postService.incrementView(id, 'ss')
     .catch(error => console.warn('浏览计数更新失败', error));
 
   app.fxssid = id;
@@ -184,7 +184,6 @@ module.exports = {
   app.fenxiang = fenxiang;
   var love = options.love || '';
   var reping = options.reping || '';
-  var liuyan = options.liuyan || 'false';
   var takeorderid1 = options.takeorderid || '';
   var lzopenid = options.openid || '';
   var lzid = options.lzid || '';
@@ -218,13 +217,6 @@ module.exports = {
     msgnb: app.userInfo.msgnb,
   });
 
-  if (liuyan == 'true') {
-    console.log('留言真');
-    this.setData({
-      liuyan: true,
-      ku: 'tj'
-    });
-  }
   // 分享参数仅用于导航，不参与权限判断；详情接口会返回可信授权状态。
   var orderlzid = false;
 

@@ -350,7 +350,7 @@ function detailPost(row, actorId, edit) {
 
 async function detail(event, openid) {
   if (!validSchoolId(event.schoolId) || typeof event.contentId !== 'string' || !event.contentId || event.contentId.length > 128 ||
-    !['ss', 'tj'].includes(event.collection)) return fail('INVALID_ARGUMENT')
+    event.collection !== 'ss') return fail('INVALID_ARGUMENT')
   if (!await schoolAvailable(event.schoolId)) return fail('INVALID_SCHOOL')
   const identity = await actorIdentity(openid)
   const actorId = identity && (event.collection === 'ss' ? identity.userId : identity._id) || ''
