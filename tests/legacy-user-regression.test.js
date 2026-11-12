@@ -66,7 +66,8 @@ function createCloudFixture() {
           return {
             async get() { return { data: rows[name][id] || null } },
             async set({ data }) { rows[name][id] = Object.assign({ _id: id }, data); calls.push(['set', name, id]) },
-            async update({ data }) { if (!rows[name][id]) rows[name][id] = { _id: id }; update(rows[name][id], data); calls.push(['update', name, id, Object.keys(data)]) }
+            async update({ data }) { if (!rows[name][id]) rows[name][id] = { _id: id }; update(rows[name][id], data); calls.push(['update', name, id, Object.keys(data)]) },
+            async remove() { delete rows[name][id]; calls.push(['remove', name, id]) }
           }
         }
       }
@@ -137,26 +138,26 @@ test('content operations reject missing school instead of using the browsing sch
   assert.equal(calls.length, 0)
 })
 
-test('legacy post like toggles count, bookmark toggles Mazhu, and self bookmark is rejected', async () => {
+test('post like toggles count, bookmark toggles relation, and self bookmark is rejected', async () => {
   const fixture = createCloudFixture()
   const like = fixture.load('dianzan')
   const event = { id: 'post', type: 'ss', schoolId: 'B', userId: 'forged', name: '用户' }
   const first = await like.main(event)
   assert.equal(first.liked, true)
-  assert.deepEqual(fixture.rows.ss.post.ss_xx.dianzanid, ['actor-user'])
+  assert.ok(fixture.rows.post_likes['actor-user_post'], '点赞关系写入 post_likes')
   assert.equal(fixture.rows.ss.post.ss_xx.dianzannb, 1)
   assert.equal(fixture.rows.users.owner.dzmessage.length, 1)
   assert.equal(fixture.rows.users.owner.dzmessage[0].name, '接单者')
   const second = await like.main(event)
   assert.equal(second.liked, false)
-  assert.deepEqual(fixture.rows.ss.post.ss_xx.dianzanid, [])
+  assert.equal(fixture.rows.post_likes['actor-user_post'], undefined, '取消点赞移除关系')
   assert.equal(fixture.rows.ss.post.ss_xx.dianzannb, 0)
   assert.equal(fixture.rows.users.owner.dzmessage.length, 1)
   assert.equal((await like.main({ id: 'post', type: 'ss', schoolId: 'A' })).errCode, 'SCHOOL_MISMATCH')
   assert.equal((await like.main({ id: 'post', type: 'mazhu', schoolId: 'B' })).bookmarked, true)
-  assert.deepEqual(fixture.rows.ss.post.ss_xx.Mazhu, ['actor-user'])
+  assert.ok(fixture.rows.post_bookmarks['actor-user_post'], '马住关系写入 post_bookmarks')
   assert.equal((await like.main({ id: 'post', type: 'mazhu', schoolId: 'B' })).bookmarked, false)
-  assert.deepEqual(fixture.rows.ss.post.ss_xx.Mazhu, [])
+  assert.equal(fixture.rows.post_bookmarks['actor-user_post'], undefined, '弃坑移除关系')
   assert.equal((await like.main({ id: 'own', type: 'mazhu', schoolId: 'B' })).errCode, 'SELF_POST')
 })
 

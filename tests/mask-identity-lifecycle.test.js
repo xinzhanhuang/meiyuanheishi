@@ -18,6 +18,7 @@ let users = []
 let posts = []
 let postComments = []
 let voteRecords = []
+let relations = {}
 let currentOpenid = 'user-openid'
 
 const db = {
@@ -128,6 +129,18 @@ const db = {
         get: async () => ({ data: voteRecords.filter(r => matches(r, query)) })
       }),
       add: async ({ data }) => { voteRecords.push(data) }
+    }
+    if (name === 'post_likes' || name === 'post_bookmarks') {
+      const store = relations[name] || (relations[name] = {})
+      return {
+        doc: id => ({
+          get: async () => { if (!store[id]) throw new Error('DOC_NOT_FOUND'); return { data: store[id] } },
+          set: async ({ data }) => { store[id] = Object.assign({ _id: id }, data) },
+          remove: async () => { delete store[id] },
+          update: async ({ data }) => { store[id] = Object.assign(store[id] || { _id: id }, data) }
+        }),
+        where: () => ({ limit: () => ({ get: async () => ({ data: Object.values(store) }) }) })
+      }
     }
     throw new Error(`unexpected db collection: ${name}`)
   },
@@ -332,13 +345,13 @@ test('马甲系统：点赞与投票按主 userId 防刷，换马甲无法重复
   const likeRes1 = await dianzanFn.main({ id: 'post_vote_target', type: 'ss', schoolId: 'tjarts' })
   assert.equal(likeRes1.success, true)
   assert.equal(likeRes1.liked, true)
-  assert.deepEqual(postToLike.ss_xx.dianzanid, ['user_u4_real'])
+  assert.ok(relations.post_likes['user_u4_real_post_vote_target'], '点赞关系按主 userId 落库')
 
   // 2. 换马甲再次点赞同一帖子，系统必须识别为同一个人并执行取消点赞（liked: false）
   const likeRes2 = await dianzanFn.main({ id: 'post_vote_target', type: 'ss', schoolId: 'tjarts' })
   assert.equal(likeRes2.success, true)
   assert.equal(likeRes2.liked, false)
-  assert.deepEqual(postToLike.ss_xx.dianzanid, [])
+  assert.equal(relations.post_likes['user_u4_real_post_vote_target'], undefined, '取消点赞移除关系')
 
   // 3. 投票防刷：第一次投票成功
   const voteRes1 = await voteFn.main({

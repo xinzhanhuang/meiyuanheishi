@@ -1,6 +1,7 @@
 const cloud = require('wx-server-sdk')
 const { bumpForDocumentId, bumpForOpenId } = require('./lib/notification-signal')
 const { pushNotification, pushNotificationByOpenId } = require('./lib/notification-write')
+const { relationId, LIKE_COLLECTION, BOOKMARK_COLLECTION, legacyIncludes, ensureRelationCollection } = require('./lib/post-social')
 
 cloud.init({ env: cloud.DYNAMIC_CURRENT_ENV })
 
@@ -116,6 +117,8 @@ function isPostUnavailable(post, collectionName = 'ss') {
 }
 
 async function togglePostLike(event, actorId, collectionName, postType) {
+  await ensureRelationCollection(db, LIKE_COLLECTION)
+  const likeId = relationId(actorId, event.id)
   const toggleResult = await db.runTransaction(async (transaction) => {
     const postResult = await transaction.collection(collectionName).doc(event.id).get()
     if (!postResult.data) return { found: false }
@@ -123,18 +126,35 @@ async function togglePostLike(event, actorId, collectionName, postType) {
     const schoolId = getPostSchoolId(post)
     if (!matchesSchoolContext(event, schoolId)) return { found: false, errCode: 'SCHOOL_MISMATCH' }
     const detail = post.ss_xx || {}
-    const likedUserIds = Array.isArray(detail.dianzanid) ? detail.dianzanid : []
-    const liked = !likedUserIds.includes(actorId)
+    const relationRes = await transaction.collection(LIKE_COLLECTION).doc(likeId).get().catch(() => ({ data: null }))
+    const likedBefore = Boolean(relationRes && relationRes.data && relationRes.data.userId) || legacyIncludes(detail.dianzanid, actorId)
+    const liked = !likedBefore
     if (liked && isPostUnavailable(post, collectionName)) {
       return { found: false, errCode: 'POST_UNAVAILABLE' }
     }
 
-    await transaction.collection(collectionName).doc(event.id).update({
-      data: {
-        'ss_xx.dianzanid': liked ? _.push(actorId) : _.pull(actorId),
-        'ss_xx.dianzannb': _.inc(liked ? 1 : -1)
+    const postUpdate = { 'ss_xx.dianzannb': _.inc(liked ? 1 : -1) }
+    // 过渡期：旧数组只减不增，避免继续膨胀
+    if (legacyIncludes(detail.dianzanid, actorId)) postUpdate['ss_xx.dianzanid'] = _.pull(actorId)
+    await transaction.collection(collectionName).doc(event.id).update({ data: postUpdate })
+
+    try {
+      if (liked) {
+        await transaction.collection(LIKE_COLLECTION).doc(likeId).set({
+          data: { userId: actorId, postId: event.id, schoolId, postType, createdAt: Date.now() }
+        })
+      } else if (relationRes && relationRes.data) {
+        await transaction.collection(LIKE_COLLECTION).doc(likeId).remove()
       }
-    })
+    } catch (relationError) {
+      // 集合尚未创建时回退旧数组，保证点赞可用（部署过渡期）
+      console.warn('post_likes 写入失败，回退旧数组:', relationError && relationError.message || relationError)
+      if (liked) {
+        await transaction.collection(collectionName).doc(event.id).update({
+          data: { 'ss_xx.dianzanid': _.push(actorId) }
+        })
+      }
+    }
     return {
       found: true,
       liked,
@@ -401,6 +421,8 @@ async function toggleCommentLikeV2(event, actor, collectionName) {
 }
 
 async function toggleBookmark(event, actorId) {
+  await ensureRelationCollection(db, BOOKMARK_COLLECTION)
+  const bookmarkId = relationId(actorId, event.id)
   return db.runTransaction(async (transaction) => {
     const postResult = await transaction.collection('ss').doc(event.id).get()
     if (!postResult.data) return { success: false, errCode: 'POST_NOT_FOUND', errMsg: 'Post not found' }
@@ -410,14 +432,34 @@ async function toggleBookmark(event, actorId) {
     if (detail.lzid === actorId) {
       return { success: false, errCode: 'SELF_POST', errMsg: 'Cannot bookmark own post' }
     }
-    const userIds = Array.isArray(detail.Mazhu) ? detail.Mazhu : []
-    const bookmarked = !userIds.includes(actorId)
+    const relationRes = await transaction.collection(BOOKMARK_COLLECTION).doc(bookmarkId).get().catch(() => ({ data: null }))
+    const bookmarkedBefore = Boolean(relationRes && relationRes.data && relationRes.data.userId) || legacyIncludes(detail.Mazhu, actorId)
+    const bookmarked = !bookmarkedBefore
     if (bookmarked && isPostUnavailable(postResult.data, 'ss')) {
       return { success: false, code: 'POST_UNAVAILABLE', errCode: 'POST_UNAVAILABLE', errMsg: '内容已被下架或删除，无法收藏' }
     }
-    await transaction.collection('ss').doc(event.id).update({
-      data: { 'ss_xx.Mazhu': bookmarked ? _.push(actorId) : _.pull(actorId) }
-    })
+    const postUpdate = {}
+    // 过渡期：旧数组只减不增
+    if (legacyIncludes(detail.Mazhu, actorId)) postUpdate['ss_xx.Mazhu'] = _.pull(actorId)
+    if (Object.keys(postUpdate).length > 0) {
+      await transaction.collection('ss').doc(event.id).update({ data: postUpdate })
+    }
+    try {
+      if (bookmarked) {
+        await transaction.collection(BOOKMARK_COLLECTION).doc(bookmarkId).set({
+          data: { userId: actorId, postId: event.id, schoolId, createdAt: Date.now() }
+        })
+      } else if (relationRes && relationRes.data) {
+        await transaction.collection(BOOKMARK_COLLECTION).doc(bookmarkId).remove()
+      }
+    } catch (relationError) {
+      console.warn('post_bookmarks 写入失败，回退旧数组:', relationError && relationError.message || relationError)
+      if (bookmarked) {
+        await transaction.collection('ss').doc(event.id).update({
+          data: { 'ss_xx.Mazhu': _.push(actorId) }
+        })
+      }
+    }
     return { success: true, bookmarked, schoolId }
   })
 }

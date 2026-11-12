@@ -6,6 +6,7 @@ const vm = require('node:vm')
 
 const getPublicContentSource = fs.readFileSync(path.join(__dirname, '../cloudfunctions/getPublicContent/index.js'), 'utf8')
 const sharedAuth = require('../cloudfunctions/getPublicContent/lib/auth')
+const sharedPostSocial = require('../cloudfunctions/getPublicContent/lib/post-social')
 const auditDetailJsSource = fs.readFileSync(path.join(__dirname, '../miniprogram/package-post/pages/post/audit-detail/audit-detail.js'), 'utf8')
 
 function createCloudSandbox(dbData, openid) {
@@ -70,6 +71,7 @@ function createCloudSandbox(dbData, openid) {
       if (name === 'wx-server-sdk') return cloud
       // 云函数共享模块（scripts/cloud-shared/auth.js 同步产物）
       if (name === './lib/auth') return sharedAuth
+      if (name === './lib/post-social') return sharedPostSocial
       return {}
     },
     exports: mod.exports,
@@ -365,6 +367,7 @@ test('5. getComments: banned post comments are inaccessible to strangers, but ac
         if (name === 'wx-server-sdk') return cloud
         if (name === './lib/auth') return commentsSharedAuth
         if (name === './lib/identity') return commentsSharedIdentity
+        if (name === './lib/post-social') return sharedPostSocial
         return {}
       },
       exports: mod.exports,

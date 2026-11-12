@@ -525,14 +525,7 @@ module.exports = {
     const ss_xx = this.data.ss_xx;
     if (ss_xx && ss_xx.ss_xx) {
       ss_xx.ss_xx.dianzannb = nextDianzannb;
-      const dianzanid = Array.isArray(ss_xx.ss_xx.dianzanid) ? [...ss_xx.ss_xx.dianzanid] : [];
-      if (nextDianzan) {
-        if (!dianzanid.includes(id)) dianzanid.push(id);
-      } else {
-        const idx = dianzanid.indexOf(id);
-        if (idx !== -1) dianzanid.splice(idx, 1);
-      }
-      ss_xx.ss_xx.dianzanid = dianzanid;
+      // 点赞关系已迁移到 post_likes，本地不再维护 dianzanid 数组
     }
     app.ssinfo.lovenb = nextDianzannb;
     try { app.loveinfo = nextDianzan ? 'true' : 'false'; } catch (_) {}

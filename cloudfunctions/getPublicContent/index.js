@@ -1,5 +1,6 @@
 const cloud = require('wx-server-sdk')
 const auth = require('./lib/auth')
+const { LIKE_COLLECTION, BOOKMARK_COLLECTION, hasRelation, relationsOf, legacyIncludes } = require('./lib/post-social')
 
 cloud.init({ env: cloud.DYNAMIC_CURRENT_ENV })
 const db = cloud.database()
@@ -180,7 +181,7 @@ function formatV2CommentPreview(commentList) {
     })
 }
 
-function publicPost(row, actorId, scope, postCommentsMap, voteResultMap) {
+function publicPost(row, actorId, scope, postCommentsMap, voteResultMap, relations) {
   const detail = row.ss_xx || {}
   const isMask = row.isMask === true || detail.isMask === true
   const maskId = row.maskId || detail.maskId || (isMask ? (row.identityId || detail.identityId || '') : '')
@@ -221,8 +222,10 @@ function publicPost(row, actorId, scope, postCommentsMap, voteResultMap) {
         : []
     }
   }
-  result.love = !!actorId && Array.isArray(detail.dianzanid) && detail.dianzanid.includes(actorId)
-  result.bookmarked = !!actorId && Array.isArray(detail.Mazhu) && detail.Mazhu.includes(actorId)
+  const likedSet = relations && relations.likes
+  const bookmarkedSet = relations && relations.bookmarks
+  result.love = !!actorId && Boolean((likedSet && likedSet[row._id]) || legacyIncludes(detail.dianzanid, actorId))
+  result.bookmarked = !!actorId && Boolean((bookmarkedSet && bookmarkedSet[row._id]) || legacyIncludes(detail.Mazhu, actorId))
   return result
 }
 
@@ -305,7 +308,7 @@ function publicComment(comment, actorId) {
   return result
 }
 
-function detailPost(row, actorId, edit) {
+function detailPost(row, actorId, edit, relations) {
   const detail = row.ss_xx || {}
   const owner = !!actorId && actorId === (detail.lzid || row.authorId || row.userId)
   if (edit && !owner) return null
@@ -330,8 +333,8 @@ function detailPost(row, actorId, edit) {
   result.ss_xx.huifunr = []
   result.ss_xx.jubao = [[], Number(Array.isArray(detail.jubao) && detail.jubao[1]) || 0]
   result.reported = !!actorId && Array.isArray(detail.jubao && detail.jubao[0]) && detail.jubao[0].includes(actorId)
-  result.love = !!actorId && Array.isArray(detail.dianzanid) && detail.dianzanid.includes(actorId)
-  result.bookmarked = !!actorId && Array.isArray(detail.Mazhu) && detail.Mazhu.includes(actorId)
+  result.love = !!actorId && Boolean((relations && relations.liked) || legacyIncludes(detail.dianzanid, actorId))
+  result.bookmarked = !!actorId && Boolean((relations && relations.bookmarked) || legacyIncludes(detail.Mazhu, actorId))
   result.isOwner = owner
   result.isCurrentTaker = currentTaker
   result.ss_xx.orderdetail = pick(order, ['openlocationtitle', 'ordertitle', 'jg', 'takeorder'])
@@ -380,7 +383,15 @@ async function detail(event, openid) {
     return fail('CONTENT_NOT_FOUND')
   }
 
-  const projected = detailPost(row, actorId, event.action === 'edit')
+  let socialRelations = null
+  if (actorId) {
+    const [likedRelation, bookmarkedRelation] = await Promise.all([
+      hasRelation(db, LIKE_COLLECTION, actorId, row._id),
+      hasRelation(db, BOOKMARK_COLLECTION, actorId, row._id)
+    ])
+    socialRelations = { liked: likedRelation, bookmarked: bookmarkedRelation }
+  }
+  const projected = detailPost(row, actorId, event.action === 'edit', socialRelations)
   if (!projected) return fail('PERMISSION_DENIED')
 
   if (postUnavailable) {
@@ -474,7 +485,18 @@ async function list(event, openid) {
         }
       } catch (_) {}
     }
-    const card = publicPost(post, pinActorId, 'home', commentsMap, pinVoteResultMap)
+    let pinRelations = null
+    if (pinActorId) {
+      const [pinLiked, pinBookmarked] = await Promise.all([
+        hasRelation(db, LIKE_COLLECTION, pinActorId, post._id),
+        hasRelation(db, BOOKMARK_COLLECTION, pinActorId, post._id)
+      ])
+      pinRelations = {
+        likes: pinLiked ? { [post._id]: true } : {},
+        bookmarks: pinBookmarked ? { [post._id]: true } : {}
+      }
+    }
+    const card = publicPost(post, pinActorId, 'home', commentsMap, pinVoteResultMap, pinRelations)
     card.homePinnedUntil = pin.expiresAt
     return { success: true, list: [card], hasMore: false }
   }
@@ -673,7 +695,16 @@ async function list(event, openid) {
     }
   }
 
-  const list = validRows.map(row => publicPost(row, actorId, input.scope, postCommentsMap, voteResultMap))
+  let listRelations = null
+  if (actorId) {
+    const postIds = validRows.map(row => row && row._id).filter(Boolean)
+    const [likes, bookmarks] = await Promise.all([
+      relationsOf(db, LIKE_COLLECTION, actorId, postIds),
+      relationsOf(db, BOOKMARK_COLLECTION, actorId, postIds)
+    ])
+    listRelations = { likes, bookmarks }
+  }
+  const list = validRows.map(row => publicPost(row, actorId, input.scope, postCommentsMap, voteResultMap, listRelations))
   return { success: true, list, hasMore: rows.length === limit }
 }
 

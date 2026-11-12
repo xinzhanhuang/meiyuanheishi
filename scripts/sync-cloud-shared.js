@@ -44,6 +44,11 @@ const SHARED_FILES = {
     'cloudfunctions/dianzan',
     'cloudfunctions/ordernotice'
   ],
+  'post-social.js': [
+    'cloudfunctions/dianzan',
+    'cloudfunctions/getPublicContent',
+    'cloudfunctions/fbpl'
+  ],
   'notification-signal.js': [
     'cloudfunctions/adminAction',
     'cloudfunctions/dianzan',

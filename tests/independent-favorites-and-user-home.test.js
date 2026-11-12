@@ -73,6 +73,13 @@ test('Favorites V2: Mazhu and Favorite are strictly independent functions', asyn
                   mockDbData.ss[id].ss_xx.Mazhu = mockDbData.ss[id].ss_xx.Mazhu.filter(x => x !== op.$pull)
                 }
               }
+            },
+            set: async ({ data }) => {
+              mockDbData[name] = mockDbData[name] || {}
+              mockDbData[name][id] = Object.assign({ _id: id }, data)
+            },
+            remove: async () => {
+              if (mockDbData[name]) delete mockDbData[name][id]
             }
           })
         })
@@ -136,7 +143,7 @@ test('Favorites V2: Mazhu and Favorite are strictly independent functions', asyn
   })
   assert.equal(mazhuRes.success, true)
   assert.equal(mazhuRes.bookmarked, true, '马住应返回 bookmarked 为 true')
-  assert.deepEqual(mockDbData.ss.post_001.ss_xx.Mazhu, ['user_test_01'], 'Mazhu 数组应添加用户')
+  assert.ok(mockDbData.post_bookmarks['user_test_01_post_001'], '马住关系应写入 post_bookmarks')
   assert.equal(Object.keys(mockDbData.user_favorites).length, 0, '马住操作绝不向 user_favorites 写入数据')
 
   // 场景 B: 执行“独立收藏”操作
@@ -150,7 +157,7 @@ test('Favorites V2: Mazhu and Favorite are strictly independent functions', asyn
   const expectedFavId = 'fav:user_test_01:post_001'
   assert.ok(mockDbData.user_favorites[expectedFavId], '应在 user_favorites 中创建确定性 ID 记录')
   assert.equal(mockDbData.user_favorites[expectedFavId].postId, 'post_001')
-  assert.deepEqual(mockDbData.ss.post_001.ss_xx.Mazhu, ['user_test_01'], '收藏操作绝不影响现有 Mazhu 数组')
+  assert.ok(mockDbData.post_bookmarks['user_test_01_post_001'], '收藏操作绝不影响现有马住关系')
 
   // 场景 C: 取消马住，验证收藏记录完好无损
   const unMazhuRes = await dianzanFn.main({
@@ -160,7 +167,7 @@ test('Favorites V2: Mazhu and Favorite are strictly independent functions', asyn
   })
   assert.equal(unMazhuRes.success, true)
   assert.equal(unMazhuRes.bookmarked, false, '取消马住后 bookmarked 应为 false')
-  assert.deepEqual(mockDbData.ss.post_001.ss_xx.Mazhu, [], 'Mazhu 数组应清空')
+  assert.equal(mockDbData.post_bookmarks['user_test_01_post_001'], undefined, '取消马住应移除关系')
   assert.ok(mockDbData.user_favorites[expectedFavId], '取消马住后，独立收藏记录依然存在！')
 
   // 场景 D: 取消收藏，验证两者解耦
@@ -172,7 +179,7 @@ test('Favorites V2: Mazhu and Favorite are strictly independent functions', asyn
   assert.equal(unFavRes.success, true)
   assert.equal(unFavRes.isFavorite, false, '再次触发应取消收藏')
   assert.equal(mockDbData.user_favorites[expectedFavId], undefined, 'user_favorites 记录应被移除')
-  assert.deepEqual(mockDbData.ss.post_001.ss_xx.Mazhu, [], 'Mazhu 数组保持不受影响')
+  assert.equal(mockDbData.post_bookmarks['user_test_01_post_001'], undefined, '马住关系保持不受影响')
 
   // 场景 E: 验证非法含冒号的 postId 被严格拦截，杜绝冒号拼接碰撞风险
   const injectFavRes = await dianzanFn.main({

@@ -151,6 +151,7 @@ function createCloudFixture(initialRows = {}) {
   }
 
   function findDoc(name, id) {
+    if (!rows[name]) rows[name] = {}
     if (rows[name][id]) return rows[name][id]
     return Object.values(rows[name]).find(r => r._id === id) || null
   }
@@ -158,7 +159,7 @@ function createCloudFixture(initialRows = {}) {
   const db = {
     command,
     collection(name) {
-      assert.ok(rows[name], `Collection ${name} does not exist in mock`)
+      if (!rows[name]) rows[name] = {}
       return {
         where(query) {
           return {
@@ -249,6 +250,15 @@ function createCloudFixture(initialRows = {}) {
                   assert.ok(doc, `Transaction document ${id} not found`)
                   applyUpdate(doc, data)
                   return { stats: { updated: 1 } }
+                },
+                async set({ data }) {
+                  if (!rows[name]) rows[name] = {}
+                  rows[name][id] = Object.assign({ _id: id }, data)
+                  return { stats: { created: 1 } }
+                },
+                async remove() {
+                  if (rows[name]) delete rows[name][id]
+                  return { stats: { removed: 1 } }
                 }
               }
             }
@@ -410,7 +420,7 @@ test('dianzan: 新版全局封禁/冻结拦截，但校级 mute 用户仍可点�
   })
   assert.equal(bookmarkRes.success, true)
   assert.equal(bookmarkRes.bookmarked, true)
-  assert.deepEqual(fixture.rows.ss.normal_post_1.ss_xx.Mazhu, ['user-restricted-actor'])
+  assert.ok(fixture.rows.post_bookmarks['user-restricted-actor_normal_post_1'], '马住关系写入 post_bookmarks')
 })
 
 test('dianzan: 点赞幂等去重与取消点赞逻辑不退化', async () => {
@@ -427,7 +437,7 @@ test('dianzan: 点赞幂等去重与取消点赞逻辑不退化', async () => {
   assert.equal(res1.success, true)
   assert.equal(res1.liked, true)
   assert.equal(fixture.rows.ss.normal_post_1.ss_xx.dianzannb, 1)
-  assert.deepEqual(fixture.rows.ss.normal_post_1.ss_xx.dianzanid, ['user-actor-1'])
+  assert.ok(fixture.rows.post_likes['user-actor-1_normal_post_1'], '点赞关系写入 post_likes')
 
   // 2. 再次调用取消点赞 (-1)
   const res2 = await dianzan.main({
@@ -438,5 +448,5 @@ test('dianzan: 点赞幂等去重与取消点赞逻辑不退化', async () => {
   assert.equal(res2.success, true)
   assert.equal(res2.liked, false)
   assert.equal(fixture.rows.ss.normal_post_1.ss_xx.dianzannb, 0)
-  assert.deepEqual(fixture.rows.ss.normal_post_1.ss_xx.dianzanid, [])
+  assert.equal(fixture.rows.post_likes['user-actor-1_normal_post_1'], undefined, '取消点赞移除关系')
 })

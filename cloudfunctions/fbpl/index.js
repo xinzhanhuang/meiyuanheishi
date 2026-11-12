@@ -1,6 +1,7 @@
 const cloud = require('wx-server-sdk')
 const { bumpForDocumentId, bumpForUser } = require('./lib/notification-signal')
 const { pushNotification } = require('./lib/notification-write')
+const { listBookmarkUserIds } = require('./lib/post-social')
 const identity = require('./lib/identity')
 
 // 初始化 cloud
@@ -77,6 +78,15 @@ function mazhuRecipients(detail, actorId, ownerId) {
   const saved = detail && Array.isArray(detail.Mazhu) ? detail.Mazhu : []
   return [...new Set(saved.filter(recipientId =>
     typeof recipientId === 'string' && recipientId && recipientId !== actorId && recipientId !== ownerId))]
+}
+
+// 马住用户：优先读 post_bookmarks，过渡期合并旧 Mazhu 数组
+async function resolveMazhuRecipients(db, postId, detail, actorId, ownerId) {
+  const [fromCollection, legacy] = await Promise.all([
+    listBookmarkUserIds(db, postId),
+    Promise.resolve(mazhuRecipients(detail, actorId, ownerId))
+  ])
+  return [...new Set(fromCollection.concat(legacy))].filter(id => id && id !== actorId && id !== ownerId)
 }
 
 function sanitizeSubscribeValue(text, maxLength = 20) {
@@ -853,7 +863,7 @@ async function handleCommentV2(event, context, wxContext, t_start, cachedPost = 
 
   // 3. 码住通知（仅在一级评论且无指定回复目标时触发，避免回复刷屏扰民）
   if (level === 1 && !replyTargetUserId) {
-    const recipients = mazhuRecipients(postDetail, actor.userId, lzid)
+    const recipients = await resolveMazhuRecipients(db, postId, postDetail, actor.userId, lzid)
     for (const mUid of recipients) {
       notificationPromises.push((async () => {
         try {

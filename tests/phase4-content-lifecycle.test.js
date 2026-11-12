@@ -609,7 +609,7 @@ test('dianzan: 正常公开帖子可正常点赞、评论点赞和收藏', async
   const bookmarkRes = await dianzan.main({ type: 'mazhu', id: 'post_active', schoolId: 'school-A' })
   assert.equal(bookmarkRes.success, true)
   assert.equal(bookmarkRes.bookmarked, true)
-  assert.deepEqual(fixture.rows.ss.post_active.ss_xx.Mazhu, ['user_other'])
+  assert.ok(fixture.rows.post_bookmarks['user_other_post_active'], '马住关系写入 post_bookmarks')
 })
 
 test('dianzan: 历史缺少状态字段的老帖子能够正常点赞与收藏', async () => {
