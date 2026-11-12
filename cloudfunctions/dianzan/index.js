@@ -561,9 +561,6 @@ exports.main = async (event = {}) => {
 
   const actor = await getActor(openid)
   if (!actor) return { success: false, errCode: 'USER_NOT_FOUND', errMsg: 'User not found' }
-  if (actor.ban === true) {
-    return { success: false, code: 'ACCOUNT_BANNED', errCode: 'ACCOUNT_BANNED', errMsg: '当前账号已被封禁' }
-  }
   const collectionName = 'ss'
   if (!actor.userId) return { success: false, errCode: 'USER_ID_MISSING' }
   const actorId = actor.userId

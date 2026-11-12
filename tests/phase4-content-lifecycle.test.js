@@ -692,29 +692,6 @@ test('dianzan: 帖子隐藏后，允许用户取消已有点赞、评论点赞�
   assert.equal(fixture.rows.ss.post_hidden_by_status.ss_xx.Mazhu.includes('user_other'), false)
 })
 
-test('dianzan & fbpl: 账号封禁校验优先于内容生命周期校验', async () => {
-  const fixture = createFixture()
-  fixture.setOpenid('openid_banned') // ban: true
-  const fbpl = fixture.loadFunction('cloudfunctions/fbpl/index.js')
-  const dianzan = fixture.loadFunction('cloudfunctions/dianzan/index.js')
-
-  // 即使针对已隐藏帖子，封号用户依然首先返回 ACCOUNT_BANNED
-  const commentRes = await fbpl.main({
-    postId: 'post_hidden_by_status',
-    content: '封号者评论',
-    schoolId: 'school-A',
-    pinglunnr: { ssid: 'post_hidden_by_status', schoolId: 'school-A', wbnr: '封号者评论' },
-    pd: ['', '']
-  })
-  assert.equal(commentRes.errCode, 'ACCOUNT_BANNED')
-
-  const likeRes = await dianzan.main({
-    type: 'ss',
-    id: 'post_hidden_by_status',
-    schoolId: 'school-A'
-  })
-  assert.equal(likeRes.errCode, 'ACCOUNT_BANNED')
-})
 
 test('举报恢复一致性: 恢复帖子正常查询、评论、点赞，达阈值未恢复/再次封禁保持拦截', async () => {
   const fixture = createFixture()

@@ -83,7 +83,7 @@ async function main(event = {}, context) {
   }
 
   if (!USER_SELF_ACTIONS.includes(action)) {
-    if (actor.ban === true || await activeGlobalRestriction(actor.userId)) {
+    if (await activeGlobalRestriction(actor.userId)) {
       return fail('ACCOUNT_RESTRICTED', '管理员账号已被限制，无法执行管理操作', requestId)
     }
   }

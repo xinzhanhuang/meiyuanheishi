@@ -132,7 +132,7 @@ function publicUserView(user) {
     if (Object.prototype.hasOwnProperty.call(info, key)) userinfo[key] = info[key]
   }
   const view = { userinfo }
-  for (const key of ['_id', 'userId', 'homeSchoolId', 'schoolId', 'registrationCompleted', 'createdAt', 'updatedAt', 'ban', 'allow', 'online', 'logintime', 'msgnb', 'wenzhang', 'message', 'dzmessage', 'pinglunguode', 'lookhistory', 'search', 'weiguinb', 'masks', 'mbti', 'hometown', 'gender', 'showPersonalInfo', 'showIdOnProfile', 'isCampusVerified', 'campusAuthStatus', 'campusAuthRejectReason', 'hasPhone']) {
+  for (const key of ['_id', 'userId', 'homeSchoolId', 'schoolId', 'registrationCompleted', 'createdAt', 'updatedAt', 'allow', 'online', 'logintime', 'msgnb', 'wenzhang', 'message', 'dzmessage', 'pinglunguode', 'lookhistory', 'search', 'weiguinb', 'masks', 'mbti', 'hometown', 'gender', 'showPersonalInfo', 'showIdOnProfile', 'isCampusVerified', 'campusAuthStatus', 'campusAuthRejectReason', 'hasPhone']) {
     if (Object.prototype.hasOwnProperty.call(user, key)) view[key] = user[key]
   }
   if (view.hasPhone === undefined) {
@@ -158,7 +158,7 @@ function publicUserView(user) {
 function userUpdatesView(user) {
   const full = publicUserView(user)
   const view = {}
-  for (const key of ['_id', 'userId', 'homeSchoolId', 'schoolId', 'registrationCompleted', 'ban', 'allow', 'online', 'msgnb', 'message', 'dzmessage', 'userinfo', 'masks', 'mbti', 'hometown', 'gender', 'isCampusVerified', 'campusAuthStatus', 'showPersonalInfo', 'showIdOnProfile']) {
+  for (const key of ['_id', 'userId', 'homeSchoolId', 'schoolId', 'registrationCompleted', 'allow', 'online', 'msgnb', 'message', 'dzmessage', 'userinfo', 'masks', 'mbti', 'hometown', 'gender', 'isCampusVerified', 'campusAuthStatus', 'showPersonalInfo', 'showIdOnProfile']) {
     if (Object.prototype.hasOwnProperty.call(full, key)) view[key] = full[key]
   }
   return view
@@ -188,7 +188,7 @@ async function createUser(openid) {
       updatedAt: now,
       homeSchoolId: '',
       schoolId: '',
-      logintime: now, ban: false, msgnb: [0, 0], allow: true, online: true,
+      logintime: now, msgnb: [0, 0], allow: true, online: true,
       wenzhang: [], message: [], dzmessage: [], pinglunguode: [], weiguinb: 0,
       phone: '', registrationCompleted: false,
       masks: [],
@@ -671,7 +671,6 @@ async function handleUserAction(event, openid) {
       identities: [primary, ...currentMasks.map(m => Object.assign({}, m, { isPrimary: false }))]
     }
   } else if (event.action === 'createMaskIdentity') {
-    if (user.ban === true) return { success: false, errCode: 'ACCOUNT_BANNED', errMsg: '账号已封禁' }
     const currentMasks = Array.isArray(user.masks) ? user.masks : []
     if (currentMasks.length >= 2) {
       return { success: false, errCode: 'MASK_LIMIT_REACHED', errMsg: '最多只能创建2个马甲' }

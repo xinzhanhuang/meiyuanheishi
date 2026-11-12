@@ -658,7 +658,7 @@ async function listUsers(event, role, requestId) {
   }
   const result = await db.collection('users').where(schoolWhere(schoolId, where))
     .orderBy('logintime', 'desc').skip(skip).limit(limit)
-    .field({ userId: true, schoolId: true, 'userinfo.username': true, 'userinfo.userphoto': true, 'userinfo.gender': true, ban: true, logintime: true, createdAt: true }).get()
+    .field({ userId: true, schoolId: true, 'userinfo.username': true, 'userinfo.userphoto': true, 'userinfo.gender': true, logintime: true, createdAt: true }).get()
   return ok({ users: (result.data || []).map(safeUser), schoolId }, requestId)
 }
 

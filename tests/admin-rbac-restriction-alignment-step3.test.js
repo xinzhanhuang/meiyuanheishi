@@ -201,7 +201,14 @@ function createStep3Fixture() {
 
 test('受限总部管理员不能利用运行时测试豁免执行主持人任命', async () => {
   const fx = createStep3Fixture()
-  fx.dbState.users.doc_hq.ban = true
+  fx.dbState.user_restrictions.r_hq_global = {
+    _id: 'r_hq_global',
+    userId: 'u_hq',
+    scopeSchoolId: '*',
+    type: 'global_ban',
+    active: true,
+    expiresAt: null
+  }
   fx.setOpenid('openid-hq')
   const adminAction = fx.loadCloudFn('cloudfunctions/adminAction/index.js')
 

@@ -54,9 +54,6 @@ exports.main = async (event = {}) => {
   const actorResult = await db.collection('users').where({ _openid: openid }).limit(1).get()
   const actor = actorResult.data[0]
   if (!actor) return { success: false, errCode: 'USER_NOT_FOUND' }
-  if (actor.ban === true) {
-    return { success: false, code: 'ACCOUNT_BANNED', errCode: 'ACCOUNT_BANNED', errMsg: '当前账号已被封禁' }
-  }
   const collectionName = 'ss'
   if (collectionName === 'ss' && !actor.userId) return { success: false, errCode: 'USER_ID_MISSING' }
   const actorId = actor.userId
@@ -99,9 +96,6 @@ exports.main = async (event = {}) => {
     : await db.collection('users').doc(ownerId).get()
   const owner = (collectionName === 'ss' ? ownerResult.data && ownerResult.data[0] : ownerResult.data) || {}
   if (!owner._id) return { success: false, errCode: 'OWNER_NOT_FOUND' }
-  if (owner.ban === true) {
-    return { success: false, code: 'OWNER_RESTRICTED', errCode: 'OWNER_RESTRICTED', errMsg: '发单人账号状态异常，无法接单' }
-  }
   const profile = actor.userinfo || {}
   const takeordername = collectionName === 'ss' ? (profile.username || '校园用户') : (profile.username || event.takeordername || '校园用户')
   const takeorderphoto = collectionName === 'ss' ? (profile.userphoto || '/images/message/touxiang1.png') : (profile.userphoto || event.takeorderphoto || '/images/message/touxiang1.png')

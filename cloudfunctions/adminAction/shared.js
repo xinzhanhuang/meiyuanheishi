@@ -80,7 +80,6 @@ function safeUser(user) {
       userphoto: text(user.userinfo && user.userinfo.userphoto, 512),
       gender: text(user.userinfo && user.userinfo.gender, 20)
     },
-    ban: user.ban === true,
     violationCount: Number(user.weiguinb) || 0,
     postCount: Array.isArray(user.wenzhang) ? user.wenzhang.length : 0,
     commentCount: Array.isArray(user.pinglunguode) ? user.pinglunguode.length : 0,

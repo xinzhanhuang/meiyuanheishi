@@ -47,7 +47,7 @@ function createHostApplicationManager(deps) {
     if (actor.registrationCompleted !== true) {
       return fail('REGISTRATION_REQUIRED', '请先完成用户注册', requestId)
     }
-    if (actor.ban === true || await activeGlobalRestriction(actor.userId)) {
+    if (await activeGlobalRestriction(actor.userId)) {
       return fail('ACCOUNT_RESTRICTED', '账号受限，无法申请主持人', requestId)
     }
     const homeSchoolId = actor.homeSchoolId && typeof actor.homeSchoolId === 'string' ? actor.homeSchoolId.trim() : ''

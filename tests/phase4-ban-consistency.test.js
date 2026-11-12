@@ -296,35 +296,7 @@ function createCloudFixture(initialRows = {}) {
   }
 }
 
-test('ordernotice: 接单人旧版 ban: true 时拒绝接单', async () => {
-  const fixture = createCloudFixture()
-  fixture.setOpenid('banned-actor-openid')
-  const ordernotice = fixture.loadFunction('cloudfunctions/ordernotice/index.js')
 
-  const res = await ordernotice.main({
-    orderid: 'order_post_1',
-    schoolId: 'school-A'
-  })
-  assert.equal(res.success, false)
-  assert.equal(res.errCode, 'ACCOUNT_BANNED')
-  assert.equal(res.code, 'ACCOUNT_BANNED')
-  assert.equal(fixture.rows.ss.order_post_1.ss_xx.orderdetail.takeorder, false)
-})
-
-test('ordernotice: 发单人旧版 ban: true 时拒绝新的接单', async () => {
-  const fixture = createCloudFixture()
-  fixture.setOpenid('actor-openid')
-  const ordernotice = fixture.loadFunction('cloudfunctions/ordernotice/index.js')
-
-  const res = await ordernotice.main({
-    orderid: 'order_post_banned_owner',
-    schoolId: 'school-A'
-  })
-  assert.equal(res.success, false)
-  assert.equal(res.errCode, 'OWNER_RESTRICTED')
-  assert.equal(res.code, 'OWNER_RESTRICTED')
-  assert.equal(fixture.rows.ss.order_post_banned_owner.ss_xx.orderdetail.takeorder, false)
-})
 
 test('ordernotice: 接单人与发单人新版全局封禁/冻结拦截', async () => {
   const fixture = createCloudFixture()
@@ -389,30 +361,6 @@ test('ordernotice: 接单事务与并发互斥不退化，正常接单生成凭�
 // -------------------------------------------------------------
 // 三、dianzan 测试用例
 // -------------------------------------------------------------
-test('dianzan: 用户旧版 ban: true 时点赞与收藏均被拒绝', async () => {
-  const fixture = createCloudFixture()
-  fixture.setOpenid('banned-actor-openid')
-  const dianzan = fixture.loadFunction('cloudfunctions/dianzan/index.js')
-
-  // 1. 点赞
-  const likeRes = await dianzan.main({
-    type: 'ss',
-    id: 'normal_post_1',
-    schoolId: 'school-A'
-  })
-  assert.equal(likeRes.success, false)
-  assert.equal(likeRes.errCode, 'ACCOUNT_BANNED')
-  assert.equal(likeRes.code, 'ACCOUNT_BANNED')
-
-  // 2. 收藏
-  const bookmarkRes = await dianzan.main({
-    type: 'mazhu',
-    id: 'normal_post_1',
-    schoolId: 'school-A'
-  })
-  assert.equal(bookmarkRes.success, false)
-  assert.equal(bookmarkRes.errCode, 'ACCOUNT_BANNED')
-})
 
 test('dianzan: 新版全局封禁/冻结拦截，但校级 mute 用户仍可点赞收藏', async () => {
   const fixture = createCloudFixture()

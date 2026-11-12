@@ -122,7 +122,6 @@ async function handleCommentV2(event, context, wxContext, t_start, cachedPost = 
   }
   if (!actor) return { success: false, errCode: 'USER_NOT_FOUND', errMsg: '用户不存在' }
   if (!actor.userId) return { success: false, errCode: 'USER_ID_MISSING', errMsg: '缺少业务用户ID' }
-  if (actor.ban === true) return { success: false, code: 'ACCOUNT_BANNED', errCode: 'ACCOUNT_BANNED', message: '当前账号已被封禁' }
 
   // 2. 提取并校验 postId 与集合名
   const postId = typeof event.postId === 'string' ? event.postId.trim() : ''
