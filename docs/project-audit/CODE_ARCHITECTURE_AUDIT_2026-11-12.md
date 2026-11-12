@@ -453,5 +453,5 @@ cloudfunctions/* (21 个)
 
 未做（需产品确认或收益低）：
 
-- `getTagPostCount` 每个 tag 3 次 count：该接口前端已无调用，属死代码，建议直接删除而不是优化
+- `getTagPostCount`：前端与测试均无调用，已删除（独立云函数 + `getPublicContent` 内同名 action 一并移除）
 - 通知批量写入：多收件人可合并为一次 `where().update()`，但红点信号仍按人写入，收益有限

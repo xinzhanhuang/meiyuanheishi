@@ -915,49 +915,6 @@ async function getSearchSuggestions(event) {
   }
 }
 
-async function getTagPostCount(event) {
-  const tags = Array.isArray(event.tags)
-    ? event.tags.filter(tag => typeof tag === 'string' && tag.trim()).slice(0, 50)
-    : []
-  const schoolId = validSchoolId(event.schoolId) ? event.schoolId.trim() : ''
-  if (!schoolId) return { success: false, errCode: 'INVALID_SCHOOL' }
-
-  try {
-    const result = {}
-    for (const tag of tags) {
-      const totalCount = await db.collection('ss').where(_.and([
-        { schoolId },
-        { 'ss_xx.choosetitle': tag }
-      ])).count()
-
-      const normalCount = await db.collection('ss').where(_.and([
-        { schoolId },
-        { 'ss_xx.choosetitle': tag },
-        { 'ss_xx.jubao.1': _.lte(9) }
-      ])).count()
-
-      const reportedCount = await db.collection('ss').where(_.and([
-        { schoolId },
-        { 'ss_xx.choosetitle': tag },
-        { 'ss_xx.jubao.1': _.gt(9) }
-      ])).count()
-
-      result[tag] = {
-        total: totalCount.total || 0,
-        normal: normalCount.total || 0,
-        reported: reportedCount.total || 0
-      }
-    }
-    return { success: true, ...result }
-  } catch (error) {
-    console.error('获取标签帖子数量失败:', error)
-    return { success: false }
-  }
-}
-
-
-// 首页侧栏数据（热搜词 / 近5小时在线人数 / 轮播配置）一次取回。
-// 客户端原先直连数据库 3 次，现合并为 1 次云函数调用，查询条件与原实现保持一致。
 async function homeExtras(event) {
   const schoolId = safeText(event.schoolId, 64)
   if (!validSchoolId(schoolId)) return fail('INVALID_ARGUMENT')
@@ -998,7 +955,7 @@ async function homeExtras(event) {
 }
 
 exports.main = async (event = {}) => {
-  if (!['list', 'detail', 'edit', 'hotBoards', 'recordSearch', 'getHotKeywords', 'getBoardPostCounts', 'getSearchSuggestions', 'getTagPostCount', 'homeExtras'].includes(event.action)) return fail('INVALID_ACTION')
+  if (!['list', 'detail', 'edit', 'hotBoards', 'recordSearch', 'getHotKeywords', 'getBoardPostCounts', 'getSearchSuggestions', 'homeExtras'].includes(event.action)) return fail('INVALID_ACTION')
   try {
     if (event.action === 'homeExtras') {
       return await homeExtras(event)
@@ -1024,15 +981,12 @@ exports.main = async (event = {}) => {
     if (event.action === 'getSearchSuggestions') {
       return await getSearchSuggestions(event, cloud.getWXContext().OPENID)
     }
-    if (event.action === 'getTagPostCount') {
-      return await getTagPostCount(event, cloud.getWXContext().OPENID)
-    }
   } catch (error) {
     console.error('内容读取失败', event.action, error)
     return fail('READ_FAILED')
   }
 }
 
-exports._private = { list, detail, hotBoards, recordSearch, getHotKeywords, getBoardPostCounts, getSearchSuggestions, getTagPostCount, publicPost, detailPost, publicComment, escapeRegex, isPostUnavailable, isPostExplicitlyRestored, formatV2CommentPreview }
+exports._private = { list, detail, hotBoards, recordSearch, getHotKeywords, getBoardPostCounts, getSearchSuggestions, publicPost, detailPost, publicComment, escapeRegex, isPostUnavailable, isPostExplicitlyRestored, formatV2CommentPreview }
 
 

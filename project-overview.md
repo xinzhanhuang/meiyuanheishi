@@ -185,7 +185,6 @@ flowchart TD
 | **搜索** | | |
 | `getSearchSuggestions` | 搜索联想补全（按学校隔离，Top 5 热词） | 小 |
 | `aggregateSearchKeywords` | 搜索词聚合统计（定时/批量写入 `search_keywords`） | 小 |
-| `getTagPostCount` | 板块/标签帖子计数统计 | 小 |
 | **审核安全** | | |
 | `checkImg` | 微信图片安全检测（`security.imgSecCheck`） | 小 |
 | `checkStr` | 微信文字安全检测（`security.msgSecCheck`） | 小 |
