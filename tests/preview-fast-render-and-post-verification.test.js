@@ -16,7 +16,7 @@ test('Preview Cache: setPreviewPost stores safe whitelisted fields and excludes 
     userId: 'mask_99',
     love: true,
     bookmarked: false,
-    voteOption: [{ option: '方案A' }, { option: '方案B' }],
+    vote: { type: 1, options: [{ text: '方案A', amount: 3 }, { text: '方案B', amount: 1 }], amount: 4 },
     votepeopleNumber: 42,
     isEnd: false,
     sensitiveAdminToken: 'SECRET_123',
@@ -58,7 +58,7 @@ test('Preview Cache: setPreviewPost stores safe whitelisted fields and excludes 
   assert.equal(preview.ss_xx.tp.length, 2)
   assert.equal(preview.ss_xx.username, '神秘校友')
   assert.equal(preview.love, true)
-  assert.equal(preview.voteOption.length, 2)
+  assert.equal(preview.vote.options.length, 2)
   // 必须清空完整评论，防止被详情页误作为正式评论树
   assert.deepEqual(preview.ss_xx.huifunr, [])
   // 派单敏感信息绝不复制
@@ -127,7 +127,7 @@ test('Detail fast render: plate2 onLoad applies preview immediately when cache h
     authorSchoolId: 'school_tjarts',
     love: true,
     bookmarked: false,
-    voteOption: [{ option: 'A' }],
+    vote: { type: 1, options: [{ text: 'A', amount: 0 }], amount: 0 },
     ss_xx: {
       nr: '秒开测试正文',
       tp: ['img1.png'],
@@ -186,7 +186,7 @@ test('Detail fast render: plate2 onLoad applies preview immediately when cache h
   assert.equal(page.data.ss_xx._id, 'post_fast_01')
   assert.equal(page.data.ss_xx.ss_xx.nr, '秒开测试正文')
   assert.equal(page.data.dianzan, true, '点赞状态必须与预览数据同步')
-  assert.equal(page.data.options.length, 1, '投票骨架必须提前渲染')
+  assert.equal(page.data.ss_xx.vote.options.length, 1, '投票骨架必须提前渲染')
   assert.equal(page.jiazaiCalledWith, 'post_fast_01', '必须同时在后台发起 jiazai 校验完整详情')
 })
 

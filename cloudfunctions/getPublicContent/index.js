@@ -185,7 +185,7 @@ function publicPost(row, actorId, scope, postCommentsMap, voteResultMap) {
   const isMask = row.isMask === true || detail.isMask === true
   const maskId = row.maskId || detail.maskId || (isMask ? (row.identityId || detail.identityId || '') : '')
   const owner = !!actorId && actorId === (detail.lzid || row.authorId || row.userId)
-  const result = pick(row, ['_id', 'schoolId', 'postType', 'time', 'authorSchoolId', 'voteOption', 'votepeopleNumber', 'isEnd'])
+  const result = pick(row, ['_id', 'schoolId', 'postType', 'time', 'authorSchoolId', 'votepeopleNumber', 'isEnd'])
   if (row.authorType === 'ai') result.isAiPost = true
   if (scope === 'pinned') {
     result.ss_xx = pick(detail, ['nr', 'look'])
@@ -315,7 +315,7 @@ function detailPost(row, actorId, edit) {
 
   const order = detail.orderdetail || {}
   const currentTaker = !!actorId && order.takeorder === true && actorId === order.takeorderid
-  const result = pick(row, ['_id', 'schoolId', 'postType', 'time', 'authorSchoolId', 'voteOption', 'votepeopleNumber', 'isEnd', 'title', 'status', 'moderationStatus', 'moderatedAt', 'restoredAt'])
+  const result = pick(row, ['_id', 'schoolId', 'postType', 'time', 'authorSchoolId', 'votepeopleNumber', 'isEnd', 'title', 'status', 'moderationStatus', 'moderatedAt', 'restoredAt'])
   if (row.authorType === 'ai') result.isAiPost = true
   result.isMask = isMask
   result.maskId = maskId
@@ -557,7 +557,7 @@ async function list(event, openid) {
     // 过滤条件由数据库在投影前处理；仅取 publicPost(pinned) 返回和计算状态所需字段。
     query = query.field({
       _id: true, schoolId: true, postType: true, time: true, authorSchoolId: true, authorType: true,
-      voteOption: true, votepeopleNumber: true, isEnd: true,
+      votepeopleNumber: true, isEnd: true,
       'ss_xx.nr': true, 'ss_xx.look': true,
       'ss_xx.dianzanid': true, 'ss_xx.Mazhu': true
     })

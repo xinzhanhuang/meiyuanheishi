@@ -320,7 +320,9 @@ test('马甲系统：点赞与投票按主 userId 防刷，换马甲无法重复
   const postToLike = {
     _id: 'post_vote_target',
     schoolId: 'tjarts',
+    time: Date.now(),
     voteNumberPerPerson: 1,
+    vote: { type: 1, duration: 86400, amount: 0, options: [{ text: 'A', amount: 0 }, { text: 'B', amount: 0 }] },
     ss_xx: { schoolId: 'tjarts', dianzanid: [], dianzannb: 0, votepeopleNumber: 0 }
   }
   posts = [postToLike]
@@ -341,20 +343,20 @@ test('马甲系统：点赞与投票按主 userId 防刷，换马甲无法重复
   // 3. 投票防刷：第一次投票成功
   const voteRes1 = await voteFn.main({
     actionVersion: 2,
-    id: 'opt_1',
+    action: 'castVote',
     itemid: 'post_vote_target',
     schoolId: 'tjarts',
-    voteNumber: 1
+    voteValue: [0]
   })
   assert.equal(voteRes1.success, true)
 
   // 4. 同一人换马甲再次投票，由于底层依据 voterId: user_u4_real，直接被 ALREADY_VOTED 拦截
   const voteRes2 = await voteFn.main({
     actionVersion: 2,
-    id: 'opt_1',
+    action: 'castVote',
     itemid: 'post_vote_target',
     schoolId: 'tjarts',
-    voteNumber: 1
+    voteValue: [0]
   })
   assert.equal(voteRes2.success, false)
   assert.equal(voteRes2.errCode, 'ALREADY_VOTED')

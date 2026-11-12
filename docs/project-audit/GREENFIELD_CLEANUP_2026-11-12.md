@@ -50,7 +50,7 @@
 | # | 能力 | 现状 | 整合方案 | 可减代码 |
 |---|---|---|---|---|
 | C1 | **首页「更多」菜单/举报弹窗** | `utils/index-more.js` 自建一套；`components/post-more-modal` 被 plate1 / user-home / search-result 使用 | ✅ 首页已改用组件（2026-11-12）：WXML 内联块 127→31 行；`index-more.js` 的 handler 仍被组件事件复用，暂不删除 | −96 行 |
-| C2 | **投票** | `ss.vote`（新）+ `ss.voteOption`（旧字段，仍在双写）+ `VoteOption` 集合 + `VoteRecord` 集合 | 只保留 `ss.vote` + `VoteRecord`，删 `voteOption` 与 `VoteOption` 集合读写 | ~150 行 + 1 个集合 |
+| C2 | **投票** | `ss.vote`（新）+ `ss.voteOption`（旧字段，仍在双写）+ `VoteOption` 集合 + `VoteRecord` 集合 | ✅ 已收口（2026-11-12）：只保留 `ss.vote` + `VoteRecord`，删除 `voteOption` 双写与 `VoteOption` 集合读写，以及旧直写计数分支 | −120 行 + 1 个集合 |
 | C3 | **列表出口** | `home-service` / `post-list-service` 都是 `content-list-service.list` 的薄壳 | ✅ 已合并 `post-list-service` 进 `content-list-service`；`home-service` 仅保留首页专属数据 | ~110 行 |
 | C4 | **搜索/找内容页** | `search-result`（890 行）与 `plate4`（1075 行） | 见 B3，保留一个 | ~890 行 |
 | C5 | **站内通知写入** | `fbpl` push 单条 / `adminAction` 整数组覆盖 / `dianzan` 写 `dzmessage` | 收敛为 `notifyUser()` 单一入口 | ~100 行 |

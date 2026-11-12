@@ -53,7 +53,6 @@ async function getVoteState(event) {
   if (!matchesSchoolContext(event, schoolId)) return { success: false, errCode: 'SCHOOL_MISMATCH', errMsg: 'School mismatch' }
   const openid = cloud.getWXContext().OPENID
   const actor = await currentUser(openid)
-  const optionResult = await db.collection('VoteOption').where({ id: event.itemid }).get().catch(() => ({ data: [] }))
   const recordResult = actor && actor.userId
     ? await db.collection('VoteRecord').where({ voteItemId: event.itemid, voterId: actor.userId }).get().catch(() => ({ data: [] }))
     : { data: [] }
@@ -70,7 +69,6 @@ async function getVoteState(event) {
   const voteExpired = Boolean(endAt > 0 && Date.now() > endAt)
   return {
     success: true,
-    options: optionResult.data || [],
     record,
     voteDetail,
     voteResult,
@@ -174,57 +172,7 @@ exports.main = async (event = {}) => {
   if (event.action === 'castVote' || Array.isArray(event.voteValue)) {
     return castVote(event, openid, actor)
   }
-
-  const optionId = event.id
-  const itemId = event.itemid
-  const voteNumber = Number(event.voteNumber || 1)
-  const colorIndex = Number(event.colorIndex)
-  if (!openid) return { success: false, errCode: 'UNAUTHENTICATED', errMsg: 'Missing OPENID' }
-  if (!actor || !actor.userId) return { success: false, errCode: 'USER_ID_MISSING', errMsg: 'User identity is unavailable' }
-  if (!optionId || !itemId || !Number.isInteger(voteNumber) || voteNumber < 1) {
-    return { success: false, errCode: 'INVALID_ARGUMENT', errMsg: 'Invalid vote payload' }
-  }
-
-  return db.runTransaction(async (transaction) => {
-    const postResult = await transaction.collection('ss').doc(itemId).get()
-    const optionResult = await transaction.collection('VoteOption').doc(optionId).get()
-    const recordResult = await transaction.collection('VoteRecord').where({
-      voteItemId: itemId,
-      voterId: actor.userId
-    }).get()
-    const post = postResult.data
-    const option = optionResult.data
-    if (!post) return { success: false, errCode: 'POST_NOT_FOUND', errMsg: 'Post not found' }
-    const schoolId = getPostSchoolId(post)
-    if (!matchesSchoolContext(event, schoolId)) {
-      return { success: false, errCode: 'SCHOOL_MISMATCH', errMsg: 'School mismatch' }
-    }
-    const usedVotes = recordResult.data.reduce((total, record) => total + Number(record.voteNumber || 0), 0)
-    const voteLimit = Number(post.voteNumberPerPerson || 1)
-
-    if (!option || option.id !== itemId) {
-      return { success: false, errCode: 'OPTION_MISMATCH', errMsg: 'Vote option does not belong to post' }
-    }
-    if (usedVotes + voteNumber > voteLimit) {
-      return { success: false, errCode: 'ALREADY_VOTED', errMsg: 'Vote limit reached' }
-    }
-
-    await transaction.collection('VoteRecord').add({
-      data: {
-        voteTime: db.serverDate(),
-        voteItemId: itemId,
-        schoolId,
-        voteOptionId: optionId,
-        voterId: actor.userId,
-        voteNumber,
-        colorIndex: Number.isInteger(colorIndex) ? colorIndex : 0
-      }
-    })
-    await transaction.collection('VoteOption').doc(optionId).update({ data: { voteNumber: _.inc(voteNumber) } })
-    await transaction.collection('ss').doc(itemId).update({ data: { votepeopleNumber: _.inc(voteNumber) } })
-
-    return { success: true, remaining: voteLimit - usedVotes - voteNumber }
-  })
+  return { success: false, errCode: 'INVALID_ACTION', errMsg: 'Unsupported vote action' }
 }
 
 exports.castVote = castVote

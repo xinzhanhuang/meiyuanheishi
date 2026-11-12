@@ -186,23 +186,22 @@ test('Plate2 Phase 2: 投票帖并行加载，投票数据不阻塞主帖与评�
   const page = createMockPage({ id: 'post_vote_p2' })
 
   const originalGetPost = postService.getPost
-  const originalGetVoteState = voteService.getVoteState
   const origGetComments = commentService.getComments
 
   postService.getPost = async () => ({
     _id: 'post_vote_p2',
     schoolId: 'sch_test',
-    voteOption: ['选项A', '选项B'],
+    time: Date.now(),
+    vote: {
+      type: 1,
+      duration: 86400,
+      amount: 12,
+      options: [{ text: '选项A', amount: 10 }, { text: '选项B', amount: 2 }]
+    },
     ss_xx: {
       nr: '投票帖正文',
       huifunr: []
     }
-  })
-
-  voteService.getVoteState = async (id, schoolId) => ({
-    success: true,
-    options: [{ _id: 'opt_1', option: '选项A', voteNumber: 10 }],
-    record: { colorIndex: 0 }
   })
 
   commentService.getComments = async () => ({
@@ -220,15 +219,13 @@ test('Plate2 Phase 2: 投票帖并行加载，投票数据不阻塞主帖与评�
 
     // 检查主帖就绪
     assert.equal(page.data.detailVerified, true)
-    // 检查投票选项独立更新
-    const voteSetData = page.setDataHistory.find(d => d.options && d.already11 === true)
-    assert.ok(voteSetData, '投票状态异步更新成功')
-    assert.equal(voteSetData.colorIndex, 0)
+    // 投票数据随主帖一起返回，必须已就绪
+    assert.equal(page.data.ss_xx.vote.options.length, 2, '投票数据必须随主帖就绪')
+    assert.equal(page.data.ss_xx.vote.options[0].amount, 10, '投票计数必须保留服务端数据')
     // 检查评论亦正常独立完成
     assert.equal(page.data.commentsLoading, false)
   } finally {
     postService.getPost = originalGetPost
-    voteService.getVoteState = originalGetVoteState
     commentService.getComments = origGetComments
   }
 })

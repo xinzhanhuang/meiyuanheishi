@@ -2,7 +2,6 @@ const app = typeof getApp === 'function' ? getApp() : null
 const utils = require('./util')
 const postService = require('../services/post-service')
 const userService = require('../services/user-service')
-const voteService = require('../services/vote-service')
 const commentService = require('../services/comment-service')
 
 module.exports = {
@@ -89,23 +88,6 @@ module.exports = {
       var authorSchoolLabel = authorSchoolVisible ? utils.getSchoolLabel(authorSchoolId) : '';
       updates.authorSchoolVisible = authorSchoolVisible;
       updates.authorSchoolLabel = authorSchoolLabel;
-
-      // 新版内嵌 vote 数据已由 getPublicContent 返回；仅在无内嵌 vote 时回退调用 getVoteState
-      if (!ss_xx.vote && Array.isArray(ss_xx.voteOption) && ss_xx.voteOption.length > 0) {
-        voteService.getVoteState(id, this.data.schoolId).then((result) => {
-          if (this._isPageUnloaded || readVersion !== this._detailReadVersion) return;
-          if (!result || result.success !== true) throw new Error('VOTE_STATE_FAILED');
-          const voteUpdates = { options: result.options || [] };
-          if (result.record) {
-            voteUpdates.colorIndex = result.record.colorIndex;
-            voteUpdates.already11 = true;
-            voteUpdates.already22 = true;
-          }
-          this.setData(voteUpdates);
-        }).catch((err) => {
-          console.error('加载投票数据失败', err);
-        });
-      }
 
       // 初始化主帖图片加载状态
       if (ss_xx.ss_xx.tp && ss_xx.ss_xx.tp.length > 0) {

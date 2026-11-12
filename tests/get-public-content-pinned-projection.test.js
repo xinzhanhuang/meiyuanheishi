@@ -4,7 +4,7 @@ const Module = require('node:module')
 
 const actorId = 'legacy-actor'
 const rows = [
-  { _id: 'a-post', schoolId: 'A', postType: 'post', time: 10, authorSchoolId: 'A', voteOption: ['option'], votepeopleNumber: 2, isEnd: false,
+  { _id: 'a-post', schoolId: 'A', postType: 'post', time: 10, authorSchoolId: 'A', votepeopleNumber: 2, isEnd: false,
     status: 'active', moderationStatus: 'active', _openid: 'secret',
     ss_xx: { nr: '普通置顶', look: 20, orderdetail: { openlocationtitle: '' }, jubao: [[], 0], dianzanid: [actorId], Mazhu: [actorId], tp: ['photo.jpg', 'animation.gif'], huifunr: [{ wbnr: '评论预览' }] } },
   { _id: 'a-legacy', schoolId: 'A', time: 11,
@@ -105,7 +105,7 @@ test('pre-change snapshot: A-school pinned response excludes dispatch, media and
   const { api, calls } = loadCloudFunction('trusted-openid')
   const result = await api.main(request('A'))
   assert.deepEqual(result, { success: true, hasMore: false, list: [
-    { _id: 'a-post', schoolId: 'A', postType: 'post', time: 10, authorSchoolId: 'A', voteOption: ['option'], votepeopleNumber: 2, isEnd: false,
+    { _id: 'a-post', schoolId: 'A', postType: 'post', time: 10, authorSchoolId: 'A', votepeopleNumber: 2, isEnd: false,
       ss_xx: { nr: '普通置顶', look: 20, orderdetail: { openlocationtitle: '' } }, love: true, bookmarked: true },
     { _id: 'a-legacy', schoolId: 'A', time: 11,
       ss_xx: { look: 20, orderdetail: { openlocationtitle: '' } }, love: false, bookmarked: false }
@@ -120,7 +120,7 @@ test('pre-change snapshot: A-school pinned response excludes dispatch, media and
   const projection = calls.find(call => call[0] === 'field' && call[1] === 'ss')
   assert.ok(projection, '置顶查询应使用数据库字段投影')
   assert.deepEqual(Object.keys(projection[2]).sort(), [
-    '_id', 'schoolId', 'postType', 'time', 'authorSchoolId', 'authorType', 'voteOption', 'votepeopleNumber', 'isEnd',
+    '_id', 'schoolId', 'postType', 'time', 'authorSchoolId', 'authorType', 'votepeopleNumber', 'isEnd',
     'ss_xx.nr', 'ss_xx.look', 'ss_xx.dianzanid', 'ss_xx.Mazhu'
   ].sort())
   assert.deepEqual(calls.filter(call => call[0] === 'orderBy' && call[1] === 'ss').map(call => [call[2], call[3]]),

@@ -250,7 +250,6 @@ module.exports = {
   let commentsLoading = true;
   let authorSchoolVisible = false;
   let authorSchoolLabel = '';
-  let previewOptions = [];
 
   const initialSetData = {
     DONOT,
@@ -299,13 +298,6 @@ module.exports = {
     authorSchoolVisible = Boolean(authorSchoolId) && !isSameSchool;
     authorSchoolLabel = authorSchoolVisible ? utils.getSchoolLabel(authorSchoolId) : '';
 
-    if (Array.isArray(previewPost.voteOption) && previewPost.voteOption.length > 0) {
-      previewOptions = previewPost.voteOption.map((opt, idx) => ({
-        voteOption: typeof opt === 'object' && opt ? opt : { option: String(opt || '') },
-        voteNumber: 0,
-        _id: `preview_${idx}`
-      }));
-    }
 
     initialSetData.previewMode = true;
     initialSetData.detailVerified = false;
@@ -314,9 +306,6 @@ module.exports = {
     initialSetData.loadingHidden = true;
     initialSetData.authorSchoolVisible = authorSchoolVisible;
     initialSetData.authorSchoolLabel = authorSchoolLabel;
-    if (previewOptions.length > 0) {
-      initialSetData.options = previewOptions;
-    }
   }
 
   this.setData(initialSetData);

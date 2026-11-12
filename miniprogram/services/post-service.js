@@ -132,7 +132,6 @@ function setPreviewPost(post, schoolId, currentUserId) {
     vote: post.vote ? JSON.parse(JSON.stringify(post.vote)) : null,
     voteResult: Array.isArray(post.voteResult) ? post.voteResult.slice() : [],
     voteExpired: post.voteExpired === true,
-    voteOption: Array.isArray(post.voteOption) ? post.voteOption.map(v => (typeof v === 'object' && v ? { option: String(v.option || '') } : { option: String(v || '') })) : [],
     votepeopleNumber: Number(post.votepeopleNumber || 0),
     isEnd: post.isEnd === true,
     ss_xx: {
@@ -520,7 +519,6 @@ async function runPublishTask(snapshot, onProgress) {
       schoolName: snapshot.schoolName || '',
       ss_xx,
       voteNumberPerPerson: snapshot.voteNumberPerPerson,
-      voteOption: snapshot.voteOption,
       identityId: pageData.mode === 'order' ? '' : (snapshot.identityId || ''),
       requestId: snapshot.requestId
     }

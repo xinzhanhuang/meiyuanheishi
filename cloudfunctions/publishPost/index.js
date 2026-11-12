@@ -297,16 +297,12 @@ exports.main = async (event = {}) => {
       }
     }
   }
-  const voteOption = vote
-    ? vote.options.map(opt => ({ option: opt.text, image: opt.image, num: 0, user: [] }))
-    : (Array.isArray(event.voteOption) ? event.voteOption.slice(0, 10) : [])
   const t_pre_check_ms = Date.now() - t_start
   const t_tx_start = Date.now()
   const result = await db.runTransaction(async (transaction) => {
     const postDocData = Object.assign({
-      voteNumberPerPerson: vote ? (vote.type === 2 ? vote.options.length : 1) : event.voteNumberPerPerson,
+      voteNumberPerPerson: vote ? (vote.type === 2 ? vote.options.length : 1) : 1,
       votepeopleNumber: 0,
-      voteOption,
       isEnd: false,
       ss_xx,
       time: now
@@ -318,14 +314,6 @@ exports.main = async (event = {}) => {
     const addResult = await transaction.collection('ss').add({
       data: postDocData
     })
-
-    if (!vote && voteOption.length > 0) {
-      for (const option of voteOption) {
-        await transaction.collection('VoteOption').add({
-          data: { id: addResult._id, schoolId, voteOption: option, voteNumber: 0 }
-        })
-      }
-    }
 
     const record = {
       time: now,
