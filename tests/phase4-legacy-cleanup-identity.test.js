@@ -218,7 +218,7 @@ test('delete 云函数摆脱 actor._id 回退：限制表中若仅命中旧 _id�
                 async get() { return { data: postDoc } },
                 async remove() { removedPost = true },
                 async update({ data }) {
-                  if (data.wenzhang) pulledAuthorArticle = true
+                  if (data.updatedAt) pulledAuthorArticle = true
                 }
               }
             }

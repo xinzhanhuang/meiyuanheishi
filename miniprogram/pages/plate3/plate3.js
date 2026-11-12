@@ -20,6 +20,7 @@ Page({
 
   data: {
     wenzhang: [],
+    hasMorePosts: false,
     favorites: [],
     isFavoritesMode: false,
     canshu: false,
@@ -60,28 +61,26 @@ Page({
     wx.setNavigationBarTitle({ title: pageTitle })
     this.setData({ pageTitle, emptyTipText, footerTipText, isFavoritesMode, ISorder })
 
-    var originalArray = app.userInfo && app.userInfo.wenzhang || []
-    let initialList = this.normalizeWenzhang(originalArray)
-    if (ISorder === '1') {
-      initialList = initialList.filter(item => item.type !== 'order')
-    } else if (ISorder === '2') {
-      initialList = initialList.filter(item => item.type === 'order')
-    }
-
     this.setData({
       isFavoritesMode,
-      wenzhang: initialList,
+      wenzhang: [],
       canshu: canshu,
       ISorder: ISorder,
       emptyTipText,
       footerTipText
     })
+    this._skipNextShowRefresh = true
+    return this.refreshList().catch(() => {})
   },
 
   onShow() {
     try {
       themeService.applyThemeToPage(this)
     } catch (_) {}
+    if (this._skipNextShowRefresh) {
+      this._skipNextShowRefresh = false
+      return
+    }
     this.refreshList()
   },
 
@@ -124,15 +123,29 @@ Page({
       })
     }
 
-    return app.ensureCurrentUser({ refresh: true }).catch(() => null).then(user => {
-      const rawList = Array.isArray(user && user.wenzhang) ? user.wenzhang : (app.userInfo && app.userInfo.wenzhang || [])
-      let wenzhang = this.normalizeWenzhang(rawList)
-      if (this.data.ISorder === '1') {
-        wenzhang = wenzhang.filter(item => item.type !== 'order')
-      } else if (this.data.ISorder === '2') {
-        wenzhang = wenzhang.filter(item => item.type === 'order')
-      }
-      this.setData({ wenzhang })
+    const type = this.data.ISorder === '1' ? 'post' : (this.data.ISorder === '2' ? 'order' : '')
+    return userService.getMyPosts({ limit: 20, type }).then(list => {
+      this.setData({
+        wenzhang: this.normalizeWenzhang(list),
+        hasMorePosts: list.length >= 20
+      })
+    }).catch(err => {
+      console.error('加载我的发布失败', err)
+      this.setData({ wenzhang: [], hasMorePosts: false })
+    })
+  },
+
+  onReachBottom() {
+    if (this.data.isFavoritesMode || !this.data.hasMorePosts || this._loadingMorePosts) return
+    const type = this.data.ISorder === '1' ? 'post' : (this.data.ISorder === '2' ? 'order' : '')
+    this._loadingMorePosts = true
+    userService.getMyPosts({ skip: this.data.wenzhang.length, limit: 20, type }).then(list => {
+      const next = this.data.wenzhang.concat(this.normalizeWenzhang(list))
+      this.setData({ wenzhang: next, hasMorePosts: list.length >= 20 })
+    }).catch(err => {
+      console.error('加载更多发布失败', err)
+    }).finally(() => {
+      this._loadingMorePosts = false
     })
   },
 
@@ -205,9 +218,6 @@ Page({
             wenzhang.splice(index, 1)
             var x = []
             x[index] = 0
-            if (app.userInfo && Array.isArray(app.userInfo.wenzhang)) {
-              app.userInfo.wenzhang = app.userInfo.wenzhang.filter(item => (item.id || item.postId) !== ssid)
-            }
             that.setData({
               wenzhang,
               x

@@ -14,7 +14,6 @@ function userViewState(user) {
     anonymous: profile.anonymous || '',
     isVIP: profile.isVIP === true,
     login: profile.login === true,
-    wenzhang: user && Array.isArray(user.wenzhang) ? user.wenzhang : [],
     message,
     dzmessage,
     zhuanye: profile.zhuanye || '',

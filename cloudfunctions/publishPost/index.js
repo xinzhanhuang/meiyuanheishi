@@ -327,10 +327,6 @@ exports.main = async (event = {}) => {
       type: orderdetail.ordertitle ? 'order' : 'post',
       ISorderdetail: Boolean(orderdetail.openlocationtitle)
     }
-    await transaction.collection('users').doc(actor._id).update({
-      data: { wenzhang: _.push({ each: [record], slice: -50 }) }
-    })
-
     console.log(JSON.stringify({ action: 'publishPost', requestId, postId: addResult._id, postType }))
     triggerReferralActivationSafely(db, businessAuthorId, addResult._id).catch(() => {})
     return ok({ id: addResult._id, record }, requestId)

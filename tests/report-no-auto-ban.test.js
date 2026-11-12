@@ -94,7 +94,6 @@ test('第9次不隐藏；第10次隐藏、通知、历史计数同步，但不�
   assert.equal(f.posts[0].moderationSource, 'report_threshold')
   assert.equal(f.users[0].message.length, 1)
   assert.match(f.users[0].message[0].moderationReason, /10次/)
-  assert.equal(f.users[0].wenzhang[0].weigui, true)
   assert.equal(f.users[0].weiguinb, 7)
   assert.equal(f.users[0].ban, false)
   assert.equal(f.writes.filter(w => w.name === 'users').every(w => !w.fields.includes('ban')), true)

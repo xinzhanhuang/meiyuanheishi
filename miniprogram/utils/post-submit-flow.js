@@ -157,15 +157,6 @@ function tijiao2(deps, biaodan) {
     wx.switchTab({ url: '/pages/index/index' })
     return task.then(result => {
       app.shuaxin = true
-      // 安全容错：即便 app.userInfo 尚未初始化就绪，也绝不抛错阻断发帖成功主流程
-      try {
-        if (result && result.record && app && app.userInfo) {
-          if (!Array.isArray(app.userInfo.wenzhang)) app.userInfo.wenzhang = []
-          app.userInfo.wenzhang = app.userInfo.wenzhang.concat([result.record]).slice(-50)
-        }
-      } catch (cacheErr) {
-        console.warn('本地缓存已发布帖子记录异常（不影响云端成功）:', cacheErr)
-      }
       postService.clearDraft('post')
       this._publishRequestId = null
       this._publishStarted = false

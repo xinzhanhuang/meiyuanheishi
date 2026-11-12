@@ -154,7 +154,7 @@ async function managePost(event, actor) {
       if (author && author._id) {
         const idMatcher = typeof _.eq === 'function' ? _.eq(event.postId) : event.postId
         await transaction.collection('users').doc(author._id).update({
-          data: { wenzhang: _.pull({ id: idMatcher }) }
+          data: { updatedAt: Date.now() }
         })
       }
       return { success: true }

@@ -116,6 +116,8 @@ const USER_ACTIONS = new Set([
   'getUserPublicPosts',
   'getMyFavorites',
   'getMyFavoritesCount',
+  'getMyPosts',
+  'getMyAssetsCount',
   'recordProfileVisit',
   'removeTrackMessages'
 ])
@@ -132,7 +134,7 @@ function publicUserView(user) {
     if (Object.prototype.hasOwnProperty.call(info, key)) userinfo[key] = info[key]
   }
   const view = { userinfo }
-  for (const key of ['_id', 'userId', 'homeSchoolId', 'schoolId', 'registrationCompleted', 'createdAt', 'updatedAt', 'allow', 'online', 'logintime', 'msgnb', 'wenzhang', 'message', 'dzmessage', 'pinglunguode', 'lookhistory', 'search', 'weiguinb', 'masks', 'mbti', 'hometown', 'gender', 'showPersonalInfo', 'showIdOnProfile', 'isCampusVerified', 'campusAuthStatus', 'campusAuthRejectReason', 'hasPhone']) {
+  for (const key of ['_id', 'userId', 'homeSchoolId', 'schoolId', 'registrationCompleted', 'createdAt', 'updatedAt', 'allow', 'online', 'logintime', 'msgnb', 'message', 'dzmessage', 'pinglunguode', 'lookhistory', 'search', 'weiguinb', 'masks', 'mbti', 'hometown', 'gender', 'showPersonalInfo', 'showIdOnProfile', 'isCampusVerified', 'campusAuthStatus', 'campusAuthRejectReason', 'hasPhone']) {
     if (Object.prototype.hasOwnProperty.call(user, key)) view[key] = user[key]
   }
   if (view.hasPhone === undefined) {
@@ -189,7 +191,7 @@ async function createUser(openid) {
       homeSchoolId: '',
       schoolId: '',
       logintime: now, msgnb: [0, 0], allow: true, online: true,
-      wenzhang: [], message: [], dzmessage: [], pinglunguode: [], weiguinb: 0,
+      message: [], dzmessage: [], pinglunguode: [], weiguinb: 0,
       phone: '', registrationCompleted: false,
       masks: [],
       userinfo: {
@@ -240,7 +242,16 @@ async function handleUserAction(event, openid) {
       await db.collection('users').doc(user._id).update({ data: { userinfo, online: true } })
       user = Object.assign({}, user, { userinfo, online: true })
     }
-    return { success: true, action: event.action, user: event.action === 'getUserUpdates' ? userUpdatesView(user) : publicUserView(user) }
+    const view = event.action === 'getUserUpdates' ? userUpdatesView(user) : publicUserView(user)
+    if (event.action !== 'getUserUpdates') {
+      try {
+        const countRes = await db.collection('ss').where({ authorId: user.userId }).count()
+        view.postCount = Number(countRes && countRes.total) || 0
+      } catch (_) {
+        view.postCount = 0
+      }
+    }
+    return { success: true, action: event.action, user: view }
   }
   if (['getClientConfig', 'getSelfContact', 'getPublicProfile', 'getUserPublicPosts', 'getMyFavorites', 'getMyFavoritesCount', 'recordProfileVisit'].includes(event.action) && !user) user = await createUser(openid)
   if (!user) return { success: false, errCode: 'USER_NOT_FOUND' }
@@ -991,7 +1002,7 @@ async function handleUserAction(event, openid) {
         return { success: true, action: event.action, list: sanitizedList }
       }
 
-      // 普通用户公开帖子：先定位该用户的所有可能标识（userId, _id, _openid）以及 wenzhang 历史记录
+      // 普通用户公开帖子：按 userId / _id / _openid 定位作者
       const userRes = await db.collection('users').where(_.or([
         { userId: targetUserId },
         { _id: targetUserId },
@@ -1001,15 +1012,11 @@ async function handleUserAction(event, openid) {
       const u = (userRes.data && userRes.data[0]) || null
       const authorIds = [targetUserId]
       let userOpenid = ''
-      let postIds = []
 
       if (u) {
         if (u.userId) authorIds.push(u.userId)
         if (u._id) authorIds.push(u._id)
         if (u._openid) userOpenid = u._openid
-        if (Array.isArray(u.wenzhang)) {
-          postIds = u.wenzhang.map(item => item && (item.id || item.postId)).filter(Boolean)
-        }
       }
 
       const uniqueAuthorIds = Array.from(new Set(authorIds.filter(Boolean)))
@@ -1021,9 +1028,6 @@ async function handleUserAction(event, openid) {
       if (userOpenid) {
         authorMatchConditions.push({ _openid: userOpenid })
         authorMatchConditions.push({ 'ss_xx.lzid': userOpenid })
-      }
-      if (postIds.length > 0) {
-        authorMatchConditions.push({ _id: _.in(postIds.slice(-50)) })
       }
 
       const isSelf = !!(user && (user.userId === targetUserId || user._id === targetUserId || (u && (user.userId === u.userId || user._id === u._id))))
@@ -1077,6 +1081,71 @@ async function handleUserAction(event, openid) {
       console.error('getUserPublicPosts error:', err)
       return { success: false, errCode: 'QUERY_FAILED', list: [] }
     }
+  } else if (event.action === 'getMyPosts') {
+    // 我的发布：直接按 authorId 查询 ss，替代 users.wenzhang 内嵌索引
+    const skip = Math.max(0, parseInt(event.skip, 10) || 0)
+    const limit = Math.min(50, Math.max(1, parseInt(event.limit, 10) || 50))
+    const typeFilter = (event.type === 'post' || event.type === 'order') ? event.type : ''
+    const authorMatch = _.or([
+      { authorId: user.userId },
+      { 'ss_xx.lzid': user.userId }
+    ])
+    let res
+    try {
+      res = await db.collection('ss').where(authorMatch)
+        .orderBy('time', 'desc')
+        .skip(skip)
+        .limit(limit)
+        .get()
+    } catch (_) {
+      const fallback = await db.collection('ss').where(authorMatch).limit(limit * 2).get()
+      const sorted = (fallback.data || []).sort((a, b) => (Number(b.time) || 0) - (Number(a.time) || 0))
+      res = { data: sorted.slice(skip, skip + limit) }
+    }
+    const list = (res.data || []).map(row => {
+      const detail = row.ss_xx || {}
+      const type = row.postType === 'order' ? 'order' : 'post'
+      return {
+        id: row._id,
+        postId: row._id,
+        time: Number(row.time) || 0,
+        nr: detail.nr || '',
+        tp: Array.isArray(detail.tp) ? detail.tp : [],
+        type,
+        ISorderdetail: type === 'order',
+        schoolId: row.schoolId || detail.schoolId || '',
+        status: row.status || 'active',
+        moderationStatus: row.moderationStatus || '',
+        moderationReason: row.moderationReason || '',
+        moderatedAt: Number(row.moderatedAt) || 0,
+        weigui: row.weigui === true
+      }
+    }).filter(item => !typeFilter || item.type === typeFilter)
+    return { success: true, action: event.action, list, hasMore: (res.data || []).length === limit }
+  } else if (event.action === 'getMyAssetsCount') {
+    const authorMatch = _.or([
+      { authorId: user.userId },
+      { 'ss_xx.lzid': user.userId }
+    ])
+    let postCount = 0
+    let orderCount = 0
+    try {
+      const allRes = await db.collection('ss').where(authorMatch)
+        .field({ _id: true, postType: true, 'ss_xx.orderdetail.openlocationtitle': true })
+        .limit(1000).get()
+      ;(allRes.data || []).forEach(row => {
+        const detail = row.ss_xx || {}
+        const isOrder = row.postType === 'order' || Boolean(detail.orderdetail && detail.orderdetail.openlocationtitle)
+        if (isOrder) orderCount += 1
+        else postCount += 1
+      })
+    } catch (_) {}
+    let favCount = 0
+    try {
+      const favRes = await db.collection('user_favorites').where({ userId: user.userId }).count()
+      favCount = Number(favRes && favRes.total) || 0
+    } catch (_) {}
+    return { success: true, action: event.action, postCount, orderCount, favCount }
   } else if (event.action === 'getMyFavoritesCount') {
     const userId = user.userId || user._id
     if (!userId) return { success: true, count: 0 }

@@ -241,27 +241,23 @@ async function getPublicUserPosts(targetUserId, options = {}) {
  * 获取当前登录用户的数据资产统计 (我的发帖数、派单数、收藏数)
  */
 async function getUserAssetsCount() {
-  const app = typeof getApp === 'function' ? getApp() : null
-  const u = app && app.userInfo
-  if (!u) return { postCount: 0, orderCount: 0, favCount: 0 }
-
-  const wenzhang = Array.isArray(u.wenzhang) ? u.wenzhang : []
-  const postCount = wenzhang.filter(item => item.type !== 'order').length
-  const orderCount = wenzhang.filter(item => item.type === 'order').length
-
-  let favCount = 0
   try {
-    const res = await runUserAction('getMyFavoritesCount')
-    if (res && res.success && typeof res.count === 'number') {
-      favCount = res.count
-    } else {
-      favCount = Array.isArray(u.collection) ? u.collection.length : 0
+    const res = await runUserAction('getMyAssetsCount')
+    if (res && res.success) {
+      return {
+        postCount: Number(res.postCount) || 0,
+        orderCount: Number(res.orderCount) || 0,
+        favCount: Number(res.favCount) || 0
+      }
     }
-  } catch (_) {
-    favCount = Array.isArray(u.collection) ? u.collection.length : 0
-  }
+  } catch (_) {}
+  return { postCount: 0, orderCount: 0, favCount: 0 }
+}
 
-  return { postCount, orderCount, favCount }
+// 我的发布：按 authorId 查询，替代 users.wenzhang 内嵌索引
+function getMyPosts(params) {
+  const query = Object.assign({ limit: 50 }, params || {})
+  return runUserAction('getMyPosts', query).then(res => (res && Array.isArray(res.list) ? res.list : []))
 }
 
 /**
@@ -351,5 +347,5 @@ function fetchPhoneNumber(params) {
   return callCloudFunction('getphone', params)
 }
 
-module.exports = { getSystemConfig, runUserAction, getOpenId, ensureUser, getCurrentUser, getSelfContact, setCachedSelfContact, bindCurrentUser, getUserUpdates, getMainSchool, setMainSchool, getPublicUserProfile, getPublicUserPosts, getUserAssetsCount, getMyFavorites, recordProfileVisit, updateProfile, checkRequiredProfile, getCampusAuthStatus, submitCampusAuth, fetchPhoneNumber }
+module.exports = { getSystemConfig, runUserAction, getOpenId, ensureUser, getCurrentUser, getSelfContact, setCachedSelfContact, bindCurrentUser, getUserUpdates, getMainSchool, setMainSchool, getPublicUserProfile, getPublicUserPosts, getUserAssetsCount, getMyPosts, getMyFavorites, recordProfileVisit, updateProfile, checkRequiredProfile, getCampusAuthStatus, submitCampusAuth, fetchPhoneNumber }
 

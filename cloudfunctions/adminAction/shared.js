@@ -81,7 +81,7 @@ function safeUser(user) {
       gender: text(user.userinfo && user.userinfo.gender, 20)
     },
     violationCount: Number(user.weiguinb) || 0,
-    postCount: Array.isArray(user.wenzhang) ? user.wenzhang.length : 0,
+    postCount: 0,
     commentCount: Array.isArray(user.pinglunguode) ? user.pinglunguode.length : 0,
     logintime: user.logintime,
     createdAt: user.createdAt
@@ -255,24 +255,10 @@ async function syncAuthorModerationState(db, _, { postId, authorId, action, reas
     const owner = authorResult.data && authorResult.data[0]
     if (!owner) return
 
-    const articles = Array.isArray(owner.wenzhang) ? owner.wenzhang.slice() : []
-    const article = articles.find(item => item && (item.id === postId || item.postId === postId))
     const isHide = action === 'hideHostPost' || action === 'hidePost' || (action === 'resolveHostSuggestion' && decision === 'adopt')
     const isRestore = action === 'restoreHostPost' || action === 'restorePost' || (action === 'processAppeal' && decision === 'approved')
 
-    const postContent = text(content, 2000) || (article && (article.nr || article.ywnr || article.zbtitle || article.title)) || ''
-
-    if (article) {
-      if (isHide) {
-        article.weigui = true
-        article.moderationStatus = 'hidden'
-        article.moderationReason = reason || ''
-      } else if (isRestore) {
-        article.weigui = false
-        article.moderationStatus = 'active'
-        article.moderationReason = ''
-      }
-    }
+    const postContent = text(content, 2000) || ''
 
     const messages = Array.isArray(owner.message) ? owner.message.slice() : []
     let notification = null
@@ -313,7 +299,7 @@ async function syncAuthorModerationState(db, _, { postId, authorId, action, reas
       }
     }
 
-    await db.collection('users').doc(owner._id).update({ data: { wenzhang: articles, message: messages } })
+    await db.collection('users').doc(owner._id).update({ data: { message: messages } })
 
     try {
       await db.collection('user_notification_signals').doc(owner.userId).update({

@@ -213,15 +213,6 @@ exports.main = async (event = {}) => {
 
     if (reachedThreshold && post.ss_xx.lzid) {
       if (owner) {
-        const articles = Array.isArray(owner.wenzhang) ? owner.wenzhang.slice() : []
-        const article = articles.find(item => item && item.id === event.id)
-        if (article) {
-          article.weigui = true
-          if (ordinaryPost) {
-            article.moderationStatus = 'hidden'
-            article.moderationReason = postUpdate.moderationReasonPublic
-          }
-        }
         const now = event.time || Date.now()
         const messages = Array.isArray(owner.message) ? owner.message.slice() : []
         const eventId = `jubao:${event.id}:hidden`
@@ -242,7 +233,7 @@ exports.main = async (event = {}) => {
         const violationCount = Number(owner.weiguinb || 0) + 1
         await transaction.collection('users').doc(owner._id).update({
           data: {
-            message: messages, wenzhang: articles, weiguinb: violationCount
+            message: messages, weiguinb: violationCount
           }
         })
         notifiedOwnerId = owner._id

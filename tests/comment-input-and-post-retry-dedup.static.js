@@ -34,9 +34,8 @@ test('2. 发帖草稿继承 requestId 与 task.then 防空容错验证', () => {
   assert.ok(postJs.includes('postService.saveDraft(\'post\', { mode: pageData.mode, form, pageData, requestId })'), '保存草稿时必须持久化 requestId')
   assert.ok(postJs.includes('this._publishRequestId = draft.requestId'), '从草稿恢复发帖时必须继承 requestId 保持幂等凭据')
 
-  // 验证 task.then 对 app.userInfo 的安全判空，彻底杜绝 TypeError 误入 catch
-  assert.ok(postJs.includes('if (result && result.record && app && app.userInfo)'), '发帖成功回调必须安全校验 app 及 app.userInfo')
-  assert.ok(postJs.includes('Array.isArray(app.userInfo.wenzhang)'), '必须安全检查 wenzhang 数组结构')
+  // users.wenzhang 已下线，发帖成功后不再维护本地帖子缓存
+  assert.equal(postJs.includes('wenzhang'), false, '发帖流程不得再依赖 users.wenzhang')
 
   // 验证精准区分审核失败与网络异常
   assert.ok(postJs.includes('isReviewFailed = err && (err.code === \'TEXT_REVIEW_FAILED\' || err.code === \'IMAGE_REVIEW_FAILED\')'), '必须基于审核错误码精准判断审核失败')

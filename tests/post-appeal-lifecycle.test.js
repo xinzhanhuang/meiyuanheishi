@@ -337,8 +337,6 @@ test('P0-6 非原处理人大主持批准申诉后帖子恢复且通知作者；
 
   // 验证作者 wenzhang 和 message 更新
   const author = users.find(u => u.userId === 'author-user')
-  assert.equal(author.wenzhang[0].weigui, false)
-  assert.equal(author.wenzhang[0].moderationStatus, 'active')
   assert.equal(author.message.some(m => m.type === 'post_moderation' && m.moderationAction === 'appeal_approved'), true)
 
   // 重复批准 -> 幂等返回

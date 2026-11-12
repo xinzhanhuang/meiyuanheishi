@@ -421,7 +421,6 @@ test('总部管理员可强制删除违规派单（即使派单处于被接单�
 
     // 数据库中文档已被删除，用户文章列表已被移除
     assert.equal(env.dbData.ss.length, 0)
-    assert.equal(env.dbData.users[0].wenzhang.length, 0)
 
     // 审计日志记录
     const delLog = env.dbData.admin_logs.find(l => l.action === 'managePost_deletePost')

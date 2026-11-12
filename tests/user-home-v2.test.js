@@ -113,24 +113,24 @@ test('UserHome V2: getPublicUserPosts isolates mask posts from main user posts',
 
 // 4. 验证“我的”页面数据资产统计
 test('UserHome V2: getUserAssetsCount accurately tallies posts, orders, and favorites', async () => {
-  const userService = require('../miniprogram/services/user-service')
-
-  global.getApp = () => ({
-    userInfo: {
-      userId: 'user_self_01',
-      wenzhang: [
-        { id: 'p1', type: 'post' },
-        { id: 'p2', type: 'post' },
-        { id: 'o1', type: 'order' }
-      ],
-      collection: ['col_1', 'col_2', 'col_3', 'col_4']
+  const Module = require('node:module')
+  const originalLoad = Module._load
+  Module._load = function (request, parent, isMain) {
+    if (request.includes('cloud-call')) {
+      return { callCloudFunction: async () => ({ success: true, postCount: 2, orderCount: 1, favCount: 4 }) }
     }
-  })
-
-  const stats = await userService.getUserAssetsCount()
-  assert.equal(stats.postCount, 2, '帖子数应为 2')
-  assert.equal(stats.orderCount, 1, '派单数应为 1')
-  assert.equal(stats.favCount, 4, '收藏数应为 4')
+    return originalLoad.call(this, request, parent, isMain)
+  }
+  try {
+    delete require.cache[require.resolve('../miniprogram/services/user-service')]
+    const userService = require('../miniprogram/services/user-service')
+    const stats = await userService.getUserAssetsCount()
+    assert.equal(stats.postCount, 2, '帖子数应为 2')
+    assert.equal(stats.orderCount, 1, '派单数应为 1')
+    assert.equal(stats.favCount, 4, '收藏数应为 4')
+  } finally {
+    Module._load = originalLoad
+  }
 })
 
 // 5. 验证 post-item 头像点击事件行为

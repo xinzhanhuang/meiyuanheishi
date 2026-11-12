@@ -36,7 +36,14 @@ function createPlate3Context(app, customServices = {}) {
         return customServices.adminService || { listMyAppeals: async () => [] }
       }
       if (name.endsWith('user-service')) {
-        return customServices.userService || { getMyFavorites: async () => [] }
+        return customServices.userService || {
+          getMyFavorites: async () => [],
+          getMyPosts: async (params) => {
+            const list = (app.userInfo && app.userInfo.wenzhang) || []
+            const type = params && params.type
+            return type ? list.filter(item => item.type === type) : list
+          }
+        }
       }
       if (name.endsWith('/theme')) {
         return customServices.themeService || {}

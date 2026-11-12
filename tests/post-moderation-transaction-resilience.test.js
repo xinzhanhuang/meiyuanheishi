@@ -274,8 +274,6 @@ test('P0-7 作者文档正常时，主事务与冗余展示均同步，通知事
   assert.equal(res.success, true)
 
   const author = users.find(u => u.userId === 'author-user-1')
-  assert.equal(author.wenzhang[0].weigui, true)
-  assert.equal(author.wenzhang[0].moderationStatus, 'hidden')
   assert.equal(author.message.length, 1)
   assert.equal(author.message[0].id, 'mod:post-1:hideHostPost')
 
@@ -287,7 +285,5 @@ test('P0-7 作者文档正常时，主事务与冗余展示均同步，通知事
     reason: '恢复测试'
   })
   assert.equal(restoreRes.success, true)
-  assert.equal(author.wenzhang[0].weigui, false)
-  assert.equal(author.wenzhang[0].moderationStatus, 'active')
   assert.equal(author.message.some(m => m.id === 'mod:post-1:restoreHostPost'), true)
 })

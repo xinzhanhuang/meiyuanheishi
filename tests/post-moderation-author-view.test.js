@@ -24,6 +24,16 @@ function createPlate3Page(app, adminService, wxOverrides = {}) {
     getApp: () => app,
     require: name => {
       if (name.endsWith('admin-service')) return adminService
+      if (name.endsWith('user-service')) {
+        return {
+          getMyFavorites: async () => [],
+          getMyPosts: async (params) => {
+            const list = (app.userInfo && app.userInfo.wenzhang) || []
+            const type = params && params.type
+            return type ? list.filter(item => item.type === type) : list
+          }
+        }
+      }
       if (name.endsWith('util')) return { getPostTargetUrl: target => `/post/${target.postId}` }
       return {}
     },

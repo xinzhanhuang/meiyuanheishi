@@ -659,7 +659,22 @@ async function listUsers(event, role, requestId) {
   const result = await db.collection('users').where(schoolWhere(schoolId, where))
     .orderBy('logintime', 'desc').skip(skip).limit(limit)
     .field({ userId: true, schoolId: true, 'userinfo.username': true, 'userinfo.userphoto': true, 'userinfo.gender': true, logintime: true, createdAt: true }).get()
-  return ok({ users: (result.data || []).map(safeUser), schoolId }, requestId)
+  const users = (result.data || []).map(safeUser)
+  // 发帖数改为实时聚合，替代 users.wenzhang 内嵌索引
+  try {
+    const $ = db.command.aggregate
+    const ids = users.map(item => item.userId).filter(Boolean)
+    if ($ && typeof $.sum === 'function' && ids.length) {
+      const agg = await db.collection('ss').aggregate()
+        .match({ authorId: _.in(ids) })
+        .group({ _id: '$authorId', count: $.sum(1) })
+        .end()
+      const countMap = {}
+      ;((agg && agg.list) || []).forEach(row => { countMap[row._id] = Number(row.count) || 0 })
+      users.forEach(item => { item.postCount = countMap[item.userId] || 0 })
+    }
+  } catch (_) {}
+  return ok({ users, schoolId }, requestId)
 }
 
 module.exports = { readAppealPost, appealPostDecision, appealDecisionUnchanged, appealFailure, readAppealedRestriction, createAppeal, getMyRestrictions, listMyAppeals, handleAppealsAction, checkRestriction, listUsers }

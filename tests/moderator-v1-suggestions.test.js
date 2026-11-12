@@ -322,7 +322,6 @@ test('P0-5 大主持裁决闭环：采纳后帖子隐藏且作者收到通知；
 
   // 验证作者 wenzhang 和 message
   const author = users.find(u => u.userId === 'author-user')
-  assert.equal(author.wenzhang[0].weigui, true)
   assert.equal(author.message.some(m => m.type === 'post_moderation' && m.moderationAction === 'hidden'), true)
 
   // 3. 重复采纳同一建议 -> 幂等返回

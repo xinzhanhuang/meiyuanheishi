@@ -352,11 +352,9 @@ test('host hide and restore update author publication state and send one notice 
     posts = [ordinaryPost('post-a', 'A', { authorId: 'ordinary-user' })]
     openid = 'host-openid'
     assert.equal((await admin.main({ action: 'hideHostPost', postId: 'post-a', schoolId: 'A', reason: '公开原因' })).success, true)
-    assert.equal(owner.wenzhang[0].weigui, true)
     assert.equal(owner.message.length, 1)
     assert.equal(owner.message[0].moderationReason, '公开原因')
     assert.equal((await admin.main({ action: 'restoreHostPost', postId: 'post-a', schoolId: 'A', reason: '复核恢复' })).success, true)
-    assert.equal(owner.wenzhang[0].weigui, false)
     assert.equal(owner.message.length, 2)
   } finally {
     delete owner.wenzhang

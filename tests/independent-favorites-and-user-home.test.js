@@ -367,12 +367,23 @@ test('PostItem Component: hideComments property accurately controls comments pre
 
 // 5. 验证独立收藏列表 userService.getMyFavorites 与数量统计
 test('UserHome V2: getUserAssetsCount reads independent favorites count without touching Mazhu', async () => {
-  delete require.cache[require.resolve('../miniprogram/services/user-service')]
-  const userService = require('../miniprogram/services/user-service')
-  const stats = await userService.getUserAssetsCount()
-  assert.equal(stats.postCount, 1)
-  assert.equal(stats.orderCount, 1)
-  assert.equal(stats.favCount, 18, '我的收藏资产统计必须读取独立收藏数量 18')
+  const originalLoad = Module._load
+  Module._load = function (request, parent, isMain) {
+    if (request.includes('cloud-call')) {
+      return { callCloudFunction: async () => ({ success: true, postCount: 1, orderCount: 1, favCount: 18 }) }
+    }
+    return originalLoad.call(this, request, parent, isMain)
+  }
+  try {
+    delete require.cache[require.resolve('../miniprogram/services/user-service')]
+    const userService = require('../miniprogram/services/user-service')
+    const stats = await userService.getUserAssetsCount()
+    assert.equal(stats.postCount, 1)
+    assert.equal(stats.orderCount, 1)
+    assert.equal(stats.favCount, 18, '我的收藏资产统计必须读取独立收藏数量 18')
+  } finally {
+    Module._load = originalLoad
+  }
 })
 
 // 6. 验证 getMyFavorites 在原帖下架、删除或匿名时的安全脱敏机制
