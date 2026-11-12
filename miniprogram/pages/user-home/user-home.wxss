@@ -713,6 +713,26 @@ page {
   font-size: 24rpx;
   color: #9ca3af;
 }
+/* 最近访客抽屉：统一出入场动效 */
+.visitor-sheet-mask {
+  opacity: 0;
+  visibility: hidden;
+  pointer-events: none;
+  transition: opacity var(--ui-popup-duration, 240ms) var(--ui-popup-ease, ease-out), visibility var(--ui-popup-duration, 240ms) var(--ui-popup-ease, ease-out) linear;
+}
 
+.visitor-sheet-mask.active {
+  opacity: 1;
+  visibility: visible;
+  pointer-events: auto;
+}
 
+.visitor-sheet-panel {
+  transform: translateY(100%);
+  transition: transform var(--ui-popup-duration, 240ms) var(--ui-popup-ease, ease-out);
+  will-change: transform;
+}
 
+.visitor-sheet-mask.active .visitor-sheet-panel {
+  transform: translateY(0);
+}

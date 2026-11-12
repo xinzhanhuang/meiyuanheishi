@@ -519,7 +519,8 @@ scroll-view.ui-sheet-body {
 
 .more-operate-panel,
 .report-dialog-panel {
-  transition: transform 0.28s cubic-bezier(0.16, 1, 0.3, 1) !important;
+  transition: transform var(--ui-popup-duration, 240ms) var(--ui-popup-ease, ease-out) !important;
+  will-change: transform;
 }
 
 /* 5. WeUI 历史老弹窗现代质感重塑 (派单修改与旧分类弹窗) */
@@ -1116,7 +1117,7 @@ scroll-view.ui-sheet-body {
   transform: translateY(100%);
   opacity: 0;
   pointer-events: none;
-  transition: transform 0.25s ease-in-out, opacity 0.2s ease-in-out;
+  transition: transform var(--ui-popup-duration, 240ms) var(--ui-popup-ease, ease-out), opacity var(--ui-popup-duration, 240ms) var(--ui-popup-ease, ease-out);
   will-change: transform, opacity;
 }
 
@@ -1210,7 +1211,7 @@ scroll-view.ui-sheet-body {
   position: absolute;
   inset: 0;
   background: rgba(0, 0, 0, 0.52);
-  animation: uiSheetFadeIn 0.2s ease;
+  animation: uiSheetFadeIn var(--ui-popup-duration, 240ms) var(--ui-popup-ease, ease-out);
 }
 
 .identity-sheet-dialog {
@@ -1225,7 +1226,8 @@ scroll-view.ui-sheet-body {
   box-sizing: border-box;
   max-height: 80vh;
   box-shadow: 0 -8rpx 36rpx rgba(0, 0, 0, 0.12);
-  animation: uiSheetSlideIn 0.25s ease-out;
+  animation: uiSheetSlideIn var(--ui-popup-duration, 240ms) var(--ui-popup-ease, ease-out);
+  will-change: transform;
 }
 
 .identity-sheet-header {
@@ -1770,7 +1772,7 @@ scroll-view.ui-sheet-body {
   padding: 36rpx 40rpx calc(30rpx + env(safe-area-inset-bottom));
   z-index: 3001;
   transform: translateY(100%);
-  transition: transform 0.25s cubic-bezier(0.25, 1, 0.5, 1);
+  transition: transform var(--ui-popup-duration, 240ms) var(--ui-popup-ease, ease-out);
   display: flex;
   flex-direction: column;
   box-sizing: border-box;

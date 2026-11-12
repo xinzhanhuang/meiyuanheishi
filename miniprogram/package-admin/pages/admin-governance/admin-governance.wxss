@@ -3931,7 +3931,7 @@ page {
   justify-content: flex-end;
   opacity: 0;
   pointer-events: none;
-  transition: opacity 0.25s ease;
+  transition: opacity var(--ui-popup-duration, 240ms) var(--ui-popup-ease, ease-out);
 }
 
 .sample-sheet-mask.active {
@@ -3949,7 +3949,8 @@ page {
   flex-direction: column;
   box-shadow: 0 -12rpx 36rpx rgba(0, 0, 0, 0.12);
   transform: translateY(100%);
-  transition: transform 0.28s cubic-bezier(0.2, 0.8, 0.2, 1);
+  transition: transform var(--ui-popup-duration, 240ms) var(--ui-popup-ease, ease-out);
+  will-change: transform;
 }
 
 .sample-sheet-mask.active .sample-bottom-sheet {

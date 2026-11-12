@@ -1,5 +1,5 @@
 <!-- 违规处罚/禁言半屏抽屉组件 (对齐 2.0 规范与轻量化治理) -->
-<view class="restriction-mask" wx:if="{{show}}" bindtap="onClose" catchtouchmove="preventD"></view>
+<view class="restriction-mask {{show ? 'mask-show' : ''}}" bindtap="onClose" catchtouchmove="preventD"></view>
 <view class="restriction-panel {{show ? 'panel-show' : ''}}" catchtap="preventBubble" catchtouchmove="preventD">
   <!-- 头部把手与标题 -->
   <view class="restriction-drag-handle"></view>

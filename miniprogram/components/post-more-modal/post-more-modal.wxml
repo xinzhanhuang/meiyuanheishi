@@ -1,5 +1,5 @@
 <!-- 帖子更多操作面板组件 (对齐朵朵与首页规范) -->
-<view class="more-operate-mask" wx:if="{{show}}" bindtap="onClose" catchtouchmove="preventD"></view>
+<view class="more-operate-mask {{show ? 'mask-show' : ''}}" bindtap="onClose" catchtouchmove="preventD"></view>
 <view class="more-operate-panel {{show ? 'panel-show' : ''}}" catchtap="preventBubble" catchtouchmove="preventD">
   <view class="more-operate-header"></view>
 
@@ -68,7 +68,7 @@
 </view>
 
 <!-- 朵朵原版二级弹窗：举报/建议封禁/封禁原因（统一支持多选勾选） -->
-<view class="report-dialog-mask" wx:if="{{showReport}}" bindtap="onCloseReport" catchtouchmove="preventD"></view>
+<view class="report-dialog-mask {{showReport ? 'mask-show' : ''}}" bindtap="onCloseReport" catchtouchmove="preventD"></view>
 <view class="report-dialog-panel {{showReport ? 'panel-show' : ''}}" catchtap="preventBubble" catchtouchmove="preventD">
   <view class="report-dialog-header">
     <view class="report-dialog-title-box">

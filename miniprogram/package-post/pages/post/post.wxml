@@ -126,7 +126,7 @@
         </view>
 
         <!-- 派单弹窗类型选择 (保留派单原体验) -->
-        <view data-weui-theme="{{theme}}" hidden="{{!istrue}}" catchtouchmove="ture">
+        <view data-weui-theme="{{theme}}" class="post-type-dialog {{istrue ? 'post-type-dialog_show' : ''}}" catchtouchmove="ture">
           <view class="weui-demo-dialog {{istrue ? 'weui-demo-dialog_show' : ''}}">
             <view class="weui-mask" bindtap="closeDialog"></view>
             <view class="weui-half-screen-dialog" catchtap="preventTouchMove">

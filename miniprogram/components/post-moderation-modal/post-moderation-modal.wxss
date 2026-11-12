@@ -20,7 +20,8 @@
   padding: 20rpx 32rpx calc(24rpx + env(safe-area-inset-bottom));
   z-index: 3201;
   transform: translateY(100%);
-  transition: transform 0.25s cubic-bezier(0.25, 1, 0.5, 1);
+  transition: transform var(--ui-popup-duration, 240ms) var(--ui-popup-ease, ease-out);
+  will-change: transform;
   display: flex;
   flex-direction: column;
   box-sizing: border-box;
@@ -278,4 +279,17 @@
 
 .safe-area-bottom {
   height: env(safe-area-inset-bottom);
+}
+/* 遮罩统一动效：与面板同时淡入淡出 */
+.mod-mask {
+  opacity: 0;
+  visibility: hidden;
+  pointer-events: none;
+  transition: opacity var(--ui-popup-duration, 240ms) var(--ui-popup-ease, ease-out), visibility var(--ui-popup-duration, 240ms) var(--ui-popup-ease, ease-out) linear;
+}
+
+.mod-mask.mask-show {
+  opacity: 1;
+  visibility: visible;
+  pointer-events: auto;
 }

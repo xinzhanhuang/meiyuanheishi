@@ -1,5 +1,5 @@
 <!-- 一体化自由裁量治理抽屉 (规范半屏紧凑设计，一屏内两步完成) -->
-<view class="mod-mask" wx:if="{{show}}" bindtap="onClose" catchtouchmove="preventD"></view>
+<view class="mod-mask {{show ? 'mask-show' : ''}}" bindtap="onClose" catchtouchmove="preventD"></view>
 <view class="mod-panel {{show ? 'panel-show' : ''}}" catchtap="preventBubble" catchtouchmove="preventD">
   <!-- 顶部把手 -->
   <view class="mod-handle"></view>

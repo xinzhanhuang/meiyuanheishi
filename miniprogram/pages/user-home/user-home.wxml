@@ -162,7 +162,7 @@
   </view>
 
   <!-- 最近访客抽屉 (朵朵同款半屏列表浮层) -->
-  <view class="visitor-sheet-mask {{showVisitorSheet ? 'active' : ''}}" bindtap="closeVisitorSheet" catchtouchmove="preventTouchMove" wx:if="{{showVisitorSheet}}">
+  <view class="visitor-sheet-mask {{showVisitorSheet ? 'active' : ''}}" bindtap="closeVisitorSheet" catchtouchmove="preventTouchMove">
     <view class="visitor-sheet-panel" catchtap="preventTouchMove">
       <view class="visitor-sheet-header">
         <view class="visitor-sheet-title-box">

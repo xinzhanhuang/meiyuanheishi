@@ -1188,3 +1188,31 @@ scroll-view ::-webkit-scrollbar {
   background-color: #1a1c22 !important;
   border: 1rpx solid #2b2d36 !important;
 }
+
+/* 派单类型弹窗：统一出入场动效（容器淡入 + 面板上滑） */
+.post-type-dialog {
+  position: fixed;
+  inset: 0;
+  z-index: 3000;
+  opacity: 0;
+  visibility: hidden;
+  pointer-events: none;
+  transition: opacity var(--ui-popup-duration, 240ms) var(--ui-popup-ease, ease-out),
+              visibility var(--ui-popup-duration, 240ms) linear;
+}
+
+.post-type-dialog_show {
+  opacity: 1;
+  visibility: visible;
+  pointer-events: auto;
+}
+
+.post-type-dialog .weui-half-screen-dialog {
+  transform: translateY(100%);
+  transition: transform var(--ui-popup-duration, 240ms) var(--ui-popup-ease, ease-out);
+  will-change: transform;
+}
+
+.post-type-dialog_show .weui-half-screen-dialog {
+  transform: translateY(0);
+}

@@ -21,7 +21,7 @@
   bottom: 0;
   background-color: rgba(0, 0, 0, 0.55);
   opacity: 0;
-  transition: opacity 0.22s ease-out;
+  transition: opacity var(--ui-popup-duration, 240ms) var(--ui-popup-ease, ease-out);
   backdrop-filter: none;
   -webkit-backdrop-filter: none;
 }
@@ -39,7 +39,8 @@
   width: 600rpx;
   max-width: 86vw;
   opacity: 0;
-  transition: all 0.22s cubic-bezier(0.2, 0.8, 0.25, 1);
+  transition: transform var(--ui-popup-duration, 240ms) var(--ui-popup-ease, ease-out), opacity var(--ui-popup-duration, 240ms) var(--ui-popup-ease, ease-out);
+  will-change: transform, opacity;
   box-sizing: border-box;
 }
 
@@ -139,7 +140,8 @@
   right: 0;
   bottom: 0;
   transform: translateY(100%);
-  transition: transform 0.24s cubic-bezier(0.2, 0.8, 0.25, 1);
+  transition: transform var(--ui-popup-duration, 240ms) var(--ui-popup-ease, ease-out);
+  will-change: transform;
   box-sizing: border-box;
 }
 
@@ -235,7 +237,8 @@
   right: 0;
   bottom: 0;
   transform: translateY(100%);
-  transition: transform 0.24s cubic-bezier(0.2, 0.8, 0.25, 1);
+  transition: transform var(--ui-popup-duration, 240ms) var(--ui-popup-ease, ease-out);
+  will-change: transform;
 }
 
 .custom-drawer-container.drawer-show {
