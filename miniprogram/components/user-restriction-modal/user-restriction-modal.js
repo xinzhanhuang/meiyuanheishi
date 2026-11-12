@@ -8,6 +8,16 @@ const PENALTY_REASONS = [
   '违反社区公约'
 ]
 
+
+function resolveScopeLabel() {
+  const app = typeof getApp === 'function' ? getApp() : null
+  const school = app && app.currentSchool
+  const name = (school && (school.name || school.shortName)) || ''
+  const schoolId = (app && typeof app.getCurrentSchoolId === 'function' && app.getCurrentSchoolId()) || ''
+  const resolved = name || schoolId
+  return resolved ? `${resolved}（仅限本校发帖/评论）` : '当前学校'
+}
+
 const RESTORE_REASONS = [
   '人工复核恢复',
   '申诉通过解除',
@@ -38,6 +48,7 @@ Component({
       value: false,
       observer(newVal) {
         if (newVal && this.data.userId) {
+          this.setData({ scopeLabel: resolveScopeLabel() })
           this.loadTargetRestrictions()
         }
       }
@@ -47,6 +58,7 @@ Component({
       value: '',
       observer(newVal) {
         if (newVal && this.data.show) {
+          this.setData({ scopeLabel: resolveScopeLabel() })
           this.loadTargetRestrictions()
         }
       }
@@ -78,7 +90,8 @@ Component({
     hasCommentRestriction: false,
     currentRestrictionText: '',
     violationCount: null,
-    recentHistory: []
+    recentHistory: [],
+    scopeLabel: ''
   },
 
   methods: {

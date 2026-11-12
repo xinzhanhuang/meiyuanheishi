@@ -3,12 +3,9 @@
 <view class="restriction-panel {{show ? 'panel-show' : ''}}" catchtap="preventBubble" catchtouchmove="preventD">
   <!-- 头部把手与标题 -->
   <view class="restriction-drag-handle"></view>
-  <view class="restriction-header">
-    <view class="header-title-box">
-      <text class="header-title">违规管理处置</text>
-      <text class="header-subtitle">依据校园公约进行梯度治理，所有操作记录审计日志</text>
-    </view>
-    <view class="header-close-btn" bindtap="onClose">✕</view>
+  <view class="restriction-scope">
+    <text class="scope-label">生效范围</text>
+    <text class="scope-value">{{scopeLabel}}</text>
   </view>
 
   <!-- 目标用户简要名片 -->
