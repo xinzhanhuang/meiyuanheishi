@@ -80,6 +80,7 @@ async function changanshanchu(deps, e) {
       const commentId = dataset.commentId;
       const isMaskComment = Boolean(dataset.isMask || dataset.identityId);
       const isAnonymousComment = Boolean(dataset.isAnonymous);
+      const isAiComment = Boolean(dataset.isAi);
       const restrictTargetUserId = (!isMaskComment && !isAnonymousComment)
         ? (dataset.authorUserId || (dataset.id1 !== undefined ? dataset.id1 : dataset.id0) || '')
         : '';
@@ -114,6 +115,7 @@ async function changanshanchu(deps, e) {
         // 上下文未加载时先展示，最终由服务端 restrictUser 校验，避免入口被藏掉
         commentDeleteRestrictVisible: Boolean(restrictTargetUserId && (canRestrictUser || !syncContextReady)),
         commentDeleteRestrictMasked: Boolean(isMaskComment || isAnonymousComment),
+        commentDeleteRestrictAi: isAiComment,
         commentDeleteRestrictDays: 0,
         commentDeleteRestrictUserId: restrictTargetUserId,
         checkedReportIndex: -1,

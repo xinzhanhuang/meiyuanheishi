@@ -200,6 +200,8 @@ module.exports = {
           identityId: item.identityId,
           authorUserId: item.authorUserId,
           isMask: isMaskComment,
+          isAi: Boolean(item.isAiComment),
+          isAi: Boolean(item.isAiComment),
           isAnonymous: isAnonymousComment,
           index: effectiveIndex,
           time: item.time,

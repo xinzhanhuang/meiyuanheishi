@@ -1149,6 +1149,7 @@
         >禁言禁发 30天</view>
       </view>
     </block>
+    <text class="moderate-restrict-hint" wx:elif="{{commentDeleteRestrictAi}}">AI 账号内容不支持账号处罚，仅支持删除评论</text>
     <text class="moderate-restrict-hint" wx:elif="{{commentDeleteRestrictMasked}}">该评论为马甲或匿名身份，不联动账号处罚</text>
   </view>
 
