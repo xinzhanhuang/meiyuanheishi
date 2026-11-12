@@ -725,23 +725,74 @@ exports.main = async (event = {}, context) => {
 
   const previewRepliesMap = new Map()
   if (rootIds.length > 0) {
-    const previewQueries = rootIds.map(async (rid) => {
+    // 一次批量取回所有根评论的前 N 条回复，避免「每条一级评论一次查询」的 N+1。
+    // 按 createdAt/_id 全局升序后分组，组内顺序与原逐条查询完全一致。
+    if (typeof _.in === 'function') {
+      const batchLimit = Math.min(100, rootIds.length * PREVIEW_REPLY_LIMIT)
       try {
         const res = await db.collection('post_comments').where({
-          rootCommentId: rid,
+          rootCommentId: _.in(rootIds),
           level: 2,
           status: 'normal'
-        }).orderBy('createdAt', 'asc').orderBy('_id', 'asc').limit(PREVIEW_REPLY_LIMIT).get()
-        return { rid, list: res.data || [] }
+        }).orderBy('createdAt', 'asc').orderBy('_id', 'asc').limit(batchLimit).get()
+        const grouped = new Map()
+        for (const row of (res.data || [])) {
+          const key = row.rootCommentId
+          if (!grouped.has(key)) grouped.set(key, [])
+          const list = grouped.get(key)
+          if (list.length < PREVIEW_REPLY_LIMIT) list.push(row)
+        }
+        const rootById = new Map(rootCommentsWithReplies.map(c => [c._id, c]))
+        const starved = []
+        for (const rid of rootIds) {
+          const list = grouped.get(rid) || []
+          previewRepliesMap.set(rid, list)
+          const root = rootById.get(rid)
+          // 批量结果被"回复特别多的根评论"挤占时，单独补查这些根评论，保证与逐条查询结果一致
+          if (list.length < PREVIEW_REPLY_LIMIT && Number(root && root.replyCount || 0) > list.length) {
+            starved.push(rid)
+          }
+        }
+        if (starved.length) {
+          const refill = await Promise.all(starved.map(async (rid) => {
+            try {
+              const res2 = await db.collection('post_comments').where({
+                rootCommentId: rid,
+                level: 2,
+                status: 'normal'
+              }).orderBy('createdAt', 'asc').orderBy('_id', 'asc').limit(PREVIEW_REPLY_LIMIT).get()
+              return { rid, list: res2.data || [] }
+            } catch (err) {
+              console.warn('补查一级评论预览回复异常:', rid, err)
+              return { rid, list: [] }
+            }
+          }))
+          for (const item of refill) previewRepliesMap.set(item.rid, item.list)
+        }
       } catch (err) {
-        console.warn('拉取单条一级评论预览回复异常:', rid, err)
-        return { rid, list: [] }
+        console.warn('批量拉取一级评论预览回复异常:', err)
+        for (const rid of rootIds) previewRepliesMap.set(rid, [])
       }
-    })
+    } else {
+      // 旧 SDK 无 _.in 时退回逐条查询
+      const previewQueries = rootIds.map(async (rid) => {
+        try {
+          const res = await db.collection('post_comments').where({
+            rootCommentId: rid,
+            level: 2,
+            status: 'normal'
+          }).orderBy('createdAt', 'asc').orderBy('_id', 'asc').limit(PREVIEW_REPLY_LIMIT).get()
+          return { rid, list: res.data || [] }
+        } catch (err) {
+          console.warn('拉取单条一级评论预览回复异常:', rid, err)
+          return { rid, list: [] }
+        }
+      })
 
-    const previewResults = await Promise.all(previewQueries)
-    for (const item of previewResults) {
-      previewRepliesMap.set(item.rid, item.list)
+      const previewResults = await Promise.all(previewQueries)
+      for (const item of previewResults) {
+        previewRepliesMap.set(item.rid, item.list)
+      }
     }
   }
 

@@ -1002,6 +1002,10 @@ Page({
    */
   logintime() {
     var now = new Date().getTime()
+    // 在线人数按 5 小时窗口统计，30 分钟内重复上报没有意义；合并为本地节流，少一次云函数调用
+    var last = Number(wx.getStorageSync('lastLogintimeSync') || 0)
+    if (last > 0 && now - last < 30 * 60 * 1000) return Promise.resolve(null)
+    try { wx.setStorageSync('lastLogintimeSync', now) } catch (e) {}
     return callCloudFunction('login', { action: 'setLoginTime', logintime: now })
   },
 
