@@ -5,7 +5,8 @@
   "description": "梅院黑市 2.0 校园小程序主工程",
   "scripts": {
     "test": "node --test tests/*.test.js",
+    "test:static": "node --test tests/*.static.js",
     "verify": "node scripts/verify.js && node scripts/sync-cloud-shared.js --check",
-    "check": "npm run verify && npm test"
+    "check": "npm run verify && npm test && npm run test:static"
   }
 }
