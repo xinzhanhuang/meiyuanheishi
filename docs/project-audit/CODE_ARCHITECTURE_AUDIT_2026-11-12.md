@@ -30,8 +30,10 @@
 | 2026-11-12 | 备份：源码快照 + `backup/pre-optimize-2026-11-12` 分支 + `audit-baseline-2026-11-12` 标签 | ✅ |
 | 2026-11-12 | 101 项未提交改动拆为 4 个可回退提交；工作区回到干净 | ✅ |
 | 2026-11-12 | 4 个红灯修复；`npm run check`（自检 + 全量测试）落地 | ✅ |
-| 2026-11-12 | P1-1 部分收口：3 个弱鉴权函数改用共享 `auth.js`，补 9 个回归测试 | ✅ 3/7 个函数 |
-| — | P1-1 剩余：adminAction / publishPost / getworkmessage / aiAutoPost 仍各自内联严格版 | ⏳ |
+| 2026-11-12 | P1-1 收口：3 个弱鉴权函数改用共享 `auth.js`，补 9 个回归测试 | ✅ |
+| 2026-11-12 | R7 收口：6 份 `notification-signal.js` 合并为 1 份源码 + 6 份同步副本，消除红点行为漂移 | ✅ |
+| 2026-11-12 | P1-1 收口：publishPost / getworkmessage / aiAutoPost 迁移到共享 `auth.js`（roles/requireV2/exactlyOne） | ✅ 6/7 个函数 |
+| — | P1-1 剩余：`adminAction` 的 `v2Context`（权限矩阵权威实现，需单独评估后迁移） | ⏳ |
 | — | P1-2 身份主键、P1-3 计数双写、P1-4 收藏双存储、P1-5 交互重复 | ⏳ |
 
 ---
