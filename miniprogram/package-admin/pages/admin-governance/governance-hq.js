@@ -162,15 +162,20 @@ module.exports = ({ adminService }) => ({
       campusAuth: { field: 'pendingCampusAuth', tab: 3 }
     }
     let spec = categoryTargets[type]
-    let target = spec ? schools.find(s => (s[spec.field] || 0) > 0) : null
+    let target = null
     let reportSubTab = 'whistle'
     if (type === 'suggestions') {
-      // 举报入口同时覆盖吹哨与普通举报，优先落到有内容的那一类
-      target = schools.find(s => ((s.pendingSuggestions || 0) + (s.pendingReports || 0)) > 0) || null
+      // 举报入口覆盖吹哨与普通举报：选合计最多的一所，再落到有内容的那一类
+      const weight = s => (s.pendingSuggestions || 0) + (s.pendingReports || 0)
+      target = schools.slice().sort((a, b) => weight(b) - weight(a)).find(s => weight(s) > 0) || null
       reportSubTab = target && (target.pendingSuggestions || 0) > 0 ? 'whistle' : 'ordinary'
+    } else if (spec) {
+      target = schools.slice().sort((a, b) => (b[spec.field] || 0) - (a[spec.field] || 0))
+        .find(s => (s[spec.field] || 0) > 0) || null
     }
 
     if (target) {
+      this._reportSubTabPinned = true
       this.setData({ reportSubTab })
       this.openHqSchool({
         currentTarget: {
@@ -200,8 +205,9 @@ module.exports = ({ adminService }) => ({
         const pAppeals = s.pendingAppeals || 0
         const pApplications = s.pendingApplications || 0
         const pSuggestions = s.pendingSuggestions || 0
+        const pReports = s.pendingReports || 0
         const pCampusAuth = s.pendingCampusAuth || 0
-        s.unhandledCount = pSuggestions + pAppeals + pApplications + pCampusAuth
+        s.unhandledCount = pSuggestions + pReports + pAppeals + pApplications + pCampusAuth
         return s
       })
       const sumBy = key => schools.reduce((sum, s) => sum + (s[key] || 0), 0)
@@ -211,7 +217,7 @@ module.exports = ({ adminService }) => ({
       const hqTotalApplications = sumBy('pendingApplications')
       const hqTotalCampusAuth = sumBy('pendingCampusAuth')
       const hqTotalReports = sumBy('pendingReports')
-      const hqTotalTodos = hqTotalSuggestions + hqTotalAppeals + hqTotalApplications + hqTotalCampusAuth
+      const hqTotalTodos = hqTotalSuggestions + hqTotalReports + hqTotalAppeals + hqTotalApplications + hqTotalCampusAuth
       const hqTodoSchools = schools
         .filter(item => (item.unhandledCount || 0) > 0)
         .sort((a, b) => (b.unhandledCount || 0) - (a.unhandledCount || 0))
@@ -345,6 +351,11 @@ module.exports = ({ adminService }) => ({
       schoolSummary: fromHome,
       reportBadgeCount: (fromHome && fromHome.pendingReports) || 0
     })
+    const reportTab = e.currentTarget.dataset.reporttab
+    if (reportTab === 'ordinary' || reportTab === 'whistle') {
+      this._reportSubTabPinned = true
+      this.setData({ reportSubTab: reportTab })
+    }
     this._rememberScope(schoolId, tab)
     this.loadReportedPosts(schoolId).catch(() => {})
     this.loadCurrentTabData()

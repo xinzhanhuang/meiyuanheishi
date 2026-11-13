@@ -67,8 +67,8 @@ test('举报页同时提供吹哨举报与普通举报双入口', () => {
   assert.equal(wxml.includes("data-tab=\"reported\""), false, '内容治理不再承载普通举报')
   assert.ok(wxml.includes('当前校区暂无吹哨举报'), '吹哨入口保留原建议列表')
   assert.ok(service.includes("adminAction('listReports'"), '服务层为普通举报提供 listReports')
-  assert.ok(hq.includes('s.unhandledCount = pSuggestions + pAppeals + pApplications + pCampusAuth'),
-    '院校未处理数不含普通举报')
+  assert.ok(hq.includes('s.unhandledCount = pSuggestions + pReports + pAppeals + pApplications + pCampusAuth'),
+    '院校未处理数包含普通举报')
   assert.ok(jubao.includes("moderationSource: 'report_threshold'"), '普通举报仍由 10 次阈值自动隐藏')
 })
 

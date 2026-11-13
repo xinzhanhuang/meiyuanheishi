@@ -46,11 +46,11 @@ test('待办按严重程度排序，并支持只看有未处理的院校', () =>
   assert.ok(suggestionChip > -1 && appealChip > -1, '吹哨与申诉胶囊应存在')
   assert.ok(suggestionChip < appealChip, '吹哨应排在申诉之前')
 
-  const suggestionRow = wxml.indexOf('违规内容待复核 ·')
+  const reportRow = wxml.indexOf('普通举报 ·')
+  const suggestionRow = wxml.indexOf('吹哨举报 ·')
   const appealRow = wxml.indexOf('申诉待复议 ·')
-  assert.ok(suggestionRow > -1 && appealRow > -1, '每校待办行应包含复核与申诉')
-  assert.equal(wxml.includes('未处理举报 ·'), false, '每校待办行不再包含普通举报')
-  assert.ok(suggestionRow < appealRow, '每校待办行按严重程度排序')
+  assert.ok(reportRow > -1 && suggestionRow > -1 && appealRow > -1, '每校待办行应包含普通举报、吹哨与申诉')
+  assert.ok(reportRow < suggestionRow && suggestionRow < appealRow, '每校待办行按严重程度排序')
 
   assert.ok(wxml.includes('toggleSchoolPickerOnlyTodo'), '院校抽屉应支持只看有未处理')
   assert.ok(pageJs.includes('schoolPickerOnlyTodo'), '页面应维护只看有未处理开关')
@@ -63,6 +63,14 @@ test('总部会记住上次访问的院校与 tab', () => {
   assert.ok(pageJs.includes('hasScopeMemory'), '加载时应尝试恢复上次院校')
   assert.ok(hqJs.includes('_rememberScope(scope, tab)'), '必须定义 _rememberScope 方法本体')
   assert.equal((hqJs.match(/this\._rememberScope\(/g) || []).length >= 1, true, '切换院校/ tab 时应写入记忆')
-  assert.ok(hqJs.includes('s.unhandledCount = pSuggestions + pAppeals + pApplications + pCampusAuth'),
-    '院校未处理数不计入普通举报')
+  assert.ok(hqJs.includes('s.unhandledCount = pSuggestions + pReports + pAppeals + pApplications + pCampusAuth'),
+    '院校未处理数计入普通举报')
+})
+
+test('举报待办入口选中待办最多的院校，并落到对应举报分类', () => {
+  assert.ok(hqJs.includes("const weight = s => (s.pendingSuggestions || 0) + (s.pendingReports || 0)"),
+    '举报胶囊应按吹哨+普通举报合计选校')
+  assert.ok(hqJs.includes('.sort((a, b) => weight(b) - weight(a))'), '应选合计最多的院校而不是第一个')
+  assert.ok(wxml.includes('data-reporttab="ordinary"'), '普通举报行应直达普通举报分类')
+  assert.ok(wxml.includes('data-reporttab="whistle"'), '吹哨举报行应直达吹哨分类')
 })

@@ -373,7 +373,8 @@
           <block wx:for="{{hqTodoSchools}}" wx:key="schoolId">
             <view class="hq-school-todo-item">
               <text class="hq-school-title">{{item.name}}</text>
-              <view class="hq-todo" wx:if="{{item.pendingSuggestions > 0}}" data-schoolid="{{item.schoolId}}" data-tab="1" bindtap="openHqSchool">违规内容待复核 · {{item.pendingSuggestions}} ›</view>
+              <view class="hq-todo hq-todo-report" wx:if="{{item.pendingReports > 0}}" data-schoolid="{{item.schoolId}}" data-tab="1" data-reporttab="ordinary" bindtap="openHqSchool">普通举报 · {{item.pendingReports}} ›</view>
+              <view class="hq-todo" wx:if="{{item.pendingSuggestions > 0}}" data-schoolid="{{item.schoolId}}" data-tab="1" data-reporttab="whistle" bindtap="openHqSchool">吹哨举报 · {{item.pendingSuggestions}} ›</view>
               <view class="hq-todo" wx:if="{{item.pendingAppeals > 0}}" data-schoolid="{{item.schoolId}}" data-tab="2" bindtap="openHqSchool">申诉待复议 · {{item.pendingAppeals}} ›</view>
               <view class="hq-todo" wx:if="{{item.bigHostConflict}}" data-schoolid="{{item.schoolId}}" data-tab="3" bindtap="openHqSchool">大主持授权异常，待核查 ›</view>
               <view class="hq-todo" wx:elif="{{!item.bigHostOnDuty}}" data-schoolid="{{item.schoolId}}" data-tab="3" bindtap="openHqSchool">大主持岗位空缺 ›</view>
