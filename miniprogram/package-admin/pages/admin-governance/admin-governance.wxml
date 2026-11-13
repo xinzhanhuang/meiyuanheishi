@@ -58,7 +58,7 @@
         </view>
         <view class="stat-divider"></view>
         <view class="stat-col" bindtap="switchTab" data-tab="1">
-          <text class="stat-val">{{(isHq && !isHqDrilled) ? ((hqTotalSuggestions || 0) + (hqTotalReports || 0)) : (aiSuggestions.length + reports.length)}}</text>
+          <text class="stat-val">{{(isHq && !isHqDrilled) ? ((hqTotalSuggestions || 0) + (hqTotalReports || 0)) : (aiSuggestions.length + (reports.length || reportBadgeCount))}}</text>
           <text class="stat-name">举报</text>
         </view>
         <view class="stat-divider" wx:if="{{isBigHost || isHq}}"></view>
@@ -249,7 +249,7 @@
         </view>
         <view class="sub-tab-chip {{currentTab === 1 ? 'active' : ''}}" data-tab="1" bindtap="switchTab">
           <text>举报</text>
-          <view class="chip-dot badge-dot" wx:if="{{aiSuggestions.length > 0 || reports.length > 0 || (schoolSummary && ((schoolSummary.pendingSuggestions || 0) + (schoolSummary.pendingReports || 0) > 0))}}"></view>
+          <view class="chip-dot badge-dot" wx:if="{{aiSuggestions.length > 0 || reports.length > 0 || reportBadgeCount > 0 || (schoolSummary && (schoolSummary.pendingSuggestions || 0) > 0)}}"></view>
         </view>
         <view class="sub-tab-chip {{currentTab === 2 ? 'active' : ''}}" data-tab="2" bindtap="switchTab">
           <text>申诉复议</text>
@@ -635,7 +635,7 @@
           </view>
           <view class="report-mode-btn {{reportSubTab === 'ordinary' ? 'active' : ''}}" data-tab="ordinary" bindtap="switchReportSubTab">
             <text>普通举报</text>
-            <text class="report-mode-badge" wx:if="{{reports.length > 0}}">{{reports.length}}</text>
+            <text class="report-mode-badge" wx:if="{{reports.length > 0 || reportBadgeCount > 0}}">{{reports.length || reportBadgeCount}}</text>
           </view>
         </view>
 

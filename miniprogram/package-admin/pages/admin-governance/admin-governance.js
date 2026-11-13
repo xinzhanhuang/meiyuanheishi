@@ -55,6 +55,7 @@ Page({
     contentPostType: 'all', // 'all' | 'post' | 'order'
     reportSearchKeyword: '',
     reports: [],
+    reportBadgeCount: 0,
     reportSubTab: 'whistle',
     appealSearchKeyword: '',
     teamSubTab: 'schools', // 'schools' | 'settings' (HQ 超管在 Tab 3 未下钻时的子分类)
@@ -298,6 +299,11 @@ Page({
         currentTab: defaultTab,
         appeals: []
       })
+
+      // 下钻/恢复现场时立即预取普通举报，避免红点要等切到举报页才亮
+      if (roleInfo.isHq && isScopeDrilled) {
+        this.loadReportedPosts(scopeSchoolId).catch(() => {})
+      }
 
       this._appealLoadVersion = (this._appealLoadVersion || 0) + 1
       if (defaultTab !== 2 && (roleInfo.isBigHost || roleInfo.isHq)) {

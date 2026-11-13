@@ -22,10 +22,11 @@ module.exports = ({ adminService }) => ({
     if (typeof adminService.listReports !== 'function') return []
     try {
       const reports = await adminService.listReports(schoolId || '')
-      this.setData({ reports: Array.isArray(reports) ? reports : [] })
-      return Array.isArray(reports) ? reports : []
+      const list = Array.isArray(reports) ? reports : []
+      this.setData({ reports: list, reportBadgeCount: list.length })
+      return list
     } catch (_) {
-      this.setData({ reports: [] })
+      this.setData({ reports: [], reportBadgeCount: 0 })
       return []
     }
   },

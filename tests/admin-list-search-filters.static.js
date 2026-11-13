@@ -85,7 +85,7 @@ test('举报页双入口显示各自数量，并自动落到有内容的一类',
   const pageJs = fs.readFileSync(path.join(__dirname, '../miniprogram/package-admin/pages/admin-governance/admin-governance.js'), 'utf8')
   assert.ok(wxml.includes('report-mode-badge'), '双入口应显示数量角标')
   assert.ok(wxml.includes('{{aiSuggestions.length}}'), '吹哨入口应显示吹哨数量')
-  assert.ok(wxml.includes('{{reports.length}}'), '普通举报入口应显示举报数量')
+  assert.ok(wxml.includes('reports.length || reportBadgeCount'), '普通举报入口应在列表未加载时用汇总数量兜底')
   assert.ok(pageJs.includes('_reportSubTabPinned'), '手动切换后应记住用户选择')
   assert.ok(pageJs.includes("autoSubTab"), '进入举报页应自动落到有内容的一类')
 })

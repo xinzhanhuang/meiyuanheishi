@@ -297,7 +297,8 @@ module.exports = ({ adminService }) => ({
         selectedSchoolIndex: idx >= 0 ? idx : 0,
         isHqDrilled: true,
         currentTab: targetTab,
-        schoolSummary
+        schoolSummary,
+        reportBadgeCount: (schoolSummary && schoolSummary.pendingReports) || 0
       })
       if (typeof this._rememberScope === 'function') this._rememberScope(schoolId, targetTab)
       // 预取普通举报，保证顶部「举报」数字与列表一致
@@ -341,7 +342,8 @@ module.exports = ({ adminService }) => ({
       currentSchoolName: school.name || school.schoolName || schoolId,
       currentTab: tab,
       isHqDrilled: true,
-      schoolSummary: fromHome
+      schoolSummary: fromHome,
+      reportBadgeCount: (fromHome && fromHome.pendingReports) || 0
     })
     this._rememberScope(schoolId, tab)
     this.loadReportedPosts(schoolId).catch(() => {})
@@ -355,7 +357,8 @@ module.exports = ({ adminService }) => ({
     this.setData({
       primaryScope: 'platform',
       isHqDrilled: false,
-      currentTab: 5
+      currentTab: 5,
+      reportBadgeCount: 0
     })
     this._rememberScope('platform', 5)
     this.loadPlatformOverview()
