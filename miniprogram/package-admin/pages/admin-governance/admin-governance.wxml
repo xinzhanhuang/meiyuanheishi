@@ -466,22 +466,7 @@
 
     <!-- Tab 0: 内容治理 (违规/隐藏帖子 与 AI 垃圾样本库) -->
     <view class="tab-pane" wx:if="{{currentTab === 0}}">
-      <!-- HQ 超管专属：内容巡查 vs 垃圾样本库 切换 -->
-      <view class="governance-sub-tabs" wx:if="{{isHq || isBigHost}}">
-        <view class="sub-tab-item {{contentSubTab === 'posts' ? 'active' : ''}}" data-tab="posts" bindtap="switchContentSubTab">
-          <text class="sub-tab-icon">🏫</text>
-          <text class="sub-tab-label">违规内容</text>
-        </view>
-        <view class="sub-tab-item {{contentSubTab === 'samples' ? 'active' : ''}}" data-tab="samples" bindtap="switchContentSubTab" wx:if="{{isHq}}">
-          <text class="sub-tab-icon">🛡️</text>
-          <text class="sub-tab-label">AI 样本库</text>
-          <text class="sub-tab-badge" wx:if="{{spamSamples.length > 0}}">{{spamSamples.length}}</text>
-        </view>
-        <view class="sub-tab-item {{contentSubTab === 'pins' ? 'active' : ''}}" data-tab="pins" bindtap="switchContentSubTab" wx:if="{{isHq || isBigHost}}">
-          <text class="sub-tab-icon">📌</text>
-          <text class="sub-tab-label">置顶管理</text>
-        </view>
-      </view>
+      <admin-sub-tabs wx:if="{{isHq || isBigHost}}" items="{{adminContentTabs}}" active="{{contentSubTab}}" bind:change="onContentTabChange" />
 
       <!-- 视图 A：各校违规内容治理 (未下钻看全国大盘，已下钻看本校帖子) -->
       <block wx:if="{{contentSubTab === 'posts'}}">
@@ -505,7 +490,7 @@
           </view>
           <template wx:if="{{posts.length === 0}}" is="adminEmptyState" data="{{size: 'lg', icon: '🛡️', title: contentSearchKeyword || contentPostType !== 'all' ? '没有匹配的内容' : '当前校区暂无违规/被隐藏内容', desc: contentSearchKeyword || contentPostType !== 'all' ? '换个关键词或筛选条件试试' : '校园风清气正，感谢主持人的守护'}}" />
 
-          <view class="post-card-v2" wx:for="{{posts}}" wx:key="_id">
+          <admin-card wx:for="{{posts}}" wx:key="_id">
             <view class="post-header-v2">
               <view class="author-cell-v2">
                 <image class="author-avatar-v2" src="{{item.ss_xx.userphoto || '/images/message/touxiang1.png'}}" mode="aspectFill"></image>
@@ -536,18 +521,18 @@
             </view>
 
             <!-- 操作区：精简纯粹 -->
-            <view class="post-actions-v2">
-              <view class="action-left" data-id="{{item._id}}" bindtap="viewPostDetail">
+            <admin-action-bar>
+              <view slot="left" class="action-left" data-id="{{item._id}}" bindtap="viewPostDetail">
                 <text class="view-detail-link">原帖详情 ›</text>
               </view>
-              <view class="action-right">
+              <view slot="right" class="action-right">
                 <!-- 总部超管专属：将已封禁内容一键沉淀为垃圾样本 -->
                 <button class="btn-sample-v2" size="mini" wx:if="{{isHq && (item.status === 'hidden' || item.moderationStatus === 'hidden')}}" data-id="{{item._id}}" data-content="{{item.ss_xx.nr || item.content}}" bindtap="handleMakeSpamSample">⚡ 存样本</button>
                 <!-- 大主持 / 超管：恢复帖子 -->
                 <button class="btn-restore-v2" size="mini" wx:if="{{item.canRestore && (isBigHost || isHq)}}" data-id="{{item._id}}" bindtap="handleRestorePost">恢复</button>
               </view>
-            </view>
-          </view>
+            </admin-action-bar>
+          </admin-card>
 
           <view class="load-more-btn" wx:if="{{postHasMore}}" bindtap="loadMorePosts">
             <text>点击加载更多内容</text>
@@ -739,24 +724,14 @@
 
       <!-- 单校大主持视角 / 总部已下钻视角 -->
       <block wx:else>
-        <!-- 总部 / 本校大主持：吹哨举报 / 普通举报 双入口 -->
-        <view class="report-mode-switch" wx:if="{{isHq || isBigHost}}">
-          <view class="report-mode-btn {{reportSubTab === 'whistle' ? 'active' : ''}}" data-tab="whistle" bindtap="switchReportSubTab">
-            <text>吹哨举报</text>
-            <text class="report-mode-badge" wx:if="{{aiSuggestions.length > 0}}">{{aiSuggestions.length}}</text>
-          </view>
-          <view class="report-mode-btn {{reportSubTab === 'ordinary' ? 'active' : ''}}" data-tab="ordinary" bindtap="switchReportSubTab">
-            <text>普通举报</text>
-            <text class="report-mode-badge" wx:if="{{reports.length > 0 || reportBadgeCount > 0}}">{{reports.length || reportBadgeCount}}</text>
-          </view>
-        </view>
+        <admin-sub-tabs wx:if="{{isHq || isBigHost}}" variant="segment" items="{{adminReportTabs}}" active="{{reportSubTab}}" bind:change="onReportTabChange" />
 
         <!-- 吹哨举报：小主持建议下架 -->
         <block wx:if="{{!isHq || reportSubTab === 'whistle'}}">
           <admin-search-bar value="{{suggestionSearchKeyword}}" scope="suggestion" placeholder="{{'搜索吹哨内容或用户'}}" bind:change="handleAdminSearchChange" bind:clear="handleAdminSearchClear" />
           <template wx:if="{{adminFilter.isEmpty(aiSuggestions, suggestionSearchKeyword, 'postText,reason,postSummary.nr,userName,nickName')}}" is="adminEmptyState" data="{{size: 'lg', icon: '✅', title: suggestionSearchKeyword ? '没有匹配的建议' : '当前校区暂无吹哨举报', desc: '小主持提交的下架建议会汇总在这里'}}" />
 
-          <view class="post-card-v2 todo-card-v2" wx:for="{{adminFilter.filterList(aiSuggestions, suggestionSearchKeyword, 'postText,reason,postSummary.nr,userName,nickName')}}" wx:key="_id">
+          <admin-card wx:for="{{adminFilter.filterList(aiSuggestions, suggestionSearchKeyword, 'postText,reason,postSummary.nr,userName,nickName')}}" wx:key="_id">
             <view class="post-header-v2">
               <view class="author-cell-v2">
                 <view class="admin-card-icon">🎖️</view>
@@ -782,16 +757,16 @@
               <text class="strip-val">{{item.reason || '疑似违规内容'}}</text>
             </view>
 
-            <view class="post-actions-v2">
-              <view class="action-left" data-id="{{item.postId}}" data-collection="{{item.collectionName || 'ss'}}" data-schoolid="{{item.schoolId}}" bindtap="viewPostDetail">
+            <admin-action-bar>
+              <view slot="left" class="action-left" data-id="{{item.postId}}" data-collection="{{item.collectionName || 'ss'}}" data-schoolid="{{item.schoolId}}" bindtap="viewPostDetail">
                 <text class="view-detail-link">原帖详情 ›</text>
               </view>
-              <view class="action-right">
+              <view slot="right" class="action-right">
                 <button class="btn-todo-danger" size="mini" data-id="{{item._id}}" data-postid="{{item.postId}}" data-source="{{item.sourceType}}" data-reason="{{item.reason}}" bindtap="handleAdoptAiSuggestion">采纳</button>
                 <button class="btn-todo-ignore" size="mini" data-id="{{item._id}}" data-source="{{item.sourceType}}" bindtap="handleIgnoreAiSuggestion">驳回</button>
               </view>
-            </view>
-          </view>
+            </admin-action-bar>
+          </admin-card>
         </block>
 
         <!-- 普通举报：1~9 次，仅总部可见 -->
@@ -800,7 +775,7 @@
 
           <template wx:if="{{adminFilter.isEmpty(reports, reportSearchKeyword, 'postText,reason,authorName,schoolId')}}" is="adminEmptyState" data="{{size: 'lg', icon: '🚨', title: '暂无普通举报', desc: '1~9 次举报会保留在这里；满 10 次自动隐藏后转入违规内容'}}" />
 
-          <view class="post-card-v2" wx:for="{{adminFilter.filterList(reports, reportSearchKeyword, 'postText,reason,authorName,schoolId')}}" wx:key="_id">
+          <admin-card wx:for="{{adminFilter.filterList(reports, reportSearchKeyword, 'postText,reason,authorName,schoolId')}}" wx:key="_id">
             <view class="post-header-v2">
               <view class="author-cell-v2">
                 <view class="admin-card-icon warning">🚨</view>
@@ -826,16 +801,16 @@
               <text class="strip-val">{{item.reason}}</text>
             </view>
 
-            <view class="post-actions-v2">
-              <view class="action-left" data-id="{{item.postId}}" data-collection="{{item.collectionName || 'ss'}}" data-schoolid="{{item.schoolId}}" bindtap="viewPostDetail">
+            <admin-action-bar>
+              <view slot="left" class="action-left" data-id="{{item.postId}}" data-collection="{{item.collectionName || 'ss'}}" data-schoolid="{{item.schoolId}}" bindtap="viewPostDetail">
                 <text class="view-detail-link">原帖详情 ›</text>
               </view>
-              <view class="action-right">
+              <view slot="right" class="action-right">
                 <button class="btn-sub" size="mini" data-id="{{item.postId}}" data-schoolid="{{item.schoolId}}" data-reason="{{item.reason}}" bindtap="handleIgnoreReportedPost">忽略</button>
                 <button class="btn-todo-danger" size="mini" data-id="{{item.postId}}" data-schoolid="{{item.schoolId}}" data-reason="{{item.reason}}" bindtap="handleHideReportedPost">下架</button>
               </view>
-            </view>
-          </view>
+            </admin-action-bar>
+          </admin-card>
         </block>
       </block>
     </view>
@@ -1160,17 +1135,7 @@
     <view class="tab-pane" wx:if="{{currentTab === 3}}">
       <!-- 总部超管视角 & 未下钻状态：展示全国院校团队卡片总览 与 平台基建审计 -->
       <block wx:if="{{isHq && !isHqDrilled}}">
-        <view class="governance-sub-tabs">
-          <view class="sub-tab-item {{teamSubTab === 'schools' ? 'active' : ''}}" data-tab="schools" bindtap="switchTeamSubTab">
-            <text class="sub-tab-icon">🏫</text>
-            <text>各院校团队一览</text>
-            <text class="sub-tab-badge" wx:if="{{hqSchools.length}}">{{hqSchools.length}}</text>
-          </view>
-          <view class="sub-tab-item {{teamSubTab === 'settings' ? 'active' : ''}}" data-tab="settings" bindtap="switchTeamSubTab">
-            <text class="sub-tab-icon">🏛️</text>
-            <text>全平台院校与审计</text>
-          </view>
-        </view>
+        <admin-sub-tabs items="{{adminTeamPlatformTabs}}" active="{{teamSubTab}}" bind:change="onTeamPlatformTabChange" />
         <admin-search-bar value="{{teamSearchKeyword}}" scope="team" placeholder="{{teamSubTab === 'schools' ? '搜索院校或主持人' : '搜索院校 / 城市 / 简介'}}" bind:change="handleAdminSearchChange" bind:clear="handleAdminSearchClear" />
 
         <!-- 子分段 1：各院校团队总览卡片列表 -->
@@ -1348,22 +1313,7 @@
       <!-- 单校大主持视角 / 总部已下钻视角：展示该校专属的人事、考核、申请与校园公告 -->
       <block wx:else>
         <!-- 团队与公告：三个独立子段，避免人事、审核、公告混在一个长列表 -->
-        <view class="governance-sub-tabs" wx:if="{{isHq}}">
-          <view class="sub-tab-item {{teamDrillTab === 'team' ? 'active' : ''}}" data-tab="team" bindtap="switchTeamDrillTab">
-            <text class="sub-tab-icon">👥</text>
-            <text class="sub-tab-label">团队与考核</text>
-          </view>
-          <view class="sub-tab-item {{teamDrillTab === 'review' ? 'active' : ''}}" data-tab="review" bindtap="switchTeamDrillTab">
-            <text class="sub-tab-icon">📥</text>
-            <text class="sub-tab-label">申请与认证</text>
-            <text class="sub-tab-badge" wx:if="{{(hostApplications.length || (schoolSummary && schoolSummary.pendingApplications) || 0) + (campusAuthTodos.length || (schoolSummary && schoolSummary.pendingCampusAuth) || 0) > 0}}">{{(hostApplications.length || (schoolSummary && schoolSummary.pendingApplications) || 0) + (campusAuthTodos.length || (schoolSummary && schoolSummary.pendingCampusAuth) || 0)}}</text>
-          </view>
-          <view class="sub-tab-item {{teamDrillTab === 'announcements' ? 'active' : ''}}" data-tab="announcements" bindtap="switchTeamDrillTab">
-            <text class="sub-tab-icon">📢</text>
-            <text class="sub-tab-label">校园公告</text>
-            <text class="sub-tab-badge" wx:if="{{(adminAnnouncementsTotal || adminAnnouncements.length) > 0}}">{{adminAnnouncementsTotal || adminAnnouncements.length}}</text>
-          </view>
-        </view>
+        <admin-sub-tabs wx:if="{{isHq}}" items="{{adminTeamDrillTabs}}" active="{{teamDrillTab}}" bind:change="onTeamDrillTabChange" />
         <admin-search-bar value="{{teamSearchKeyword}}" scope="team" placeholder="{{teamDrillTab === 'team' ? '搜索主持人 / 考核' : (teamDrillTab === 'review' ? '搜索申请 / 学籍认证' : '搜索校园公告')}}" bind:change="handleAdminSearchChange" bind:clear="handleAdminSearchClear" />
 
         <block wx:if="{{isHq && teamDrillTab === 'team'}}">

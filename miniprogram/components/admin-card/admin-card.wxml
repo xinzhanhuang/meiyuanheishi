@@ -1,0 +1,1 @@
+<view class="ac-card ac-{{variant}}"><slot /></view>

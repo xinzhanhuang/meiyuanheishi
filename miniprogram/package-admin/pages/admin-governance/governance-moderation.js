@@ -32,6 +32,7 @@ module.exports = ({ adminService }) => ({
       const reports = await adminService.listReports(schoolId || '')
       const list = Array.isArray(reports) ? reports : []
       this.setData({ reports: list, reportBadgeCount: list.length })
+      if (typeof this.refreshAdminTabBadges === 'function') this.refreshAdminTabBadges()
       return list
     } catch (_) {
       this.setData({ reports: [], reportBadgeCount: 0 })
@@ -45,6 +46,7 @@ module.exports = ({ adminService }) => ({
       const schoolId = this.data.currentSchoolId || '*'
       const samples = await adminService.listSpamSamples(schoolId).catch(() => [])
       this.setData({ spamSamples: samples || [] })
+      if (typeof this.refreshAdminTabBadges === 'function') this.refreshAdminTabBadges()
     } catch (_) {}
   },
 

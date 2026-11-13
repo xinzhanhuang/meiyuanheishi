@@ -1,0 +1,74 @@
+.ast {
+  display: flex;
+  gap: 8rpx;
+  padding: 6rpx;
+  margin: 12rpx 0 24rpx;
+  border-radius: 40rpx;
+  background: #f1f5f9;
+}
+
+.ast-item {
+  position: relative;
+  flex: 1;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  height: 64rpx;
+  min-width: 0;
+  padding: 0 14rpx;
+  border-radius: 32rpx;
+  font-size: 24rpx;
+  font-weight: 500;
+  color: #64748b;
+  white-space: nowrap;
+  overflow: hidden;
+}
+
+.ast-item.active {
+  background: #ffffff;
+  color: #0f172a;
+  font-weight: 700;
+  box-shadow: 0 2rpx 8rpx rgba(15, 23, 42, 0.08);
+}
+
+.ast-icon {
+  margin-right: 8rpx;
+  font-size: 24rpx;
+  flex-shrink: 0;
+}
+
+.ast-label {
+  flex: 1;
+  min-width: 0;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+  text-align: center;
+}
+
+.ast-badge {
+  position: absolute;
+  top: -2rpx;
+  right: 4rpx;
+  min-width: 28rpx;
+  height: 28rpx;
+  line-height: 28rpx;
+  padding: 0 8rpx;
+  box-sizing: border-box;
+  border-radius: 14rpx;
+  background: #ef4444;
+  color: #ffffff;
+  font-size: 18rpx;
+  font-weight: 700;
+  text-align: center;
+}
+
+.ast.segment {
+  border-radius: 999rpx;
+  margin: 12rpx 20rpx 16rpx;
+}
+
+.ast.segment .ast-item {
+  border-radius: 999rpx;
+  font-size: 26rpx;
+}

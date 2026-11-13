@@ -173,6 +173,73 @@ const sharedActions = {
     this.clearAdminListSearch({ currentTarget: { dataset: { scope: detail.scope || '' } } })
   },
 
+  buildAdminTabs() {
+    const isHq = this.data.isHq
+    const isBigHost = this.data.isBigHost
+    const content = [{ key: 'posts', label: '违规内容', icon: '🏫' }]
+    if (isHq) content.push({ key: 'samples', label: 'AI 样本库', icon: '🛡️' })
+    if (isHq || isBigHost) content.push({ key: 'pins', label: '置顶管理', icon: '📌' })
+    this.setData({
+      adminContentTabs: content,
+      adminReportTabs: [
+        { key: 'whistle', label: '吹哨举报' },
+        { key: 'ordinary', label: '普通举报' }
+      ],
+      adminTeamPlatformTabs: [
+        { key: 'schools', label: '各院校团队一览', icon: '🏫' },
+        { key: 'settings', label: '全平台院校与审计', icon: '🏛️' }
+      ],
+      adminTeamDrillTabs: [
+        { key: 'team', label: '团队与考核', icon: '👥' },
+        { key: 'review', label: '申请与认证', icon: '📥' },
+        { key: 'announcements', label: '校园公告', icon: '📢' }
+      ]
+    })
+    this.refreshAdminTabBadges()
+  },
+
+  refreshAdminTabBadges() {
+    const d = this.data || {}
+    const badges = {
+      posts: (d.posts || []).length,
+      samples: (d.spamSamples || []).length,
+      whistle: (d.aiSuggestions || []).length,
+      ordinary: (d.reports || []).length || d.reportBadgeCount || 0,
+      schools: (d.hqSchools || []).length,
+      team: (d.hostGrants || []).length,
+      review: ((d.hostApplications || []).length || (d.schoolSummary && d.schoolSummary.pendingApplications) || 0) +
+        ((d.campusAuthTodos || []).length || (d.schoolSummary && d.schoolSummary.pendingCampusAuth) || 0),
+      announcements: d.adminAnnouncementsTotal || (d.adminAnnouncements || []).length
+    }
+    const merge = (list) => (list || []).map(item => Object.assign({}, item, { badge: badges[item.key] || 0 }))
+    this.setData({
+      adminContentTabs: merge(d.adminContentTabs),
+      adminReportTabs: merge(d.adminReportTabs),
+      adminTeamPlatformTabs: merge(d.adminTeamPlatformTabs),
+      adminTeamDrillTabs: merge(d.adminTeamDrillTabs)
+    })
+  },
+
+  onContentTabChange(e) {
+    const key = (e && e.detail && e.detail.key) || ''
+    if (key) this.switchContentSubTab({ currentTarget: { dataset: { tab: key } } })
+  },
+
+  onReportTabChange(e) {
+    const key = (e && e.detail && e.detail.key) || ''
+    if (key) this.switchReportSubTab({ currentTarget: { dataset: { tab: key } } })
+  },
+
+  onTeamPlatformTabChange(e) {
+    const key = (e && e.detail && e.detail.key) || ''
+    if (key) this.switchTeamSubTab({ currentTarget: { dataset: { tab: key } } })
+  },
+
+  onTeamDrillTabChange(e) {
+    const key = (e && e.detail && e.detail.key) || ''
+    if (key) this.switchTeamDrillTab({ currentTarget: { dataset: { tab: key } } })
+  },
+
   /**
    * 统一决策弹窗：标签选择由组件负责，页面只处理结果
    */

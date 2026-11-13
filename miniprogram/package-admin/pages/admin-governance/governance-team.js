@@ -137,6 +137,7 @@ module.exports = ({ adminService }) => ({
       const list = (res && (res.applications || (res.data && res.data.applications))) || []
       const formatted = list.map(item => Object.assign({}, item, { timeStr: formatTimeStr(item.createdAt) }))
       this.setData({ hostApplications: formatted })
+      if (typeof this.refreshAdminTabBadges === 'function') this.refreshAdminTabBadges()
     } catch (err) {
       console.warn('加载主持人申请待办失败', err)
       this.setData({ hostApplications: [] })
@@ -218,6 +219,7 @@ module.exports = ({ adminService }) => ({
         campusAuthTodos: formatted,
         campusAuthTotal: (res && res.total) || formatted.length
       })
+      if (typeof this.refreshAdminTabBadges === 'function') this.refreshAdminTabBadges()
     } catch (err) {
       console.warn('加载学生学籍认证待办失败', err)
       this.setData({ campusAuthTodos: [], campusAuthTotal: 0 })
@@ -317,6 +319,7 @@ module.exports = ({ adminService }) => ({
         adminAnnouncementsSkip: skip + list.length,
         adminAnnouncementsHasMore: Boolean(res.hasMore)
       })
+      if (typeof this.refreshAdminTabBadges === 'function') this.refreshAdminTabBadges()
     } catch (err) {
       console.warn('拉取管理公告失败', err)
     }

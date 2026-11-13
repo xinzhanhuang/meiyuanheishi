@@ -61,9 +61,10 @@ test('举报页同时提供吹哨举报与普通举报双入口', () => {
   const hq = fs.readFileSync(path.join(__dirname, '../miniprogram/package-admin/pages/admin-governance/governance-hq.js'), 'utf8')
   const jubao = fs.readFileSync(path.join(__dirname, '../cloudfunctions/jubao/index.js'), 'utf8')
 
-  assert.ok(wxml.includes('report-mode-switch'), '举报页应提供双入口切换')
-  assert.ok(wxml.includes('吹哨举报'), '第一个入口为吹哨举报')
-  assert.ok(wxml.includes('普通举报'), '第二个入口为普通举报')
+  const shared = fs.readFileSync(path.join(__dirname, '../miniprogram/package-admin/pages/admin-governance/governance-shared.js'), 'utf8')
+  assert.ok(wxml.includes('<admin-sub-tabs'), '举报页应使用统一子段组件')
+  assert.ok(shared.includes("label: '吹哨举报'"), '第一个入口为吹哨举报')
+  assert.ok(shared.includes("label: '普通举报'"), '第二个入口为普通举报')
   assert.equal(wxml.includes("data-tab=\"reported\""), false, '内容治理不再承载普通举报')
   assert.ok(wxml.includes('当前校区暂无吹哨举报'), '吹哨入口保留原建议列表')
   assert.ok(service.includes("adminAction('listReports'"), '服务层为普通举报提供 listReports')
@@ -83,9 +84,10 @@ test('举报页支持总部只读的普通举报列表', () => {
 
 test('举报页双入口显示各自数量，并自动落到有内容的一类', () => {
   const pageJs = fs.readFileSync(path.join(__dirname, '../miniprogram/package-admin/pages/admin-governance/admin-governance.js'), 'utf8')
-  assert.ok(wxml.includes('report-mode-badge'), '双入口应显示数量角标')
-  assert.ok(wxml.includes('{{aiSuggestions.length}}'), '吹哨入口应显示吹哨数量')
-  assert.ok(wxml.includes('reports.length || reportBadgeCount'), '普通举报入口应在列表未加载时用汇总数量兜底')
+  const shared = fs.readFileSync(path.join(__dirname, '../miniprogram/package-admin/pages/admin-governance/governance-shared.js'), 'utf8')
+  assert.ok(wxml.includes('admin-sub-tabs'), '双入口应使用统一子段组件')
+  assert.ok(shared.includes('aiSuggestions'), '吹哨入口应显示吹哨数量')
+  assert.ok(shared.includes('reportBadgeCount'), '普通举报入口应在列表未加载时用汇总数量兜底')
   assert.ok(pageJs.includes('_reportSubTabPinned'), '手动切换后应记住用户选择')
   assert.ok(pageJs.includes("autoSubTab"), '进入举报页应自动落到有内容的一类')
 })
@@ -104,13 +106,13 @@ test('管理员决策统一使用原因标签弹窗，不再弹输入框', () =>
 
 test('举报页卡片与内容治理卡片统一结构', () => {
   const moderation = fs.readFileSync(path.join(__dirname, '../miniprogram/package-admin/pages/admin-governance/governance-moderation.js'), 'utf8')
-  const whistle = wxml.slice(wxml.indexOf('class="post-card-v2 todo-card-v2"'), wxml.indexOf('class="post-card-v2 todo-card-v2"') + 3000)
+  const whistle = wxml.slice(wxml.indexOf('<admin-card'), wxml.indexOf('<admin-card') + 3000)
   assert.ok(whistle.includes('post-header-v2'), '吹哨卡片应复用内容卡片头部')
   assert.ok(whistle.includes('reason-strip-v2'), '吹哨卡片应有理由条')
-  assert.ok(whistle.includes('post-actions-v2'), '吹哨卡片应有统一操作区')
+  assert.ok(whistle.includes('admin-action-bar'), '吹哨卡片应有统一操作区')
   assert.ok(whistle.includes('action-left') && whistle.includes('action-right'), '按钮应左详情右操作')
-  const report = wxml.slice(wxml.indexOf('class="post-card-v2"'))
-  assert.ok(report.includes('post-header-v2') && report.includes('post-actions-v2'), '普通举报卡片应复用同一结构')
+  const report = wxml.slice(wxml.lastIndexOf('<admin-card'))
+  assert.ok(report.includes('post-header-v2') && report.includes('admin-action-bar'), '普通举报卡片应复用同一结构')
   assert.ok(report.includes('handleHideReportedPost'), '普通举报卡片提供直接下架入口')
   assert.ok(moderation.includes('handleHideReportedPost'), '下架举报帖子应走统一原因标签弹窗')
 })
@@ -136,9 +138,10 @@ test('主持人申请支持人才库与联系方式复制', () => {
 test('团队与公告拆分为团队考核、申请认证、校园公告三个子段', () => {
   const team = fs.readFileSync(path.join(__dirname, '../miniprogram/package-admin/pages/admin-governance/governance-team.js'), 'utf8')
   assert.ok(wxml.includes('teamDrillTab'), '团队页应维护三个子段状态')
-  assert.ok(wxml.includes('团队与考核'), '应有团队与考核子段')
-  assert.ok(wxml.includes('申请与认证'), '应有申请与认证子段')
-  assert.ok(wxml.includes('校园公告'), '应有校园公告子段')
+  const shared = fs.readFileSync(path.join(__dirname, '../miniprogram/package-admin/pages/admin-governance/governance-shared.js'), 'utf8')
+  assert.ok(shared.includes("label: '团队与考核'"), '应有团队与考核子段')
+  assert.ok(shared.includes("label: '申请与认证'"), '应有申请与认证子段')
+  assert.ok(shared.includes("label: '校园公告'"), '应有校园公告子段')
   assert.ok(team.includes('switchTeamDrillTab'), '应支持切换子段')
   assert.ok(team.includes('loadTeamDrillTab'), '应按子段懒加载数据')
   assert.ok(team.includes("tab === 'review'"), '申请与认证只在对应子段加载')
@@ -147,9 +150,10 @@ test('团队与公告拆分为团队考核、申请认证、校园公告三个�
 
 test('团队三个子段角标进入页面即可显示', () => {
   const team = fs.readFileSync(path.join(__dirname, '../miniprogram/package-admin/pages/admin-governance/governance-team.js'), 'utf8')
-  assert.ok(wxml.includes('schoolSummary.pendingApplications'), '申请角标应使用院校汇总数立即显示')
-  assert.ok(wxml.includes('schoolSummary.pendingCampusAuth'), '学籍角标应使用院校汇总数立即显示')
-  assert.ok(wxml.includes('adminAnnouncementsTotal || adminAnnouncements.length'), '公告角标应在预取后显示')
+  const shared = fs.readFileSync(path.join(__dirname, '../miniprogram/package-admin/pages/admin-governance/governance-shared.js'), 'utf8')
+  assert.ok(shared.includes('pendingApplications'), '申请角标应使用院校汇总数立即显示')
+  assert.ok(shared.includes('pendingCampusAuth'), '学籍角标应使用院校汇总数立即显示')
+  assert.ok(shared.includes('adminAnnouncementsTotal'), '公告角标应在预取后显示')
   assert.ok(team.includes('_announcementBadgeSchool'), '进入团队页应预取公告角标')
 })
 
@@ -170,7 +174,8 @@ test('工作台化：顶部重复统计收敛到二级 Tab 数字', () => {
 })
 
 test('置顶管理并入内容治理，总部与大主持一级 Tab 收敛为 5 个', () => {
-  assert.ok(wxml.includes("data-tab=\"pins\""), '内容治理应提供置顶子段')
+  const shared = fs.readFileSync(path.join(__dirname, '../miniprogram/package-admin/pages/admin-governance/governance-shared.js'), 'utf8')
+  assert.ok(shared.includes("key: 'pins'"), '内容治理应提供置顶子段')
   assert.ok(wxml.includes('contentSubTab === \'pins\''), '置顶子段应可切换')
   assert.ok(wxml.includes('isHq || isBigHost'), '总部与大主持都应看到置顶子段')
   const hqPinChip = /data-tab="10"[^>]*bindtap="switchTab"/.test(wxml)
@@ -240,4 +245,16 @@ test('管理端搜索与决策弹窗已组件化', () => {
   assert.ok((wxml.match(/<admin-search-bar/g) || []).length >= 7, '所有列表使用搜索组件')
   assert.equal(wxml.includes('toggleReasonTag'), false, '页面不再保留原因标签内部逻辑')
   assert.ok(wxml.includes('<admin-reason-sheet'), '页面使用原因选择组件')
+})
+
+test('管理端 P1 五个基础组件全部落地并被页面使用', () => {
+  const components = ['admin-search-bar', 'admin-reason-sheet', 'admin-sub-tabs', 'admin-card', 'admin-action-bar']
+  for (const name of components) {
+    for (const ext of ['js', 'json', 'wxml', 'wxss']) {
+      assert.ok(fs.existsSync(path.join(__dirname, `../miniprogram/components/${name}/${name}.${ext}`)), `${name}.${ext} 应存在`)
+    }
+    assert.ok(wxml.includes(`<${name}`), `${name} 应在页面使用`)
+  }
+  const json = fs.readFileSync(path.join(__dirname, '../miniprogram/package-admin/pages/admin-governance/admin-governance.json'), 'utf8')
+  for (const name of components) assert.ok(json.includes(`"${name}"`), `${name} 应注册到页面`)
 })

@@ -480,7 +480,11 @@ padding: var(--ui-space-md);
 - 主题注入：`miniprogram/utils/theme.js`
 - 管理端样式：`miniprogram/package-admin/pages/admin-governance/admin-governance.wxss`
 - 空状态模板：`miniprogram/package-admin/pages/admin-governance/admin-governance.wxml`（`adminEmptyState`）
-- 原因选择弹窗：`miniprogram/components/admin-reason-sheet/`
+- 搜索：`miniprogram/components/admin-search-bar/`
+- 原因选择：`miniprogram/components/admin-reason-sheet/`
+- 子段 Tab：`miniprogram/components/admin-sub-tabs/`
+- 卡片外壳：`miniprogram/components/admin-card/`
+- 卡片操作栏：`miniprogram/components/admin-action-bar/`
 
 ---
 

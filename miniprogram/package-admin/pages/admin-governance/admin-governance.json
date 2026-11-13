@@ -6,6 +6,9 @@
   "backgroundTextStyle": "dark",
   "usingComponents": {
     "admin-search-bar": "/components/admin-search-bar/admin-search-bar",
-    "admin-reason-sheet": "/components/admin-reason-sheet/admin-reason-sheet"
+    "admin-reason-sheet": "/components/admin-reason-sheet/admin-reason-sheet",
+    "admin-sub-tabs": "/components/admin-sub-tabs/admin-sub-tabs",
+    "admin-card": "/components/admin-card/admin-card",
+    "admin-action-bar": "/components/admin-action-bar/admin-action-bar"
   }
 }

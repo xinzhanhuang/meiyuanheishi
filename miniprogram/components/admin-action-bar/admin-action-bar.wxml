@@ -1,0 +1,4 @@
+<view class="aab aab-{{align}}">
+  <view class="aab-left"><slot name="left" /></view>
+  <view class="aab-right"><slot name="right" /></view>
+</view>

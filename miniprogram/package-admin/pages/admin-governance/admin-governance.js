@@ -81,6 +81,10 @@ Page({
     hostApplications: [],
     applicationFilter: 'pending',
     teamDrillTab: 'team',
+    adminContentTabs: [],
+    adminReportTabs: [],
+    adminTeamPlatformTabs: [],
+    adminTeamDrillTabs: [],
     campusAuthTodos: [],
     campusAuthTotal: 0,
 
@@ -307,6 +311,7 @@ Page({
         this.loadReportedPosts(scopeSchoolId || curId).catch(() => {})
       }
 
+      this.buildAdminTabs()
       this._appealLoadVersion = (this._appealLoadVersion || 0) + 1
       if (defaultTab !== 2 && roleInfo.isHq) {
         this.loadPendingAppeals(curId).catch(() => {})
@@ -524,6 +529,7 @@ Page({
             postHasMore: res.hasMore,
             postSkip: res.nextSkip || 0
           })
+          if (typeof this.refreshAdminTabBadges === 'function') this.refreshAdminTabBadges()
           if (this.data.isHq) {
             await this.loadSpamSamplesAdmin()
             if (!this.data.isHqDrilled) await this.loadHqHome(true)
@@ -571,6 +577,7 @@ Page({
           reports: nextReports,
           reportSubTab: autoSubTab
         })
+        if (typeof this.refreshAdminTabBadges === 'function') this.refreshAdminTabBadges()
       } else if (this.data.currentTab === 2) {
         if (this.data.isHq && typeof adminService.listAppeals === 'function') {
           await this.loadPendingAppeals(schoolId)
