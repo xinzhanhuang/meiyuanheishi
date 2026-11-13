@@ -4980,3 +4980,101 @@ page {
   font-weight: 700;
   text-align: center;
 }
+
+/* ============================================================
+   管理端搜索统一：位置、尺寸、字号、清除按钮
+   ============================================================ */
+.admin-search-bar {
+  padding: 16rpx 0;
+  background: transparent;
+}
+
+.admin-search-bar .list-search-box {
+  height: 72rpx;
+  padding: 0 24rpx;
+  border-radius: 16rpx;
+  background: var(--admin-fill);
+}
+
+.admin-search-bar .list-search-icon {
+  width: 36rpx;
+  margin-right: 8rpx;
+  font-size: 26rpx;
+  line-height: 1;
+  text-align: center;
+  flex-shrink: 0;
+}
+
+.admin-search-bar .list-search-input {
+  flex: 1;
+  min-width: 0;
+  height: 72rpx;
+  font-size: 26rpx;
+  color: var(--admin-text);
+}
+
+.admin-search-bar .list-search-placeholder {
+  color: var(--admin-muted);
+  font-size: 24rpx;
+}
+
+.admin-search-bar .list-search-clear {
+  width: 40rpx;
+  height: 40rpx;
+  line-height: 40rpx;
+  margin-left: 8rpx;
+  border-radius: 50%;
+  background: #e2e8f0;
+  color: var(--admin-text-sub);
+  font-size: 22rpx;
+  text-align: center;
+  flex-shrink: 0;
+}
+
+.list-filter-row {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 12rpx;
+  padding: 0 0 12rpx;
+}
+
+.school-picker-search {
+  display: flex;
+  align-items: center;
+  height: 72rpx;
+  margin-top: 20rpx;
+  padding: 0 20rpx;
+  border-radius: 16rpx;
+  background: var(--admin-fill);
+}
+
+.school-picker-search-icon {
+  width: 36rpx;
+  margin-right: 8rpx;
+  font-size: 26rpx;
+  text-align: center;
+  flex-shrink: 0;
+}
+
+.school-picker-input {
+  flex: 1;
+  min-width: 0;
+  height: 72rpx !important;
+  margin: 0 !important;
+  padding: 0 !important;
+  font-size: 26rpx !important;
+  border-radius: 0 !important;
+  background: transparent !important;
+}
+
+.school-picker-clear {
+  width: 40rpx;
+  height: 40rpx;
+  line-height: 40rpx;
+  border-radius: 50%;
+  background: #e2e8f0;
+  color: var(--admin-text-sub);
+  font-size: 22rpx;
+  text-align: center;
+  flex-shrink: 0;
+}

@@ -10,10 +10,10 @@ const hostJs = fs.readFileSync(path.join(__dirname, '../cloudfunctions/adminActi
 const userJs = fs.readFileSync(path.join(__dirname, '../cloudfunctions/adminAction/user.js'), 'utf8')
 
 test('内容治理与申诉列表提供搜索和筛选工具栏', () => {
-  assert.ok(wxml.includes('list-toolbar'), '应存在统一列表工具栏')
-  assert.ok(wxml.includes('inputContentSearch'), '内容列表应支持关键词搜索')
+  assert.ok(wxml.includes('adminSearchBar'), '应存在统一搜索模板')
+  assert.ok(wxml.includes("scope: 'content'"), '内容列表应支持关键词搜索')
   assert.ok(wxml.includes('selectContentPostType'), '内容列表应支持类型筛选')
-  assert.ok(wxml.includes('inputAppealSearch'), '申诉列表应支持关键词搜索')
+  assert.ok(wxml.includes("scope: 'appeal'"), '申诉列表应支持关键词搜索')
   assert.ok(wxml.includes('filter-chip'), '应提供筛选胶囊')
   assert.ok(wxss.includes('.list-search-box'), '应定义搜索框样式')
   assert.ok(wxss.includes('.filter-chip.active'), '应定义筛选选中态样式')

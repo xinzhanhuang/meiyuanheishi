@@ -81,6 +81,13 @@ const sharedActions = {
   inputAdminListSearch(e) {
     const scope = (e && e.currentTarget && e.currentTarget.dataset && e.currentTarget.dataset.scope) || ''
     if (!scope) return
+    // 内容与申诉走服务端搜索（300ms 防抖），其余列表本地过滤
+    if (scope === 'content' && typeof this.inputContentSearch === 'function') {
+      return this.inputContentSearch(e)
+    }
+    if (scope === 'appeal' && typeof this.inputAppealSearch === 'function') {
+      return this.inputAppealSearch(e)
+    }
     this.setData({ [scope + 'SearchKeyword']: (e && e.detail && e.detail.value) || '' })
   },
 
@@ -88,6 +95,11 @@ const sharedActions = {
     const scope = (e && e.currentTarget && e.currentTarget.dataset && e.currentTarget.dataset.scope) || ''
     if (!scope) return
     this.setData({ [scope + 'SearchKeyword']: '' })
+    if (scope === 'content' && typeof this.reloadContentList === 'function') {
+      this.reloadContentList()
+    } else if (scope === 'appeal' && this.data.currentTab === 2 && typeof this.loadPendingAppeals === 'function') {
+      this.loadPendingAppeals(this.data.currentSchoolId)
+    }
   },
 
   /**

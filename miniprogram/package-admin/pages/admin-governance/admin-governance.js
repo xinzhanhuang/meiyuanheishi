@@ -353,7 +353,7 @@ Page({
 
   switchContentSubTab(e) {
     const tab = (e && e.currentTarget && e.currentTarget.dataset && e.currentTarget.dataset.tab) || 'posts'
-    this.setData({ contentSubTab: tab })
+    this.setData({ contentSubTab: tab, contentSearchKeyword: '', contentPostType: 'all' })
     if (tab === 'samples') {
       this.loadSpamSamplesAdmin()
     } else if (tab === 'pins') {
@@ -364,7 +364,7 @@ Page({
   switchReportSubTab(e) {
     const tab = (e && e.currentTarget && e.currentTarget.dataset && e.currentTarget.dataset.tab) === 'ordinary' ? 'ordinary' : 'whistle'
     this._reportSubTabPinned = true
-    this.setData({ reportSubTab: tab })
+    this.setData({ reportSubTab: tab, suggestionSearchKeyword: '', reportSearchKeyword: '' })
     if (tab === 'ordinary' && this.data.isHq) {
       this.loadReportedPosts(this.data.isHqDrilled ? this.data.currentSchoolId : '')
     }
@@ -372,7 +372,7 @@ Page({
 
   switchTeamSubTab(e) {
     const tab = (e && e.currentTarget && e.currentTarget.dataset && e.currentTarget.dataset.tab) || 'schools'
-    this.setData({ teamSubTab: tab })
+    this.setData({ teamSubTab: tab, teamSearchKeyword: '' })
     if (tab === 'settings') {
       this.loadAdminSchools()
     } else {

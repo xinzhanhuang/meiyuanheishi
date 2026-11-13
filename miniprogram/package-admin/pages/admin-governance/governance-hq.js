@@ -13,6 +13,11 @@ module.exports = ({ adminService }) => ({
     }
   },
 
+  clearSchoolPicker() {
+    this.setData({ schoolPickerKeyword: '' })
+    this.refreshSchoolPickerList('')
+  },
+
   closeSchoolPicker() {
     this.setData({ schoolPickerOpen: false })
   },

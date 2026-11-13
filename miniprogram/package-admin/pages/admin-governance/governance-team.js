@@ -85,7 +85,7 @@ module.exports = ({ adminService }) => ({
   switchTeamDrillTab(e) {
     const tab = (e && e.currentTarget && e.currentTarget.dataset && e.currentTarget.dataset.tab) || 'team'
     if (!['team', 'review', 'announcements'].includes(tab)) return
-    this.setData({ teamDrillTab: tab })
+    this.setData({ teamDrillTab: tab, teamSearchKeyword: '' })
     this._clearAllTabCache()
     return this.loadTeamDrillTab()
   },
