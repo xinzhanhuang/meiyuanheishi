@@ -1,4 +1,5 @@
 <page-meta page-style="{{themeStyle}}" />
+<wxs module="adminFilter" src="/utils/admin-filter.wxs" />
 
 <template name="adminEmptyState">
   <view class="empty-state">
@@ -594,11 +595,18 @@
             </button>
           </view>
 
-          <view class="empty-state-sm" wx:if="{{spamSamples.length === 0}}">
+          <view class="empty-state-sm" wx:if="{{adminFilter.isEmpty(spamSamples, sampleSearchKeyword, 'content,reason')}}">
             <text>暂无违规垃圾样本数据，可点击右上角添加或在帖子巡查中一键存入</text>
           </view>
 
-          <view class="sample-item-v2" wx:for="{{spamSamples}}" wx:key="_id">
+          <view class="list-toolbar">
+            <view class="list-search-box">
+              <text class="list-search-icon">🔍</text>
+              <input class="list-search-input" placeholder="搜索样本内容或违规特征" value="{{sampleSearchKeyword}}" data-scope="sample" bindinput="inputAdminListSearch" confirm-type="search" placeholder-class="list-search-placeholder" />
+              <text class="list-search-clear" wx:if="{{sampleSearchKeyword}}" data-scope="sample" bindtap="clearAdminListSearch">✕</text>
+            </view>
+          </view>
+          <view class="sample-item-v2" wx:for="{{adminFilter.filterList(spamSamples, sampleSearchKeyword, 'content,reason')}}" wx:key="_id">
             <view class="sample-main-v2">
               <view class="sample-header-v2">
                 <text class="sample-scope-tag {{item.scope === '*' ? 'scope-global' : 'scope-school'}}">{{item.scope === '*' ? '全局样本' : '本校样本'}}</text>
@@ -630,10 +638,17 @@
 
       <!-- 单校大主持视角 / 总部已下钻视角：仅展示小主持建议封禁的帖子！ -->
       <block wx:else>
-        <template wx:if="{{aiSuggestions.length === 0}}" is="adminEmptyState" data="{{size: 'lg', icon: '✅', title: '当前校区暂无小主持建议待办', desc: '普通举报达到10次将由系统自动隐藏'}}" />
+        <template wx:if="{{adminFilter.isEmpty(aiSuggestions, suggestionSearchKeyword, 'postText,reason,postSummary.nr,userName,nickName')}}" is="adminEmptyState" data="{{size: 'lg', icon: '✅', title: '当前校区暂无小主持建议待办', desc: '普通举报达到10次将由系统自动隐藏'}}" />
 
         <!-- 小主持高权吹哨 / 建议封禁卡片 (仅展示小主持吹哨，不展示普通举报) -->
-        <view class="todo-card-v2" wx:for="{{aiSuggestions}}" wx:key="_id">
+        <view class="list-toolbar">
+            <view class="list-search-box">
+              <text class="list-search-icon">🔍</text>
+              <input class="list-search-input" placeholder="搜索被举报内容或用户" value="{{suggestionSearchKeyword}}" data-scope="suggestion" bindinput="inputAdminListSearch" confirm-type="search" placeholder-class="list-search-placeholder" />
+              <text class="list-search-clear" wx:if="{{suggestionSearchKeyword}}" data-scope="suggestion" bindtap="clearAdminListSearch">✕</text>
+            </view>
+          </view>
+          <view class="todo-card-v2" wx:for="{{adminFilter.filterList(aiSuggestions, suggestionSearchKeyword, 'postText,reason,postSummary.nr,userName,nickName')}}" wx:key="_id">
           <view class="todo-header-v2">
             <view class="todo-badge-group">
               <text class="badge-tag badge-host">🎖️ 小主持建议封禁</text>
@@ -990,6 +1005,14 @@
 
     <!-- Tab 3: 团队与权限管理 (按学校分类下钻 + 全局基建审计) -->
     <view class="tab-pane" wx:if="{{currentTab === 3}}">
+      <view class="list-toolbar">
+            <view class="list-search-box">
+              <text class="list-search-icon">🔍</text>
+              <input class="list-search-input" placeholder="搜索主持人 / 申请 / 公告 / 学校" value="{{teamSearchKeyword}}" data-scope="team" bindinput="inputAdminListSearch" confirm-type="search" placeholder-class="list-search-placeholder" />
+              <text class="list-search-clear" wx:if="{{teamSearchKeyword}}" data-scope="team" bindtap="clearAdminListSearch">✕</text>
+            </view>
+          </view>
+          
       <!-- 总部超管视角 & 未下钻状态：展示全国院校团队卡片总览 与 平台基建审计 -->
       <block wx:if="{{isHq && !isHqDrilled}}">
         <view class="governance-sub-tabs">
@@ -1061,11 +1084,11 @@
               </button>
             </view>
 
-            <view class="empty-state-sm" wx:if="{{adminSchools.length === 0}}">
+            <view class="empty-state-sm" wx:if="{{adminFilter.isEmpty(adminSchools, teamSearchKeyword, 'name,id,schoolName')}}">
               <text>暂无学校数据</text>
             </view>
 
-            <view class="admin-school-card" wx:for="{{adminSchools}}" wx:key="id">
+            <view class="admin-school-card" wx:for="{{adminFilter.filterList(adminSchools, teamSearchKeyword, 'name,id,schoolName')}}" wx:key="id">
               <view class="school-card-top">
                 <view class="school-card-info">
                   <view class="school-card-title-row">
@@ -1126,10 +1149,10 @@
                 <text class="ann-count-badge" wx:if="{{hqTotalBanRequests > 0}}">{{hqTotalBanRequests}}</text>
               </view>
             </view>
-            <view class="empty-state-sm" wx:if="{{banRequests.length === 0}}">
+            <view class="empty-state-sm" wx:if="{{adminFilter.isEmpty(banRequests, teamSearchKeyword, 'targetUserId,reason,applicantId,userId')}}">
               <text>暂无全局封禁申请</text>
             </view>
-            <view class="ban-req-card" wx:for="{{banRequests}}" wx:key="_id">
+            <view class="ban-req-card" wx:for="{{adminFilter.filterList(banRequests, teamSearchKeyword, 'targetUserId,reason,applicantId,userId')}}" wx:key="_id">
               <view class="ban-req-head">
                 <text class="ban-status-pill ban-status-{{item.status || 'pending'}}">{{item.status === 'approved' ? '已批准封禁' : (item.status === 'rejected' ? '已驳回' : '待审核')}}</text>
                 <text class="ban-meta-text">{{item.sourceSchoolName || item.sourceSchoolId || '全平台'}} · {{item.sourceAction === 'emergencyFreeze' ? '紧急冻结升级' : '人工提报'}}</text>
@@ -1211,11 +1234,11 @@
           </view>
 
           <!-- 主持人团队成员列表 -->
-          <view class="empty-state-sm" wx:if="{{hostGrants.length === 0}}">
+          <view class="empty-state-sm" wx:if="{{adminFilter.isEmpty(hostGrants, teamSearchKeyword, 'userInfo.username,grantId,role,userId')}}">
             <text>本校暂无其他已授权主持人</text>
           </view>
 
-          <view class="host-grant-item" wx:for="{{hostGrants}}" wx:key="grantId">
+          <view class="host-grant-item" wx:for="{{adminFilter.filterList(hostGrants, teamSearchKeyword, 'userInfo.username,grantId,role,userId')}}" wx:key="grantId">
             <view class="host-info-cell">
               <view class="host-id-line">
                 <text class="host-uid">用户：{{item.userId}}</text>
@@ -1279,11 +1302,11 @@
             </button>
           </view>
 
-          <view class="empty-state-sm" wx:if="{{hostApplications.length === 0}}">
+          <view class="empty-state-sm" wx:if="{{adminFilter.isEmpty(hostApplications, teamSearchKeyword, 'userId,reason,name,nickName')}}">
             <text>当前校区暂无待审核申请</text>
           </view>
 
-          <view class="item-card app-admin-card" wx:for="{{hostApplications}}" wx:key="_id">
+          <view class="item-card app-admin-card" wx:for="{{adminFilter.filterList(hostApplications, teamSearchKeyword, 'userId,reason,name,nickName')}}" wx:key="_id">
             <view class="card-header">
               <view class="app-applicant-info">
                 <text class="app-applicant-name">{{item.applicantName || '同学'}}</text>
@@ -1330,11 +1353,11 @@
             </button>
           </view>
 
-          <view class="empty-state-sm" wx:if="{{campusAuthTodos.length === 0}}">
+          <view class="empty-state-sm" wx:if="{{adminFilter.isEmpty(campusAuthTodos, teamSearchKeyword, 'name,realName,studentId,userId,nickName')}}">
             <text>当前校区暂无待审核的学生学籍认证</text>
           </view>
 
-          <view class="item-card app-admin-card" wx:for="{{campusAuthTodos}}" wx:key="_id">
+          <view class="item-card app-admin-card" wx:for="{{adminFilter.filterList(campusAuthTodos, teamSearchKeyword, 'name,realName,studentId,userId,nickName')}}" wx:key="_id">
             <view class="card-header">
               <view class="app-applicant-info">
                 <text class="app-applicant-name">{{item.realName || '学生'}}</text>
@@ -1385,12 +1408,12 @@
             </button>
           </view>
 
-          <view class="empty-state-sm" wx:if="{{adminAnnouncements.length === 0}}">
+          <view class="empty-state-sm" wx:if="{{adminFilter.isEmpty(adminAnnouncements, teamSearchKeyword, 'title,content')}}">
             <text>当前校区暂无公告</text>
           </view>
 
           <!-- 极简高质感校园公告卡片（与置顶、吹哨统一视觉规范） -->
-          <view class="ann-card-v2" wx:for="{{adminAnnouncements}}" wx:key="_id">
+          <view class="ann-card-v2" wx:for="{{adminFilter.filterList(adminAnnouncements, teamSearchKeyword, 'title,content')}}" wx:key="_id">
             <!-- 1. 顶部栏：状态小药丸 + 身份与时间两端对齐 -->
             <view class="ann-header-v2">
               <view class="ann-status-pill {{item.status === 'active' ? 'pill-active' : 'pill-offline'}}">

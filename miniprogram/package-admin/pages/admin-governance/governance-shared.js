@@ -47,6 +47,19 @@ function errorText(error) {
 }
 
 const sharedActions = {
+  // 管理端列表本地搜索：scope = sample / suggestion / team
+  inputAdminListSearch(e) {
+    const scope = (e && e.currentTarget && e.currentTarget.dataset && e.currentTarget.dataset.scope) || ''
+    if (!scope) return
+    this.setData({ [scope + 'SearchKeyword']: (e && e.detail && e.detail.value) || '' })
+  },
+
+  clearAdminListSearch(e) {
+    const scope = (e && e.currentTarget && e.currentTarget.dataset && e.currentTarget.dataset.scope) || ''
+    if (!scope) return
+    this.setData({ [scope + 'SearchKeyword']: '' })
+  },
+
   /**
    * 通用二次确认弹窗封装
    */

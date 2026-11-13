@@ -55,6 +55,9 @@ Page({
     contentPostType: 'all', // 'all' | 'post' | 'order'
     appealSearchKeyword: '',
     teamSubTab: 'schools', // 'schools' | 'settings' (HQ 超管在 Tab 3 未下钻时的子分类)
+    sampleSearchKeyword: '',
+    suggestionSearchKeyword: '',
+    teamSearchKeyword: '',
 
     schools: [],
     schoolNames: [],
