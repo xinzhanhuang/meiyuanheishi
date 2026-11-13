@@ -258,10 +258,10 @@ test('xiaoxi page loadMessages automatically enriches violation notifications wi
   assert.equal(systemMsg.nr, '出二手九成新美术画板，低价转让！')
 })
 
-test('consolidated system notification types stay slim (9 active types) and host_grant/post_network_retry open cleanly', () => {
+test('consolidated system notification types stay slim (10 active types) and host_grant/post_network_retry open cleanly', () => {
   assert.deepEqual(
     Array.from(messageService.SYSTEM_TYPES).sort(),
-    ['announcement', 'comment_moderation', 'host_assessment', 'host_grant', 'jubao', 'post_audit_fail', 'post_moderation', 'post_network_retry', 'user_restriction']
+    ['announcement', 'campus_auth', 'comment_moderation', 'host_assessment', 'host_grant', 'jubao', 'post_audit_fail', 'post_moderation', 'post_network_retry', 'user_restriction']
   )
 
   const loginSource = fs.readFileSync(path.join(__dirname, '../cloudfunctions/login/index.js'), 'utf8')

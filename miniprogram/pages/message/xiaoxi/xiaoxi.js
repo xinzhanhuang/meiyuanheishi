@@ -425,7 +425,7 @@ Page({
     }
 
     // 4. 系统公告/主持人权责变更/月度考核通知：弹窗阅读全文
-    if (type === 'announcement' || type === 'host_grant' || type === 'host_assessment') {
+    if (type === 'announcement' || type === 'host_grant' || type === 'host_assessment' || type === 'campus_auth') {
       const msgItem = currentMsgItem.id ? currentMsgItem : ((this.data.message || []).find(m => m.id === id) || {})
       wx.showModal({
         title: msgItem.name || '系统公告',

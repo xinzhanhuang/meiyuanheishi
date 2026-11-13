@@ -443,3 +443,17 @@ page {
   background-color: #1a2233 !important;
 }
 
+
+/* 系统通知统一卡片：考核/权限/公告内容允许多行展示 */
+.system-notice-row {
+  align-items: flex-start;
+}
+
+.system-notice-text {
+  color: var(--color-text, #333333);
+  font-weight: 400;
+  white-space: normal;
+  overflow: visible;
+  text-overflow: clip;
+  line-height: 1.55;
+}

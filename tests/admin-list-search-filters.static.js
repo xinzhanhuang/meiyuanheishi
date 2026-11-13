@@ -213,3 +213,13 @@ test('考核通知预览：按钮、服务与消息卡片结构完整', () => {
   assert.ok(ops.includes("type: 'host_assessment'"), '测试通知应复用考核通知类型')
   assert.ok(xiaoxi.includes("item0.test ? '月度考核通知（测试）'"), '消息中心应区分测试通知')
 })
+
+test('系统通知统一为账号/帖子治理卡片布局', () => {
+  const xiaoxi = fs.readFileSync(path.join(__dirname, '../miniprogram/pages/message/xiaoxi/xiaoxi.wxml'), 'utf8')
+  const messageService = fs.readFileSync(path.join(__dirname, '../miniprogram/services/message-service.js'), 'utf8')
+  for (const type of ['announcement', 'host_grant', 'host_assessment', 'campus_auth']) {
+    assert.ok(xiaoxi.includes(`item0.type==='${type}'`), `${type} 应进入统一系统卡片`)
+  }
+  assert.ok(xiaoxi.includes('system-notice-text'), '系统通知内容应支持多行展示')
+  assert.ok(messageService.includes("'campus_auth'"), '学籍认证通知应归入系统通知分类')
+})

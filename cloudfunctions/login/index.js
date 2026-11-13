@@ -588,7 +588,7 @@ async function handleUserAction(event, openid) {
     const targetId = typeof event.id === 'string' ? event.id.trim() : ''
     const targetPostId = typeof event.postId === 'string' ? event.postId.trim() : ''
     const targetTab = typeof event.tab === 'string' ? event.tab.trim() : ''
-    const isSystemType = (t) => ['jubao', 'post_moderation', 'user_restriction', 'announcement', 'host_grant', 'host_assessment', 'comment_moderation', 'post_audit_fail', 'post_network_retry'].includes(t)
+    const isSystemType = (t) => ['jubao', 'post_moderation', 'user_restriction', 'announcement', 'host_grant', 'host_assessment', 'campus_auth', 'comment_moderation', 'post_audit_fail', 'post_network_retry'].includes(t)
     const isOrderType = (t, isorder) => ['takeorder', 'order_reopened', 'order_completed', 'order_canceled'].includes(t) || Boolean(isorder)
 
     // 锁定本次标读请求的作用域 ID 集合，确保事务开始后新到达的通知绝不被意外误标已读

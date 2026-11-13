@@ -417,7 +417,7 @@ Page({
     }
 
     // 3. 系统公告、主持人权责变动或考核通知：弹窗阅读
-    if (type === 'announcement' || type === 'host_grant' || type === 'host_assessment') {
+    if (type === 'announcement' || type === 'host_grant' || type === 'host_assessment' || type === 'campus_auth') {
       wx.showModal({
         title: raw.name || '系统公告',
         content: raw.plnr || raw.content || '暂无详细内容',

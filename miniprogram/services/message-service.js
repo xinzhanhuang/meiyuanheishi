@@ -4,7 +4,7 @@ function records(value) {
 
 const SYSTEM_TYPES = new Set([
   'jubao', 'post_moderation', 'user_restriction', 'announcement',
-  'host_grant', 'host_assessment', 'comment_moderation',
+  'host_grant', 'host_assessment', 'campus_auth', 'comment_moderation',
   'post_audit_fail', 'post_network_retry'
 ])
 
