@@ -1,0 +1,47 @@
+<view class="ui-mask" wx:if="{{schoolModal.show}}" catchtouchmove="true">
+  <view class="ui-dialog school-modal-dialog">
+    <view class="ui-dialog-header">
+      <text class="ui-dialog-title">{{schoolModal.mode === 'edit' ? '编辑学校配置' : '新建校区 (初始为筹备中)'}}</text>
+    </view>
+    <scroll-view scroll-y="true" class="modal-scroll-area">
+      <view class="ui-dialog-body modal-form-body">
+        <view class="form-field-group" wx:if="{{schoolModal.mode === 'edit'}}">
+          <text class="field-label">学校 ID (永久固定，不可修改)</text>
+          <input class="ui-input input-disabled" value="{{schoolModal.form.schoolId}}" disabled="true"/>
+        </view>
+        <view class="form-field-group" wx:else>
+          <text class="field-label">学校 ID (唯一英文标识，创建后不可修改) *</text>
+          <input class="ui-input" placeholder="如 meiyuan, pku, thu" value="{{schoolModal.form.id}}" data-field="id" bindinput="onInput"/>
+        </view>
+        <view class="form-field-group">
+          <text class="field-label">学校全称 *</text>
+          <input class="ui-input" placeholder="如 梅园大学" value="{{schoolModal.form.name}}" data-field="name" bindinput="onInput"/>
+        </view>
+        <view class="form-field-group">
+          <text class="field-label">学校简称</text>
+          <input class="ui-input" placeholder="如 梅大" value="{{schoolModal.form.shortName}}" data-field="shortName" bindinput="onInput"/>
+        </view>
+        <view class="form-field-group">
+          <text class="field-label">所在城市</text>
+          <input class="ui-input" placeholder="如 广州 / 武汉" value="{{schoolModal.form.city}}" data-field="city" bindinput="onInput"/>
+        </view>
+        <view class="form-field-group">
+          <text class="field-label">学校简介</text>
+          <textarea class="ui-textarea form-textarea" placeholder="填写学校介绍与标语..." value="{{schoolModal.form.description}}" data-field="description" bindinput="onInput"></textarea>
+        </view>
+        <view class="form-field-group">
+          <text class="field-label">官方社群二维码 (URL/fileID)</text>
+          <input class="ui-input" placeholder="https:// 或 cloud://" value="{{schoolModal.form.communityQrCode}}" data-field="communityQrCode" bindinput="onInput"/>
+        </view>
+        <view class="form-field-group">
+          <text class="field-label">负责人联系方式</text>
+          <input class="ui-input" placeholder="微信/手机号/邮箱" value="{{schoolModal.form.contact}}" data-field="contact" bindinput="onInput"/>
+        </view>
+      </view>
+    </scroll-view>
+    <view class="ui-dialog-footer">
+      <button class="modal-btn-cancel" bindtap="close">取消</button>
+      <button class="modal-btn-confirm" bindtap="submit">{{schoolModal.mode === 'edit' ? '保存修改' : '确认创建'}}</button>
+    </view>
+  </view>
+</view>

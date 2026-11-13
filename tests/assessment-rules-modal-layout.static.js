@@ -6,9 +6,12 @@ const path = require('node:path')
 const root = path.join(__dirname, '..')
 
 test('assessment rules modal layout and styles are robustly defined', () => {
-  const wxml = fs.readFileSync(path.join(root, 'miniprogram/package-admin/pages/admin-governance/admin-governance.wxml'), 'utf8')
+  const wxml = fs.readFileSync(path.join(root, 'miniprogram/components/admin-assessment-rules/admin-assessment-rules.wxml'), 'utf8')
+  const pageWxml = fs.readFileSync(path.join(root, 'miniprogram/package-admin/pages/admin-governance/admin-governance.wxml'), 'utf8')
   const wxss = fs.readFileSync(path.join(root, 'miniprogram/package-admin/pages/admin-governance/admin-governance.wxss'), 'utf8')
   const commonWxss = fs.readFileSync(path.join(root, 'miniprogram/styles/common.wxss'), 'utf8')
+
+  assert.ok(pageWxml.includes('<admin-assessment-rules'), '页面应使用考核细则组件')
 
   // 1. WXML 结构具备完整的半屏抽屉与考核细则规范类
   assert.ok(wxml.includes('📋 校园主持人月度考核细则'))

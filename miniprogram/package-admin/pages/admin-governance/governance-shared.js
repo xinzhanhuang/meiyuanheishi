@@ -228,6 +228,34 @@ const sharedActions = {
     })
   },
 
+  handleSchoolInput(e) {
+    const detail = (e && e.detail) || {}
+    this.inputSchoolField({ currentTarget: { dataset: { field: detail.field || '' } }, detail: { value: detail.value || '' } })
+  },
+
+  handleAnnouncementInput(e) {
+    const detail = (e && e.detail) || {}
+    this.inputAnnouncementField({ currentTarget: { dataset: { field: detail.field || '' } }, detail: { value: detail.value || '' } })
+  },
+
+  handleSampleCategory(e) {
+    const key = (e && e.detail && e.detail.key) || ''
+    if (key) this.selectSampleCategory({ currentTarget: { dataset: { key } } })
+  },
+
+  handleSampleContent(e) {
+    this.inputSampleContent({ detail: { value: (e && e.detail && e.detail.value) || '' } })
+  },
+
+  handleSampleReason(e) {
+    this.inputSampleReason({ detail: { value: (e && e.detail && e.detail.value) || '' } })
+  },
+
+  handleSampleScope(e) {
+    const scope = (e && e.detail && e.detail.scope) || ''
+    if (scope) this.selectSampleScope({ currentTarget: { dataset: { scope } } })
+  },
+
   handlePinPanelCancel(e) {
     const postId = (e && e.detail && e.detail.postId) || ''
     if (postId) this.handleCancelPinNow({ currentTarget: { dataset: { postid: postId } } })

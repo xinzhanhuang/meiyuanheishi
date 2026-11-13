@@ -51,10 +51,12 @@ test('管理后台性能与运营大盘优化验证', async (t) => {
     assert.ok(wxss.includes('.btn-sample-v2') && wxss.includes('.btn-restore-v2'), '存为样本与恢复显示采用统一尺寸规范')
 
     // 半屏抽屉弹窗 (Bottom Sheet) 结构
-    assert.ok(wxml.includes('sample-bottom-sheet'), '必须存在样本半屏抽屉组件 sample-bottom-sheet')
-    assert.ok(wxml.includes('category-chip-grid'), '必须提供违规类型分类选择')
-    assert.ok(wxml.includes('selectSampleCategory'), '支持点击选择违规类型')
-    assert.ok(wxml.includes('submitSampleModal'), '支持半屏抽屉表单提交')
+    const sampleWxml = fs.readFileSync(path.resolve(__dirname, '../miniprogram/components/admin-sample-sheet/admin-sample-sheet.wxml'), 'utf8')
+    assert.ok(wxml.includes('<admin-sample-sheet'), '页面应使用样本半屏抽屉组件')
+    assert.ok(sampleWxml.includes('sample-bottom-sheet'), '必须存在样本半屏抽屉组件 sample-bottom-sheet')
+    assert.ok(sampleWxml.includes('category-chip-grid'), '必须提供违规类型分类选择')
+    assert.ok(sampleWxml.includes('bindtap="onCategory"'), '支持点击选择违规类型')
+    assert.ok(sampleWxml.includes('bindtap="submit"'), '支持半屏抽屉表单提交')
 
     // JS 状态与处理逻辑
     assert.ok(js.includes('showSampleModal'), 'JS 维护 showSampleModal 弹窗显隐状态')

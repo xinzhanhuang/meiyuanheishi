@@ -1,0 +1,66 @@
+<view class="ui-sheet-mask {{showAssessmentRulesModal ? 'active' : ''}}" wx:if="{{showAssessmentRulesModal}}" bindtap="close" catchtouchmove="true">
+  <view class="ui-sheet rules-sheet-dialog" catchtap="true">
+    <view class="ui-sheet-handle"></view>
+    <view class="ui-sheet-header">
+      <text class="ui-sheet-title">📋 校园主持人月度考核细则</text>
+      <view class="ui-sheet-close" bindtap="close">✕</view>
+    </view>
+    <scroll-view class="ui-sheet-body rules-dialog-body" scroll-y="true" enhanced="{{true}}" show-scrollbar="{{false}}">
+      <view class="rule-section-item">
+        <view class="rule-title-row">
+          <text class="rule-num-badge">1</text>
+          <text class="rule-item-title">考核目的与初心</text>
+        </view>
+        <text class="rule-item-desc">校园主持人是校区讨论氛围与互助秩序的领头人。设立轻量考核旨在鼓励主持人保持基础活跃，带动校友真实互动，营造清朗校园社区环境。</text>
+      </view>
+
+      <view class="rule-section-item">
+        <view class="rule-title-row">
+          <text class="rule-num-badge">2</text>
+          <text class="rule-item-title">核心达标要求（五帖五评）</text>
+        </view>
+        <text class="rule-item-desc">每个自然月内，主持人在本校区需累计完成：</text>
+        <view class="rule-detail-card">
+          <view class="rule-sub-row">
+            <text class="sub-icon">📝</text>
+            <view class="sub-text-col">
+              <text class="sub-title">有效发帖 ≥ 5 篇</text>
+              <text class="sub-desc">正常公开的校园日常贴、投票或互助帖；被举报违规下架或自行删除的内容不计入。</text>
+            </view>
+          </view>
+          <view class="rule-sub-row">
+            <text class="sub-icon">💬</text>
+            <view class="sub-text-col">
+              <text class="sub-title">有效评论 ≥ 5 条</text>
+              <text class="sub-desc">公开参与其他同学的讨论与热心互动；5分钟内的重复灌水内容不计入有效评论。</text>
+            </view>
+          </view>
+        </view>
+      </view>
+
+      <view class="rule-section-item">
+        <view class="rule-title-row">
+          <text class="rule-num-badge">3</text>
+          <text class="rule-item-title">新人免考保护期</text>
+        </view>
+        <text class="rule-item-desc">被任命为校园主持人的<text class="rule-highlight">当月享受免考保护</text>，便于熟悉社区治理。次月 1 日 00:00 起正式进入月度考核统计。</text>
+      </view>
+
+      <view class="rule-section-item">
+        <view class="rule-title-row">
+          <text class="rule-num-badge">4</text>
+          <text class="rule-item-title">统计周期与奖惩机制</text>
+        </view>
+        <view class="rule-point-list">
+          <view class="point-row"><text class="bullet">•</text><text><text class="point-bold">统计周期：</text>每月 1 日 00:00 至当月最后一日 23:59:59。</text></view>
+          <view class="point-row"><text class="bullet">•</text><text><text class="point-bold">正常达标：</text>当月完成 5 帖 5 评自动达标留任，次月重新统计。</text></view>
+          <view class="point-row"><text class="bullet">•</text><text><text class="point-bold">首次未达标：</text>系统发出履职提醒（Warning），保留职务。</text></view>
+          <view class="point-row"><text class="bullet">•</text><text><text class="point-bold">连续2月未达标：</text>小主持自动撤免（大主持进入开放挑战）。</text></view>
+        </view>
+      </view>
+    </scroll-view>
+    <view class="ui-sheet-footer">
+      <button class="ui-sheet-btn-confirm" bindtap="close">我知道了</button>
+    </view>
+  </view>
+</view>

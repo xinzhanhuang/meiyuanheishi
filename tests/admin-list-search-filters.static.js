@@ -15,7 +15,8 @@ test('内容治理与申诉列表提供搜索和筛选工具栏', () => {
   assert.ok(wxml.includes('selectContentPostType'), '内容列表应支持类型筛选')
   assert.ok(wxml.includes('scope="appeal"'), '申诉列表应支持关键词搜索')
   assert.ok(wxml.includes('filter-chip'), '应提供筛选胶囊')
-  assert.ok(wxss.includes('.list-search-box'), '应定义搜索框样式')
+  const searchWxss = fs.readFileSync(path.join(__dirname, '../miniprogram/components/admin-search-bar/admin-search-bar.wxss'), 'utf8')
+  assert.ok(searchWxss.includes('.asb-box'), '应定义搜索框样式')
   assert.ok(wxss.includes('.filter-chip.active'), '应定义筛选选中态样式')
 })
 
@@ -284,4 +285,12 @@ test('置顶面板组件化，去除 Tab10 与内容子段重复结构', () => {
   assert.ok(wxml.includes('<admin-pin-panel'), '页面应使用置顶面板组件')
   assert.equal((wxml.match(/<admin-pin-panel/g) || []).length, 2, '内容子段与小主持置顶页共用组件')
   assert.ok(wxml.includes("contentSubTab === 'pins'"), '内容子段仍按 pins 条件渲染')
+})
+
+test('管理端弹窗完成组件化', () => {
+  const names = ['admin-announcement-sheet', 'admin-assessment-rules', 'admin-sample-sheet', 'admin-school-sheet']
+  for (const name of names) {
+    assert.ok(fs.existsSync(path.join(__dirname, `../miniprogram/components/${name}/${name}.wxml`)), `${name} 应存在`)
+    assert.ok(wxml.includes(`<${name}`), `${name} 应在页面使用`)
+  }
 })

@@ -560,24 +560,6 @@ page {
   box-shadow: 0 0 0 2rpx #0f172a;
 }
 
-.tab-item {
-  flex-shrink: 0;
-  text-align: center;
-  padding: 26rpx 28rpx;
-  font-size: 28rpx;
-  color: #646a73;
-  position: relative;
-  font-weight: 500;
-  display: inline-flex;
-  align-items: center;
-  justify-content: center;
-}
-
-.tab-item.active {
-  color: #1f2329;
-  font-weight: 700;
-}
-
 .badge-dot {
   position: absolute;
   top: 18rpx;
@@ -2163,12 +2145,6 @@ page {
   border-radius: 8rpx;
 }
 
-.badge-host {
-  color: #6b21a8;
-  background: #f3e8ff;
-  border: 1rpx solid #e9d5ff;
-}
-
 .badge-ai {
   color: #0369a1;
   background: #e0f2fe;
@@ -2187,22 +2163,6 @@ page {
 .todo-time-v2 {
   font-size: 22rpx;
   color: #94a3b8;
-}
-
-.todo-reason-box {
-  margin-bottom: 14rpx;
-  font-size: 24rpx;
-  line-height: 1.45;
-}
-
-.reason-prefix {
-  color: #64748b;
-  font-size: 24rpx;
-}
-
-.reason-highlight {
-  color: #dc2626;
-  font-weight: 600;
 }
 
 .todo-post-clamp {
@@ -2258,12 +2218,6 @@ page {
   color: #2563eb;
   margin-left: 10rpx;
   white-space: nowrap;
-}
-
-.todo-actions-v2 {
-  display: flex;
-  gap: 16rpx;
-  margin-top: 14rpx;
 }
 
 .btn-todo-danger {
@@ -4583,12 +4537,6 @@ page {
 }
 
 /* 4. 工具栏与筛选统一 */
-.list-search-box {
-  height: 72rpx !important;
-  border-radius: 16rpx !important;
-  background: var(--admin-fill) !important;
-}
-
 .filter-chip {
   min-height: 52rpx;
   padding: 0 24rpx;
@@ -4601,8 +4549,7 @@ page {
 
 /* 5. 表单输入统一高度与圆角 */
 .form-input,
-.appoint-form-card input,
-.sample-form-input {
+.appoint-form-card input {
   height: 72rpx !important;
   border-radius: 16rpx !important;
   font-size: 26rpx !important;
@@ -4668,8 +4615,7 @@ page {
 
 .card-actions,
 .ann-actions-v2,
-.appeal-actions-v2,
-.todo-actions-v2 {
+.appeal-actions-v2 {
   flex-wrap: wrap;
   gap: 12rpx;
 }
@@ -4689,7 +4635,6 @@ page {
 .action-right button,
 .ann-actions-v2 button,
 .appeal-actions-v2 button,
-.todo-actions-v2 button,
 .card-actions button {
   flex-shrink: 0;
   white-space: nowrap;
