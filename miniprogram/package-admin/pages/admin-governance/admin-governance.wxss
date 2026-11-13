@@ -1,3 +1,53 @@
+/* 普通举报列表（待办 Tab） */
+.admin-list-section {
+  margin-bottom: 8rpx;
+}
+
+.report-card-v2 {
+  margin: 0 20rpx 16rpx;
+  padding: 20rpx;
+  background: var(--admin-surface);
+  border-radius: var(--admin-radius);
+}
+
+.report-head {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  margin-bottom: 12rpx;
+}
+
+.badge-report {
+  color: #b91c1c;
+  background: #fee2e2;
+}
+
+.report-count {
+  font-size: 22rpx;
+  color: var(--admin-muted);
+}
+
+.report-post-text {
+  display: block;
+  font-size: 26rpx;
+  line-height: 1.5;
+  color: #1e293b;
+  word-break: break-all;
+}
+
+.report-reason {
+  display: block;
+  margin-top: 10rpx;
+  font-size: 24rpx;
+  color: #b45309;
+}
+
+.report-actions {
+  display: flex;
+  justify-content: flex-end;
+  margin-top: 16rpx;
+}
+
 /* ============================================================
    列表工具栏：搜索 + 筛选（内容治理 / 申诉复议共用）
    ============================================================ */

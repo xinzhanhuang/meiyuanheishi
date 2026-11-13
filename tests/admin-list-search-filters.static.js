@@ -55,3 +55,17 @@ test('管理端空状态收敛为统一模板', () => {
   assert.ok(wxml.indexOf('<template name="adminEmptyState">') < wxml.indexOf('is="adminEmptyState"'), '模板定义应先于使用')
   assert.ok(wxss.includes('.empty-state'), '空状态样式仍由页面样式提供')
 })
+
+test('举报数字与列表对齐：普通举报有待办列表、红点与下钻落点一致', () => {
+  const service = require('node:fs').readFileSync(require('node:path').join(__dirname, '../miniprogram/services/admin-service.js'), 'utf8')
+  const moderation = require('node:fs').readFileSync(require('node:path').join(__dirname, '../miniprogram/package-admin/pages/admin-governance/governance-moderation.js'), 'utf8')
+  const hq = require('node:fs').readFileSync(require('node:path').join(__dirname, '../miniprogram/package-admin/pages/admin-governance/governance-hq.js'), 'utf8')
+  assert.ok(service.includes("adminAction('listReports'"), '服务层应提供 listReports')
+  assert.ok(moderation.includes('loadPendingReports'), '页面应加载普通举报列表')
+  assert.ok(wxml.includes('普通举报（'), '待办页应展示普通举报区块')
+  assert.ok(wxml.includes('report-card-v2'), '普通举报应有独立卡片样式')
+  assert.ok(wxml.includes('reports.length > 0 || aiSuggestions.length > 0'), '举报 Tab 红点应同时包含举报与吹哨')
+  assert.ok(hq.includes('_preferredTabForSchool'), '从平台进入院校时应优先落到有待办的 Tab')
+  assert.ok(hq.includes('_rememberScope(schoolId, tab)'), '卡片下钻也应写入现场记忆')
+  assert.ok(hq.includes('_rememberScope(\'platform\', 5)'), '返回平台应更新现场记忆')
+})

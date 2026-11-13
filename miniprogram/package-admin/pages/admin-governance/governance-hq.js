@@ -241,6 +241,15 @@ module.exports = ({ adminService }) => ({
     return this.loadHqHome(false).finally(() => this.setData({ loading: false }))
   },
 
+  // 从平台总览进入某校时，优先落到有待办的 tab（举报/吹哨 → 1，申诉 → 2，团队 → 3）
+  _preferredTabForSchool(summary) {
+    if (!summary) return 0
+    if ((summary.pendingReports || 0) > 0 || (summary.pendingSuggestions || 0) > 0) return 1
+    if ((summary.pendingAppeals || 0) > 0) return 2
+    if ((summary.pendingApplications || 0) > 0 || (summary.pendingCampusAuth || 0) > 0) return 3
+    return 0
+  },
+
   // 记住上次访问的院校与 tab，重新进入管理中心时恢复
   _rememberScope(scope, tab) {
     try {
@@ -273,8 +282,8 @@ module.exports = ({ adminService }) => ({
         }
       }
       const school = this.data.schools[idx] || {}
-      const targetTab = this.data.currentTab === 5 ? 0 : this.data.currentTab
       const schoolSummary = this.data.hqSchools.find(item => item.schoolId === schoolId) || null
+      const targetTab = this.data.currentTab === 5 ? this._preferredTabForSchool(schoolSummary) : this.data.currentTab
       this.setData({
         primaryScope: schoolId,
         currentSchoolId: schoolId,
@@ -326,6 +335,7 @@ module.exports = ({ adminService }) => ({
       isHqDrilled: true,
       schoolSummary: fromHome
     })
+    this._rememberScope(schoolId, tab)
     this.loadCurrentTabData()
   },
 
@@ -338,6 +348,7 @@ module.exports = ({ adminService }) => ({
       isHqDrilled: false,
       currentTab: 5
     })
+    this._rememberScope('platform', 5)
     this.loadPlatformOverview()
   },
 

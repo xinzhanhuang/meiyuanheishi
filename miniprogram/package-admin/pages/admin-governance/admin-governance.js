@@ -535,8 +535,9 @@ Page({
           }))
         }
 
+        const reports = await this.loadPendingReports(schoolId)
         this.setData({
-          reports: [],
+          reports: Array.isArray(reports) ? reports : [],
           aiSuggestions: suggestions || []
         })
       } else if (this.data.currentTab === 2) {

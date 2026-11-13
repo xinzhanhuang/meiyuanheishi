@@ -68,9 +68,11 @@ async function getHqHome(event, actor, roleRecords, requestId) {
       _.or([{ 'ss_xx.reportStatus': _.exists(false) },
         { 'ss_xx.reportStatus': null }, { 'ss_xx.reportStatus': 'pending' }])
     ]))
+    // 与 listHostPosts 的隐藏口径保持一致：累计举报达阈值但未写状态的老帖也算
     const hiddenQuery = schoolWhere(schoolId, _.or([
       { status: 'hidden' },
-      { moderationStatus: 'hidden' }
+      { moderationStatus: 'hidden' },
+      { 'ss_xx.jubao.1': _.gt(9) }
     ]))
     const [users, activeUsers, newPosts, pendingApplications, pendingCampusAuth, postReports,
       commentReports, suggestions, assessmentErrors, appealsCount, hiddenPostsRes] = await Promise.all([

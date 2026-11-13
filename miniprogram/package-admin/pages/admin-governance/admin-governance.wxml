@@ -58,7 +58,7 @@
         </view>
         <view class="stat-divider"></view>
         <view class="stat-col" bindtap="switchTab" data-tab="1">
-          <text class="stat-val">{{(isHq && !isHqDrilled) ? (hqTotalSuggestions || 0) : (aiSuggestions.length || 0)}}</text>
+          <text class="stat-val">{{(isHq && !isHqDrilled) ? ((hqTotalSuggestions || 0) + (hqTotalReports || 0)) : (aiSuggestions.length + reports.length)}}</text>
           <text class="stat-name">待办复核</text>
         </view>
         <view class="stat-divider" wx:if="{{isBigHost || isHq}}"></view>
@@ -249,7 +249,7 @@
         </view>
         <view class="sub-tab-chip {{currentTab === 1 ? 'active' : ''}}" data-tab="1" bindtap="switchTab">
           <text>举报待办</text>
-          <view class="chip-dot badge-dot" wx:if="{{aiSuggestions.length > 0 || (schoolSummary && schoolSummary.pendingSuggestions > 0)}}"></view>
+          <view class="chip-dot badge-dot" wx:if="{{reports.length > 0 || aiSuggestions.length > 0 || (schoolSummary && (schoolSummary.pendingSuggestions > 0 || schoolSummary.pendingReports > 0))}}"></view>
         </view>
         <view class="sub-tab-chip {{currentTab === 2 ? 'active' : ''}}" data-tab="2" bindtap="switchTab">
           <text>申诉复议</text>
@@ -638,8 +638,6 @@
 
       <!-- 单校大主持视角 / 总部已下钻视角：仅展示小主持建议封禁的帖子！ -->
       <block wx:else>
-        <template wx:if="{{adminFilter.isEmpty(aiSuggestions, suggestionSearchKeyword, 'postText,reason,postSummary.nr,userName,nickName')}}" is="adminEmptyState" data="{{size: 'lg', icon: '✅', title: '当前校区暂无小主持建议待办', desc: '普通举报达到10次将由系统自动隐藏'}}" />
-
         <!-- 小主持高权吹哨 / 建议封禁卡片 (仅展示小主持吹哨，不展示普通举报) -->
         <view class="list-toolbar">
             <view class="list-search-box">
@@ -648,6 +646,23 @@
               <text class="list-search-clear" wx:if="{{suggestionSearchKeyword}}" data-scope="suggestion" bindtap="clearAdminListSearch">✕</text>
             </view>
           </view>
+          <view class="admin-list-section" wx:if="{{reports.length > 0}}">
+            <view class="section-heading">普通举报（{{reports.length}}）</view>
+            <view class="report-card-v2" wx:for="{{adminFilter.filterList(reports, suggestionSearchKeyword, 'postText,reason,authorName')}}" wx:key="_id">
+              <view class="report-head">
+                <text class="badge-tag badge-report">🚨 普通举报</text>
+                <text class="report-count">累计 {{item.reportCount || 1}} 次</text>
+              </view>
+              <text class="report-post-text">{{item.postText || item.targetContent || '原帖内容详情 · 点击查看'}}</text>
+              <text class="report-reason" wx:if="{{item.reason}}">举报理由：{{item.reason}}</text>
+              <view class="report-actions">
+                <button class="btn-sub" size="mini" data-id="{{item.postId}}" data-collection="{{item.collectionName || 'ss'}}" data-schoolid="{{item.schoolId}}" bindtap="viewPostDetail">查看原帖</button>
+              </view>
+            </view>
+            <view class="empty-state-sm" wx:if="{{adminFilter.isEmpty(reports, suggestionSearchKeyword, 'postText,reason,authorName')}}">没有匹配的普通举报</view>
+          </view>
+
+          <view class="section-heading" wx:if="{{aiSuggestions.length > 0}}">小主持吹哨（{{aiSuggestions.length}}）</view>
           <view class="todo-card-v2" wx:for="{{adminFilter.filterList(aiSuggestions, suggestionSearchKeyword, 'postText,reason,postSummary.nr,userName,nickName')}}" wx:key="_id">
           <view class="todo-header-v2">
             <view class="todo-badge-group">
@@ -682,6 +697,8 @@
             <button class="btn-todo-ignore" size="mini" data-id="{{item._id}}" data-source="{{item.sourceType}}" bindtap="handleIgnoreAiSuggestion">驳回建议</button>
           </view>
         </view>
+        <template wx:if="{{adminFilter.isEmpty(reports, suggestionSearchKeyword, 'postText,reason,authorName') && adminFilter.isEmpty(aiSuggestions, suggestionSearchKeyword, 'postText,reason,postSummary.nr,userName,nickName')}}" is="adminEmptyState" data="{{size: 'lg', icon: '✅', title: suggestionSearchKeyword ? '没有匹配的待办' : '当前校区暂无待处理举报或建议', desc: '普通举报与吹哨建议都会汇总在这里'}}" />
+
       </block>
     </view>
 
