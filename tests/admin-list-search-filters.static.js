@@ -56,16 +56,17 @@ test('管理端空状态收敛为统一模板', () => {
   assert.ok(wxss.includes('.empty-state'), '空状态样式仍由页面样式提供')
 })
 
-test('举报数字与列表对齐：普通举报有待办列表、红点与下钻落点一致', () => {
-  const service = require('node:fs').readFileSync(require('node:path').join(__dirname, '../miniprogram/services/admin-service.js'), 'utf8')
-  const moderation = require('node:fs').readFileSync(require('node:path').join(__dirname, '../miniprogram/package-admin/pages/admin-governance/governance-moderation.js'), 'utf8')
-  const hq = require('node:fs').readFileSync(require('node:path').join(__dirname, '../miniprogram/package-admin/pages/admin-governance/governance-hq.js'), 'utf8')
-  assert.ok(service.includes("adminAction('listReports'"), '服务层应提供 listReports')
-  assert.ok(moderation.includes('loadPendingReports'), '页面应加载普通举报列表')
-  assert.ok(wxml.includes('普通举报（'), '待办页应展示普通举报区块')
-  assert.ok(wxml.includes('report-card-v2'), '普通举报应有独立卡片样式')
-  assert.ok(wxml.includes('reports.length > 0 || aiSuggestions.length > 0'), '举报 Tab 红点应同时包含举报与吹哨')
-  assert.ok(hq.includes('_preferredTabForSchool'), '从平台进入院校时应优先落到有待办的 Tab')
-  assert.ok(hq.includes('_rememberScope(schoolId, tab)'), '卡片下钻也应写入现场记忆')
-  assert.ok(hq.includes('_rememberScope(\'platform\', 5)'), '返回平台应更新现场记忆')
+test('举报待办只展示小主持下架建议，普通举报不计入待办数字', () => {
+  const service = fs.readFileSync(path.join(__dirname, '../miniprogram/services/admin-service.js'), 'utf8')
+  const hq = fs.readFileSync(path.join(__dirname, '../miniprogram/package-admin/pages/admin-governance/governance-hq.js'), 'utf8')
+  const jubao = fs.readFileSync(path.join(__dirname, '../cloudfunctions/jubao/index.js'), 'utf8')
+
+  assert.equal(wxml.includes('普通举报（'), false, '举报待办不再展示普通举报区块')
+  assert.equal(wxml.includes('data-type="reports"'), false, '平台待办胶囊不再包含普通举报')
+  assert.ok(wxml.includes('当前校区暂无小主持建议待办'), '举报待办只保留小主持下架建议')
+  assert.ok(hq.includes('s.unhandledCount = pSuggestions + pAppeals + pApplications + pCampusAuth'),
+    '院校未处理数不含普通举报')
+  assert.equal(hq.includes('hqTotalReports'), false, '平台待办总数不再统计普通举报')
+  assert.equal(service.includes("adminAction('listReports'"), false, '前端不再拉取普通举报列表')
+  assert.ok(jubao.includes("moderationSource: 'report_threshold'"), '普通举报仍由 10 次阈值自动隐藏')
 })

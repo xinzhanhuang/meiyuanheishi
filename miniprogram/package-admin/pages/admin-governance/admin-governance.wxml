@@ -58,7 +58,7 @@
         </view>
         <view class="stat-divider"></view>
         <view class="stat-col" bindtap="switchTab" data-tab="1">
-          <text class="stat-val">{{(isHq && !isHqDrilled) ? ((hqTotalSuggestions || 0) + (hqTotalReports || 0)) : (aiSuggestions.length + reports.length)}}</text>
+          <text class="stat-val">{{(isHq && !isHqDrilled) ? (hqTotalSuggestions || 0) : (aiSuggestions.length || 0)}}</text>
           <text class="stat-name">待办复核</text>
         </view>
         <view class="stat-divider" wx:if="{{isBigHost || isHq}}"></view>
@@ -249,7 +249,7 @@
         </view>
         <view class="sub-tab-chip {{currentTab === 1 ? 'active' : ''}}" data-tab="1" bindtap="switchTab">
           <text>举报待办</text>
-          <view class="chip-dot badge-dot" wx:if="{{reports.length > 0 || aiSuggestions.length > 0 || (schoolSummary && (schoolSummary.pendingSuggestions > 0 || schoolSummary.pendingReports > 0))}}"></view>
+          <view class="chip-dot badge-dot" wx:if="{{aiSuggestions.length > 0 || (schoolSummary && schoolSummary.pendingSuggestions > 0)}}"></view>
         </view>
         <view class="sub-tab-chip {{currentTab === 2 ? 'active' : ''}}" data-tab="2" bindtap="switchTab">
           <text>申诉复议</text>
@@ -326,16 +326,6 @@
               <text class="chip-arrow">›</text>
             </view>
           </view>
-          <view class="overview-todo-chip" data-type="reports" bindtap="handleTodoCategoryTap">
-            <view class="chip-main">
-              <text class="chip-icon">🚨</text>
-              <text class="chip-title">内容普通举报</text>
-            </view>
-            <view class="chip-badge-group">
-              <text class="chip-num {{hqTotalReports > 0 ? 'text-danger' : 'text-gray'}}">{{hqTotalReports || 0}}</text>
-              <text class="chip-arrow">›</text>
-            </view>
-          </view>
           <view class="overview-todo-chip" data-type="suggestions" bindtap="handleTodoCategoryTap">
             <view class="chip-main">
               <text class="chip-icon">⚠️</text>
@@ -383,7 +373,6 @@
           <block wx:for="{{hqTodoSchools}}" wx:key="schoolId">
             <view class="hq-school-todo-item">
               <text class="hq-school-title">{{item.name}}</text>
-              <view class="hq-todo" wx:if="{{item.pendingReports > 0}}" data-schoolid="{{item.schoolId}}" data-tab="1" bindtap="openHqSchool">未处理举报 · {{item.pendingReports}} ›</view>
               <view class="hq-todo" wx:if="{{item.pendingSuggestions > 0}}" data-schoolid="{{item.schoolId}}" data-tab="1" bindtap="openHqSchool">违规内容待复核 · {{item.pendingSuggestions}} ›</view>
               <view class="hq-todo" wx:if="{{item.pendingAppeals > 0}}" data-schoolid="{{item.schoolId}}" data-tab="2" bindtap="openHqSchool">申诉待复议 · {{item.pendingAppeals}} ›</view>
               <view class="hq-todo" wx:if="{{item.bigHostConflict}}" data-schoolid="{{item.schoolId}}" data-tab="3" bindtap="openHqSchool">大主持授权异常，待核查 ›</view>
@@ -646,23 +635,6 @@
               <text class="list-search-clear" wx:if="{{suggestionSearchKeyword}}" data-scope="suggestion" bindtap="clearAdminListSearch">✕</text>
             </view>
           </view>
-          <view class="admin-list-section" wx:if="{{reports.length > 0}}">
-            <view class="section-heading">普通举报（{{reports.length}}）</view>
-            <view class="report-card-v2" wx:for="{{adminFilter.filterList(reports, suggestionSearchKeyword, 'postText,reason,authorName')}}" wx:key="_id">
-              <view class="report-head">
-                <text class="badge-tag badge-report">🚨 普通举报</text>
-                <text class="report-count">累计 {{item.reportCount || 1}} 次</text>
-              </view>
-              <text class="report-post-text">{{item.postText || item.targetContent || '原帖内容详情 · 点击查看'}}</text>
-              <text class="report-reason" wx:if="{{item.reason}}">举报理由：{{item.reason}}</text>
-              <view class="report-actions">
-                <button class="btn-sub" size="mini" data-id="{{item.postId}}" data-collection="{{item.collectionName || 'ss'}}" data-schoolid="{{item.schoolId}}" bindtap="viewPostDetail">查看原帖</button>
-              </view>
-            </view>
-            <view class="empty-state-sm" wx:if="{{adminFilter.isEmpty(reports, suggestionSearchKeyword, 'postText,reason,authorName')}}">没有匹配的普通举报</view>
-          </view>
-
-          <view class="section-heading" wx:if="{{aiSuggestions.length > 0}}">小主持吹哨（{{aiSuggestions.length}}）</view>
           <view class="todo-card-v2" wx:for="{{adminFilter.filterList(aiSuggestions, suggestionSearchKeyword, 'postText,reason,postSummary.nr,userName,nickName')}}" wx:key="_id">
           <view class="todo-header-v2">
             <view class="todo-badge-group">
@@ -697,7 +669,7 @@
             <button class="btn-todo-ignore" size="mini" data-id="{{item._id}}" data-source="{{item.sourceType}}" bindtap="handleIgnoreAiSuggestion">驳回建议</button>
           </view>
         </view>
-        <template wx:if="{{adminFilter.isEmpty(reports, suggestionSearchKeyword, 'postText,reason,authorName') && adminFilter.isEmpty(aiSuggestions, suggestionSearchKeyword, 'postText,reason,postSummary.nr,userName,nickName')}}" is="adminEmptyState" data="{{size: 'lg', icon: '✅', title: suggestionSearchKeyword ? '没有匹配的待办' : '当前校区暂无待处理举报或建议', desc: '普通举报与吹哨建议都会汇总在这里'}}" />
+        <template wx:if="{{adminFilter.isEmpty(aiSuggestions, suggestionSearchKeyword, 'postText,reason,postSummary.nr,userName,nickName')}}" is="adminEmptyState" data="{{size: 'lg', icon: '✅', title: suggestionSearchKeyword ? '没有匹配的建议' : '当前校区暂无小主持建议待办', desc: '普通举报达到 10 次将由系统自动隐藏'}}" />
 
       </block>
     </view>

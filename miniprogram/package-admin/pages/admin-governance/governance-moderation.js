@@ -17,21 +17,6 @@ module.exports = ({ adminService }) => ({
     }
   },
 
-  async loadPendingReports(schoolId) {
-    schoolId = schoolId || this.data.currentSchoolId
-    if (!schoolId || typeof adminService.listReports !== 'function') return []
-    try {
-      const reports = await adminService.listReports(schoolId)
-      if (schoolId === this.data.currentSchoolId) {
-        this.setData({ reports: Array.isArray(reports) ? reports : [] })
-      }
-      return Array.isArray(reports) ? reports : []
-    } catch (_) {
-      this.setData({ reports: [] })
-      return []
-    }
-  },
-
   async loadSpamSamplesAdmin() {
     if (typeof adminService.listSpamSamples !== 'function') return
     try {

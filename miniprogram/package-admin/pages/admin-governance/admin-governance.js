@@ -70,7 +70,6 @@ Page({
     postHasMore: false,
     postSkip: 0,
 
-    reports: [],
     aiSuggestions: [],
     appeals: [],
     hostGrants: [],
@@ -535,9 +534,7 @@ Page({
           }))
         }
 
-        const reports = await this.loadPendingReports(schoolId)
         this.setData({
-          reports: Array.isArray(reports) ? reports : [],
           aiSuggestions: suggestions || []
         })
       } else if (this.data.currentTab === 2) {

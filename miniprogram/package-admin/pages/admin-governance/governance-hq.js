@@ -158,7 +158,6 @@ module.exports = ({ adminService }) => ({
     const categoryTargets = {
       applications: { field: 'pendingApplications', tab: 3 },
       suggestions: { field: 'pendingSuggestions', tab: 1 },
-      reports: { field: 'pendingReports', tab: 1 },
       appeals: { field: 'pendingAppeals', tab: 2 },
       campusAuth: { field: 'pendingCampusAuth', tab: 3 }
     }
@@ -195,7 +194,7 @@ module.exports = ({ adminService }) => ({
         const pApplications = s.pendingApplications || 0
         const pSuggestions = s.pendingSuggestions || 0
         const pCampusAuth = s.pendingCampusAuth || 0
-        s.unhandledCount = pSuggestions + pAppeals + pApplications + pCampusAuth + (s.pendingReports || 0)
+        s.unhandledCount = pSuggestions + pAppeals + pApplications + pCampusAuth
         return s
       })
       const sumBy = key => schools.reduce((sum, s) => sum + (s[key] || 0), 0)
@@ -204,8 +203,7 @@ module.exports = ({ adminService }) => ({
       const hqTotalAppeals = sumBy('pendingAppeals')
       const hqTotalApplications = sumBy('pendingApplications')
       const hqTotalCampusAuth = sumBy('pendingCampusAuth')
-      const hqTotalReports = sumBy('pendingReports')
-      const hqTotalTodos = hqTotalSuggestions + hqTotalAppeals + hqTotalApplications + hqTotalCampusAuth + hqTotalReports
+      const hqTotalTodos = hqTotalSuggestions + hqTotalAppeals + hqTotalApplications + hqTotalCampusAuth
       const hqTodoSchools = schools
         .filter(item => (item.unhandledCount || 0) > 0)
         .sort((a, b) => (b.unhandledCount || 0) - (a.unhandledCount || 0))
@@ -218,7 +216,6 @@ module.exports = ({ adminService }) => ({
         hqTotalAppeals,
         hqTotalApplications,
         hqTotalCampusAuth,
-        hqTotalReports,
         hqTotalTodos,
         hqHomeHasMore: !!result.hasMore,
         hqHomeNextSkip: result.nextSkip || 0,
@@ -244,7 +241,7 @@ module.exports = ({ adminService }) => ({
   // 从平台总览进入某校时，优先落到有待办的 tab（举报/吹哨 → 1，申诉 → 2，团队 → 3）
   _preferredTabForSchool(summary) {
     if (!summary) return 0
-    if ((summary.pendingReports || 0) > 0 || (summary.pendingSuggestions || 0) > 0) return 1
+    if ((summary.pendingSuggestions || 0) > 0) return 1
     if ((summary.pendingAppeals || 0) > 0) return 2
     if ((summary.pendingApplications || 0) > 0 || (summary.pendingCampusAuth || 0) > 0) return 3
     return 0
