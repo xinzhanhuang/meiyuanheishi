@@ -240,6 +240,22 @@ module.exports = ({ adminService }) => ({
   },
 
   /**
+   * 普通举报：直接下架处理（原因标签）
+   */
+  handleHideReportedPost(e) {
+    const { id, schoolid, reason } = (e && e.currentTarget && e.currentTarget.dataset) || {}
+    if (!id || !schoolid) {
+      if (typeof wx.showToast === 'function') wx.showToast({ title: '帖子信息不完整', icon: 'none' })
+      return
+    }
+    this.promptAction('下架该帖子', reason ? `举报理由：${String(reason).slice(0, 30)}` : '请选择下架原因', async (tags) => {
+      await adminService.hideHostPost(id, schoolid, tags)
+      if (typeof wx.showToast === 'function') wx.showToast({ title: '已下架', icon: 'success' })
+      this.loadCurrentTabData()
+    })
+  },
+
+  /**
    * 审批申诉
    */
   handleDecideAppeal(e) {

@@ -101,3 +101,16 @@ test('管理员决策统一使用原因标签弹窗，不再弹输入框', () =>
   assert.ok(shared.includes('批准申诉'), '申诉通过应有专属标签')
   assert.ok(shared.includes('(封禁|冻结)'), '封禁驳回应有专属标签')
 })
+
+test('举报页卡片与内容治理卡片统一结构', () => {
+  const moderation = fs.readFileSync(path.join(__dirname, '../miniprogram/package-admin/pages/admin-governance/governance-moderation.js'), 'utf8')
+  const whistle = wxml.slice(wxml.indexOf('class="post-card-v2 todo-card-v2"'), wxml.indexOf('class="post-card-v2 todo-card-v2"') + 3000)
+  assert.ok(whistle.includes('post-header-v2'), '吹哨卡片应复用内容卡片头部')
+  assert.ok(whistle.includes('reason-strip-v2'), '吹哨卡片应有理由条')
+  assert.ok(whistle.includes('post-actions-v2'), '吹哨卡片应有统一操作区')
+  assert.ok(whistle.includes('action-left') && whistle.includes('action-right'), '按钮应左详情右操作')
+  const report = wxml.slice(wxml.indexOf('class="post-card-v2"'))
+  assert.ok(report.includes('post-header-v2') && report.includes('post-actions-v2'), '普通举报卡片应复用同一结构')
+  assert.ok(report.includes('handleHideReportedPost'), '普通举报卡片提供直接下架入口')
+  assert.ok(moderation.includes('handleHideReportedPost'), '下架举报帖子应走统一原因标签弹窗')
+})

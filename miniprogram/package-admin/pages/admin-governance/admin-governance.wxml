@@ -651,35 +651,40 @@
           </view>
           <template wx:if="{{adminFilter.isEmpty(aiSuggestions, suggestionSearchKeyword, 'postText,reason,postSummary.nr,userName,nickName')}}" is="adminEmptyState" data="{{size: 'lg', icon: '✅', title: suggestionSearchKeyword ? '没有匹配的建议' : '当前校区暂无吹哨举报', desc: '小主持提交的下架建议会汇总在这里'}}" />
 
-          <view class="todo-card-v2" wx:for="{{adminFilter.filterList(aiSuggestions, suggestionSearchKeyword, 'postText,reason,postSummary.nr,userName,nickName')}}" wx:key="_id">
-            <view class="todo-header-v2">
-              <view class="todo-badge-group">
-                <text class="badge-tag badge-host">🎖️ 小主持建议封禁</text>
-                <text class="badge-sub" wx:if="{{item.suggestedByName}}">吹哨人: {{item.suggestedByName}}</text>
-                <text class="badge-sub" wx:elif="{{item.riskScore}}">风险分: {{item.riskScore}}</text>
-              </view>
-              <text class="todo-time-v2">{{item.createdAt || '近期'}}</text>
-            </view>
-
-            <view class="todo-reason-box">
-              <text class="reason-prefix">建议理由：</text>
-              <text class="reason-highlight">{{item.reason || '疑似违规内容'}}</text>
-            </view>
-
-            <view class="todo-post-clamp" data-id="{{item.postId}}" data-collection="{{item.collectionName || 'ss'}}" data-schoolid="{{item.schoolId}}" bindtap="viewPostDetail">
-              <text class="clamp-icon">📄</text>
-              <view class="clamp-content">
-                <text class="clamp-text">{{(item.postSummary && item.postSummary.nr) || item.postText || item.targetContent || ((item.postSummary && item.postSummary.tp && item.postSummary.tp.length > 0) || (item.postImages && item.postImages.length > 0) ? '[配图动态 · 点击查看详情]' : '原帖内容详情 · 点击查看')}}</text>
-                <view class="clamp-imgs" wx:if="{{(item.postSummary && item.postSummary.tp && item.postSummary.tp.length > 0) || (item.postImages && item.postImages.length > 0)}}">
-                  <image class="clamp-img" wx:for="{{(item.postSummary && item.postSummary.tp) || item.postImages}}" wx:for-item="imgUrl" wx:key="*this" src="{{imgUrl}}" mode="aspectFill" catchtap="previewPostImage" data-urls="{{(item.postSummary && item.postSummary.tp) || item.postImages}}" data-current="{{imgUrl}}"></image>
+          <view class="post-card-v2 todo-card-v2" wx:for="{{adminFilter.filterList(aiSuggestions, suggestionSearchKeyword, 'postText,reason,postSummary.nr,userName,nickName')}}" wx:key="_id">
+            <view class="post-header-v2">
+              <view class="author-cell-v2">
+                <view class="admin-card-icon">🎖️</view>
+                <view class="author-meta-v2">
+                  <text class="author-name-v2">{{item.suggestedByName || '小主持'}}</text>
+                  <text class="post-time-v2">{{item.createdAt || '近期'}} · 吹哨举报</text>
                 </view>
               </view>
-              <text class="clamp-more">查看详情 ›</text>
+              <view class="status-pill status-pill-warn">待处理</view>
             </view>
 
-            <view class="todo-actions-v2">
-              <button class="btn-todo-danger" size="mini" data-id="{{item._id}}" data-postid="{{item.postId}}" data-source="{{item.sourceType}}" data-reason="{{item.reason}}" bindtap="handleAdoptAiSuggestion">采纳下架</button>
-              <button class="btn-todo-ignore" size="mini" data-id="{{item._id}}" data-source="{{item.sourceType}}" bindtap="handleIgnoreAiSuggestion">驳回建议</button>
+            <view class="post-body-v2" data-id="{{item.postId}}" data-collection="{{item.collectionName || 'ss'}}" data-schoolid="{{item.schoolId}}" bindtap="viewPostDetail">
+              <text class="post-text-v2">{{(item.postSummary && item.postSummary.nr) || item.postText || item.targetContent || ((item.postSummary && item.postSummary.tp && item.postSummary.tp.length > 0) || (item.postImages && item.postImages.length > 0) ? '[配图动态 · 点击查看详情]' : '原帖内容详情 · 点击查看')}}</text>
+            </view>
+
+            <view class="post-images-v2" wx:if="{{(item.postSummary && item.postSummary.tp && item.postSummary.tp.length > 0) || (item.postImages && item.postImages.length > 0)}}">
+              <image class="post-img-v2" wx:for="{{(item.postSummary && item.postSummary.tp) || item.postImages}}" wx:for-item="imgUrl" wx:key="*this" src="{{imgUrl}}" mode="aspectFill" catchtap="previewPostImage" data-urls="{{(item.postSummary && item.postSummary.tp) || item.postImages}}" data-current="{{imgUrl}}"></image>
+            </view>
+
+            <view class="reason-strip-v2">
+              <text class="strip-icon">🚩</text>
+              <text class="strip-lbl">建议理由：</text>
+              <text class="strip-val">{{item.reason || '疑似违规内容'}}</text>
+            </view>
+
+            <view class="post-actions-v2">
+              <view class="action-left" data-id="{{item.postId}}" data-collection="{{item.collectionName || 'ss'}}" data-schoolid="{{item.schoolId}}" bindtap="viewPostDetail">
+                <text class="view-detail-link">原帖详情 ›</text>
+              </view>
+              <view class="action-right">
+                <button class="btn-todo-danger" size="mini" data-id="{{item._id}}" data-postid="{{item.postId}}" data-source="{{item.sourceType}}" data-reason="{{item.reason}}" bindtap="handleAdoptAiSuggestion">采纳下架</button>
+                <button class="btn-todo-ignore" size="mini" data-id="{{item._id}}" data-source="{{item.sourceType}}" bindtap="handleIgnoreAiSuggestion">驳回建议</button>
+              </view>
             </view>
           </view>
         </block>
@@ -696,15 +701,39 @@
 
           <template wx:if="{{adminFilter.isEmpty(reports, reportSearchKeyword, 'postText,reason,authorName,schoolId')}}" is="adminEmptyState" data="{{size: 'lg', icon: '🚨', title: '暂无普通举报', desc: '1~9 次举报会保留在这里；满 10 次自动隐藏后转入违规内容'}}" />
 
-          <view class="report-card-v2" wx:for="{{adminFilter.filterList(reports, reportSearchKeyword, 'postText,reason,authorName,schoolId')}}" wx:key="_id">
-            <view class="report-head">
-              <text class="badge-tag badge-report">🚨 普通举报</text>
-              <text class="report-count">{{item.schoolId}} · 累计 {{item.reportCount || 1}} 次</text>
+          <view class="post-card-v2" wx:for="{{adminFilter.filterList(reports, reportSearchKeyword, 'postText,reason,authorName,schoolId')}}" wx:key="_id">
+            <view class="post-header-v2">
+              <view class="author-cell-v2">
+                <view class="admin-card-icon warning">🚨</view>
+                <view class="author-meta-v2">
+                  <text class="author-name-v2">{{item.authorName || '校园同学'}}</text>
+                  <text class="post-time-v2">{{item.schoolId}} · 累计 {{item.reportCount || 1}} 次举报</text>
+                </view>
+              </view>
+              <view class="status-pill status-pill-warn">待处理</view>
             </view>
-            <text class="report-post-text">{{item.postText || item.targetContent || '原帖内容详情 · 点击查看'}}</text>
-            <text class="report-reason" wx:if="{{item.reason}}">举报理由：{{item.reason}}</text>
-            <view class="report-actions">
-              <button class="btn-sub" size="mini" data-id="{{item.postId}}" data-collection="{{item.collectionName || 'ss'}}" data-schoolid="{{item.schoolId}}" bindtap="viewPostDetail">查看原帖</button>
+
+            <view class="post-body-v2" data-id="{{item.postId}}" data-collection="{{item.collectionName || 'ss'}}" data-schoolid="{{item.schoolId}}" bindtap="viewPostDetail">
+              <text class="post-text-v2">{{item.postText || item.targetContent || '原帖内容详情 · 点击查看'}}</text>
+            </view>
+
+            <view class="post-images-v2" wx:if="{{item.postImages && item.postImages.length > 0}}">
+              <image class="post-img-v2" wx:for="{{item.postImages}}" wx:for-item="imgUrl" wx:key="*this" src="{{imgUrl}}" mode="aspectFill" catchtap="previewPostImage" data-urls="{{item.postImages}}" data-current="{{imgUrl}}"></image>
+            </view>
+
+            <view class="reason-strip-v2" wx:if="{{item.reason}}">
+              <text class="strip-icon">🚨</text>
+              <text class="strip-lbl">举报理由：</text>
+              <text class="strip-val">{{item.reason}}</text>
+            </view>
+
+            <view class="post-actions-v2">
+              <view class="action-left" data-id="{{item.postId}}" data-collection="{{item.collectionName || 'ss'}}" data-schoolid="{{item.schoolId}}" bindtap="viewPostDetail">
+                <text class="view-detail-link">原帖详情 ›</text>
+              </view>
+              <view class="action-right">
+                <button class="btn-todo-danger" size="mini" data-id="{{item.postId}}" data-schoolid="{{item.schoolId}}" data-reason="{{item.reason}}" bindtap="handleHideReportedPost">下架处理</button>
+              </view>
             </view>
           </view>
         </block>
