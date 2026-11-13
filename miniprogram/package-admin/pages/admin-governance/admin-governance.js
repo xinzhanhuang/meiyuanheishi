@@ -31,6 +31,7 @@ Page({
     // 院校切换搜索抽屉
     schoolPickerOpen: false,
     schoolPickerKeyword: '',
+    schoolPickerOnlyTodo: false,
     schoolPickerList: [],
 
     // 平台总览：只渲染待办最多的前几所院校，避免院校多时首屏爆炸
@@ -226,11 +227,46 @@ Page({
       const curName = selectedSchool.name || selectedSchool.schoolName || curId
 
       const isPureSmallHost = roleInfo.isSmallHost && !roleInfo.isBigHost && !roleInfo.isHq
-      const defaultTab = this._options && this._options.tab != null
-        ? Number(this._options.tab) : (initial ? (roleInfo.isHq ? 5 : (isPureSmallHost ? 10 : 0)) : this.data.currentTab)
-
       const isDrilledFromOptions = Boolean(roleInfo.isHq && this._options && this._options.schoolId)
-      const primaryScope = roleInfo.isHq ? (isDrilledFromOptions ? this._options.schoolId : 'platform') : curId
+
+      // 记忆上次访问的院校与 tab（仅 HQ 且非外部指定下钻时生效）
+      let storedScope = ''
+      let storedTab = null
+      if (roleInfo.isHq && initial && !isDrilledFromOptions) {
+        try {
+          storedScope = wx.getStorageSync('admin_governance_scope') || ''
+          const rawTab = wx.getStorageSync('admin_governance_tab')
+          storedTab = rawTab !== '' && rawTab !== undefined && rawTab !== null && Number.isFinite(Number(rawTab)) ? Number(rawTab) : null
+        } catch (_) {}
+      }
+      const hasScopeMemory = Boolean(roleInfo.isHq && initial && !isDrilledFromOptions && storedScope && storedScope !== 'platform')
+      const primaryScope = roleInfo.isHq
+        ? (isDrilledFromOptions ? this._options.schoolId : (hasScopeMemory ? storedScope : 'platform'))
+        : curId
+
+      let defaultTab
+      if (this._options && this._options.tab != null) {
+        defaultTab = Number(this._options.tab)
+      } else if (!initial) {
+        defaultTab = this.data.currentTab
+      } else if (!roleInfo.isHq) {
+        defaultTab = isPureSmallHost ? 10 : 0
+      } else if (isDrilledFromOptions) {
+        defaultTab = 0
+      } else if (hasScopeMemory) {
+        defaultTab = [0, 1, 2, 3, 4].includes(storedTab) ? storedTab : 0
+      } else {
+        defaultTab = 5
+      }
+
+      const restoredSchool = hasScopeMemory
+        ? allowedSchools.find(item => (item.id || item.schoolId || item._id) === storedScope)
+        : null
+      const isScopeDrilled = roleInfo.isHq && primaryScope !== 'platform'
+      const scopeSchoolId = isScopeDrilled ? primaryScope : curId
+      const scopeSchoolName = isScopeDrilled
+        ? ((restoredSchool && (restoredSchool.name || restoredSchool.schoolName)) || this.data.currentSchoolName || primaryScope)
+        : curName
 
       this.setData({
         ready: true,
@@ -240,7 +276,7 @@ Page({
         isHq: roleInfo.isHq,
         isBigHost: roleInfo.isBigHost,
         isSmallHost: roleInfo.isSmallHost,
-        isHqDrilled: isDrilledFromOptions,
+        isHqDrilled: isScopeDrilled,
         primaryScope,
         smallHostSchoolIds: (ctx.v2 && ctx.v2.schools || [])
           .filter(item => item.role === 'small_host').map(item => item.schoolId),
@@ -248,9 +284,9 @@ Page({
           .filter(item => item.role === 'big_host').map(item => item.schoolId),
         schools: allowedSchools,
         schoolNames: allowedSchools.map(s => s.name || s.schoolName || s.id || s._id),
-        selectedSchoolIndex: selectedIdx,
-        currentSchoolId: curId,
-        currentSchoolName: curName,
+        selectedSchoolIndex: restoredSchool ? allowedSchools.indexOf(restoredSchool) : selectedIdx,
+        currentSchoolId: scopeSchoolId,
+        currentSchoolName: scopeSchoolName,
         currentTab: defaultTab,
         appeals: []
       })
@@ -288,6 +324,7 @@ Page({
       update.isHqDrilled = false
     }
     this.setData(update)
+    if (typeof this._rememberScope === 'function') this._rememberScope(this.data.primaryScope, tab)
     if (this.data.isHq && !this.data.isHqDrilled && (tab === 0 || tab === 1 || tab === 2 || tab === 3 || tab === 5 || tab === 10)) {
       this.loadHqHome(true)
     }

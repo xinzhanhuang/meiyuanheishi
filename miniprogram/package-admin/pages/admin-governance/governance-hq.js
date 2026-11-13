@@ -24,15 +24,22 @@ module.exports = ({ adminService }) => ({
 
   refreshSchoolPickerList(keyword) {
     const kw = String(keyword || '').trim().toLowerCase()
+    const onlyTodo = this.data.schoolPickerOnlyTodo === true
     const list = (this.data.hqSchools || [])
       .map(item => ({
         schoolId: item.schoolId,
         name: item.name || item.schoolId,
         unhandledCount: item.unhandledCount || 0
       }))
+      .filter(item => !onlyTodo || item.unhandledCount > 0)
       .filter(item => !kw || item.name.toLowerCase().indexOf(kw) !== -1 || String(item.schoolId).toLowerCase().indexOf(kw) !== -1)
       .sort((a, b) => (b.unhandledCount - a.unhandledCount) || String(a.name).localeCompare(String(b.name)))
     this.setData({ schoolPickerKeyword: keyword || '', schoolPickerList: list })
+  },
+
+  toggleSchoolPickerOnlyTodo() {
+    this.setData({ schoolPickerOnlyTodo: !this.data.schoolPickerOnlyTodo })
+    this.refreshSchoolPickerList(this.data.schoolPickerKeyword || '')
   },
 
   pickSchoolFromPicker(e) {
@@ -188,7 +195,7 @@ module.exports = ({ adminService }) => ({
         const pApplications = s.pendingApplications || 0
         const pSuggestions = s.pendingSuggestions || 0
         const pCampusAuth = s.pendingCampusAuth || 0
-        s.unhandledCount = pSuggestions + pAppeals + pApplications + pCampusAuth
+        s.unhandledCount = pSuggestions + pAppeals + pApplications + pCampusAuth + (s.pendingReports || 0)
         return s
       })
       const sumBy = key => schools.reduce((sum, s) => sum + (s[key] || 0), 0)
@@ -198,7 +205,7 @@ module.exports = ({ adminService }) => ({
       const hqTotalApplications = sumBy('pendingApplications')
       const hqTotalCampusAuth = sumBy('pendingCampusAuth')
       const hqTotalReports = sumBy('pendingReports')
-      const hqTotalTodos = hqTotalSuggestions + hqTotalAppeals + hqTotalApplications + hqTotalCampusAuth
+      const hqTotalTodos = hqTotalSuggestions + hqTotalAppeals + hqTotalApplications + hqTotalCampusAuth + hqTotalReports
       const hqTodoSchools = schools
         .filter(item => (item.unhandledCount || 0) > 0)
         .sort((a, b) => (b.unhandledCount || 0) - (a.unhandledCount || 0))
@@ -243,6 +250,7 @@ module.exports = ({ adminService }) => ({
         isHqDrilled: false,
         currentTab: 5
       })
+      this._rememberScope('platform', 5)
       this.loadPlatformOverview()
     } else {
       const schoolId = scope
@@ -267,6 +275,7 @@ module.exports = ({ adminService }) => ({
         currentTab: targetTab,
         schoolSummary
       })
+      this._rememberScope(schoolId, targetTab)
       this.loadCurrentTabData()
     }
   },

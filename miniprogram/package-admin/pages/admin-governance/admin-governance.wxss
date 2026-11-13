@@ -261,6 +261,48 @@ page {
   color: #94a3b8;
 }
 
+.school-picker-filter {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  height: 76rpx;
+  margin-top: 8rpx;
+}
+
+.school-picker-filter-label {
+  font-size: 26rpx;
+  color: #475569;
+}
+
+.school-picker-switch {
+  position: relative;
+  width: 72rpx;
+  height: 40rpx;
+  background: #e2e8f0;
+  border-radius: 20rpx;
+  transition: background 0.2s ease;
+}
+
+.school-picker-switch::after {
+  content: '';
+  position: absolute;
+  top: 4rpx;
+  left: 4rpx;
+  width: 32rpx;
+  height: 32rpx;
+  background: #ffffff;
+  border-radius: 50%;
+  transition: transform 0.2s ease;
+}
+
+.school-picker-switch.on {
+  background: #2563eb;
+}
+
+.school-picker-switch.on::after {
+  transform: translateX(32rpx);
+}
+
 .school-picker-list {
   flex: 1;
   min-height: 200rpx;

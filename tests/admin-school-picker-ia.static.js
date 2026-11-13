@@ -38,3 +38,30 @@ test('院校搜索抽屉具备完整的半屏样式', () => {
   assert.ok(wxss.includes('.school-picker-item'), '应定义院校行样式')
   assert.ok(wxss.includes('.school-picker-item.active'), '应定义当前院校高亮样式')
 })
+
+test('待办按严重程度排序，并支持只看有未处理的院校', () => {
+  const reportChip = wxml.indexOf('data-type="reports"')
+  const suggestionChip = wxml.indexOf('data-type="suggestions"')
+  const appealChip = wxml.indexOf('data-type="appeals"')
+  assert.ok(reportChip > -1 && suggestionChip > -1 && appealChip > -1, '三类待办胶囊都应存在')
+  assert.ok(reportChip < suggestionChip, '举报待办应排在小主持吹哨之前')
+  assert.ok(suggestionChip < appealChip, '吹哨应排在申诉之前')
+
+  const reportRow = wxml.indexOf('未处理举报 ·')
+  const suggestionRow = wxml.indexOf('违规内容待复核 ·')
+  const appealRow = wxml.indexOf('申诉待复议 ·')
+  assert.ok(reportRow > -1 && suggestionRow > -1 && appealRow > -1, '每校待办行应包含举报/复核/申诉')
+  assert.ok(reportRow < suggestionRow && suggestionRow < appealRow, '每校待办行按严重程度排序')
+
+  assert.ok(wxml.includes('toggleSchoolPickerOnlyTodo'), '院校抽屉应支持只看有未处理')
+  assert.ok(pageJs.includes('schoolPickerOnlyTodo'), '页面应维护只看有未处理开关')
+  assert.ok(hqJs.includes('item.unhandledCount > 0'), '过滤逻辑应按未处理数筛选')
+})
+
+test('总部会记住上次访问的院校与 tab', () => {
+  assert.ok(pageJs.includes('admin_governance_scope'), '应持久化上次院校')
+  assert.ok(pageJs.includes('admin_governance_tab'), '应持久化上次 tab')
+  assert.ok(pageJs.includes('hasScopeMemory'), '加载时应尝试恢复上次院校')
+  assert.ok(hqJs.includes('_rememberScope('), '切换院校/ tab 时应写入记忆')
+  assert.ok(hqJs.includes('pendingReports'), '院校未处理数应计入普通举报')
+})
