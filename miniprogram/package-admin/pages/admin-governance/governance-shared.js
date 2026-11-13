@@ -228,6 +228,23 @@ const sharedActions = {
     })
   },
 
+  handlePinPanelCancel(e) {
+    const postId = (e && e.detail && e.detail.postId) || ''
+    if (postId) this.handleCancelPinNow({ currentTarget: { dataset: { postid: postId } } })
+  },
+
+  handlePinPanelView(e) {
+    const id = (e && e.detail && e.detail.id) || ''
+    if (id) this.viewPostDetail({ currentTarget: { dataset: { id } } })
+  },
+
+  handlePinPanelPreview(e) {
+    const detail = (e && e.detail) || {}
+    if (detail.urls && detail.urls.length) {
+      this.previewPostImage({ currentTarget: { dataset: { urls: detail.urls, current: detail.current } } })
+    }
+  },
+
   onContentTabChange(e) {
     const key = (e && e.detail && e.detail.key) || ''
     if (key) this.switchContentSubTab({ currentTarget: { dataset: { tab: key } } })

@@ -13,6 +13,7 @@ const root = path.join(__dirname, '..')
 
 test('pin management displays quota rules and restricts history list to HQ view only', () => {
   const wxml = fs.readFileSync(path.join(root, 'miniprogram/package-admin/pages/admin-governance/admin-governance.wxml'), 'utf8')
+  const pinWxml = fs.readFileSync(path.join(root, 'miniprogram/components/admin-pin-panel/admin-pin-panel.wxml'), 'utf8')
   const js = [
     'miniprogram/package-admin/pages/admin-governance/admin-governance.js',
     'miniprogram/package-admin/pages/admin-governance/governance-moderation.js'
@@ -21,14 +22,15 @@ test('pin management displays quota rules and restricts history list to HQ view 
   const cfIndex = readAdminAction(path.join(root, 'cloudfunctions/adminAction'))
 
   // 1. WXML 包含置顶权限与额度卡片
-  assert.ok(wxml.includes('pin-quota-card'))
-  assert.ok(wxml.includes('置顶权限与本周额度'))
-  assert.ok(wxml.includes('大主持 · 每周2次'))
-  assert.ok(wxml.includes('小主持 · 每周1次'))
-  assert.ok(wxml.includes('quota-remaining-pill'))
+  assert.ok(pinWxml.includes('pin-quota-card'))
+  assert.ok(pinWxml.includes('置顶权限与本周额度'))
+  assert.ok(pinWxml.includes('大主持 · 每周2次'))
+  assert.ok(pinWxml.includes('小主持 · 每周1次'))
+  assert.ok(pinWxml.includes('quota-remaining-pill'))
 
   // 2. 历史置顶记录仅限总部视角渲染，主持人不展示
-  assert.match(wxml, /class="pin-history-section" wx:if="\{\{isHq\}\}"/)
+  assert.match(pinWxml, /class="pin-history-section" wx:if="\{\{isHq\}\}"/)
+  assert.ok(wxml.includes('<admin-pin-panel'), '页面应使用置顶面板组件')
 
   // 3. WXSS 样式定义完整
   assert.ok(wxss.includes('.pin-quota-card'))

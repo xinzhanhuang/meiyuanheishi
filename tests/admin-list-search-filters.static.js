@@ -278,3 +278,10 @@ test('管理端性能：请求并行、总览缓存、角标防抖', () => {
   assert.ok(shared.includes('_adminBadgeTimer'), '角标刷新应防抖')
   assert.ok(pageJs.includes('onUnload()'), '页面卸载应清理定时器')
 })
+
+test('置顶面板组件化，去除 Tab10 与内容子段重复结构', () => {
+  assert.ok(fs.existsSync(path.join(__dirname, '../miniprogram/components/admin-pin-panel/admin-pin-panel.wxml')), '置顶面板组件应存在')
+  assert.ok(wxml.includes('<admin-pin-panel'), '页面应使用置顶面板组件')
+  assert.equal((wxml.match(/<admin-pin-panel/g) || []).length, 2, '内容子段与小主持置顶页共用组件')
+  assert.ok(wxml.includes("contentSubTab === 'pins'"), '内容子段仍按 pins 条件渲染')
+})
