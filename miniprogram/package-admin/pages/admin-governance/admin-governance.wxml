@@ -484,25 +484,7 @@
       <block wx:if="{{!isHq || contentSubTab === 'posts'}}">
         <!-- 总部宏观大盘：各院校已下架内容统计 -->
         <block wx:if="{{isHq && !isHqDrilled}}">
-          <view class="hq-stat-card" wx:for="{{hqSchools}}" wx:key="schoolId" data-schoolid="{{item.schoolId}}" data-tab="0" bindtap="openHqSchool">
-            <view class="stat-card-main">
-              <view class="stat-school-info">
-                <text class="stat-school-name">{{item.name}}</text>
-                <text class="stat-school-badge badge-warn" wx:if="{{item.hiddenPostsCount > 0}}">有已下架</text>
-              </view>
-              <view class="stat-count-box">
-                <text class="stat-count-num {{item.hiddenPostsCount > 0 ? 'text-warn' : 'text-gray'}}">{{item.hiddenPostsCount || 0}}</text>
-                <text class="stat-count-unit">篇已下架</text>
-              </view>
-            </view>
-            <view class="stat-card-footer">
-              <text class="stat-card-hint">点击进入该校治理列表（行使大主持全部特权） ›</text>
-            </view>
-          </view>
-          <view class="empty-state" wx:if="{{hqSchools.length === 0}}">
-            <text class="empty-icon">🛡️</text>
-            <text class="empty-title">暂无开放院校数据</text>
-          </view>
+          <template is="hqStatCard" data="{{schools: hqSchools, tab: 0, badgeClass: 'badge-warn', unit: '篇已下架', hint: '点击进入该校治理列表（行使大主持全部特权） ›', emptyIcon: '🛡️'}}" />
         </block>
 
         <!-- 单校大主持视角 / 总部已下钻视角 -->
@@ -613,26 +595,8 @@
     <view class="tab-pane" wx:if="{{currentTab === 1}}">
       <!-- 总部宏观大盘：各院校小主持建议待办数统计 -->
       <block wx:if="{{isHq && !isHqDrilled}}">
-        <view class="hq-stat-card" wx:for="{{hqSchools}}" wx:key="schoolId" data-schoolid="{{item.schoolId}}" data-tab="1" bindtap="openHqSchool">
-          <view class="stat-card-main">
-            <view class="stat-school-info">
-              <text class="stat-school-name">{{item.name}}</text>
-              <text class="stat-school-badge badge-danger" wx:if="{{item.pendingSuggestions > 0}}">待复核 {{item.pendingSuggestions}}</text>
-            </view>
-            <view class="stat-count-box">
-              <text class="stat-count-num {{item.pendingSuggestions > 0 ? 'text-danger' : 'text-gray'}}">{{item.pendingSuggestions || 0}}</text>
-              <text class="stat-count-unit">条小主持待办</text>
-            </view>
-          </view>
-          <view class="stat-card-footer">
-            <text class="stat-card-hint">点击进入该校待办列表处理 ›</text>
-          </view>
-        </view>
-        <view class="empty-state" wx:if="{{hqSchools.length === 0}}">
-          <text class="empty-icon">✅</text>
-          <text class="empty-title">暂无开放院校数据</text>
-        </view>
-      </block>
+          <template is="hqStatCard" data="{{schools: hqSchools, tab: 1, badgeClass: 'badge-danger', unit: '条小主持待办', hint: '点击进入该校待办列表处理 ›', emptyIcon: '✅'}}" />
+        </block>
 
       <!-- 单校大主持视角 / 总部已下钻视角：仅展示小主持建议封禁的帖子！ -->
       <block wx:else>
@@ -684,26 +648,8 @@
     <view class="tab-pane" wx:if="{{currentTab === 2 && (isBigHost || isHq)}}">
       <!-- 总部宏观大盘：各院校申诉待办数量统计 -->
       <block wx:if="{{isHq && !isHqDrilled}}">
-        <view class="hq-stat-card" wx:for="{{hqSchools}}" wx:key="schoolId" data-schoolid="{{item.schoolId}}" data-tab="2" bindtap="openHqSchool">
-          <view class="stat-card-main">
-            <view class="stat-school-info">
-              <text class="stat-school-name">{{item.name}}</text>
-              <text class="stat-school-badge badge-warn" wx:if="{{item.pendingAppeals > 0}}">待复核 {{item.pendingAppeals}}</text>
-            </view>
-            <view class="stat-count-box">
-              <text class="stat-count-num {{item.pendingAppeals > 0 ? 'text-warn' : 'text-gray'}}">{{item.pendingAppeals || 0}}</text>
-              <text class="stat-count-unit">条申诉待办</text>
-            </view>
-          </view>
-          <view class="stat-card-footer">
-            <text class="stat-card-hint">点击进入该校申诉列表复核 ›</text>
-          </view>
-        </view>
-        <view class="empty-state" wx:if="{{hqSchools.length === 0}}">
-          <text class="empty-icon">📝</text>
-          <text class="empty-title">暂无开放院校数据</text>
-        </view>
-      </block>
+          <template is="hqStatCard" data="{{schools: hqSchools, tab: 2, badgeClass: 'badge-warn', unit: '条申诉待办', hint: '点击进入该校申诉列表复核 ›', emptyIcon: '📝'}}" />
+        </block>
 
       <!-- 单校大主持视角 / 总部已下钻视角：本校待审申诉列表 -->
       <block wx:else>
@@ -1886,3 +1832,25 @@
 
 <!-- 全局统一自定义弹窗与操作菜单 -->
 <custom-modal id="custom-modal" />
+
+<template name="hqStatCard">
+  <view class="hq-stat-card" wx:for="{{schools}}" wx:key="schoolId" data-schoolid="{{item.schoolId}}" data-tab="{{tab}}" bindtap="openHqSchool">
+    <view class="stat-card-main">
+      <view class="stat-school-info">
+        <text class="stat-school-name">{{item.name}}</text>
+        <text class="stat-school-badge {{badgeClass}}" wx:if="{{tab === 0 ? item.hiddenPostsCount > 0 : (tab === 1 ? item.pendingSuggestions > 0 : item.pendingAppeals > 0)}}">{{tab === 0 ? '有已下架' : '待复核 ' + (tab === 1 ? item.pendingSuggestions : item.pendingAppeals)}}</text>
+      </view>
+      <view class="stat-count-box">
+        <text class="stat-count-num {{tab === 0 ? (item.hiddenPostsCount > 0 ? 'text-warn' : 'text-gray') : (tab === 1 ? (item.pendingSuggestions > 0 ? 'text-danger' : 'text-gray') : (item.pendingAppeals > 0 ? 'text-warn' : 'text-gray'))}}">{{tab === 0 ? (item.hiddenPostsCount || 0) : (tab === 1 ? (item.pendingSuggestions || 0) : (item.pendingAppeals || 0))}}</text>
+        <text class="stat-count-unit">{{unit}}</text>
+      </view>
+    </view>
+    <view class="stat-card-footer">
+      <text class="stat-card-hint">{{hint}}</text>
+    </view>
+  </view>
+  <view class="empty-state" wx:if="{{schools.length === 0}}">
+    <text class="empty-icon">{{emptyIcon}}</text>
+    <text class="empty-title">暂无开放院校数据</text>
+  </view>
+</template>
