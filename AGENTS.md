@@ -212,4 +212,5 @@ V1 状态仅：未接单 / 已接单。
 - 优先使用 `miniprogram/styles/tokens.wxss` 与 `common.wxss` 中的 token 和公共类。
 - 禁止在业务页面新增颜色、圆角、字号、间距魔法值；确需新增时先更新 UI 规范文档。
 - 管理端使用 `--admin-*` 语义 token，不得混用全局 `--ui-danger` 等。
+- 列表/卡片/卡片内按钮默认以首页 `post-item` 为基准，见 UI 规范第 15 节。
 - 修改完成后逐项核对 UI 规范中的“样式检查清单”。
