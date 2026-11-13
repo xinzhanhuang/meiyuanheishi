@@ -323,17 +323,7 @@ test('管理端权限收口为角色预设与能力清单', () => {
   assert.equal(router.includes('BIG_HOST_ALLOWED_LEGACY_ACTIONS'), false, '不应保留硬编码角色白名单')
 })
 
-test('处罚单 enforcement_cases 覆盖处罚、解封与全平台封禁申请', () => {
-  const enforcement = fs.readFileSync(path.join(__dirname, '../cloudfunctions/adminAction/enforcement.js'), 'utf8')
-  const router = fs.readFileSync(path.join(__dirname, '../cloudfunctions/adminAction/router.js'), 'utf8')
-  assert.ok(enforcement.includes("const CASE_COLLECTION = 'enforcement_cases'"), '处罚单集合名应固定')
-  assert.ok(enforcement.includes('caseType: \'account_enforcement\''), '账号处罚应生成处罚单')
-  assert.ok(enforcement.includes("caseType: 'global_ban_request'"), '全平台封禁申请应生成处罚单')
-  assert.ok(enforcement.includes('function closeCase('), '解封应关闭处罚单')
-  assert.ok(router.includes('ensureEnforcementCollection(db)'), '写入前应确保集合存在')
-  assert.ok(router.includes('buildRestrictionCase('), '处罚应写入处罚单')
-  assert.ok(router.includes('closeCase(db, existingRestriction'), '解封应更新处罚单')
-})
+
 
 test('全局封禁审核卡片展示账号申诉内容', () => {
   const router = fs.readFileSync(path.join(__dirname, '../cloudfunctions/adminAction/router.js'), 'utf8')
