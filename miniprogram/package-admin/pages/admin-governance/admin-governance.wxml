@@ -12,7 +12,7 @@
       </view>
 
       <!-- 仅在下钻或单校大主持有多校管理权限时显示切校 Picker -->
-      <view class="school-switch-box" wx:if="{{schools.length > 1 && (!isHq || isHqDrilled) && currentTab !== 5}}">
+      <view class="school-switch-box" wx:if="{{!isHq && schools.length > 1}}">
         <picker range="{{schoolNames}}" value="{{selectedSchoolIndex}}" bindchange="onSchoolChange">
           <view class="switch-btn">
             <text>切换校区</text>
@@ -177,27 +177,38 @@
   </view>
 
   <!-- 一级主体横向切换栏 (HQ 超管专属：平台总览 + 各院校横滑直达) -->
-  <scroll-view class="primary-scope-scroll" scroll-x="true" enable-flex="true" scroll-with-animation="true" show-scrollbar="false" wx:if="{{isHq}}">
-    <view class="primary-scope-inner">
-      <!-- 1. 平台总览 (总部首页 + 运营大盘合并) -->
-      <view class="scope-tab-item {{primaryScope === 'platform' ? 'active' : ''}}" data-scope="platform" bindtap="selectPrimaryScope">
-        <text class="scope-icon">🌟</text>
-        <text class="scope-name">平台总览</text>
-        <view class="scope-line" wx:if="{{primaryScope === 'platform'}}"></view>
-      </view>
-
-      <!-- 2. 各个院校横向列表 -->
-      <view class="scope-tab-item {{primaryScope === item.schoolId ? 'active' : ''}}" wx:for="{{hqSchools}}" wx:key="schoolId" data-scope="{{item.schoolId}}" bindtap="selectPrimaryScope">
-        <text class="scope-icon">🏫</text>
-        <text class="scope-name">{{item.name}}</text>
-        <!-- 智能待办红点角标（仅包含真实未处理工单，内容治理已下架历史帖绝不计入） -->
-        <view class="scope-badge" wx:if="{{item.unhandledCount > 0}}">
-          {{item.unhandledCount}}
-        </view>
-        <view class="scope-line" wx:if="{{primaryScope === item.schoolId}}"></view>
-      </view>
+  <!-- 院校切换：搜索式入口，不再横滑铺满全部院校 -->
+  <view class="school-scope-bar" wx:if="{{isHq}}">
+    <view class="school-scope-current">
+      <text class="school-scope-icon">{{primaryScope === 'platform' ? '🌟' : '🏫'}}</text>
+      <text class="school-scope-name">{{primaryScope === 'platform' ? '平台总览' : (currentSchoolName || '未选择院校')}}</text>
+      <text class="school-scope-badge" wx:if="{{hqTotalTodos > 0}}">{{hqTotalTodos}}</text>
     </view>
-  </scroll-view>
+    <view class="school-scope-switch" bindtap="openSchoolPicker">切换院校 ›</view>
+  </view>
+
+  <!-- 院校切换搜索抽屉 -->
+  <view class="school-picker-mask" wx:if="{{schoolPickerOpen}}" bindtap="closeSchoolPicker" catchtouchmove="true">
+    <view class="school-picker-panel" catchtap="true">
+      <view class="school-picker-header">
+        <text class="school-picker-title">切换院校</text>
+        <text class="school-picker-close" bindtap="closeSchoolPicker">✕</text>
+      </view>
+      <input class="school-picker-input" placeholder="搜索院校名称或 ID" value="{{schoolPickerKeyword}}" bindinput="inputSchoolPicker" confirm-type="search" placeholder-class="school-picker-placeholder" />
+      <scroll-view class="school-picker-list" scroll-y="{{true}}" show-scrollbar="{{false}}">
+        <view class="school-picker-item {{primaryScope === 'platform' ? 'active' : ''}}" bindtap="pickSchoolFromPicker" data-schoolid="">
+          <text class="school-picker-item-name">🌟 平台总览</text>
+          <text class="school-picker-item-count" wx:if="{{hqTotalTodos > 0}}">{{hqTotalTodos}}</text>
+        </view>
+        <view class="school-picker-item {{primaryScope === item.schoolId ? 'active' : ''}}" wx:for="{{schoolPickerList}}" wx:key="schoolId" bindtap="pickSchoolFromPicker" data-schoolid="{{item.schoolId}}">
+          <text class="school-picker-item-name">{{item.name}}</text>
+          <text class="school-picker-item-count" wx:if="{{item.unhandledCount > 0}}">{{item.unhandledCount}}</text>
+        </view>
+        <view class="school-picker-empty" wx:if="{{schoolPickerList.length === 0}}">没有匹配的院校</view>
+        <view class="school-picker-more" wx:if="{{hqHomeHasMore}}" bindtap="loadMoreSchoolsInPicker">加载更多院校</view>
+      </scroll-view>
+    </view>
+  </view>
 
   <!-- 二级业务横向栏 (选中具体学校时展示，或者单校大主持/小主持展示) -->
   <scroll-view class="nav-tabs-scroll secondary-nav-scroll {{isHq ? 'has-primary-scope' : ''}}" scroll-x="true" enable-flex="true" scroll-with-animation="true" show-scrollbar="false" wx:if="{{!isHq || primaryScope !== 'platform'}}">
@@ -358,9 +369,9 @@
         </view>
 
         <!-- 各校明细待办一览 (轻量折叠卡片，确保兼容旧单测) -->
-        <view class="hq-school-todos-box" wx:if="{{hqSchools.length}}">
-          <block wx:for="{{hqSchools}}" wx:key="schoolId">
-            <view class="hq-school-todo-item" wx:if="{{item.pendingApplications > 0 || item.pendingCampusAuth > 0 || item.pendingReports > 0 || item.pendingSuggestions > 0 || item.bigHostConflict || !item.bigHostOnDuty}}">
+        <view class="hq-school-todos-box" wx:if="{{hqTodoSchools.length}}">
+          <block wx:for="{{hqTodoSchools}}" wx:key="schoolId">
+            <view class="hq-school-todo-item">
               <text class="hq-school-title">{{item.name}}</text>
               <view class="hq-todo" wx:if="{{item.pendingCampusAuth > 0}}" data-schoolid="{{item.schoolId}}" data-tab="3" bindtap="openHqSchool">学籍认证待审核 · {{item.pendingCampusAuth}} ›</view>
               <view class="hq-todo" wx:if="{{item.pendingApplications > 0}}" data-schoolid="{{item.schoolId}}" data-tab="3" bindtap="openHqSchool">小主持申请待审批 · {{item.pendingApplications}} ›</view>
@@ -372,6 +383,7 @@
               <view class="hq-todo" wx:if="{{item.assessmentErrors > 0}}" data-schoolid="{{item.schoolId}}" data-tab="3" bindtap="openHqSchool">考核数据待核实 · {{item.assessmentErrors}} ›</view>
             </view>
           </block>
+          <view class="hq-todo-more-tip" wx:if="{{hqSchools.length > hqTodoSchools.length}}">仅显示待办最多的 {{hqTodoSchools.length}} 所院校，更多请使用上方「切换院校」搜索</view>
         </view>
       </view>
 

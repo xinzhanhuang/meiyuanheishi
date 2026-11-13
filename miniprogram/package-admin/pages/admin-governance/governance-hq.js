@@ -3,6 +3,54 @@
 const { formatTimeStr, errorText } = require('./governance-shared')
 
 module.exports = ({ adminService }) => ({
+  // ---- 院校搜索抽屉：替代横滑全部院校 ----
+  openSchoolPicker() {
+    this.refreshSchoolPickerList(this.data.schoolPickerKeyword || '')
+    this.setData({ schoolPickerOpen: true })
+    // 直接下钻进入某校时 hqSchools 可能尚未加载，打开选择器时补一次
+    if (!(this.data.hqSchools || []).length) {
+      this.loadHqHome(true)
+    }
+  },
+
+  closeSchoolPicker() {
+    this.setData({ schoolPickerOpen: false })
+  },
+
+  inputSchoolPicker(e) {
+    const keyword = (e && e.detail && e.detail.value) || ''
+    this.refreshSchoolPickerList(keyword)
+  },
+
+  refreshSchoolPickerList(keyword) {
+    const kw = String(keyword || '').trim().toLowerCase()
+    const list = (this.data.hqSchools || [])
+      .map(item => ({
+        schoolId: item.schoolId,
+        name: item.name || item.schoolId,
+        unhandledCount: item.unhandledCount || 0
+      }))
+      .filter(item => !kw || item.name.toLowerCase().indexOf(kw) !== -1 || String(item.schoolId).toLowerCase().indexOf(kw) !== -1)
+      .sort((a, b) => (b.unhandledCount - a.unhandledCount) || String(a.name).localeCompare(String(b.name)))
+    this.setData({ schoolPickerKeyword: keyword || '', schoolPickerList: list })
+  },
+
+  pickSchoolFromPicker(e) {
+    const schoolId = e && e.currentTarget && e.currentTarget.dataset && e.currentTarget.dataset.schoolid
+    this.setData({ schoolPickerOpen: false })
+    if (!schoolId) {
+      this.selectPrimaryScope({ currentTarget: { dataset: { scope: 'platform' } } })
+      return
+    }
+    this.selectPrimaryScope({ currentTarget: { dataset: { scope: schoolId } } })
+  },
+
+  async loadMoreSchoolsInPicker() {
+    if (!this.data.hqHomeHasMore) return
+    await this.loadMoreHqSchools()
+    this.refreshSchoolPickerList(this.data.schoolPickerKeyword || '')
+  },
+
   openSpamSamplesFromHome() {
     this.setData({
       currentTab: 0,
@@ -151,8 +199,13 @@ module.exports = ({ adminService }) => ({
       const hqTotalCampusAuth = sumBy('pendingCampusAuth')
       const hqTotalReports = sumBy('pendingReports')
       const hqTotalTodos = hqTotalSuggestions + hqTotalAppeals + hqTotalApplications + hqTotalCampusAuth
+      const hqTodoSchools = schools
+        .filter(item => (item.unhandledCount || 0) > 0)
+        .sort((a, b) => (b.unhandledCount || 0) - (a.unhandledCount || 0))
+        .slice(0, 6)
       this.setData({
         hqSchools: schools,
+        hqTodoSchools,
         hqTotalHiddenPosts,
         hqTotalSuggestions,
         hqTotalAppeals,
@@ -164,6 +217,9 @@ module.exports = ({ adminService }) => ({
         hqHomeNextSkip: result.nextSkip || 0,
         hqHomeError: ''
       })
+      if (this.data.schoolPickerOpen) {
+        this.refreshSchoolPickerList(this.data.schoolPickerKeyword || '')
+      }
       if (reset) {
         this.loadGlobalBanRequests()
       }
@@ -173,9 +229,9 @@ module.exports = ({ adminService }) => ({
   },
 
   loadMoreHqSchools() {
-    if (!this.data.hqHomeHasMore || this.data.loading) return
+    if (!this.data.hqHomeHasMore || this.data.loading) return Promise.resolve()
     this.setData({ loading: true })
-    this.loadHqHome(false).finally(() => this.setData({ loading: false }))
+    return this.loadHqHome(false).finally(() => this.setData({ loading: false }))
   },
 
   selectPrimaryScope(e) {

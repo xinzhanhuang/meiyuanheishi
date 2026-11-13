@@ -151,52 +151,44 @@ page {
    全新 Master-Detail 两级导航系统
    ============================================================ */
 
-/* 一级主体横向切换栏 (平台总览 vs 各院校横向直达) */
-.primary-scope-scroll {
-  background: #ffffff;
-  border-bottom: 1rpx solid #f1f5f9;
-  white-space: nowrap;
+/* 院校切换条（搜索式，替代横滑全部院校） */
+.school-scope-bar {
   position: sticky;
   top: 0;
   z-index: 99;
-}
-
-.primary-scope-inner {
+  height: 88rpx;
   display: flex;
   align-items: center;
-  height: 88rpx;
-  padding: 0 12rpx;
-}
-
-.scope-tab-item {
-  flex-shrink: 0;
-  display: inline-flex;
-  align-items: center;
-  position: relative;
-  height: 100%;
+  justify-content: space-between;
   padding: 0 28rpx;
-  font-size: 28rpx;
-  font-weight: 500;
-  color: #64748b;
-  transition: all 0.2s ease;
+  background: #ffffff;
+  border-bottom: 1rpx solid #f1f5f9;
+  box-sizing: border-box;
 }
 
-.scope-tab-item.active {
-  color: #0f172a;
-  font-weight: 700;
+.school-scope-current {
+  display: flex;
+  align-items: center;
+  min-width: 0;
 }
 
-.scope-icon {
-  margin-right: 8rpx;
+.school-scope-icon {
+  margin-right: 10rpx;
   font-size: 26rpx;
 }
 
-.scope-name {
-  line-height: 1;
+.school-scope-name {
+  font-size: 30rpx;
+  font-weight: 700;
+  color: #0f172a;
+  max-width: 360rpx;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
 }
 
-.scope-badge {
-  margin-left: 8rpx;
+.school-scope-badge {
+  margin-left: 10rpx;
   background: #ef4444;
   color: #ffffff;
   font-size: 18rpx;
@@ -207,14 +199,122 @@ page {
   border-radius: 14rpx;
 }
 
-.scope-line {
-  position: absolute;
+.school-scope-switch {
+  flex-shrink: 0;
+  font-size: 26rpx;
+  color: #2563eb;
+  padding: 10rpx 0 10rpx 24rpx;
+}
+
+/* 院校搜索抽屉 */
+.school-picker-mask {
+  position: fixed;
+  top: 0;
+  right: 0;
   bottom: 0;
-  left: 28rpx;
-  right: 28rpx;
-  height: 6rpx;
-  background: #ffaa00;
-  border-radius: 4rpx;
+  left: 0;
+  z-index: 999;
+  display: flex;
+  align-items: flex-end;
+  background: rgba(15, 23, 42, 0.45);
+}
+
+.school-picker-panel {
+  display: flex;
+  flex-direction: column;
+  width: 100%;
+  max-height: 72vh;
+  padding: 24rpx 28rpx calc(24rpx + env(safe-area-inset-bottom));
+  background: #ffffff;
+  border-radius: 28rpx 28rpx 0 0;
+  box-sizing: border-box;
+}
+
+.school-picker-header {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+}
+
+.school-picker-title {
+  font-size: 32rpx;
+  font-weight: 700;
+  color: #0f172a;
+}
+
+.school-picker-close {
+  padding: 8rpx 12rpx;
+  font-size: 32rpx;
+  color: #94a3b8;
+}
+
+.school-picker-input {
+  height: 80rpx;
+  margin-top: 20rpx;
+  padding: 0 24rpx;
+  font-size: 28rpx;
+  background: #f1f5f9;
+  border-radius: 16rpx;
+}
+
+.school-picker-placeholder {
+  color: #94a3b8;
+}
+
+.school-picker-list {
+  flex: 1;
+  min-height: 200rpx;
+  max-height: 52vh;
+  margin-top: 16rpx;
+}
+
+.school-picker-item {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  height: 96rpx;
+  padding: 0 8rpx;
+  border-bottom: 1rpx solid #f1f5f9;
+}
+
+.school-picker-item.active {
+  background: #eff6ff;
+  border-radius: 12rpx;
+}
+
+.school-picker-item-name {
+  font-size: 30rpx;
+  color: #0f172a;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+.school-picker-item-count {
+  font-size: 24rpx;
+  font-weight: 700;
+  color: #ef4444;
+}
+
+.school-picker-empty {
+  padding: 40rpx 0;
+  font-size: 26rpx;
+  color: #94a3b8;
+  text-align: center;
+}
+
+.school-picker-more {
+  padding: 24rpx 0;
+  font-size: 26rpx;
+  color: #2563eb;
+  text-align: center;
+}
+
+.hq-todo-more-tip {
+  padding: 16rpx 4rpx 0;
+  font-size: 24rpx;
+  color: #94a3b8;
+  line-height: 1.5;
 }
 
 /* 二级业务横向栏 (单校专属业务小胶囊：单校大主持/小主持吸顶贴顶 top:0；超管视角下钻贴在一级栏下方 top:88rpx) */

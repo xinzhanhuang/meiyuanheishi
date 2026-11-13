@@ -28,6 +28,14 @@ Page({
     // 一级导航主体作用域：'platform' (平台总览) | schoolId (具体学校)
     primaryScope: 'platform',
 
+    // 院校切换搜索抽屉
+    schoolPickerOpen: false,
+    schoolPickerKeyword: '',
+    schoolPickerList: [],
+
+    // 平台总览：只渲染待办最多的前几所院校，避免院校多时首屏爆炸
+    hqTodoSchools: [],
+
     // HQ 多校下钻状态与全平台汇总
     hqTotalHiddenPosts: 0,
     hqTotalSuggestions: 0,
