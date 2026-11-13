@@ -34,7 +34,7 @@
     </view>
 
     <!-- 统计概览三列 (小主持显示置顶与吹哨，大主持与超管显示治理大盘) -->
-    <view class="stats-row" wx:if="{{currentTab !== 5}}">
+    <view class="stats-row" wx:if="{{isSmallHost && !isBigHost && !isHq && currentTab !== 5}}">
       <block wx:if="{{isSmallHost && !isBigHost && !isHq}}">
         <view class="stat-col" bindtap="switchTab" data-tab="10">
           <text class="stat-val">{{currentPin ? '生效中' : '空闲'}}</text>
@@ -49,22 +49,6 @@
         <view class="stat-col" bindtap="switchTab" data-tab="4">
           <text class="stat-val">{{smallHostMonthlyProgress.posts || 0}}/5</text>
           <text class="stat-name">本月发帖</text>
-        </view>
-      </block>
-      <block wx:else>
-        <view class="stat-col" bindtap="switchTab" data-tab="0">
-          <text class="stat-val">{{(isHq && !isHqDrilled) ? (hqTotalHiddenPosts || 0) : (posts.length || 0)}}</text>
-          <text class="stat-name">待治理/隐藏帖</text>
-        </view>
-        <view class="stat-divider"></view>
-        <view class="stat-col" bindtap="switchTab" data-tab="1">
-          <text class="stat-val">{{(isHq && !isHqDrilled) ? ((hqTotalSuggestions || 0) + (hqTotalReports || 0)) : (aiSuggestions.length + (reports.length || reportBadgeCount))}}</text>
-          <text class="stat-name">举报</text>
-        </view>
-        <view class="stat-divider" wx:if="{{isHq}}"></view>
-        <view class="stat-col" wx:if="{{isHq}}" bindtap="switchTab" data-tab="2">
-          <text class="stat-val">{{(isHq && !isHqDrilled) ? (hqTotalAppeals || 0) : (appeals.length || 0)}}</text>
-          <text class="stat-name">申诉待办</text>
         </view>
       </block>
     </view>
@@ -192,7 +176,7 @@
   <view class="school-scope-bar" wx:if="{{isHq}}">
     <view class="school-scope-current">
       <text class="school-scope-icon">{{primaryScope === 'platform' ? '🌟' : '🏫'}}</text>
-      <text class="school-scope-name">{{primaryScope === 'platform' ? '平台总览' : (currentSchoolName || '未选择院校')}}</text>
+      <text class="school-scope-name">{{primaryScope === 'platform' ? '工作台' : (currentSchoolName || '未选择院校')}}</text>
       <text class="school-scope-badge" wx:if="{{hqTotalTodos > 0}}">{{hqTotalTodos}}</text>
     </view>
     <view class="school-scope-switch" bindtap="openSchoolPicker">切换院校 ›</view>
@@ -212,7 +196,7 @@
       </view>
       <scroll-view class="school-picker-list" scroll-y="{{true}}" show-scrollbar="{{false}}">
         <view class="school-picker-item {{primaryScope === 'platform' ? 'active' : ''}}" bindtap="pickSchoolFromPicker" data-schoolid="">
-          <text class="school-picker-item-name">🌟 平台总览</text>
+          <text class="school-picker-item-name">🌟 工作台</text>
           <text class="school-picker-item-count" wx:if="{{hqTotalTodos > 0}}">{{hqTotalTodos}}</text>
         </view>
         <view class="school-picker-item {{primaryScope === item.schoolId ? 'active' : ''}}" wx:for="{{schoolPickerList}}" wx:key="schoolId" bindtap="pickSchoolFromPicker" data-schoolid="{{item.schoolId}}">
@@ -246,21 +230,22 @@
       <block wx:else>
         <view class="sub-tab-chip {{currentTab === 0 ? 'active' : ''}}" data-tab="0" bindtap="switchTab">
           <text>内容治理</text>
+          <text class="chip-count" wx:if="{{posts.length > 0}}">{{posts.length}}</text>
         </view>
         <view class="sub-tab-chip {{currentTab === 1 ? 'active' : ''}}" data-tab="1" bindtap="switchTab">
           <text>举报</text>
-          <view class="chip-dot badge-dot" wx:if="{{aiSuggestions.length > 0 || reports.length > 0 || reportBadgeCount > 0 || (schoolSummary && (schoolSummary.pendingSuggestions || 0) > 0)}}"></view>
+          <text class="chip-count" wx:if="{{aiSuggestions.length + (reports.length || reportBadgeCount) > 0}}">{{aiSuggestions.length + (reports.length || reportBadgeCount)}}</text>
         </view>
         <view class="sub-tab-chip {{currentTab === 2 ? 'active' : ''}}" data-tab="2" bindtap="switchTab" wx:if="{{isHq}}">
           <text>申诉复议</text>
-          <view class="chip-dot badge-dot" wx:if="{{appeals.length > 0}}"></view>
+          <text class="chip-count" wx:if="{{appeals.length > 0}}">{{appeals.length}}</text>
         </view>
         <view class="sub-tab-chip {{currentTab === 10 ? 'active' : ''}}" data-tab="10" bindtap="switchTab">
           <text>置顶管理</text>
         </view>
         <view class="sub-tab-chip {{currentTab === 3 ? 'active' : ''}}" data-tab="3" bindtap="switchTab">
           <text>团队与公告</text>
-          <view class="chip-dot badge-dot" wx:if="{{hostApplications.length > 0 || (schoolSummary && schoolSummary.pendingApplications > 0)}}"></view>
+          <text class="chip-count" wx:if="{{(hostApplications.length || (schoolSummary && schoolSummary.pendingApplications) || 0) + (campusAuthTodos.length || (schoolSummary && schoolSummary.pendingCampusAuth) || 0) > 0}}">{{(hostApplications.length || (schoolSummary && schoolSummary.pendingApplications) || 0) + (campusAuthTodos.length || (schoolSummary && schoolSummary.pendingCampusAuth) || 0)}}</text>
         </view>
         <view class="sub-tab-chip {{currentTab === 4 ? 'active' : ''}}" data-tab="4" bindtap="switchTab">
           <text>运营大盘</text>

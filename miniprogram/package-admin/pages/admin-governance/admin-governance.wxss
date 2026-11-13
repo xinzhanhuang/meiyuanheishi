@@ -4964,3 +4964,19 @@ page {
 .btn-text-danger:active {
   background: var(--admin-danger-bg) !important;
 }
+
+/* 二级 Tab 上的数字：替代顶部重复统计行 */
+.chip-count {
+  margin-left: 6rpx;
+  min-width: 28rpx;
+  height: 28rpx;
+  line-height: 28rpx;
+  padding: 0 8rpx;
+  box-sizing: border-box;
+  border-radius: 14rpx;
+  background: var(--admin-risk-soft, #fee2e2);
+  color: var(--admin-danger-text, #dc2626);
+  font-size: 18rpx;
+  font-weight: 700;
+  text-align: center;
+}

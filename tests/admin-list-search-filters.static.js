@@ -161,3 +161,10 @@ test('管理端按钮与卡片收敛到统一视觉层', () => {
   assert.ok(/border-radius: var\(--admin-card-radius\) !important/.test(wxss), '卡片应统一圆角')
   assert.ok(wxml.includes('btn-text-danger'), '申请卡片的驳回应为文字按钮，减少色块')
 })
+
+test('工作台化：顶部重复统计收敛到二级 Tab 数字', () => {
+  assert.ok(wxml.includes("'工作台'"), '平台总览应更名为工作台')
+  assert.ok(wxml.includes('isSmallHost && !isBigHost && !isHq && currentTab !== 5'), '总部/大主持不再显示重复统计行')
+  assert.ok(wxml.includes('chip-count'), '待办数字应显示在二级 Tab 上')
+  assert.ok(wxml.includes('aiSuggestions.length + (reports.length || reportBadgeCount) > 0'), '举报 Tab 数字与列表一致')
+})

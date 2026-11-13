@@ -78,8 +78,8 @@ test('管理后台性能与运营大盘优化验证', async (t) => {
 
     // 二级业务子板块待办红点规则：内容治理不亮红点；待办板块有数据才亮，空数据绝不虚假亮红点
     assert.ok(!wxml.includes('hiddenPostsCount > 0') || !wxml.includes('hiddenPosts.length > 0'), '内容治理已下架历史库不显示待办红点')
-    assert.ok(wxml.includes('aiSuggestions.length > 0'), '举报待办小板块红点严格与真实待办数据绑定，杜绝空待办假红点')
+    assert.ok(wxml.includes('aiSuggestions.length + (reports.length || reportBadgeCount) > 0'), '举报 Tab 数字严格与真实待办数据绑定，杜绝空待办假数字')
     assert.ok(wxml.includes('appeals.length > 0'), '申诉复议小板块支持红点展示')
-    assert.ok(wxml.includes('hostApplications.length > 0'), '团队公告小板块支持红点展示')
+    assert.ok(wxml.includes('hostApplications.length ||'), '团队公告 Tab 支持待办数字展示')
   })
 })

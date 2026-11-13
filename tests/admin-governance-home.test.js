@@ -181,7 +181,7 @@ test('appeal tab badge loads pending appeals on entry and refreshes for the sele
       ? path.join(__dirname, '../miniprogram/package-admin/pages/admin-governance/admin-governance.wxml')
       : path.join(__dirname, '../miniprogram/pages/admin-governance/admin-governance.wxml')
     assert.match(fs.readFileSync(wxmlPath, 'utf8'),
-    /badge-dot" wx:if="\{\{appeals\.length > 0\}\}"/)
+    /chip-count" wx:if="\{\{appeals\.length > 0\}\}"/)
   } finally {
     Module._load = oldLoad
     global.Page = originalPage
