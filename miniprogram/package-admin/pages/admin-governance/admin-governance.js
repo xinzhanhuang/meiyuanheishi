@@ -79,6 +79,7 @@ Page({
     hostGrants: [],
     spamSamples: [],
     hostApplications: [],
+    applicationFilter: 'pending',
     campusAuthTodos: [],
     campusAuthTotal: 0,
 

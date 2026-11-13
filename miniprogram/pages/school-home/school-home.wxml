@@ -52,7 +52,7 @@
       <view wx:elif="{{!hosts.length}}" class="empty-host-box">
         <view class="empty-host-title">本校主持人虚位以待</view>
         <view class="empty-host-desc">欢迎热心同学加入，协助营造良好的校园交流氛围！</view>
-        <button class="empty-apply-btn" bindtap="showApplyModal">立即申请成为主持人</button>
+        <button class="empty-apply-btn" bindtap="showApplyModal">申请加入主持人</button>
       </view>
       <view wx:if="{{hostsKnown && !hasBigHost}}" class="empty empty-gap">大主持人岗位暂时空缺，由总部统一任命</view>
       <view wx:if="{{hosts.length}}" class="host-list">
@@ -130,7 +130,7 @@
       <view class="apply-sheet-mask" bindtap="closeApplyModal"></view>
       <view class="apply-sheet-dialog" catchtap="true">
         <view class="apply-sheet-header">
-          <text class="apply-sheet-title">{{showApplyForm ? '申请成为小组负责人' : (myApplication.status === 'pending' ? '申请审核中' : (myApplication.status === 'approved' ? '已成为小组负责人' : '申请结果'))}}</text>
+          <text class="apply-sheet-title">{{showApplyForm ? '申请加入本校主持人' : (myApplication.status === 'pending' ? '申请审核中' : (myApplication.status === 'approved' ? '已成为主持人' : (myApplication.status === 'talent' ? '已进入人才库' : '申请结果')))}}</text>
           <text class="apply-sheet-close" bindtap="closeApplyModal">×</text>
         </view>
 
@@ -140,7 +140,7 @@
             <view class="apply-status-header">
               <text class="apply-status-title">申请状态</text>
               <text class="apply-status-tag {{myApplication.status}}">
-                {{myApplication.status === 'pending' ? '审核中' : (myApplication.status === 'approved' ? '已通过' : '未通过')}}
+                {{myApplication.status === 'pending' ? '审核中' : (myApplication.status === 'approved' ? '已通过' : (myApplication.status === 'talent' ? '人才库' : '未通过'))}}
               </text>
             </view>
             <view class="apply-detail-row">
@@ -149,7 +149,7 @@
             </view>
             <view class="apply-detail-row">
               <text class="apply-detail-label">申请角色：</text>
-              <text>小组负责人 / 校园小主持</text>
+              <text>校园小主持</text>
             </view>
             <view class="apply-detail-row">
               <text class="apply-detail-label">联系方式：</text>
@@ -162,6 +162,11 @@
             <view class="apply-detail-row" wx:if="{{myApplication.commitment && myApplication.commitment !== myApplication.reason}}">
               <text class="apply-detail-label">个人说明：</text>
               <text>{{myApplication.commitment}}</text>
+            </view>
+
+            <!-- 人才库说明 -->
+            <view wx:if="{{myApplication.status === 'talent'}}" class="apply-talent-box">
+              <text>你的申请已进入本校主持人人才库，后续有名额或需要时会与你联系。</text>
             </view>
 
             <!-- 驳回原因 -->
@@ -182,7 +187,7 @@
             </view>
             <view class="apply-form-group">
               <text class="apply-form-label">申请理由与说明 *</text>
-              <textarea class="apply-textarea" placeholder="请简述申请成为小组负责人的理由，以及平时每周可投入时间、社群或活动经验等…" value="{{applyForm.reason}}" bindinput="inputApplyReason" maxlength="500" />
+              <textarea class="apply-textarea" placeholder="请简述申请加入主持人的理由，以及平时每周可投入时间、社群或活动经验等…" value="{{applyForm.reason}}" bindinput="inputApplyReason" maxlength="500" />
             </view>
             <view class="apply-contact-helper">
               如有疑问，可 <text class="copy-admin-link" bindtap="copyApplyContact">复制管理员微信</text> 咨询

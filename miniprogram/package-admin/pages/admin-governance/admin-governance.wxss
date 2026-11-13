@@ -1,4 +1,55 @@
 
+/* 主持人申请：人才库筛选与状态 */
+.app-filter-chips {
+  display: flex;
+  gap: 14rpx;
+  margin: 12rpx 0 16rpx;
+}
+
+.app-status-pill {
+  margin-left: 10rpx;
+  padding: 4rpx 12rpx;
+  border-radius: 999rpx;
+  font-size: 20rpx;
+  background: #f1f5f9;
+  color: #64748b;
+}
+
+.app-status-pill.app-status-pending {
+  background: #fff7ed;
+  color: #b45309;
+}
+
+.app-status-pill.app-status-talent {
+  background: #eff6ff;
+  color: #1d4ed8;
+}
+
+.app-status-pill.app-status-approved {
+  background: #ecfdf5;
+  color: #047857;
+}
+
+.app-status-pill.app-status-rejected {
+  background: #fef2f2;
+  color: #b91c1c;
+}
+
+.copy-contact-btn {
+  margin-left: 12rpx;
+  padding: 2rpx 12rpx;
+  border-radius: 999rpx;
+  background: #f1f5f9;
+  color: #475569;
+  font-size: 20rpx;
+}
+
+.app-review-note {
+  margin-top: 12rpx;
+  font-size: 22rpx;
+  color: #64748b;
+}
+
 .appeal-self-review-note {
   display: flex;
   align-items: center;

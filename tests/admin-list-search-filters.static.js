@@ -122,3 +122,13 @@ test('大主持不能复核自己做出的处罚，申诉标记为待总部复�
   assert.ok(wxml.includes('需由总部复核'), '应明确提示转交总部')
   assert.ok(wxml.includes('wx:if="{{!item.selfReview}}"'), '本人处理的申诉不应显示审批按钮')
 })
+
+test('主持人申请支持人才库与联系方式复制', () => {
+  const team = fs.readFileSync(path.join(__dirname, '../miniprogram/package-admin/pages/admin-governance/governance-team.js'), 'utf8')
+  const schoolWxml = fs.readFileSync(path.join(__dirname, '../miniprogram/pages/school-home/school-home.wxml'), 'utf8')
+  assert.ok(wxml.includes('加入人才库'), '管理端应支持把申请人加入人才库')
+  assert.ok(wxml.includes('data-filter="talent"'), '管理端应能筛选人才库')
+  assert.ok(wxml.includes('copyApplicationContact'), '管理端应能复制联系方式')
+  assert.ok(team.includes("resolveHostApplication(appId, 'talent'"), '人才库动作应调用后端 talent 决策')
+  assert.ok(schoolWxml.includes('申请加入主持人'), '学校主页应以招募人才为入口文案')
+})

@@ -739,3 +739,57 @@ test('Host Application Lifecycle - Full Coverage', async (t) => {
   })
 })
 
+
+test('Host Application Talent Pool - 备选后仍可再次任命', async () => {
+  resetDb()
+  currentOpenid = 'sa-openid'
+  const submitted = await call('submitHostApplication', {
+    schoolId: 'school_a',
+    reason: '希望加入主持人团队',
+    contact: 'wx_talent_a',
+    commitment: '每周 8 小时'
+  })
+  assert.equal(submitted.success, true)
+  const applicationId = submitted.data.applicationId
+
+  currentOpenid = 'hq-openid'
+  const talentRes = await call('resolveHostApplication', {
+    applicationId,
+    decision: 'talent',
+    reviewReason: '先加微信沟通，进入人才库'
+  })
+  assert.equal(talentRes.success, true)
+  assert.equal(talentRes.data.status, 'talent')
+
+  const app = hostApplications.find(item => item._id === applicationId)
+  assert.equal(app.status, 'talent')
+  const lock = hostApplications.find(item => item._id === 'lock_student-a_school_a')
+  assert.equal(lock.status, 'talent')
+
+  currentOpenid = 'sa-openid'
+  const my = await call('getMyHostApplication', { schoolId: 'school_a' })
+  assert.equal(my.data.application.status, 'talent')
+
+  const duplicate = await call('submitHostApplication', {
+    schoolId: 'school_a',
+    reason: '再次申请',
+    contact: 'wx_talent_a',
+    commitment: '每周 8 小时'
+  })
+  assert.equal(duplicate.success, false)
+  assert.equal(duplicate.code, 'ALREADY_IN_TALENT')
+
+  currentOpenid = 'hq-openid'
+  const talentList = await call('listHostApplicationsAdmin', { schoolId: 'school_a', status: 'talent' })
+  assert.equal(talentList.success, true)
+  assert.ok(talentList.data.applications.some(item => item._id === applicationId))
+
+  const approved = await call('resolveHostApplication', {
+    applicationId,
+    decision: 'approved',
+    reviewReason: '沟通后确认录用'
+  })
+  assert.equal(approved.success, true)
+  assert.equal(approved.data.status, 'approved')
+  assert.ok(adminRoles.some(item => item.userId === 'student-a' && item.schoolId === 'school_a' && item.role === 'small_host'))
+})

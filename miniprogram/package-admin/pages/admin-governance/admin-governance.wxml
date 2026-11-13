@@ -1357,12 +1357,18 @@
               <text class="ann-count-badge" wx:if="{{hostApplications.length}}">{{hostApplications.length}}</text>
             </view>
             <button class="btn-create-ann" bindtap="refreshHostApplications">
-              <text>刷新待办</text>
+              <text>刷新列表</text>
             </button>
           </view>
 
+          <view class="app-filter-chips">
+            <view class="filter-chip {{applicationFilter === 'pending' ? 'active' : ''}}" data-filter="pending" bindtap="selectApplicationFilter">待审核</view>
+            <view class="filter-chip {{applicationFilter === 'talent' ? 'active' : ''}}" data-filter="talent" bindtap="selectApplicationFilter">人才库</view>
+            <view class="filter-chip {{applicationFilter === 'all' ? 'active' : ''}}" data-filter="all" bindtap="selectApplicationFilter">全部</view>
+          </view>
+
           <view class="empty-state-sm" wx:if="{{adminFilter.isEmpty(hostApplications, teamSearchKeyword, 'userId,reason,name,nickName')}}">
-            <text>当前校区暂无待审核申请</text>
+            <text>{{applicationFilter === 'talent' ? '人才库暂无备选同学' : (applicationFilter === 'all' ? '暂无申请记录' : '当前校区暂无待审核申请')}}</text>
           </view>
 
           <view class="item-card app-admin-card" wx:for="{{adminFilter.filterList(hostApplications, teamSearchKeyword, 'userId,reason,name,nickName')}}" wx:key="_id">
@@ -1370,6 +1376,7 @@
               <view class="app-applicant-info">
                 <text class="app-applicant-name">{{item.applicantName || '同学'}}</text>
                 <text class="host-tag tag-small">申请小主持</text>
+                <text class="app-status-pill app-status-{{item.status}}">{{item.status === 'talent' ? '人才库' : (item.status === 'approved' ? '已通过' : (item.status === 'rejected' ? '已驳回' : '待审核'))}}</text>
               </view>
               <text class="appeal-time">{{item.timeStr || '近期'}}</text>
             </view>
@@ -1382,6 +1389,7 @@
               <view class="app-detail-row">
                 <text class="lbl">联系方式：</text>
                 <text class="val highlight-val">{{item.contact}}</text>
+                <text class="copy-contact-btn" wx:if="{{item.contact}}" data-contact="{{item.contact}}" bindtap="copyApplicationContact">复制</text>
               </view>
               <view class="app-detail-row">
                 <text class="lbl">申请理由：</text>
@@ -1393,10 +1401,12 @@
               </view>
             </view>
 
-            <view class="card-actions">
-              <button class="btn-primary" size="mini" data-id="{{item._id}}" bindtap="handleApproveApplication">通过审批</button>
+            <view class="card-actions" wx:if="{{item.status === 'pending' || item.status === 'talent'}}">
+              <button class="btn-primary" size="mini" data-id="{{item._id}}" bindtap="handleApproveApplication">通过并任命</button>
+              <button class="btn-sub" size="mini" wx:if="{{item.status === 'pending'}}" data-id="{{item._id}}" bindtap="handleTalentApplication">加入人才库</button>
               <button class="btn-danger" size="mini" data-id="{{item._id}}" bindtap="handleRejectApplication">驳回申请</button>
             </view>
+            <view class="app-review-note" wx:if="{{item.reviewReason}}">处理说明：{{item.reviewReason}}</view>
           </view>
         </view>
 

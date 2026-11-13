@@ -86,7 +86,8 @@ module.exports = ({ adminService }) => ({
     const schoolId = this.data.currentSchoolId
     if (!schoolId) return
     try {
-      const res = await adminService.listHostApplicationsAdmin({ schoolId, status: 'pending' })
+      const filter = this.data.applicationFilter || 'pending'
+      const res = await adminService.listHostApplicationsAdmin({ schoolId, status: filter === 'all' ? '' : filter })
       const list = (res && (res.applications || (res.data && res.data.applications))) || []
       const formatted = list.map(item => Object.assign({}, item, { timeStr: formatTimeStr(item.createdAt) }))
       this.setData({ hostApplications: formatted })
@@ -98,6 +99,34 @@ module.exports = ({ adminService }) => ({
 
   refreshHostApplications() {
     return this.loadHostApplicationsAdmin()
+  },
+
+  selectApplicationFilter(e) {
+    const filter = (e && e.currentTarget && e.currentTarget.dataset && e.currentTarget.dataset.filter) || 'pending'
+    this.setData({ applicationFilter: filter })
+    return this.loadHostApplicationsAdmin()
+  },
+
+  copyApplicationContact(e) {
+    const contact = (e && e.currentTarget && e.currentTarget.dataset && e.currentTarget.dataset.contact) || ''
+    if (!contact) return
+    if (typeof wx.setClipboardData === 'function') {
+      wx.setClipboardData({ data: String(contact) })
+    }
+  },
+
+  handleTalentApplication(e) {
+    if (!this.data.isHq) return Promise.resolve()
+    const appId = e && e.currentTarget && e.currentTarget.dataset && e.currentTarget.dataset.id
+    if (!appId) return Promise.resolve()
+    return this.promptAction('加入主持人人才库', '可备注后续联系安排（可选）', async (reason) => {
+      await adminService.resolveHostApplication(appId, 'talent', reason || '加入人才库')
+      if (typeof wx.showToast === 'function') {
+        wx.showToast({ title: '已加入人才库', icon: 'success' })
+      }
+      this._clearAllTabCache()
+      return this.loadCurrentTabData(true)
+    })
   },
 
   handleApproveApplication(e) {

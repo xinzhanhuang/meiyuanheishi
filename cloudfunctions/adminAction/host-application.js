@@ -16,14 +16,15 @@ function createHostApplicationManager(deps) {
     const eventId = `host_app:${applicationId}:${decision}`
     const existingIdx = messages.findIndex(m => m && m.id === eventId)
     const isApproved = decision === 'approved'
+    const isTalent = decision === 'talent'
     const roleNameZh = role === 'big_host' ? '校园大主持' : '校园小主持'
     const notification = {
       id: eventId,
       type: 'host_grant',
       schoolId: schoolId || '',
       time: now || Date.now(),
-      name: isApproved ? '主持人申请已通过' : '主持人申请未通过',
-      plnr: reviewReason || (isApproved ? `恭喜您已成功成为本校${roleNameZh}！` : '很遗憾，您的申请暂未通过审核。'),
+      name: isApproved ? '主持人申请已通过' : (isTalent ? '主持人申请已进入备选' : '主持人申请未通过'),
+      plnr: reviewReason || (isApproved ? `恭喜您已成功成为本校${roleNameZh}！` : (isTalent ? '您的申请已加入本校主持人人才库，后续有需要会与您联系。' : '很遗憾，您的申请暂未通过审核。')),
       role,
       decision,
       applicationId
@@ -107,9 +108,9 @@ function createHostApplicationManager(deps) {
           )) return { data: null }
           throw err
         })
-        if (lockDoc && lockDoc.data && lockDoc.data.status === 'pending') {
-          const err = new Error('DUPLICATE_APPLICATION')
-          err.code = 'DUPLICATE_APPLICATION'
+        if (lockDoc && lockDoc.data && ['pending', 'talent'].includes(lockDoc.data.status)) {
+          const err = new Error(lockDoc.data.status === 'talent' ? 'ALREADY_IN_TALENT' : 'DUPLICATE_APPLICATION')
+          err.code = lockDoc.data.status === 'talent' ? 'ALREADY_IN_TALENT' : 'DUPLICATE_APPLICATION'
           throw err
         }
         await transaction.collection('host_applications').doc(appId).set({ data: applicationData })
@@ -127,6 +128,9 @@ function createHostApplicationManager(deps) {
     } catch (err) {
       if (err && (err.code === 'DUPLICATE_APPLICATION' || err.message === 'DUPLICATE_APPLICATION')) {
         return fail('DUPLICATE_APPLICATION', '您在该校已有待审核申请，请耐心等待', requestId)
+      }
+      if (err && (err.code === 'ALREADY_IN_TALENT' || err.message === 'ALREADY_IN_TALENT')) {
+        return fail('ALREADY_IN_TALENT', '您已在本校主持人人才库，无需重复申请', requestId)
       }
       throw err
     }
@@ -181,7 +185,7 @@ function createHostApplicationManager(deps) {
     const applicationId = text(event.applicationId, 64)
     const decision = text(event.decision, 16)
     const reviewReason = text(event.reviewReason, 500)
-    if (!applicationId || !['approved', 'rejected'].includes(decision)) {
+    if (!applicationId || !['approved', 'rejected', 'talent'].includes(decision)) {
       return fail('INVALID_ARGUMENT', '审批参数无效', requestId)
     }
     if (decision === 'rejected' && !reviewReason) {
@@ -194,7 +198,8 @@ function createHostApplicationManager(deps) {
     }
     const appData = appDoc.data
 
-    if (appData.status !== 'pending') {
+    const allowedFromStatuses = decision === 'talent' ? ['pending'] : ['pending', 'talent']
+    if (!allowedFromStatuses.includes(appData.status)) {
       if (appData.status === decision) {
         return ok({ applicationId, status: decision, idempotent: true }, requestId)
       }
@@ -215,8 +220,9 @@ function createHostApplicationManager(deps) {
     try {
       await db.runTransaction(async transaction => {
         const currentApp = await transaction.collection('host_applications').doc(applicationId).get()
-        if (!currentApp || !currentApp.data || currentApp.data.status !== 'pending') {
-          if (currentApp && currentApp.data && currentApp.data.status === decision) {
+        const currentStatus = currentApp && currentApp.data && currentApp.data.status
+        if (!currentApp || !currentApp.data || !allowedFromStatuses.includes(currentStatus)) {
+          if (currentStatus === decision) {
             appointResult = { idempotent: true }
             return
           }
@@ -229,7 +235,7 @@ function createHostApplicationManager(deps) {
             reviewerUserId: actor.userId,
             reviewerRole: actorRoleName,
             reviewedAt: now,
-            reviewReason: reviewReason || (decision === 'approved' ? '审核通过' : '审核未通过'),
+            reviewReason: reviewReason || (decision === 'approved' ? '审核通过' : (decision === 'talent' ? '加入人才库' : '审核未通过')),
             updatedAt: now
           }
         })
