@@ -206,6 +206,33 @@ page {
   box-sizing: border-box;
 }
 
+
+/* ============================================================
+   管理端设计 token：状态色、卡片圆角与间距统一收口
+   （数值与原样式一致，仅集中管理，后续调整只改这里）
+   ============================================================ */
+.governance-page {
+  --admin-text: #0f172a;
+  --admin-muted: #94a3b8;
+  --admin-surface: #ffffff;
+  --admin-soft: #f8fafc;
+  --admin-border: #f1f5f9;
+  --admin-radius: 18rpx;
+  --admin-radius-sm: 16rpx;
+  --admin-gap: 20rpx;
+  --admin-danger: #ef4444;
+  --admin-danger-soft: #ffe4e6;
+  --admin-danger-strong: #e11d48;
+  --admin-danger-text: #dc2626;
+  --admin-danger-bg: #fee2e2;
+  --admin-warn: #f59e0b;
+  --admin-warn-strong: #d97706;
+  --admin-warn-soft: #fef3c7;
+  --admin-success: #059669;
+  --admin-success-soft: #d1fae5;
+  --admin-accent: #2563eb;
+}
+
 /* ============================================================
    全新 Master-Detail 两级导航系统
    ============================================================ */
@@ -1589,8 +1616,8 @@ page {
    垃圾样本库卡片（极简风控设计）
    ======================================================== */
 .sample-item-v2 {
-  background: #ffffff;
-  border-radius: 16rpx;
+  background: var(--admin-surface);
+  border-radius: var(--admin-radius-sm);
   padding: 22rpx 24rpx;
   margin-bottom: 16rpx;
   border: 1rpx solid #eef2f6;
@@ -1791,8 +1818,8 @@ page {
 
 /* --- 1. 申诉复议卡片 --- */
 .appeal-card-v2 {
-  background: #ffffff;
-  border-radius: 18rpx;
+  background: var(--admin-surface);
+  border-radius: var(--admin-radius);
   padding: 20rpx;
   margin: 0 0 20rpx 0;
   box-shadow: 0 4rpx 14rpx rgba(15, 23, 42, 0.05);
@@ -2045,8 +2072,8 @@ page {
 
 /* --- 2. 举报与吹哨待办卡片 --- */
 .todo-card-v2 {
-  background: #ffffff;
-  border-radius: 18rpx;
+  background: var(--admin-surface);
+  border-radius: var(--admin-radius);
   padding: 20rpx;
   margin: 0 0 20rpx 0;
   box-shadow: 0 4rpx 14rpx rgba(15, 23, 42, 0.05);
@@ -2207,8 +2234,8 @@ page {
 
 /* --- 3. 内容治理帖子卡片 --- */
 .post-card-v2 {
-  background: #ffffff;
-  border-radius: 18rpx;
+  background: var(--admin-surface);
+  border-radius: var(--admin-radius);
   padding: 20rpx;
   margin: 0 0 20rpx 0;
   box-shadow: 0 4rpx 14rpx rgba(15, 23, 42, 0.05);
@@ -2259,13 +2286,13 @@ page {
 }
 
 .status-pill-hidden {
-  color: #e11d48;
-  background: #ffe4e6;
+  color: var(--admin-danger-strong);
+  background: var(--admin-danger-soft);
 }
 
 .status-pill-normal {
-  color: #059669;
-  background: #d1fae5;
+  color: var(--admin-success);
+  background: var(--admin-success-soft);
 }
 
 .post-body-v2 {
@@ -2392,8 +2419,8 @@ page {
 /* --- 4. 总部宏观院校大盘卡片 --- */
 
 .hq-stat-card {
-  background: #ffffff;
-  border-radius: 18rpx;
+  background: var(--admin-surface);
+  border-radius: var(--admin-radius);
   padding: 24rpx 20rpx;
   margin: 0 0 20rpx 0;
   border: 1rpx solid #eef2f6;
@@ -2428,13 +2455,13 @@ page {
 }
 
 .stat-school-badge.badge-warn {
-  background: #fef3c7;
-  color: #d97706;
+  background: var(--admin-warn-soft);
+  color: var(--admin-warn-strong);
 }
 
 .stat-school-badge.badge-danger {
-  background: #fee2e2;
-  color: #dc2626;
+  background: var(--admin-danger-bg);
+  color: var(--admin-danger-text);
 }
 
 
@@ -2458,7 +2485,7 @@ page {
 }
 
 .stat-count-num.text-gray {
-  color: #94a3b8;
+  color: var(--admin-muted);
 }
 
 .stat-count-unit {
@@ -3878,15 +3905,15 @@ page {
 }
 
 .metric-v.text-primary {
-  color: #2563eb;
+  color: var(--admin-accent);
 }
 
 .metric-v.text-warn {
-  color: #d97706;
+  color: var(--admin-warn-strong);
 }
 
 .metric-v.text-danger {
-  color: #dc2626;
+  color: var(--admin-danger-text);
 }
 
 .metric-v.text-highlight {
@@ -3957,15 +3984,15 @@ page {
 }
 
 .chip-num.text-danger {
-  color: #ef4444;
+  color: var(--admin-danger);
 }
 
 .chip-num.text-warn {
-  color: #f59e0b;
+  color: var(--admin-warn);
 }
 
 .chip-num.text-gray {
-  color: #94a3b8;
+  color: var(--admin-muted);
 }
 
 .chip-arrow {
@@ -3988,9 +4015,9 @@ page {
 
 /* 3. 各院校运营健康度卡片 (严格元素对齐) */
 .hq-overview-card-v2 {
-  background: #ffffff;
+  background: var(--admin-surface);
   border: 1rpx solid #e2e8f0;
-  border-radius: 18rpx;
+  border-radius: var(--admin-radius);
   padding: 22rpx 20rpx;
   margin-top: 16rpx;
   box-shadow: 0 2rpx 10rpx rgba(0, 0, 0, 0.02);
