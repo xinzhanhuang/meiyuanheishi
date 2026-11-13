@@ -1,0 +1,355 @@
+# 梅院黑市 2.0 · UI 样式规范（唯一参考文档）
+
+> 本文件是项目 UI 样式的唯一事实来源。
+> **任何样式相关修改前，必须先读本文件；修改后必须自查“样式检查清单”。**
+> 如果现有实现与本文件冲突，以本文件为准，并在本次改动中修正或记录例外。
+
+---
+
+## 0. 强制规则
+
+1. **优先使用设计 token**，禁止在业务页面新增颜色/圆角/字号魔法值。
+2. 新页面/新组件必须复用 `miniprogram/styles/tokens.wxss` 与 `common.wxss`。
+3. 现有页面允许保留历史写法，但**修改该区域时顺手收敛到 token**，不做无关全局替换。
+4. 新增 token 前先确认语义，命名遵循 `--ui-*`；管理端专用 token 使用 `--admin-*`。
+5. 同一语义只允许一套值：品牌色不要再写 `#384f8f` 的近似色；危险色不要混用 `#dd4f4f` / `#ef4444`（管理端例外见下文）。
+
+---
+
+## 1. Token 文件与主题注入
+
+| 文件 | 作用 |
+|---|---|
+| `miniprogram/styles/tokens.wxss` | 全局设计 token（颜色、间距、字号、圆角、层级、动效） |
+| `miniprogram/styles/common.wxss` | 公共组件类：按钮、输入、弹窗、抽屉、空状态等 |
+| `miniprogram/utils/theme.js` | 页面主题变量注入、`applyThemeToPage` |
+| `miniprogram/package-admin/pages/admin-governance/admin-governance.wxss` | 管理端专用语义 token（`--admin-*`） |
+
+规则：
+
+- 页面根节点通过 `page-meta` / `applyThemeToPage` 获得变量。
+- 深色模式已下线，**不要再新增 dark.wxss 或 `theme-dark` 分支**。
+- 自定义组件需 `styleIsolation: 'apply-shared'` 才能继承页面变量（已有规范）。
+
+---
+
+## 2. 色彩
+
+### 2.1 品牌与状态（全局）
+
+| 语义 | Token | 值 | 用途 |
+|---|---|---|---|
+| 品牌主色 | `--ui-primary` | `#384f8f` | 主按钮、选中态、链接 |
+| 主色按下 | `--ui-primary-hover` | `#2e4178` | 按压态 |
+| 主色浅底 | `--ui-primary-light` | `#eef2fa` | 轻高亮、标签底 |
+| 次品牌/强调 | `--ui-accent` | `#5566A3` | 次级强调 |
+| 成功 | `--ui-success` | `#1bb364` | 已通过、已接单 |
+| 警告 | `--ui-warning` | `#fa8c16` | 待处理、待接单 |
+| 危险 | `--ui-danger` | `#dd4f4f` | 删除、违规、驳回 |
+| 危险浅底 | `--ui-danger-light` | `#fff2f0` | 危险轻提示底 |
+
+### 2.2 背景与表面
+
+| 语义 | Token | 值 |
+|---|---|---|
+| 页面底色 | `--ui-bg-page` | `#EDEDED` |
+| 柔和页面底 | `--ui-bg-page-soft` | `#F6F7FB` |
+| 卡片白底 | `--ui-bg-card` | `#FFFFFF` |
+| 输入框底 | `--ui-bg-input` | `#F5F6FA` |
+| 输入/次级按压 | `--ui-bg-input-hover` | `#EAEAEA` |
+| 模态遮罩 | `--ui-mask` | `rgba(0,0,0,0.6)` |
+| 抽屉遮罩 | `--ui-mask-light` | `rgba(0,0,0,0.35)` |
+
+### 2.3 文本与边框
+
+| 语义 | Token | 值 |
+|---|---|---|
+| 标题 | `--ui-text-title` | `#222222` |
+| 正文 | `--ui-text-main` | `#333333` |
+| 次级 | `--ui-text-secondary` | `#777777` |
+| 弱文本/时间 | `--ui-text-muted` | `#999999` |
+| 占位符 | `--ui-text-placeholder` | `#BBBBBB` |
+| 反白 | `--ui-text-inverse` | `#FFFFFF` |
+| 分割线 | `--ui-border` | `#EEEEEE` |
+| 深分割线 | `--ui-border-dark` | `#DDDDDD` |
+
+### 2.4 管理端功能色（例外，允许单独使用）
+
+管理端为了信息密度与状态区分，使用 Slate + Tailwind 语义色，定义在 `.governance-page`：
+
+| Token | 值 | 用途 |
+|---|---|---|
+| `--admin-text` | `#0f172a` | 管理端主标题 |
+| `--admin-muted` | `#94a3b8` | 辅助文本 |
+| `--admin-surface` | `#ffffff` | 卡片 |
+| `--admin-soft` | `#f8fafc` | 次级区块 |
+| `--admin-border` | `#f1f5f9` | 分割线 |
+| `--admin-danger` | `#ef4444` | 危险 |
+| `--admin-warn` | `#f59e0b` | 待处理 |
+| `--admin-success` | `#059669` | 完成 |
+| `--admin-accent` | `#2563eb` | 信息/链接 |
+
+**管理端内部统一使用 `--admin-*`，不要混入全局 `--ui-danger`。** 管理端之外禁止使用 `--admin-*`。
+
+---
+
+## 3. 间距
+
+### 3.1 间距刻度（8rpx 基准）
+
+| Token | 值 | 典型用途 |
+|---|---|---|
+| `--ui-space-xs` | `8rpx` | 图标与文字、徽标内边距 |
+| `--ui-space-sm` | `16rpx` | 行间距、紧凑元素 |
+| `--ui-space-md` | `24rpx` | 卡片内 padding、列表间距 |
+| `--ui-space-lg` | `32rpx` | 区块之间、页面左右边距 |
+| `--ui-space-xl` | `48rpx` | 页面头尾大留白 |
+
+### 3.2 实际布局约定
+
+| 场景 | 规范值 |
+|---|---|
+| 普通页面左右边距 | `24rpx ~ 32rpx`（信息流页面常用 `24rpx`） |
+| 管理端列表左右边距 | `20rpx`（`--admin-gap`） |
+| 卡片内边距 | `20rpx ~ 24rpx` |
+| 卡片之间 | `16rpx ~ 20rpx` |
+| 列表项之间 | `12rpx ~ 16rpx` |
+| 表单行间距 | `20rpx ~ 24rpx` |
+| 底部操作区 | `24rpx` 左右 + `env(safe-area-inset-bottom)` |
+| 弹窗/抽屉内容 | `32rpx` 左右，标题上 `32rpx` |
+| 按钮组间距 | `16rpx ~ 20rpx` |
+
+**禁止**：用 `13rpx`、`27rpx`、`35rpx` 这类非刻度值做常规间距；仅在图标微调、1rpx 描边等特殊场景允许。
+
+---
+
+## 4. 字号与字重
+
+| Token | 值 | 用途 |
+|---|---|---|
+| `--ui-font-xs` | `20rpx` | 角标、极小标签 |
+| `--ui-font-sm` | `24rpx` | 次级信息、时间、按钮小字 |
+| `--ui-font-base` | `28rpx` | 正文默认 |
+| `--ui-font-md` | `32rpx` | 输入框、弹窗按钮、中标题 |
+| `--ui-font-lg` | `36rpx` | 页面/弹窗大标题 |
+
+约定：
+
+- 正文行高 `1.4 ~ 1.6`；长文本卡片用 `1.5`。
+- 字重：正文 `400`，标签/按钮 `500`，标题/强调 `600 ~ 700`。
+- 长文本必须截断：单行 `overflow:hidden; text-overflow:ellipsis; white-space:nowrap;`，多行用 `-webkit-line-clamp`。
+- 文本容器必须允许收缩：`min-width: 0`，否则 flex 子项无法省略。
+- 行内标签 + 数字角标：文字容器 `flex:1; min-width:0`，角标 `flex-shrink:0`；**禁止让数字挤压文字导致换行/变形**。
+
+---
+
+## 5. 圆角
+
+| Token | 值 | 用途 |
+|---|---|---|
+| `--ui-radius-sm` | `8rpx` | 小标签、徽标 |
+| `--ui-radius-md` | `16rpx` | 输入框、按钮、小卡片 |
+| `--ui-radius-lg` | `24rpx` | 大卡片、居中弹窗 |
+| `--ui-radius-xl` | `32rpx` | 底部抽屉顶部 |
+| `--ui-radius-pill` | `999rpx` | 胶囊按钮、筛选 chip |
+| `--ui-radius-circle` | `50%` | 头像、圆形图标 |
+
+管理端：卡片 `18rpx`，小元素 `16rpx`；底部抽屉顶部 `28rpx`（举报原因弹窗）。
+
+按钮圆角统一走 `--ui-btn-radius-*`：大按钮 `16rpx`，小按钮 `12rpx`，微型 `8rpx`。
+
+---
+
+## 6. 按钮
+
+| 类型 | 类名 | 规范 |
+|---|---|---|
+| 主要 | `.ui-btn-primary` | 品牌蓝底、白字 |
+| 次要 | `.ui-btn-secondary` | 浅灰底、主文本 |
+| 描边 | `.ui-btn-outline` | 白底、品牌蓝描边 |
+| 危险 | `.ui-btn-danger` | 危险红底、白字 |
+| 胶囊 | `.ui-btn-pill` | `999rpx` 圆角 |
+
+尺寸：
+
+| 尺寸 | 高度 | 字号 | 用途 |
+|---|---|---|---|
+| 大 | `88rpx` | `32rpx` | 页面底部主操作、全宽 |
+| 中 | `72rpx` | `28rpx` | 弹窗按钮 |
+| 小 | `56rpx` | `24rpx` | 行内操作 |
+
+规则：
+
+- 按钮内边距：小 `0 20rpx`，中 `0 28rpx`，大 `0 36rpx`。
+- 同一卡片最多 1 个主按钮；次要操作使用 secondary/文字链。
+- 行内危险操作与主操作并排时，主操作在左，危险操作在右（如“采纳下架 / 驳回建议”）。
+- 禁用态：`opacity: 0.5; pointer-events: none;`。
+- 按钮默认 `::after { border: none; }`，避免微信默认边框。
+
+---
+
+## 7. 卡片、列表与工具栏
+
+### 7.1 卡片
+
+```css
+background: var(--ui-bg-card);
+border-radius: var(--ui-radius-md);
+padding: var(--ui-space-md);
+```
+
+- 管理端卡片：`background: var(--admin-surface); border-radius: var(--admin-radius); padding: 20rpx;`
+- 阴影只用于强调卡片，避免全站阴影：`0 2rpx 8rpx rgba(15,23,42,0.06)`。
+- 卡片之间的间距统一 `16rpx ~ 20rpx`，不要用 margin 叠加造成双倍间距。
+
+### 7.2 列表工具栏
+
+结构固定：
+
+```
+[ 🔍 搜索框 ]  [ 全部 | 普通帖 | 派单 ]
+```
+
+- 搜索框高度 `64rpx ~ 72rpx`，圆角 `999rpx` 或 `16rpx`，浅灰底。
+- 筛选 chip 高度 `48rpx ~ 56rpx`，圆角 `999rpx`，选中态白底+主色或深色文字。
+- 搜索与筛选必须同一行或紧邻，不要上下分散。
+
+### 7.3 信息卡片标准结构
+
+```
+┌ 头部：头像/图标 + 名称 + 时间 + 状态胶囊
+│ 正文：最多 3 行，超出省略
+│ 配图：3 列缩略图，间距 10rpx
+│ 理由条：浅色底 + 标签 + 内容
+└ 底部：左侧文字链（详情），右侧操作按钮
+```
+
+内容治理、举报、吹哨等管理卡片均遵循此结构，避免同一页面出现多套卡片。
+
+---
+
+## 8. 输入框与表单
+
+| 项 | 规范 |
+|---|---|
+| 高度 | `72rpx`（单行） |
+| 背景 | `--ui-bg-input` |
+| 圆角 | `--ui-radius-md` |
+| 内边距 | `0 20rpx` |
+| 字号 | `--ui-font-base` |
+| 占位符 | `--ui-text-placeholder` |
+| 聚焦 | 边框主色或轻描边，不做强阴影 |
+
+- 多行输入 `textarea` 最小高度 `160rpx`，行高 `1.5`。
+- 表单标签与输入间距 `12rpx ~ 16rpx`。
+- 错误提示统一红色小字 `24rpx`，紧贴字段下方。
+
+---
+
+## 9. 标签、徽标与红点
+
+| 类型 | 高度 | 字号 | 圆角 |
+|---|---|---|---|
+| 状态胶囊 | `40rpx ~ 48rpx` | `20rpx ~ 24rpx` | `999rpx` |
+| 小标签 Tag | `32rpx ~ 40rpx` | `20rpx` | `8rpx` |
+| 数字角标 | `28rpx ~ 32rpx` | `18rpx ~ 20rpx` | `999rpx` |
+| 红点 | `12rpx ~ 16rpx` | — | `50%` |
+
+- 数字角标背景：危险红 `#ef4444`（管理端）或 `--ui-danger`（全局），白字。
+- 角标放在右上角时使用绝对定位，**不要挤占文字宽度**。
+- 红点仅表示“有待处理”，不要与数量角标重复出现。
+
+---
+
+## 10. 弹窗、抽屉与遮罩
+
+| 类型 | 规范 |
+|---|---|
+| 居中弹窗 | 宽 `calc(100% - 96rpx)`，圆角 `24rpx`，标题 `36rpx`，内容 `28rpx` |
+| 底部抽屉 | 顶部圆角 `32rpx`（管理端 `28rpx`），最大高度 `84vh` |
+| 遮罩 | 全局 `rgba(0,0,0,0.6)`；管理端 `rgba(15,23,42,0.45)` |
+| 层级 | 遮罩 `1000`，弹窗 `1001`，toast `2000`；管理端原因弹窗 `12000/12001` |
+| 动效 | `240ms`，`cubic-bezier(0.22, 1, 0.36, 1)` |
+| 安全区 | 底部 `env(safe-area-inset-bottom)` |
+
+规则：
+
+- 抽屉头部：标题 + 副标题 + 关闭按钮；标题 `32rpx`，副标题 `24rpx`。
+- 底部按钮：取消在左、主操作在右，等高 `80rpx ~ 88rpx`。
+- 决策类弹窗优先“标签选择”，不要弹自由输入框。
+- 遮罩点击关闭；面板 `catchtap` 阻止冒泡。
+
+---
+
+## 11. 空状态与加载
+
+- 统一使用 `templates/admin-empty-state` 或 `.empty-state` 结构：图标 + 标题 + 说明。
+- 空状态图标 `96rpx ~ 120rpx`，标题 `28rpx`，说明 `24rpx`，颜色 `--ui-text-muted`。
+- 加载态：居中 spinner 或 `loading2.gif`，高度 `36rpx`；不要用整屏白屏阻断。
+- “无数据”与“筛选无结果”必须区分文案。
+
+---
+
+## 12. 动效
+
+| 场景 | 时长 | 缓动 |
+|---|---|---|
+| 颜色/背景变化 | `150ms` | `ease` |
+| 弹窗/抽屉 | `240ms` | `cubic-bezier(0.22,1,0.36,1)` |
+| 普通 hover/按压 | `200ms` | `ease` |
+| 点赞/收藏弹性 | `300ms ~ 400ms` | 自定义 keyframes |
+
+- 不使用超过 `500ms` 的常规过渡。
+- 列表项不要做逐项延迟动画，避免滚动卡顿。
+- 只用 `transform` / `opacity` 做动画，避免触发布局重排。
+
+---
+
+## 13. 页面布局与安全区
+
+- 页面底部统一留 `60rpx ~ 80rpx`，防止被 tabBar 遮挡。
+- 吸顶导航层级 `100`；管理端二级导航吸附在 `88rpx`（总部）或 `0`（主持人）。
+- 固定底部栏必须加 `env(safe-area-inset-bottom)`。
+- 横向滚动容器必须 `enable-flex` + `scroll-x`，且子项 `flex-shrink: 0`。
+- 文本与按钮混排容器：`display:flex; align-items:center;`，文字 `min-width:0`。
+
+---
+
+## 14. 样式检查清单（每次改样式必过）
+
+- [ ] 颜色是否使用 token？管理端是否使用 `--admin-*`？
+- [ ] 间距是否落在 8rpx 刻度？卡片间距是否重复？
+- [ ] 字号是否落在 20/24/28/32/36？
+- [ ] 圆角是否使用 8/16/24/32/999 或管理端 18/16/28？
+- [ ] 长文本是否截断？flex 子项是否 `min-width:0`？
+- [ ] 数字角标/红点是否绝对定位或 `flex-shrink:0`，不挤压文字？
+- [ ] 按钮是否只有 1 个主操作？危险操作是否在右？
+- [ ] 弹窗遮罩层级、圆角、动效是否统一？
+- [ ] 底部是否处理安全区？
+- [ ] 是否新增了魔法值？如确需新增，是否已更新本文件？
+
+---
+
+## 15. 已知例外与技术债
+
+| 项 | 说明 |
+|---|---|
+| 管理端独立色板 | 管理端使用 Slate/Tailwind 色，与全局品牌蓝不同，属于有意设计 |
+| 历史页面硬编码 | 部分老页面仍存在 `#fff`、`#333` 等直接写法；修改该区域时再收敛，不做全量替换 |
+| 圆角不统一 | 普通卡片 `16rpx`，管理端卡片 `18rpx`，抽屉 `32rpx`/`28rpx`，均已在本文档登记 |
+| 阴影 | 仅管理端卡片与少数浮层使用，普通列表不使用大面积阴影 |
+
+---
+
+## 16. 相关文件速查
+
+- Token：`miniprogram/styles/tokens.wxss`
+- 公共组件：`miniprogram/styles/common.wxss`
+- 主题注入：`miniprogram/utils/theme.js`
+- 管理端样式：`miniprogram/package-admin/pages/admin-governance/admin-governance.wxss`
+- 空状态模板：`miniprogram/package-admin/pages/admin-governance/admin-governance.wxml`（`adminEmptyState`）
+- 举报/决策原因弹窗：`admin-governance.wxml` 的 `reason-sheet`
+
+---
+
+**维护规则**：新增视觉规范时，先更新本文件，再改代码；代码评审以本文件为准。
