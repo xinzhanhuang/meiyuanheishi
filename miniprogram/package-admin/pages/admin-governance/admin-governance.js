@@ -326,6 +326,7 @@ Page({
    */
   switchTab(e) {
     const tab = Number(e.currentTarget.dataset.tab)
+    if (tab !== 1) this._reportSubTabPinned = false
     if (tab === this.data.currentTab) return
     const update = { currentTab: tab }
     if (tab === 5 && this.data.isHq) {
@@ -352,6 +353,7 @@ Page({
 
   switchReportSubTab(e) {
     const tab = (e && e.currentTarget && e.currentTarget.dataset && e.currentTarget.dataset.tab) === 'ordinary' ? 'ordinary' : 'whistle'
+    this._reportSubTabPinned = true
     this.setData({ reportSubTab: tab })
     if (tab === 'ordinary' && this.data.isHq) {
       this.loadReportedPosts(this.data.isHqDrilled ? this.data.currentSchoolId : '')
@@ -548,9 +550,14 @@ Page({
         const reports = this.data.isHq
           ? await this.loadReportedPosts(schoolId)
           : []
+        const nextReports = Array.isArray(reports) ? reports : []
+        // 用户没有手动切换时，自动落到实际有内容的一类，避免红点亮着却是空列表
+        const autoSubTab = (!this._reportSubTabPinned && this.data.reportSubTab === 'whistle' &&
+          (!suggestions || suggestions.length === 0) && nextReports.length > 0) ? 'ordinary' : this.data.reportSubTab
         this.setData({
           aiSuggestions: suggestions || [],
-          reports: Array.isArray(reports) ? reports : []
+          reports: nextReports,
+          reportSubTab: autoSubTab
         })
       } else if (this.data.currentTab === 2) {
         if ((this.data.isBigHost || this.data.isHq) && typeof adminService.listAppeals === 'function') {

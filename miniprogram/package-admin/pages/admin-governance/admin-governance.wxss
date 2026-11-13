@@ -10,13 +10,31 @@
 
 .report-mode-btn {
   flex: 1;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  gap: 8rpx;
   height: 60rpx;
-  line-height: 60rpx;
-  text-align: center;
   border-radius: 999rpx;
   font-size: 26rpx;
   color: #64748b;
   white-space: nowrap;
+  min-width: 0;
+}
+
+.report-mode-badge {
+  flex-shrink: 0;
+  min-width: 28rpx;
+  height: 28rpx;
+  line-height: 28rpx;
+  padding: 0 8rpx;
+  box-sizing: border-box;
+  border-radius: 14rpx;
+  background: #ef4444;
+  color: #ffffff;
+  font-size: 18rpx;
+  font-weight: 700;
+  text-align: center;
 }
 
 .report-mode-btn.active {

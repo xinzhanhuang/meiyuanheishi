@@ -80,3 +80,12 @@ test('举报页支持总部只读的普通举报列表', () => {
   assert.ok(moderation.includes('loadReportedPosts'), '页面应加载普通举报')
   assert.ok(router.includes('isHqReportReader'), '服务端应允许总部跨校读取举报')
 })
+
+test('举报页双入口显示各自数量，并自动落到有内容的一类', () => {
+  const pageJs = fs.readFileSync(path.join(__dirname, '../miniprogram/package-admin/pages/admin-governance/admin-governance.js'), 'utf8')
+  assert.ok(wxml.includes('report-mode-badge'), '双入口应显示数量角标')
+  assert.ok(wxml.includes('{{aiSuggestions.length}}'), '吹哨入口应显示吹哨数量')
+  assert.ok(wxml.includes('{{reports.length}}'), '普通举报入口应显示举报数量')
+  assert.ok(pageJs.includes('_reportSubTabPinned'), '手动切换后应记住用户选择')
+  assert.ok(pageJs.includes("autoSubTab"), '进入举报页应自动落到有内容的一类')
+})
