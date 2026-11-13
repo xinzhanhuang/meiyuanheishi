@@ -114,3 +114,11 @@ test('举报页卡片与内容治理卡片统一结构', () => {
   assert.ok(report.includes('handleHideReportedPost'), '普通举报卡片提供直接下架入口')
   assert.ok(moderation.includes('handleHideReportedPost'), '下架举报帖子应走统一原因标签弹窗')
 })
+
+test('大主持不能复核自己做出的处罚，申诉标记为待总部复核', () => {
+  const moderation = fs.readFileSync(path.join(__dirname, '../miniprogram/package-admin/pages/admin-governance/governance-moderation.js'), 'utf8')
+  assert.ok(moderation.includes('selfReview'), '申诉列表应标记本人处理的申诉')
+  assert.ok(wxml.includes('appeal-self-review-note'), '本人处理的申诉应显示只读提示')
+  assert.ok(wxml.includes('需由总部复核'), '应明确提示转交总部')
+  assert.ok(wxml.includes('wx:if="{{!item.selfReview}}"'), '本人处理的申诉不应显示审批按钮')
+})

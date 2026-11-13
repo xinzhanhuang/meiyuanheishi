@@ -1,4 +1,20 @@
 
+.appeal-self-review-note {
+  display: flex;
+  align-items: center;
+  gap: 8rpx;
+  margin-top: 14rpx;
+  padding: 14rpx 18rpx;
+  background: #f8fafc;
+  border-radius: 12rpx;
+  font-size: 24rpx;
+  color: #64748b;
+}
+
+.self-review-icon {
+  font-size: 24rpx;
+}
+
 /* 举报卡片：与内容治理卡片统一结构 */
 .admin-card-icon {
   width: 64rpx;

@@ -822,9 +822,13 @@
           </view>
 
           <!-- 操作按钮：一主一次优雅胶囊 -->
-          <view class="appeal-actions-v2">
+          <view class="appeal-actions-v2" wx:if="{{!item.selfReview}}">
             <button class="btn-appeal-approve {{item.postId ? '' : 'btn-account-approve'}}" size="mini" data-id="{{item._id}}" data-type="{{item.postId ? 'post' : 'account'}}" data-decision="approved" bindtap="handleDecideAppeal">{{item.postId ? '同意恢复上架' : '同意解除限制'}}</button>
             <button class="btn-appeal-reject" size="mini" data-id="{{item._id}}" data-type="{{item.postId ? 'post' : 'account'}}" data-decision="rejected" bindtap="handleDecideAppeal">{{item.postId ? '维持下架(驳回)' : '维持处罚(驳回)'}}</button>
+          </view>
+          <view class="appeal-self-review-note" wx:else>
+            <text class="self-review-icon">🔒</text>
+            <text>该处罚由你做出，需由总部复核</text>
           </view>
         </view>
       </block>

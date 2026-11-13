@@ -13,7 +13,15 @@ module.exports = ({ adminService }) => ({
     if (keyword) options.keyword = keyword
     const appeals = await adminService.listAppeals(schoolId, options)
     if (version === this._appealLoadVersion && schoolId === this.data.currentSchoolId) {
-      this.setData({ appeals: (appeals || []).filter(item => item && item.status === 'pending') })
+      const currentUserId = String(this.data.currentUserId || '')
+      const list = (appeals || [])
+        .filter(item => item && item.status === 'pending')
+        .map(item => Object.assign({}, item, {
+          // 处罚人不能复核自己的处罚：大主持查看时标记为待总部复核
+          selfReview: !this.data.isHq && Boolean(currentUserId) &&
+            String(item.originalModeratorUserId || '') === currentUserId
+        }))
+      this.setData({ appeals: list })
     }
   },
 
