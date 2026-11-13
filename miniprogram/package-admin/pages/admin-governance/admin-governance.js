@@ -306,7 +306,7 @@ Page({
       }
 
       this._appealLoadVersion = (this._appealLoadVersion || 0) + 1
-      if (defaultTab !== 2 && (roleInfo.isBigHost || roleInfo.isHq)) {
+      if (defaultTab !== 2 && roleInfo.isHq) {
         this.loadPendingAppeals(curId).catch(() => {})
       }
       if (defaultTab !== 3) this.loadPersonalMonthlyProgress()
@@ -566,7 +566,7 @@ Page({
           reportSubTab: autoSubTab
         })
       } else if (this.data.currentTab === 2) {
-        if ((this.data.isBigHost || this.data.isHq) && typeof adminService.listAppeals === 'function') {
+        if (this.data.isHq && typeof adminService.listAppeals === 'function') {
           await this.loadPendingAppeals(schoolId)
         }
       } else if (this.data.currentTab === 10) {

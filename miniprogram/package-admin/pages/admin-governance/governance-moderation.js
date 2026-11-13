@@ -4,7 +4,7 @@ const { formatTimeStr, errorText } = require('./governance-shared')
 
 module.exports = ({ adminService }) => ({
   async loadPendingAppeals(schoolId) {
-    if (!schoolId || (!this.data.isBigHost && !this.data.isHq) ||
+    if (!schoolId || !this.data.isHq ||
         typeof adminService.listAppeals !== 'function') return
     const version = (this._appealLoadVersion || 0) + 1
     this._appealLoadVersion = version

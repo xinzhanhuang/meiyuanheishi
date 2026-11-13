@@ -61,8 +61,8 @@
           <text class="stat-val">{{(isHq && !isHqDrilled) ? ((hqTotalSuggestions || 0) + (hqTotalReports || 0)) : (aiSuggestions.length + (reports.length || reportBadgeCount))}}</text>
           <text class="stat-name">举报</text>
         </view>
-        <view class="stat-divider" wx:if="{{isBigHost || isHq}}"></view>
-        <view class="stat-col" wx:if="{{isBigHost || isHq}}" bindtap="switchTab" data-tab="2">
+        <view class="stat-divider" wx:if="{{isHq}}"></view>
+        <view class="stat-col" wx:if="{{isHq}}" bindtap="switchTab" data-tab="2">
           <text class="stat-val">{{(isHq && !isHqDrilled) ? (hqTotalAppeals || 0) : (appeals.length || 0)}}</text>
           <text class="stat-name">申诉待办</text>
         </view>
@@ -251,7 +251,7 @@
           <text>举报</text>
           <view class="chip-dot badge-dot" wx:if="{{aiSuggestions.length > 0 || reports.length > 0 || reportBadgeCount > 0 || (schoolSummary && (schoolSummary.pendingSuggestions || 0) > 0)}}"></view>
         </view>
-        <view class="sub-tab-chip {{currentTab === 2 ? 'active' : ''}}" data-tab="2" bindtap="switchTab">
+        <view class="sub-tab-chip {{currentTab === 2 ? 'active' : ''}}" data-tab="2" bindtap="switchTab" wx:if="{{isHq}}">
           <text>申诉复议</text>
           <view class="chip-dot badge-dot" wx:if="{{appeals.length > 0}}"></view>
         </view>
@@ -741,7 +741,7 @@
     </view>
 
     <!-- Tab 2: 申诉复议 (总部展示各校申诉数，大主持/下钻展示本校申诉列表) -->
-    <view class="tab-pane" wx:if="{{currentTab === 2 && (isBigHost || isHq)}}">
+    <view class="tab-pane" wx:if="{{currentTab === 2 && isHq}}">
       <!-- 总部宏观大盘：各院校申诉待办数量统计 -->
       <block wx:if="{{isHq && !isHqDrilled}}">
           <template is="hqStatCard" data="{{schools: hqSchools, tab: 2, badgeClass: 'badge-warn', unit: '条申诉待办', hint: '点击进入该校申诉列表复核 ›', emptyIcon: '📝'}}" />

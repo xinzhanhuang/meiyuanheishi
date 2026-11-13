@@ -236,8 +236,9 @@ async function handleAppealsAction(event, actor, role, roleRecords, requestId, a
   const isHqAdmin = context.isHqAdmin
   const hostGrants = context.schools.filter(item => item.role === 'big_host')
 
-  if (!isHqAdmin && !hostGrants.length) {
-    return fail('PERMISSION_DENIED', '无申诉处理权限', requestId)
+  // 申诉统一由总部裁决：大主持/小主持均无申诉查看与处理权限
+  if (!isHqAdmin) {
+    return fail('PERMISSION_DENIED', '申诉统一由总部裁决', requestId)
   }
 
   if (action === 'listAppeals') {

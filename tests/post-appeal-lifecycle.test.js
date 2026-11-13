@@ -273,7 +273,7 @@ test('P0-6 作者提交申诉记录原处理人，原处理人不能自审、需
     reason: '核实未违规，原处理人予以恢复'
   })
   assert.equal(selfReviewRes.success, false)
-  assert.equal(selfReviewRes.code, 'SELF_REVIEW_FORBIDDEN')
+  assert.equal(selfReviewRes.code, 'PERMISSION_DENIED')
   assert.equal(appeals[0].status, 'pending')
 
   // 3. 交由总部复核 -> 成功批准
@@ -287,15 +287,15 @@ test('P0-6 作者提交申诉记录原处理人，原处理人不能自审、需
   assert.equal(hqReviewRes.success, true)
   assert.equal(hqReviewRes.data.status, 'approved')
 
-  // 4. 另一位大主持（大主持2）查询 A 校申诉列表 -> 成功
+  // 4. 大主持查看申诉列表 -> 统一由总部裁决，拦截
   openid = 'big-openid-2'
   const listRes = await admin.main({ action: 'listAppeals', schoolId: 'A' })
-  assert.equal(listRes.success, true)
+  assert.equal(listRes.code, 'PERMISSION_DENIED')
 
-  // 4. B 校大主持查询 A 校申诉 -> 拦截
+  // 4. B 校大主持查询 A 校申诉 -> 同样拦截
   openid = 'big-openid-b'
   const crossListRes = await admin.main({ action: 'listAppeals', schoolId: 'A' })
-  assert.equal(crossListRes.code, 'SCHOOL_SCOPE_DENIED')
+  assert.equal(crossListRes.code, 'PERMISSION_DENIED')
 
   // 5. 小主持查询申诉 -> 拦截
   openid = 'small-openid'
@@ -309,7 +309,7 @@ test('申诉待办查询只返回当前学校未处理记录，已审结记录�
     { _id: 'closed-a', schoolId: 'A', targetType: 'post', status: 'approved', createdAt: 2 },
     { _id: 'pending-b', schoolId: 'B', targetType: 'post', status: 'pending', createdAt: 1 }
   )
-  openid = 'big-openid-2'
+  openid = 'hq-openid'
   const result = await admin.main({ action: 'listAppeals', schoolId: 'A', status: 'pending' })
   assert.equal(result.success, true)
   assert.deepEqual(result.data.appeals.map(item => item._id), ['pending-a'])
@@ -331,8 +331,8 @@ test('P0-6 非原处理人大主持批准申诉后帖子恢复且通知作者；
     createdAt: 1700000000000
   })
 
-  // 大主持2（非原处理人）批准申诉
-  openid = 'big-openid-2'
+  // 总部统一裁决
+  openid = 'hq-openid'
   const approveRes = await admin.main({
     action: 'processAppeal',
     appealId: 'appeal-1',
@@ -375,7 +375,7 @@ test('P0-6 累计举报封禁大主持有权直接核查并恢复，HQ 成功兜
     createdAt: 1700000000000
   })
 
-  // 普通大主持尝试批准 -> 简化后大主持有权直接核查恢复！
+  // 大主持尝试批准 -> 统一由总部裁决，拦截
   openid = 'big-openid-2'
   const bigHostRes = await admin.main({
     action: 'processAppeal',
@@ -383,8 +383,18 @@ test('P0-6 累计举报封禁大主持有权直接核查并恢复，HQ 成功兜
     status: 'approved',
     reason: '大主持核查确系恶意举报，恢复展示'
   })
-  assert.equal(bigHostRes.success, true)
-  assert.equal(bigHostRes.data.status, 'approved')
+  assert.equal(bigHostRes.success, false)
+  assert.equal(bigHostRes.code, 'PERMISSION_DENIED')
+
+  openid = 'hq-openid'
+  const hqThresholdRes = await admin.main({
+    action: 'processAppeal',
+    appealId: 'appeal-threshold',
+    status: 'approved',
+    reason: '总部核查确系恶意举报，恢复展示'
+  })
+  assert.equal(hqThresholdRes.success, true)
+  assert.equal(hqThresholdRes.data.status, 'approved')
   const thresholdPost = posts.find(p => p._id === 'post-report-threshold')
   assert.equal(thresholdPost.status, 'active')
 
@@ -401,7 +411,7 @@ test('P0-6 累计举报封禁大主持有权直接核查并恢复，HQ 成功兜
     createdAt: 1700000000000
   })
 
-  openid = 'big-openid-2'
+  openid = 'hq-openid'
   const rejectRes = await admin.main({
     action: 'processAppeal',
     appealId: 'appeal-reject',
@@ -439,18 +449,21 @@ test('P0-4 原总部处理人也可直接复核；伪造操作者与学校参数
   assert.equal(posts[0].status, 'active')
 })
 
-test('P0-4 历史申诉处理人可由大主持与总部直接复核', async () => {
+test('P0-4 历史申诉处理人由总部统一复核', async () => {
   posts[0].hostHiddenByUserId = null
   const appeal = addPendingPostAppeal({ originalModeratorUserId: null })
   openid = 'big-openid-2'
+  assert.equal((await admin.main({ action: 'processAppeal', appealId: appeal._id,
+    status: 'approved', reason: '大主持复核' })).code, 'PERMISSION_DENIED')
+  openid = 'hq-openid'
   const result = await admin.main({ action: 'processAppeal', appealId: appeal._id,
-    status: 'approved', reason: '大主持复核' })
+    status: 'approved', reason: '总部复核' })
   assert.equal(result.success, true)
   assert.equal(appeal.status, 'approved')
   assert.equal(posts[0].status, 'active')
 })
 
-test('P0-4 历史处理决定有唯一可信日志关联时原处理人可正常复核', async () => {
+test('P0-4 历史处理决定有唯一可信日志关联时总部可正常复核', async () => {
   posts[0].status = 'hidden'
   posts[0].moderationStatus = 'hidden'
   posts[0].hostHiddenByUserId = null
@@ -461,7 +474,10 @@ test('P0-4 历史处理决定有唯一可信日志关联时原处理人可正常
   const appeal = addPendingPostAppeal({ originalModeratorUserId: null })
   openid = 'big-openid-1'
   assert.equal((await admin.main({ action: 'processAppeal', appealId: appeal._id,
-    status: 'approved', reason: '自己复核' })).success, true)
+    status: 'approved', reason: '自己复核' })).code, 'PERMISSION_DENIED')
+  openid = 'hq-openid'
+  assert.equal((await admin.main({ action: 'processAppeal', appealId: appeal._id,
+    status: 'approved', reason: '总部复核' })).success, true)
   assert.equal(posts[0].status, 'active')
 })
 
@@ -503,7 +519,7 @@ test('P0-4 帖子处理状态变化及来源不明时不自动恢复', async () 
     moderationSource: 'host_action', moderatorUserId: 'big-user-1',
     moderatedAt: 1699999999000, reportCount: 0
   } })
-  openid = 'big-openid-2'
+  openid = 'hq-openid'
   posts[0].hostHiddenByUserId = 'hq-user'
   assert.equal((await admin.main({ action: 'processAppeal', appealId: appeal._id,
     status: 'approved', reason: '旧决定' })).code, 'POST_STATE_CHANGED')
@@ -517,7 +533,7 @@ test('P0-4 帖子处理状态变化及来源不明时不自动恢复', async () 
 
 test('P0-4 两次并发裁决仅一次成功，日志只有一条', async () => {
   const appeal = addPendingPostAppeal()
-  openid = 'big-openid-2'
+  openid = 'hq-openid'
   const results = await Promise.all([1, 2].map(index => admin.main({ action: 'processAppeal',
     appealId: appeal._id, requestId: `concurrent-${index}`, status: 'approved', reason: '复核通过' })))
   assert.equal(results.filter(item => item.success).length, 1)
@@ -532,7 +548,7 @@ test('P0-4 新建申诉绑定处理快照，成功后同一裁决重复提交不
     postCollection: 'ss', reason: '申请复核' })
   assert.equal(created.success, true)
   assert.equal(appeals[0].postDecision.moderatorUserId, 'big-user-1')
-  openid = 'big-openid-2'
+  openid = 'hq-openid'
   const event = { action: 'processAppeal', appealId: created.data.appealId,
     status: 'approved', reason: '确认恢复' }
   assert.equal((await admin.main(event)).success, true)
@@ -545,7 +561,7 @@ test('P0-4 新建申诉绑定处理快照，成功后同一裁决重复提交不
 
 test('P0-4 管理日志失败则申诉与帖子恢复整体回滚', async () => {
   const appeal = addPendingPostAppeal()
-  openid = 'big-openid-2'
+  openid = 'hq-openid'
   failAudit = true
   const result = await admin.main({ action: 'processAppeal', appealId: appeal._id,
     status: 'approved', reason: '审计失败模拟' })
@@ -557,7 +573,7 @@ test('P0-4 管理日志失败则申诉与帖子恢复整体回滚', async () => 
 
 test('P0-4 事务开始前状态改变时拒绝旧快照覆盖', async () => {
   const appeal = addPendingPostAppeal()
-  openid = 'big-openid-2'
+  openid = 'hq-openid'
   beforeTransaction = () => { posts[0].moderationSource = 'new_decision' }
   const result = await admin.main({ action: 'processAppeal', appealId: appeal._id,
     status: 'approved', reason: '旧状态尝试' })
