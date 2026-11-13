@@ -210,3 +210,8 @@ test('系统通知统一为账号/帖子治理卡片布局', () => {
   assert.ok(xiaoxi.includes('system-notice-text'), '系统通知内容应支持多行展示')
   assert.ok(messageService.includes("'campus_auth'"), '学籍认证通知应归入系统通知分类')
 })
+
+test('大主持的举报入口只展示吹哨举报', () => {
+  assert.ok(wxml.includes("{{isHq ? '举报' : '吹哨举报'}}"), '非总部角色应显示吹哨举报')
+  assert.ok(wxml.includes("isHq && reportSubTab === 'ordinary'"), '普通举报仅总部可见')
+})

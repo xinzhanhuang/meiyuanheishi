@@ -247,7 +247,7 @@
           <text class="chip-count" wx:if="{{posts.length > 0}}">{{posts.length}}</text>
         </view>
         <view class="sub-tab-chip {{currentTab === 1 ? 'active' : ''}}" data-tab="1" bindtap="switchTab">
-          <text>举报</text>
+          <text>{{isHq ? '举报' : '吹哨举报'}}</text>
           <text class="chip-count" wx:if="{{aiSuggestions.length + (reports.length || reportBadgeCount) > 0}}">{{aiSuggestions.length + (reports.length || reportBadgeCount)}}</text>
         </view>
         <view class="sub-tab-chip {{currentTab === 2 ? 'active' : ''}}" data-tab="2" bindtap="switchTab" wx:if="{{isHq}}">
