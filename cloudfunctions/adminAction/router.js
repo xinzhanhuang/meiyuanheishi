@@ -6,6 +6,7 @@ const moderation = require('./moderation')
 const user = require('./user')
 const ops = require('./ops')
 const permissions = require('./permissions')
+const { canRoleAction } = require('./capabilities')
 
 const {
   db, _, crypto, cloud, DEFAULT_SCHOOL_ID, V2_ROLES, DISABLED_ELECTION_ACTIONS,
@@ -164,14 +165,7 @@ async function main(event = {}, context) {
       permissions: topPermissions, v2 }, requestId)
   }
   if (!role || role.active === false) return fail('PERMISSION_DENIED', '无管理权限', requestId)
-  const hasBigHostRole = role.role === 'hq_admin' ||
-    (Array.isArray(role.schoolRoles) && role.schoolRoles.some(item => item && item.role === 'big_host'))
-  const BIG_HOST_ALLOWED_LEGACY_ACTIONS = [
-    'restrictUser', 'restoreRestriction', 'emergencyFreeze',
-    'createGlobalBanRequest', 'listUserRestrictions',
-    'listReports', 'resolveReport'
-  ]
-  if (role.role !== 'hq_admin' && (!hasBigHostRole || !BIG_HOST_ALLOWED_LEGACY_ACTIONS.includes(action))) {
+  if (!canRoleAction(role, action)) {
     return fail('PERMISSION_DENIED', '无管理权限', requestId)
   }
 

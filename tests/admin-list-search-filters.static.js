@@ -310,3 +310,15 @@ test('弹窗组件使用自身属性名且 WXML 标签闭合', () => {
     assert.equal(opens, closes, `${name} 的 view 标签应闭合`)
   }
 })
+
+test('管理端权限收口为角色预设与能力清单', () => {
+  const caps = fs.readFileSync(path.join(__dirname, '../cloudfunctions/adminAction/capabilities.js'), 'utf8')
+  const router = fs.readFileSync(path.join(__dirname, '../cloudfunctions/adminAction/router.js'), 'utf8')
+  const shared = fs.readFileSync(path.join(__dirname, '../cloudfunctions/adminAction/shared.js'), 'utf8')
+  assert.ok(caps.includes("hq_admin: ['*']"), '总部应使用通配能力')
+  assert.ok(caps.includes("'enforcement.restrict'"), '大主持应使用能力名')
+  assert.ok(caps.includes('function authorize('), '应提供统一授权入口')
+  assert.ok(shared.includes('return authorize(roleRecord, action, schoolId)'), 'scopeError 应收口到 authorize')
+  assert.ok(router.includes('canRoleAction(role, action)'), '路由前置门应使用统一能力判断')
+  assert.equal(router.includes('BIG_HOST_ALLOWED_LEGACY_ACTIONS'), false, '不应保留硬编码角色白名单')
+})

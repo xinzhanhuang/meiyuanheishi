@@ -1,4 +1,5 @@
 const base = require('./base')
+const { authorize, canRoleAction } = require('./capabilities')
 const { POST_COLLECTIONS, ROLE_PAGE_SIZE, ROLE_PERMISSIONS, V2_CONTENT_ACTIONS, V2_CONTEXT_PERMISSION, V2_ROLES, _, bumpForDocumentId, commentCount, db } = base
 
 function text(value, max) {
@@ -119,6 +120,8 @@ async function activeGlobalRestriction(userId) {
 }
 
 function permission(role, action) {
+  const { capabilityForAction, hasCapability } = require('./capabilities')
+  if (capabilityForAction(action)) return hasCapability(role, action)
   const list = ROLE_PERMISSIONS[role] || []
   return list.includes(action)
 }
@@ -541,12 +544,7 @@ function actionSchool(event) {
 }
 
 function scopeError(roleRecord, action, schoolId) {
-  if (!schoolId) return 'SCHOOL_MISSING'
-  if (!roleRecord) return 'PERMISSION_DENIED'
-  const schoolRole = roleForSchool(roleRecord, schoolId)
-  if (!schoolRole) return 'SCHOOL_SCOPE_DENIED'
-  if (!permission(schoolRole.role, action)) return 'PERMISSION_DENIED'
-  return ''
+  return authorize(roleRecord, action, schoolId)
 }
 
 async function getPost(id) {
