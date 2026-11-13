@@ -1,4 +1,14 @@
 <page-meta page-style="{{themeStyle}}" />
+
+<template name="adminEmptyState">
+  <view class="empty-state">
+    <text class="empty-icon">{{icon}}</text>
+    <text class="empty-title">{{title}}</text>
+    <text class="empty-desc" wx:if="{{desc}}">{{desc}}</text>
+  </view>
+</template>
+
+
 <view class="governance-page {{isDark ? 'theme-dark' : ''}}" style="{{themeStyle}}" wx:if="{{ready}}">
   <!-- 顶部主持工作台身份看板 (朵朵同款深色高质感看板) -->
   <view class="dashboard-header">
@@ -518,11 +528,7 @@
               <view class="filter-chip {{contentPostType === 'order' ? 'active' : ''}}" data-type="order" bindtap="selectContentPostType">派单</view>
             </view>
           </view>
-          <view class="empty-state" wx:if="{{posts.length === 0}}">
-            <text class="empty-icon">🛡️</text>
-            <text class="empty-title">{{contentSearchKeyword || contentPostType !== 'all' ? '没有匹配的内容' : '当前校区暂无违规/被隐藏内容'}}</text>
-            <text class="empty-desc">{{contentSearchKeyword || contentPostType !== 'all' ? '换个关键词或筛选条件试试' : '校园风清气正，感谢主持人的守护'}}</text>
-          </view>
+          <template wx:if="{{posts.length === 0}}" is="adminEmptyState" data="{{size: 'lg', icon: '🛡️', title: contentSearchKeyword || contentPostType !== 'all' ? '没有匹配的内容' : '当前校区暂无违规/被隐藏内容', desc: contentSearchKeyword || contentPostType !== 'all' ? '换个关键词或筛选条件试试' : '校园风清气正，感谢主持人的守护'}}" />
 
           <view class="post-card-v2" wx:for="{{posts}}" wx:key="_id">
             <view class="post-header-v2">
@@ -624,11 +630,7 @@
 
       <!-- 单校大主持视角 / 总部已下钻视角：仅展示小主持建议封禁的帖子！ -->
       <block wx:else>
-        <view class="empty-state" wx:if="{{aiSuggestions.length === 0}}">
-          <text class="empty-icon">✅</text>
-          <text class="empty-title">当前校区暂无小主持建议待办</text>
-          <text class="empty-desc">普通举报达到10次将由系统自动隐藏</text>
-        </view>
+        <template wx:if="{{aiSuggestions.length === 0}}" is="adminEmptyState" data="{{size: 'lg', icon: '✅', title: '当前校区暂无小主持建议待办', desc: '普通举报达到10次将由系统自动隐藏'}}" />
 
         <!-- 小主持高权吹哨 / 建议封禁卡片 (仅展示小主持吹哨，不展示普通举报) -->
         <view class="todo-card-v2" wx:for="{{aiSuggestions}}" wx:key="_id">
@@ -684,11 +686,7 @@
             <text class="list-search-clear" wx:if="{{appealSearchKeyword}}" bindtap="clearAppealSearch">✕</text>
           </view>
         </view>
-        <view class="empty-state" wx:if="{{appeals.length === 0}}">
-          <text class="empty-icon">📝</text>
-          <text class="empty-title">{{appealSearchKeyword ? '没有匹配的申诉' : '暂无待办申诉'}}</text>
-          <text class="empty-desc">被处罚同学暂未提交申诉或已全部审结</text>
-        </view>
+        <template wx:if="{{appeals.length === 0}}" is="adminEmptyState" data="{{size: 'lg', icon: '📝', title: appealSearchKeyword ? '没有匹配的申诉' : '暂无待办申诉', desc: '被处罚同学暂未提交申诉或已全部审结'}}" />
 
         <view class="appeal-card-v2 {{item.postId ? 'appeal-card-post' : 'appeal-card-account'}}" wx:for="{{appeals}}" wx:key="_id">
           <!-- 头部：申诉序号 + 时间 + 右上角原帖/主页链接 -->
@@ -810,10 +808,7 @@
             </view>
           </view>
         </view>
-        <view class="empty-state" wx:if="{{hqSchools.length === 0}}">
-          <text class="empty-icon">✅</text>
-          <text class="empty-title">暂无开放院校数据</text>
-        </view>
+        <template wx:if="{{hqSchools.length === 0}}" is="adminEmptyState" data="{{size: 'lg', icon: '✅', title: '暂无开放院校数据'}}" />
       </block>
 
       <!-- 2. 单校大主持/小主持视角，或总部下钻视角：具体学校置顶治理与历史记录 -->
@@ -908,11 +903,7 @@
             <text class="section-count-badge" wx:if="{{pinHistory.length > 0}}">{{pinHistory.length}} 条记录</text>
           </view>
 
-          <view class="empty-state" wx:if="{{pinHistory.length === 0}}">
-            <text class="empty-icon">📜</text>
-            <text class="empty-title">暂无历史置顶记录</text>
-            <text class="empty-desc">该院校过往未发起过置顶或暂无记录</text>
-          </view>
+          <template wx:if="{{pinHistory.length === 0}}" is="adminEmptyState" data="{{size: 'lg', icon: '📜', title: '暂无历史置顶记录', desc: '该院校过往未发起过置顶或暂无记录'}}" />
 
           <view class="todo-card-v2" wx:for="{{pinHistory}}" wx:key="_id">
             <view class="todo-header-v2">
@@ -959,11 +950,7 @@
         <text class="section-count-badge" wx:if="{{mySuggestions.length > 0}}">{{mySuggestions.length}} 条记录</text>
       </view>
 
-      <view class="empty-state" wx:if="{{mySuggestions.length === 0}}">
-        <text class="empty-icon">🚩</text>
-        <text class="empty-title">暂无建议下架记录</text>
-        <text class="empty-desc">浏览校园帖子时，如遇违规可在详情页右上角提交处理建议</text>
-      </view>
+      <template wx:if="{{mySuggestions.length === 0}}" is="adminEmptyState" data="{{size: 'lg', icon: '🚩', title: '暂无建议下架记录', desc: '浏览校园帖子时，如遇违规可在详情页右上角提交处理建议'}}" />
 
       <!-- 吹哨卡片（简约、整齐、高质感） -->
       <view class="whistle-card" wx:for="{{mySuggestions}}" wx:key="_id">
@@ -1019,10 +1006,7 @@
 
         <!-- 子分段 1：各院校团队总览卡片列表 -->
         <block wx:if="{{teamSubTab === 'schools'}}">
-          <view class="empty-state" wx:if="{{hqSchools.length === 0}}">
-            <text class="empty-icon">👥</text>
-            <text class="empty-title">暂无院校团队数据</text>
-          </view>
+          <template wx:if="{{hqSchools.length === 0}}" is="adminEmptyState" data="{{size: 'lg', icon: '👥', title: '暂无院校团队数据'}}" />
 
           <view class="hq-team-school-card" wx:for="{{hqSchools}}" wx:key="schoolId" data-schoolid="{{item.schoolId}}" data-tab="3" bindtap="openHqSchool">
             <view class="team-card-head">
@@ -1446,11 +1430,7 @@
 
     <!-- Tab 4: 运营数据与增长归因看板 -->
     <view class="tab-pane" wx:if="{{currentTab === 4}}">
-      <view class="empty-state" wx:if="{{!operationsDashboard}}">
-        <text class="empty-icon">📊</text>
-        <text class="empty-title">暂无运营数据</text>
-        <text class="empty-desc">请下拉刷新拉取最新数据大盘</text>
-      </view>
+      <template wx:if="{{!operationsDashboard}}" is="adminEmptyState" data="{{size: 'lg', icon: '📊', title: '暂无运营数据', desc: '请下拉刷新拉取最新数据大盘'}}" />
 
       <!-- 小主持个人成长视角（极简4大核心指标：邀请同学数、本月发帖数、提交吹哨数、采纳下架数） -->
       <view class="ops-view-container" wx:if="{{operationsDashboard && operationsDashboard.view === 'small_host'}}">

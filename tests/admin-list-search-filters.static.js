@@ -47,3 +47,11 @@ test('管理端样式收敛为统一 token，卡片与状态色不再散落魔�
   assert.ok(wxss.includes('var(--admin-warn-soft)'), '警示徽标应使用统一色 token')
   assert.ok(wxss.includes('var(--admin-danger-text)'), '危险文本应使用统一色 token')
 })
+
+test('管理端空状态收敛为统一模板', () => {
+  assert.ok(wxml.includes('<template name="adminEmptyState">'), '应定义统一空状态模板')
+  const calls = (wxml.match(/is="adminEmptyState"/g) || []).length
+  assert.ok(calls >= 8, '主要空状态应复用统一模板，实际 ' + calls + ' 处')
+  assert.ok(wxml.indexOf('<template name="adminEmptyState">') < wxml.indexOf('is="adminEmptyState"'), '模板定义应先于使用')
+  assert.ok(wxss.includes('.empty-state'), '空状态样式仍由页面样式提供')
+})
