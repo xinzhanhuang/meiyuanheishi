@@ -1750,6 +1750,28 @@
           </view>
         </view>
 
+        <!-- 治理与风控：把后端已返回但此前未展示的治理数据补上 -->
+        <view class="section-container">
+          <view class="section-title-bar">
+            <text class="section-heading">治理与风控</text>
+            <text class="section-sub-tip">本月累计</text>
+          </view>
+          <view class="metrics-grid">
+            <view class="metric-card">
+              <text class="metric-num">{{operationsDashboard.governanceStats.totalReports || 0}}</text>
+              <text class="metric-label">累计举报</text>
+            </view>
+            <view class="metric-card">
+              <text class="metric-num highlight-num">{{operationsDashboard.governanceStats.aiRiskDetected || 0}}</text>
+              <text class="metric-label">AI 风险命中</text>
+            </view>
+            <view class="metric-card">
+              <text class="metric-num">{{operationsDashboard.governanceStats.hiddenCount || 0}}</text>
+              <text class="metric-label">已下架内容</text>
+            </view>
+          </view>
+        </view>
+
         <view class="section-container" wx:if="{{operationsDashboard.hostRankings.length > 0}}">
           <view class="section-title-bar">
             <text class="section-heading">小主持团队贡献榜</text>

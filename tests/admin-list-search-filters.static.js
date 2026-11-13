@@ -193,3 +193,10 @@ test('搜索位置统一且卡片按钮不会被文字挤压', () => {
   assert.ok(wxml.includes('恢复上架') && wxml.includes('维持下架'), '申诉按钮应精简文案')
   assert.ok(wxml.includes('采纳</button>') && wxml.includes('驳回</button>'), '举报按钮应精简文案')
 })
+
+test('运营大盘补充治理与风控数据', () => {
+  assert.ok(wxml.includes('治理与风控'), '运营大盘应展示治理数据')
+  assert.ok(wxml.includes('governanceStats.totalReports'), '应展示累计举报')
+  assert.ok(wxml.includes('governanceStats.aiRiskDetected'), '应展示 AI 风险命中')
+  assert.ok(wxml.includes('governanceStats.hiddenCount'), '应展示已下架内容')
+})
