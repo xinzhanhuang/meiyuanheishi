@@ -10,8 +10,8 @@ const xiaoxiJsSource = fs.readFileSync(path.join(__dirname, '../miniprogram/page
 const xiaoxiWxmlSource = fs.readFileSync(path.join(__dirname, '../miniprogram/pages/message/xiaoxi/xiaoxi.wxml'), 'utf8')
 const postJsSource = [
   '../miniprogram/package-post/pages/post/post.js',
-  '../miniprogram/utils/post-submit-flow.js',
-  '../miniprogram/utils/post-image-flow.js'
+  '../miniprogram/package-post/utils/post-submit-flow.js',
+  '../miniprogram/package-post/utils/post-image-flow.js'
 ].map(rel => fs.readFileSync(path.join(__dirname, rel), 'utf8')).join('\n')
 
 test('发帖与派单失败通知纳入系统通知链路测试', async (t) => {

@@ -73,7 +73,7 @@ test('Unused Code and Config Cleanup - 4. plate1 不保留被覆盖的空生命�
 });
 
 test('Unused Code and Config Cleanup - 5. 发布页不保留空 onReady 占位', () => {
-  const publishPage = ['miniprogram/package-post/pages/post/post.js','miniprogram/utils/post-submit-flow.js','miniprogram/utils/post-image-flow.js'].map(rel => fs.readFileSync(path.join(ROOT_DIR, rel), 'utf8')).join('\n');
+  const publishPage = ['miniprogram/package-post/pages/post/post.js','miniprogram/package-post/utils/post-submit-flow.js','miniprogram/package-post/utils/post-image-flow.js'].map(rel => fs.readFileSync(path.join(ROOT_DIR, rel), 'utf8')).join('\n');
   assert.doesNotMatch(publishPage, /\bonReady\s*:\s*function\s*\(\)\s*\{\s*\}/, '发布页不保留空 onReady');
 });
 
@@ -162,3 +162,10 @@ test('Unused Code and Config Cleanup - 15. 我的页面移除未接入的旧跳�
   assert.ok(wdJs.includes('toSchoolHome()'), '保留兼容约定中的学校主页跳转方法');
   assert.equal(wdWxml.includes('toSchoolSelector'), false, '我的页面模板不提供旧学校选择入口');
 });
+
+test('Unused Code and Config Cleanup - 16. 发帖流程工具归属发帖分包', () => {
+  for (const name of ['post-image-flow.js', 'post-submit-flow.js']) {
+    assert.equal(fs.existsSync(path.join(ROOT_DIR, 'miniprogram/utils', name)), false, `${name} 不应留在主包`)
+    assert.ok(fs.existsSync(path.join(ROOT_DIR, 'miniprogram/package-post/utils', name)), `${name} 应位于发帖分包`)
+  }
+})

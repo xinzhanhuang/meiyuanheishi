@@ -7,8 +7,8 @@ const createIdentityMaskMethods = (identityMaskSheet && typeof identityMaskSheet
   : () => ({})
 const sectionService = require('../../../services/section-service')
 const themeService = require('../../../utils/theme')
-const postSubmit = require('../../../utils/post-submit-flow')
-const postImage = require('../../../utils/post-image-flow')
+const postSubmit = require('../../utils/post-submit-flow')
+const postImage = require('../../utils/post-image-flow')
 
 const app = getApp()
 
