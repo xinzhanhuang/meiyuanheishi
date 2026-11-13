@@ -89,3 +89,15 @@ test('举报页双入口显示各自数量，并自动落到有内容的一类',
   assert.ok(pageJs.includes('_reportSubTabPinned'), '手动切换后应记住用户选择')
   assert.ok(pageJs.includes("autoSubTab"), '进入举报页应自动落到有内容的一类')
 })
+
+test('管理员决策统一使用原因标签弹窗，不再弹输入框', () => {
+  const shared = fs.readFileSync(path.join(__dirname, '../miniprogram/package-admin/pages/admin-governance/governance-shared.js'), 'utf8')
+  const pageJs = fs.readFileSync(path.join(__dirname, '../miniprogram/package-admin/pages/admin-governance/admin-governance.js'), 'utf8')
+  assert.equal(shared.includes('editable: true'), false, '决策理由不应再使用可编辑输入弹窗')
+  assert.ok(wxml.includes('reason-sheet-tags'), '决策弹窗应提供标签选择')
+  assert.ok(wxml.includes('confirmReasonSheet'), '决策弹窗应有确认提交')
+  assert.ok(pageJs.includes('...sharedActions'), '页面应接入统一决策弹窗方法')
+  assert.ok(shared.includes('REASON_PRESETS'), '应有分类原因标签库')
+  assert.ok(shared.includes('批准申诉'), '申诉通过应有专属标签')
+  assert.ok(shared.includes('(封禁|冻结)'), '封禁驳回应有专属标签')
+})

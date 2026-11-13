@@ -1914,3 +1914,24 @@
     <text class="empty-title">暂无开放院校数据</text>
   </view>
 </template>
+
+<!-- 管理员决策：原因标签选择弹窗（替代自由输入） -->
+<view class="reason-sheet-mask" wx:if="{{reasonSheet.show}}" bindtap="closeReasonSheet"></view>
+<view class="reason-sheet" wx:if="{{reasonSheet.show}}" catchtap="noop">
+  <view class="reason-sheet-head">
+    <text class="reason-sheet-title">{{reasonSheet.title}}</text>
+    <text class="reason-sheet-sub" wx:if="{{reasonSheet.subtitle}}">{{reasonSheet.subtitle}}</text>
+  </view>
+  <scroll-view class="reason-sheet-scroll" scroll-y="true">
+    <view class="reason-sheet-tags">
+      <view class="reason-sheet-tag {{reasonSheet.selected[index] ? 'active' : ''}}" wx:for="{{reasonSheet.options}}" wx:key="*this" data-index="{{index}}" bindtap="toggleReasonTag">
+        <text class="reason-tag-check" wx:if="{{reasonSheet.selected[index]}}">✓</text>
+        <text>{{item}}</text>
+      </view>
+    </view>
+  </scroll-view>
+  <view class="reason-sheet-actions">
+    <button class="reason-sheet-btn cancel" bindtap="closeReasonSheet">取消</button>
+    <button class="reason-sheet-btn confirm" bindtap="confirmReasonSheet">{{reasonSheet.confirmText || '确认提交'}}</button>
+  </view>
+</view>

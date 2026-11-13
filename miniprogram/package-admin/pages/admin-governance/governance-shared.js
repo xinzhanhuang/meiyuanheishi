@@ -49,6 +49,33 @@ function errorText(error) {
   return (error && error.message) || '操作失败'
 }
 
+
+// 决策原因标签库：按标题优先匹配，未命中用通用标签
+const REASON_PRESETS = [
+  { test: /批准申诉/, tags: ['原处罚有误', '证据不足', '已主动整改', '情节轻微', '误判'] },
+  { test: /驳回申诉/, tags: ['维持原判', '违规属实', '证据不足', '情节较重', '重复申诉'] },
+  { test: /批准全局封禁/, tags: ['证据充分', '违规属实', '跨校违规', '紧急冻结升级'] },
+  { test: /驳回.*(封禁|冻结)/, tags: ['证据不足', '误判', '双方已和解', '需补充材料'] },
+  { test: /恢复/, tags: ['误判下架', '申诉成立', '复核无误', '已整改'] },
+  { test: /下架|封禁|隐藏/, tags: ['广告引流', '人身攻击', '涉黄低俗', '泄露隐私', '违规交易', '其他违规'] },
+  { test: /任命/, tags: ['团队补位', '原主持离任', '新增岗位'] },
+  { test: /撤职/, tags: ['考核未达标', '个人申请', '违规免职', '岗位调整'] },
+  { test: /通过.*申请/, tags: ['资料齐全', '符合条件', '面谈通过'] },
+  { test: /通过.*认证/, tags: ['信息核对无误', '证件清晰'] },
+  { test: /驳回.*认证/, tags: ['证件模糊', '信息不符', '非本校学生', '需重新认证'] },
+  { test: /驳回.*申请/, tags: ['资料不全', '不符合条件', '名额已满'] },
+  { test: /样本/, tags: ['样本过期', '误判收录', '规则调整', '重新启用'] },
+  { test: /公告/, tags: ['内容过期', '信息有误', '活动结束', '重新启用'] },
+  { test: /校区|筹备|开放|暂停/, tags: ['资质齐全', '筹备完成', '运营调整', '资质待补充'] }
+]
+const DEFAULT_REASONS = ['情况属实', '证据不足', '操作有误', '其他']
+
+function reasonOptionsFor(title, placeholder) {
+  const source = `${title || ''} ${placeholder || ''}`
+  const hit = REASON_PRESETS.find(item => item.test.test(source))
+  return hit ? hit.tags.slice() : DEFAULT_REASONS.slice()
+}
+
 const sharedActions = {
   // 管理端列表本地搜索：scope = sample / suggestion / team
   inputAdminListSearch(e) {
@@ -117,39 +144,69 @@ const sharedActions = {
   },
 
   /**
-   * 通用理由输入弹窗与动作保护
+   * 通用决策弹窗：用标签选择代替自由输入
+   * 保留 promptAction 名称，所有调用方无需改动
    */
-  promptAction(title, placeholder, actionFn) {
+  promptAction(title, placeholder, actionFn, options) {
     if (this.data.busy) return Promise.resolve()
+    const tags = (Array.isArray(options) && options.length) ? options : reasonOptionsFor(title, placeholder)
     return new Promise(resolve => {
-      wx.showModal({
-        title,
-        editable: true,
-        placeholderText: placeholder,
-        success: async (res) => {
-          if (!res.confirm) return resolve()
-          const content = String(res.content || '').trim()
-          if (!content) {
-            if (typeof wx.showToast === 'function') {
-              wx.showToast({ title: '请输入说明/理由', icon: 'none' })
-            }
-            return resolve()
-          }
-          this.setData({ busy: true })
-          try {
-            await actionFn(content)
-          } catch (err) {
-            if (typeof wx.showToast === 'function') {
-              wx.showToast({ title: errorText(err), icon: 'none' })
-            }
-          } finally {
-            this.setData({ busy: false })
-            resolve()
-          }
+      this._reasonResolve = resolve
+      this._reasonAction = actionFn
+      this.setData({
+        reasonSheet: {
+          show: true,
+          title: title || '请选择原因',
+          subtitle: placeholder || '',
+          options: tags,
+          selected: tags.map(() => false),
+          confirmText: '确认提交'
         }
       })
     })
-  }
+  },
+
+  toggleReasonTag(e) {
+    const index = Number(e && e.currentTarget && e.currentTarget.dataset && e.currentTarget.dataset.index)
+    const sheet = this.data.reasonSheet || {}
+    if (!Number.isInteger(index) || !Array.isArray(sheet.options) || index < 0 || index >= sheet.options.length) return
+    const selected = Array.isArray(sheet.selected) ? sheet.selected.slice() : sheet.options.map(() => false)
+    selected[index] = !selected[index]
+    this.setData({ reasonSheet: Object.assign({}, sheet, { selected }) })
+  },
+
+  closeReasonSheet() {
+    const resolve = this._reasonResolve
+    this._reasonResolve = null
+    this._reasonAction = null
+    this.setData({ reasonSheet: { show: false, title: '', subtitle: '', options: [], selected: [] } })
+    if (typeof resolve === 'function') resolve(false)
+  },
+
+  async confirmReasonSheet() {
+    if (this.data.busy) return
+    const sheet = this.data.reasonSheet || {}
+    const labels = (sheet.options || []).filter((_, index) => sheet.selected && sheet.selected[index])
+    if (!labels.length) {
+      if (typeof wx.showToast === 'function') wx.showToast({ title: '请至少选择一个原因', icon: 'none' })
+      return
+    }
+    const actionFn = this._reasonAction
+    const resolve = this._reasonResolve
+    this._reasonAction = null
+    this._reasonResolve = null
+    this.setData({ reasonSheet: { show: false, title: '', subtitle: '', options: [], selected: [] }, busy: true })
+    try {
+      if (typeof actionFn === 'function') await actionFn(labels.join('；'))
+    } catch (err) {
+      if (typeof wx.showToast === 'function') wx.showToast({ title: errorText(err), icon: 'none' })
+    } finally {
+      this.setData({ busy: false })
+      if (typeof resolve === 'function') resolve(true)
+    }
+  },
+
+  noop() {}
 }
 
 module.exports = {
