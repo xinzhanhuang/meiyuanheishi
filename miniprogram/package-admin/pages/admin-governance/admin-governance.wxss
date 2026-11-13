@@ -88,52 +88,6 @@
   color: #b45309;
 }
 
-/* 举报页双入口：吹哨举报 / 普通举报 */
-.report-mode-switch {
-  display: flex;
-  gap: 10rpx;
-  margin: 12rpx 20rpx 16rpx;
-  padding: 6rpx;
-  background: #f1f5f9;
-  border-radius: 999rpx;
-}
-
-.report-mode-btn {
-  flex: 1;
-  display: flex;
-  align-items: center;
-  justify-content: center;
-  gap: 8rpx;
-  height: 60rpx;
-  border-radius: 999rpx;
-  font-size: 26rpx;
-  color: #64748b;
-  white-space: nowrap;
-  min-width: 0;
-}
-
-.report-mode-badge {
-  flex-shrink: 0;
-  min-width: 28rpx;
-  height: 28rpx;
-  line-height: 28rpx;
-  padding: 0 8rpx;
-  box-sizing: border-box;
-  border-radius: 14rpx;
-  background: #ef4444;
-  color: #ffffff;
-  font-size: 18rpx;
-  font-weight: 700;
-  text-align: center;
-}
-
-.report-mode-btn.active {
-  background: #ffffff;
-  color: #0f172a;
-  font-weight: 700;
-  box-shadow: 0 2rpx 8rpx rgba(15, 23, 42, 0.08);
-}
-
 /* ============================================================
    列表筛选胶囊（搜索已组件化）
    ============================================================ */
@@ -2342,15 +2296,6 @@ page {
 }
 
 /* --- 3. 内容治理帖子卡片 --- */
-.post-card-v2 {
-  background: var(--admin-surface);
-  border-radius: var(--admin-card-radius);
-  padding: var(--admin-card-padding);
-  margin: 0 0 var(--admin-card-gap) 0;
-  box-shadow: var(--admin-card-shadow);
-  border: 1rpx solid #eef2f6;
-}
-
 .post-header-v2 {
   display: flex;
   align-items: center;
@@ -2461,15 +2406,6 @@ page {
   text-overflow: ellipsis;
   white-space: nowrap;
   flex: 1;
-}
-
-.post-actions-v2 {
-  display: flex;
-  align-items: center;
-  justify-content: space-between;
-  margin-top: 14rpx;
-  padding-top: 12rpx;
-  border-top: 1rpx solid #f8fafc;
 }
 
 .view-detail-link {
@@ -3880,72 +3816,6 @@ page {
 /* ============================================================
    HQ 超管专属：子分段切换器 (Segmented Control)
    ============================================================ */
-.governance-sub-tabs {
-  display: flex;
-  background: #f1f5f9;
-  border-radius: 40rpx;
-  padding: 6rpx;
-  margin: 12rpx 0 24rpx;
-  gap: 8rpx;
-}
-
-.sub-tab-item {
-  flex: 1;
-  display: flex;
-  align-items: center;
-  justify-content: center;
-  height: 64rpx;
-  border-radius: 32rpx;
-  font-size: 24rpx;
-  font-weight: 500;
-  color: #64748b;
-  transition: all 0.2s ease;
-  position: relative;
-  padding: 0 14rpx;
-  min-width: 0;
-  white-space: nowrap;
-  overflow: hidden;
-}
-
-.sub-tab-item.active {
-  background: #ffffff;
-  color: #0f172a;
-  font-weight: 700;
-  box-shadow: 0 2rpx 8rpx rgba(15, 23, 42, 0.08);
-}
-
-.sub-tab-icon {
-  margin-right: 8rpx;
-  font-size: 24rpx;
-  flex-shrink: 0;
-}
-
-.sub-tab-label {
-  flex: 1;
-  min-width: 0;
-  overflow: hidden;
-  text-overflow: ellipsis;
-  white-space: nowrap;
-  text-align: center;
-}
-
-.sub-tab-badge {
-  position: absolute;
-  top: -2rpx;
-  right: 4rpx;
-  background: #ef4444;
-  color: #ffffff;
-  font-size: 18rpx;
-  font-weight: 700;
-  min-width: 28rpx;
-  padding: 0 8rpx;
-  height: 28rpx;
-  line-height: 28rpx;
-  border-radius: 14rpx;
-  text-align: center;
-  box-sizing: border-box;
-}
-
 /* ============================================================
    各院校团队卡片 (按学校分类下钻展示)
    ============================================================ */
@@ -4694,7 +4564,6 @@ page {
 }
 
 /* 3. 卡片：统一圆角/描边/阴影，保留各自内边距 */
-.post-card-v2,
 .todo-card-v2,
 .item-card,
 .hq-stat-card,
@@ -4728,12 +4597,6 @@ page {
   justify-content: center;
   font-size: 24rpx;
   border-radius: 999rpx;
-}
-
-.report-mode-btn,
-.sub-tab-item {
-  height: 64rpx !important;
-  font-size: 24rpx !important;
 }
 
 /* 5. 表单输入统一高度与圆角 */
@@ -4808,10 +4671,6 @@ page {
 .appeal-actions-v2,
 .todo-actions-v2 {
   flex-wrap: wrap;
-  gap: 12rpx;
-}
-
-.post-actions-v2 {
   gap: 12rpx;
 }
 
