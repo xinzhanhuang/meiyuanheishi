@@ -1269,11 +1269,12 @@
           <view class="sub-tab-item {{teamDrillTab === 'review' ? 'active' : ''}}" data-tab="review" bindtap="switchTeamDrillTab">
             <text class="sub-tab-icon">📥</text>
             <text class="sub-tab-label">申请与认证</text>
+            <text class="sub-tab-badge" wx:if="{{(hostApplications.length || (schoolSummary && schoolSummary.pendingApplications) || 0) + (campusAuthTodos.length || (schoolSummary && schoolSummary.pendingCampusAuth) || 0) > 0}}">{{(hostApplications.length || (schoolSummary && schoolSummary.pendingApplications) || 0) + (campusAuthTodos.length || (schoolSummary && schoolSummary.pendingCampusAuth) || 0)}}</text>
           </view>
           <view class="sub-tab-item {{teamDrillTab === 'announcements' ? 'active' : ''}}" data-tab="announcements" bindtap="switchTeamDrillTab">
             <text class="sub-tab-icon">📢</text>
             <text class="sub-tab-label">校园公告</text>
-            <text class="sub-tab-badge" wx:if="{{adminAnnouncements.length > 0}}">{{adminAnnouncements.length}}</text>
+            <text class="sub-tab-badge" wx:if="{{(adminAnnouncementsTotal || adminAnnouncements.length) > 0}}">{{adminAnnouncementsTotal || adminAnnouncements.length}}</text>
           </view>
         </view>
 

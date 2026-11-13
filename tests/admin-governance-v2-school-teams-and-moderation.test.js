@@ -155,7 +155,7 @@ test('HQ 超管在 Tab 3 未下钻时展示全国各院校团队卡片，点击�
   assert.ok(grantsCalls >= 1)
   assert.equal(instance.data.hostGrants.length, 1)
   assert.equal(instance.data.hostGrants[0].userId, 'u_host1')
-  assert.equal(annCalls, 0, '公告只在对应子段加载')
+  assert.ok(annCalls >= 1, '进入团队页即预取公告角标')
 
   // 2.1 切到「申请与认证」子段，加载申请与学籍认证
   await instance.switchTeamDrillTab({ currentTarget: { dataset: { tab: 'review' } } })

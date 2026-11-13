@@ -144,3 +144,11 @@ test('团队与公告拆分为团队考核、申请认证、校园公告三个�
   assert.ok(team.includes("tab === 'review'"), '申请与认证只在对应子段加载')
   assert.ok(team.includes("tab === 'announcements'"), '公告只在对应子段加载')
 })
+
+test('团队三个子段角标进入页面即可显示', () => {
+  const team = fs.readFileSync(path.join(__dirname, '../miniprogram/package-admin/pages/admin-governance/governance-team.js'), 'utf8')
+  assert.ok(wxml.includes('schoolSummary.pendingApplications'), '申请角标应使用院校汇总数立即显示')
+  assert.ok(wxml.includes('schoolSummary.pendingCampusAuth'), '学籍角标应使用院校汇总数立即显示')
+  assert.ok(wxml.includes('adminAnnouncementsTotal || adminAnnouncements.length'), '公告角标应在预取后显示')
+  assert.ok(team.includes('_announcementBadgeSchool'), '进入团队页应预取公告角标')
+})

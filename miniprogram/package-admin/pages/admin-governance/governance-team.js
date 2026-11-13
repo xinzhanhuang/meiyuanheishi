@@ -96,6 +96,12 @@ module.exports = ({ adminService }) => ({
     const tab = this.data.isHq ? (this.data.teamDrillTab || 'team') : 'announcements'
     const tasks = [this.loadPersonalMonthlyProgress()]
 
+    // 进入团队页即预取公告数量，保证三个子段的角标不用点开才出现
+    if ((this.data.isBigHost || this.data.isHq) && this._announcementBadgeSchool !== schoolId) {
+      this._announcementBadgeSchool = schoolId
+      this.loadSchoolAnnouncementsAdmin(true).catch(() => {})
+    }
+
     if (this.data.isHq && tab === 'team') {
       tasks.push((async () => {
         let grants = []
