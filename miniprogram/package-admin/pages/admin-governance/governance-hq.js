@@ -161,10 +161,17 @@ module.exports = ({ adminService }) => ({
       appeals: { field: 'pendingAppeals', tab: 2 },
       campusAuth: { field: 'pendingCampusAuth', tab: 3 }
     }
-    const spec = categoryTargets[type]
-    const target = spec ? schools.find(s => (s[spec.field] || 0) > 0) : null
+    let spec = categoryTargets[type]
+    let target = spec ? schools.find(s => (s[spec.field] || 0) > 0) : null
+    let reportSubTab = 'whistle'
+    if (type === 'suggestions') {
+      // 举报入口同时覆盖吹哨与普通举报，优先落到有内容的那一类
+      target = schools.find(s => ((s.pendingSuggestions || 0) + (s.pendingReports || 0)) > 0) || null
+      reportSubTab = target && (target.pendingSuggestions || 0) > 0 ? 'whistle' : 'ordinary'
+    }
 
     if (target) {
+      this.setData({ reportSubTab })
       this.openHqSchool({
         currentTarget: {
           dataset: {
@@ -203,6 +210,7 @@ module.exports = ({ adminService }) => ({
       const hqTotalAppeals = sumBy('pendingAppeals')
       const hqTotalApplications = sumBy('pendingApplications')
       const hqTotalCampusAuth = sumBy('pendingCampusAuth')
+      const hqTotalReports = sumBy('pendingReports')
       const hqTotalTodos = hqTotalSuggestions + hqTotalAppeals + hqTotalApplications + hqTotalCampusAuth
       const hqTodoSchools = schools
         .filter(item => (item.unhandledCount || 0) > 0)
@@ -216,6 +224,7 @@ module.exports = ({ adminService }) => ({
         hqTotalAppeals,
         hqTotalApplications,
         hqTotalCampusAuth,
+        hqTotalReports,
         hqTotalTodos,
         hqHomeHasMore: !!result.hasMore,
         hqHomeNextSkip: result.nextSkip || 0,
@@ -291,6 +300,8 @@ module.exports = ({ adminService }) => ({
         schoolSummary
       })
       if (typeof this._rememberScope === 'function') this._rememberScope(schoolId, targetTab)
+      // 预取普通举报，保证顶部「举报」数字与列表一致
+      this.loadReportedPosts(schoolId).catch(() => {})
       this.loadCurrentTabData()
     }
   },
@@ -333,6 +344,7 @@ module.exports = ({ adminService }) => ({
       schoolSummary: fromHome
     })
     this._rememberScope(schoolId, tab)
+    this.loadReportedPosts(schoolId).catch(() => {})
     this.loadCurrentTabData()
   },
 

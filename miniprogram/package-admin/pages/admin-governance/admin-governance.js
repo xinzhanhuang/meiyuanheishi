@@ -55,6 +55,7 @@ Page({
     contentPostType: 'all', // 'all' | 'post' | 'order'
     reportSearchKeyword: '',
     reports: [],
+    reportSubTab: 'whistle',
     appealSearchKeyword: '',
     teamSubTab: 'schools', // 'schools' | 'settings' (HQ 超管在 Tab 3 未下钻时的子分类)
     sampleSearchKeyword: '',
@@ -346,7 +347,13 @@ Page({
     this.setData({ contentSubTab: tab })
     if (tab === 'samples') {
       this.loadSpamSamplesAdmin()
-    } else if (tab === 'reported') {
+    }
+  },
+
+  switchReportSubTab(e) {
+    const tab = (e && e.currentTarget && e.currentTarget.dataset && e.currentTarget.dataset.tab) === 'ordinary' ? 'ordinary' : 'whistle'
+    this.setData({ reportSubTab: tab })
+    if (tab === 'ordinary' && this.data.isHq) {
       this.loadReportedPosts(this.data.isHqDrilled ? this.data.currentSchoolId : '')
     }
   },
@@ -471,11 +478,7 @@ Page({
       try {
         await this.loadHqHome(true)
         if (this.data.currentTab === 0) {
-          // 进入内容治理即预取两个角标，避免「点了子 Tab 才出现数字」
-          await Promise.all([
-            this.loadReportedPosts(''),
-            this.loadSpamSamplesAdmin()
-          ])
+          await this.loadSpamSamplesAdmin()
         } else if (this.data.currentTab === 3) {
           await Promise.all([
             this.loadGlobalBanRequests(),
@@ -509,10 +512,7 @@ Page({
           })
         }
         if (this.data.isHq) {
-          await Promise.all([
-            this.loadReportedPosts(schoolId),
-            this.loadSpamSamplesAdmin()
-          ])
+          await this.loadSpamSamplesAdmin()
           if (!this.data.isHqDrilled) await this.loadHqHome(true)
         }
       } else if (this.data.currentTab === 1) {
@@ -545,8 +545,12 @@ Page({
           }))
         }
 
+        const reports = this.data.isHq
+          ? await this.loadReportedPosts(schoolId)
+          : []
         this.setData({
-          aiSuggestions: suggestions || []
+          aiSuggestions: suggestions || [],
+          reports: Array.isArray(reports) ? reports : []
         })
       } else if (this.data.currentTab === 2) {
         if ((this.data.isBigHost || this.data.isHq) && typeof adminService.listAppeals === 'function') {

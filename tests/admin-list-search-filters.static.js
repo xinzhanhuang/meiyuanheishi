@@ -56,29 +56,27 @@ test('管理端空状态收敛为统一模板', () => {
   assert.ok(wxss.includes('.empty-state'), '空状态样式仍由页面样式提供')
 })
 
-test('举报待办只展示小主持下架建议，普通举报进入内容治理只读视图', () => {
+test('举报页同时提供吹哨举报与普通举报双入口', () => {
   const service = fs.readFileSync(path.join(__dirname, '../miniprogram/services/admin-service.js'), 'utf8')
   const hq = fs.readFileSync(path.join(__dirname, '../miniprogram/package-admin/pages/admin-governance/governance-hq.js'), 'utf8')
   const jubao = fs.readFileSync(path.join(__dirname, '../cloudfunctions/jubao/index.js'), 'utf8')
 
-  assert.equal(wxml.includes('普通举报（'), false, '举报待办不再展示普通举报区块')
-  assert.equal(wxml.includes('data-type="reports"'), false, '平台待办胶囊不再包含普通举报')
-  assert.ok(wxml.includes('当前校区暂无小主持建议待办'), '举报待办只保留小主持下架建议')
-  assert.ok(wxml.includes("data-tab=\"reported\""), '内容治理提供只读的「普通举报」入口')
-  assert.ok(wxml.includes('普通举报'), '普通举报仅在内容治理中展示')
-  assert.ok(service.includes("adminAction('listReports'"), '服务层为只读视图提供 listReports')
+  assert.ok(wxml.includes('report-mode-switch'), '举报页应提供双入口切换')
+  assert.ok(wxml.includes('吹哨举报'), '第一个入口为吹哨举报')
+  assert.ok(wxml.includes('普通举报'), '第二个入口为普通举报')
+  assert.equal(wxml.includes("data-tab=\"reported\""), false, '内容治理不再承载普通举报')
+  assert.ok(wxml.includes('当前校区暂无吹哨举报'), '吹哨入口保留原建议列表')
+  assert.ok(service.includes("adminAction('listReports'"), '服务层为普通举报提供 listReports')
   assert.ok(hq.includes('s.unhandledCount = pSuggestions + pAppeals + pApplications + pCampusAuth'),
     '院校未处理数不含普通举报')
-  assert.equal(hq.includes('hqTotalReports'), false, '平台待办总数不再统计普通举报')
   assert.ok(jubao.includes("moderationSource: 'report_threshold'"), '普通举报仍由 10 次阈值自动隐藏')
 })
 
-test('内容治理提供总部只读的普通举报视图', () => {
+test('举报页支持总部只读的普通举报列表', () => {
   const moderation = fs.readFileSync(path.join(__dirname, '../miniprogram/package-admin/pages/admin-governance/governance-moderation.js'), 'utf8')
   const router = fs.readFileSync(path.join(__dirname, '../cloudfunctions/adminAction/router.js'), 'utf8')
-  assert.ok(wxml.includes('data-tab="reported"'), '内容治理应有被举报子 Tab')
-  assert.ok(wxml.includes('reportSearchKeyword'), '被举报视图应支持搜索')
-  assert.ok(wxml.includes('普通举报'), '普通举报视图应有明确标题')
+  assert.ok(wxml.includes('reportSubTab'), '举报页应维护双入口状态')
+  assert.ok(wxml.includes('reportSearchKeyword'), '普通举报应支持搜索')
   assert.ok(moderation.includes('loadReportedPosts'), '页面应加载普通举报')
   assert.ok(router.includes('isHqReportReader'), '服务端应允许总部跨校读取举报')
 })
