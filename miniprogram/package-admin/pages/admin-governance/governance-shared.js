@@ -36,7 +36,10 @@ function errorText(error) {
     USER_NOT_FOUND: '用户不存在',
     ROLE_CHANGE_REQUIRED: '请先撤职，再任命另一角色',
     GRANT_CONFLICT: '授权记录冲突，需核查',
-    REPORT_THRESHOLD_REVIEW_REQUIRED: '累计举报过多，需超管复核'
+    REPORT_THRESHOLD_REVIEW_REQUIRED: '累计举报过多，需超管复核',
+    SELF_REVIEW_FORBIDDEN: '不能复核自己做出的处罚，请转交总部处理',
+    SELF_PUNISH_FORBIDDEN: '不能处罚自己的账号',
+    TARGET_IS_ADMIN: '不能处罚管理员账号，请转交总部处理'
   }[code]
   if (mapped) return mapped
   const raw = String((error && (error.errMsg || error.message)) || '')

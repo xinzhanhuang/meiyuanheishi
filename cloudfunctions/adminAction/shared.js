@@ -201,9 +201,13 @@ function v2Context(records, userId, requestedSchoolId, now = Date.now()) {
   // Ambiguous active grants fail closed for that school, including same-role duplicates.
   const schools = Array.from(bySchool.entries())
     .filter(([, grants]) => grants.length === 1)
-    .map(([schoolId, grants]) => ({ schoolId, role: grants[0].role, permissions: [V2_CONTEXT_PERMISSION,
-      'listHostPosts', 'getHostPost', 'listHostPostLogs', 'getHostPinStatus', 'pinHostPost', 'cancelHostPin',
-      ...(grants[0].role === 'big_host' ? ['hideHostPost', 'restoreHostPost'] : [])] }))
+    .map(([schoolId, grants]) => ({ schoolId, role: grants[0].role, permissions: [
+      V2_CONTEXT_PERMISSION,
+      // 小主持只需要置顶能力；内容治理读取权限只给大主持，避免权限大于界面
+      'getHostPinStatus', 'pinHostPost', 'cancelHostPin',
+      ...(grants[0].role === 'big_host'
+        ? ['listHostPosts', 'getHostPost', 'listHostPostLogs', 'hideHostPost', 'restoreHostPost']
+        : [])] }))
     .sort((a, b) => a.schoolId.localeCompare(b.schoolId))
   const selected = schools.find(item => item.schoolId === requestedSchoolId) || null
   return { isHqAdmin: hq.length === 1, schools, selectedSchoolId: selected && selected.schoolId || null,

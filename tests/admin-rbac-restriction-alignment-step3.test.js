@@ -513,3 +513,22 @@ test('4. 总部驳回紧急冻结工单时同步解除关联冻结并发送解�
   )
   assert.equal(activeGlobalBans.length, 1)
 })
+
+test('2. 处罚保护：非总部不能处罚管理员或自己，总部可处置管理员', async () => {
+  const fx = createStep3Fixture()
+  const adminAction = fx.loadCloudFn('cloudfunctions/adminAction/index.js')
+  const payload = { action: 'restrictUser', restrictionType: 'comment', days: 3, reason: '测试保护' }
+
+  fx.setOpenid('openid-bighost-a')
+  const punishAdmin = await adminAction.main(Object.assign({}, payload, { userId: 'u_smallhost', schoolId: 'A' }))
+  assert.equal(punishAdmin.success, false)
+  assert.equal(punishAdmin.code, 'TARGET_IS_ADMIN')
+
+  const punishSelf = await adminAction.main(Object.assign({}, payload, { userId: 'u_bighost', schoolId: 'A' }))
+  assert.equal(punishSelf.success, false)
+  assert.equal(punishSelf.code, 'SELF_PUNISH_FORBIDDEN')
+
+  fx.setOpenid('openid-hq')
+  const hqPunish = await adminAction.main(Object.assign({}, payload, { userId: 'u_smallhost', schoolId: 'A' }))
+  assert.equal(hqPunish.success, true)
+})

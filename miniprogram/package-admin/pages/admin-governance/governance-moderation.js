@@ -17,6 +17,19 @@ module.exports = ({ adminService }) => ({
     }
   },
 
+  // 内容治理 → 被举报内容（只读，HQ 全平台 / 下钻本校）
+  async loadReportedPosts(schoolId) {
+    if (typeof adminService.listReports !== 'function') return []
+    try {
+      const reports = await adminService.listReports(schoolId || '')
+      this.setData({ reports: Array.isArray(reports) ? reports : [] })
+      return Array.isArray(reports) ? reports : []
+    } catch (_) {
+      this.setData({ reports: [] })
+      return []
+    }
+  },
+
   async loadSpamSamplesAdmin() {
     if (typeof adminService.listSpamSamples !== 'function') return
     try {

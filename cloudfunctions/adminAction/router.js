@@ -258,15 +258,20 @@ async function main(event = {}, context) {
   if (action === 'listReports' || action === 'resolveReport') {
     let schoolId = actionSchool(event)
     if (action === 'listReports') {
-      const denied = scopeError(role, action, schoolId)
-      if (denied) return fail(denied, '无权处理该学校举报', requestId)
+      const isHqReportReader = role.role === 'hq_admin'
+      if (!schoolId && !isHqReportReader) return fail('SCHOOL_MISSING', '请指定学校', requestId)
+      if (schoolId) {
+        const denied = scopeError(role, action, schoolId)
+        if (denied) return fail(denied, '无权处理该学校举报', requestId)
+      }
       const reports = []
+      const reportBase = _.and([
+        { 'ss_xx.jubao.1': _.gt(0) },
+        _.or([{ 'ss_xx.reportStatus': _.exists(false) },
+          { 'ss_xx.reportStatus': null }, { 'ss_xx.reportStatus': 'pending' }])
+      ])
       for (const collectionName of POST_COLLECTIONS) {
-        const pending = schoolWhere(schoolId, _.and([
-          { 'ss_xx.jubao.1': _.gt(0) },
-          _.or([{ 'ss_xx.reportStatus': _.exists(false) },
-            { 'ss_xx.reportStatus': null }, { 'ss_xx.reportStatus': 'pending' }])
-        ]))
+        const pending = schoolId ? schoolWhere(schoolId, reportBase) : reportBase
         const items = await db.collection(collectionName).where(pending).limit(100).get()
         ;(items.data || []).forEach(post => {
           const detail = (post && post.ss_xx) || {}
@@ -304,7 +309,7 @@ async function main(event = {}, context) {
         })
       }
       try {
-        const commentQuery = (schoolId && schoolId !== '*') ? { schoolId, status: 'pending' } : { status: 'pending' }
+        const commentQuery = schoolId ? { schoolId, status: 'pending' } : { status: 'pending' }
         const cReportsRes = await db.collection('comment_reports').where(commentQuery).limit(100).get()
         const commentReports = cReportsRes.data || []
         const commentIds = commentReports.map(cr => cr.commentId).filter(Boolean)
@@ -630,6 +635,18 @@ async function main(event = {}, context) {
       const evidence = await getPost(event.postId || event.id)
       if (!evidence || targetAuthorId(evidence.post) !== target.userId) return fail('EVIDENCE_MISMATCH', '证据帖子作者与目标用户不匹配', requestId)
       schoolId = postSchoolId(evidence.post)
+    }
+    if (action !== 'restoreRestriction') {
+      if (target.userId === actor.userId) {
+        return fail('SELF_PUNISH_FORBIDDEN', '不能处罚自己', requestId)
+      }
+      if (role.role !== 'hq_admin') {
+        const targetAdminRes = await db.collection('admin_roles')
+          .where({ userId: target.userId, active: true }).limit(1).get().catch(() => ({ data: [] }))
+        if ((targetAdminRes.data || []).length > 0) {
+          return fail('TARGET_IS_ADMIN', '不能处罚管理员账号，请转交总部处理', requestId)
+        }
+      }
     }
     const permissionAction = action === 'emergencyFreeze' ? 'emergencyFreeze' : 'restrictUser'
     const denied = scopeError(role, permissionAction, schoolId)

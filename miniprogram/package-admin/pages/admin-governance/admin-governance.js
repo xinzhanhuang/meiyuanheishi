@@ -53,6 +53,8 @@ Page({
     contentSubTab: 'posts', // 'posts' | 'samples' (HQ 超管在 Tab 0 的子分类)
     contentSearchKeyword: '',
     contentPostType: 'all', // 'all' | 'post' | 'order'
+    reportSearchKeyword: '',
+    reports: [],
     appealSearchKeyword: '',
     teamSubTab: 'schools', // 'schools' | 'settings' (HQ 超管在 Tab 3 未下钻时的子分类)
     sampleSearchKeyword: '',
@@ -344,6 +346,8 @@ Page({
     this.setData({ contentSubTab: tab })
     if (tab === 'samples') {
       this.loadSpamSamplesAdmin()
+    } else if (tab === 'reported') {
+      this.loadReportedPosts(this.data.isHqDrilled ? this.data.currentSchoolId : '')
     }
   },
 
@@ -467,7 +471,11 @@ Page({
       try {
         await this.loadHqHome(true)
         if (this.data.currentTab === 0) {
-          await this.loadSpamSamplesAdmin()
+          if (this.data.contentSubTab === 'reported') {
+            await this.loadReportedPosts('')
+          } else {
+            await this.loadSpamSamplesAdmin()
+          }
         } else if (this.data.currentTab === 3) {
           await Promise.all([
             this.loadGlobalBanRequests(),
@@ -499,6 +507,9 @@ Page({
             postHasMore: res.hasMore,
             postSkip: res.nextSkip || 0
           })
+        }
+        if (this.data.contentSubTab === 'reported') {
+          await this.loadReportedPosts(schoolId)
         }
         if (this.data.isHq) {
           await this.loadSpamSamplesAdmin()

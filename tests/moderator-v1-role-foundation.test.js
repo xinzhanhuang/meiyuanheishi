@@ -71,7 +71,7 @@ test('A big host and B small host are separate; client school cannot grant old a
   assert.equal(a.data.role, 'big_host')
   assert.deepEqual(a.data.v2.schools.map(item => [item.schoolId, item.role]), [['A', 'big_host'], ['B', 'small_host']])
   assert.equal(a.data.v2.selectedRole, 'big_host')
-  assert.deepEqual(a.data.v2.permissions, ['context.view', 'listHostPosts', 'getHostPost', 'listHostPostLogs', 'getHostPinStatus', 'pinHostPost', 'cancelHostPin', 'hideHostPost', 'restoreHostPost'])
+  assert.deepEqual(a.data.v2.permissions, ['context.view', 'getHostPinStatus', 'pinHostPost', 'cancelHostPin', 'listHostPosts', 'getHostPost', 'listHostPostLogs', 'hideHostPost', 'restoreHostPost'])
   assert.equal(admin._private.v2Permission(a.data.v2, 'context.view', 'A'), true)
   assert.equal(admin._private.v2Permission(a.data.v2, 'context.view', 'B'), true)
   assert.equal(admin._private.v2Permission(a.data.v2, 'context.view', 'C'), false)

@@ -250,7 +250,7 @@ test.beforeEach(() => {
   beforeTransaction = null
 })
 
-test('P0-6 作者提交申诉记录原处理人，大主持统一复核（支持直接复核）', async () => {
+test('P0-6 作者提交申诉记录原处理人，原处理人不能自审、需总部复核', async () => {
   // 1. 作者提交申诉
   openid = 'author-openid'
   const appealRes = await admin.main({
@@ -264,7 +264,7 @@ test('P0-6 作者提交申诉记录原处理人，大主持统一复核（支持
   assert.equal(appeals.length, 1)
   assert.equal(appeals[0].originalModeratorUserId, 'big-user-1')
 
-  // 2. 原处理人（大主持1）复核 -> 允许大主持闭环处理，成功批准
+  // 2. 原处理人（大主持1）不能复核自己的处罚
   openid = 'big-openid-1'
   const selfReviewRes = await admin.main({
     action: 'processAppeal',
@@ -272,10 +272,22 @@ test('P0-6 作者提交申诉记录原处理人，大主持统一复核（支持
     status: 'approved',
     reason: '核实未违规，原处理人予以恢复'
   })
-  assert.equal(selfReviewRes.success, true)
-  assert.equal(selfReviewRes.data.status, 'approved')
+  assert.equal(selfReviewRes.success, false)
+  assert.equal(selfReviewRes.code, 'SELF_REVIEW_FORBIDDEN')
+  assert.equal(appeals[0].status, 'pending')
 
-  // 3. 另一位大主持（大主持2）查询 A 校申诉列表 -> 成功
+  // 3. 交由总部复核 -> 成功批准
+  openid = 'hq-openid'
+  const hqReviewRes = await admin.main({
+    action: 'processAppeal',
+    appealId: appeals[0]._id,
+    status: 'approved',
+    reason: '总部复核：核实未违规，予以恢复'
+  })
+  assert.equal(hqReviewRes.success, true)
+  assert.equal(hqReviewRes.data.status, 'approved')
+
+  // 4. 另一位大主持（大主持2）查询 A 校申诉列表 -> 成功
   openid = 'big-openid-2'
   const listRes = await admin.main({ action: 'listAppeals', schoolId: 'A' })
   assert.equal(listRes.success, true)

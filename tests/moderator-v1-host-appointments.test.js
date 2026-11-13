@@ -276,8 +276,8 @@ test('small host and ordinary user cannot hide; revoked grant loses next-request
   roles.push(hostGrant('small_host', 'B'))
   posts = [ordinaryPost('post-b', 'B')]
   openid = 'host-openid'
-  assert.equal((await admin.main({ action: 'listHostPosts', schoolId: 'B' })).success, true)
-  assert.equal((await admin.main({ action: 'getHostPost', postId: 'post-b', schoolId: 'B' })).data.canHide, false)
+  assert.equal((await admin.main({ action: 'listHostPosts', schoolId: 'B' })).success, false)
+  assert.equal((await admin.main({ action: 'getHostPost', postId: 'post-b', schoolId: 'B' })).success, false)
   assert.equal((await admin.main({ action: 'hideHostPost', postId: 'post-b', schoolId: 'B', reason: '违规' })).code, 'SCHOOL_SCOPE_DENIED')
   openid = 'ordinary-openid'
   assert.equal((await admin.main({ action: 'listHostPosts', schoolId: 'B' })).code, 'SCHOOL_SCOPE_DENIED')

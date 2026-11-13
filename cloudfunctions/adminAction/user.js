@@ -364,6 +364,27 @@ async function handleAppealsAction(event, actor, role, roleRecords, requestId, a
   const appealData = appealResult.data
   if (!appealData) return fail('APPEAL_NOT_FOUND', '申诉不存在', requestId)
 
+  // 治理硬约束：处罚人不能复核自己做出的处罚，必须转交总部
+  if (!isHqAdmin) {
+    let decisionMaker = text(appealData.originalModeratorUserId, 128)
+    try {
+      if (!decisionMaker && appealData.restrictionId) {
+        const rRes = await db.collection('user_restrictions').doc(String(appealData.restrictionId)).get()
+        decisionMaker = (rRes && rRes.data && rRes.data.createdBy) || ''
+      } else if (!decisionMaker && appealData.commentId) {
+        const cRes = await db.collection('post_comments').doc(String(appealData.commentId)).get()
+        decisionMaker = (cRes && cRes.data && cRes.data.bannedBy) || ''
+      } else if (!decisionMaker && appealData.postId) {
+        const pRes = await db.collection('ss').doc(String(appealData.postId)).get().catch(() => ({ data: null }))
+        const post = (pRes && pRes.data) || {}
+        decisionMaker = post.hostHiddenByUserId || post.bannedBy || post.moderatedBy || ''
+      }
+    } catch (_) {}
+    if (decisionMaker && decisionMaker === actor.userId) {
+      return fail('SELF_REVIEW_FORBIDDEN', '不能复核自己做出的处罚，请转交总部处理', requestId)
+    }
+  }
+
   const isCommentAppeal = appealData.targetType === 'comment' || (!appealData.postId && !!appealData.commentId) || (appealData.targetType === 'comment' && !!appealData.commentId)
 
   if (isCommentAppeal) {
