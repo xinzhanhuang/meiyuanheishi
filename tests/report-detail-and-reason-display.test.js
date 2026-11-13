@@ -92,6 +92,11 @@ function createInMemoryCloud(initialData = {}, currentOpenid = 'test-openid') {
             },
             where(criteria) {
               return createQueryChain(list, criteria)
+            },
+            async add({ data }) {
+              const _id = (data && data._id) || `log_${list.length + 1}_${Date.now()}`
+              list.push(Object.assign({}, data, { _id }))
+              return { _id }
             }
           }
         }
@@ -702,4 +707,38 @@ test('【普通举报列表】1 次举报可见，下架后移出并转入违规
   const ids = res.data.reports.map(item => item.postId)
   assert.ok(ids.includes('post_one_report'), '被打过一次的帖子应显示在普通举报')
   assert.equal(ids.includes('post_auto_hidden'), false, '已下架帖子不应再显示在普通举报')
+})
+
+test('【普通举报】大主持可查看本校举报并忽略，但看不到举报人字段', async () => {
+  const env = createInMemoryCloud({
+    users: [
+      { _id: 'u_big', userId: 'big_user', _openid: 'big_openid', schoolId: 'tjarts' },
+      { _id: 'u_author', userId: 'author_user', _openid: 'author_openid', schoolId: 'tjarts' }
+    ],
+    admin_roles: [
+      { _id: 'r_big', userId: 'big_user', role: 'big_host', schoolId: 'tjarts', active: true, schemaVersion: 2, subjectIdType: 'userId' }
+    ],
+    schools: [
+      { _id: 'tjarts', id: 'tjarts', schoolId: 'tjarts', name: '天津美院', status: 'active' }
+    ],
+    ss: [
+      { _id: 'post_report_big', schoolId: 'tjarts', status: 'active', moderationStatus: 'active',
+        ss_xx: { lzid: 'author_user', nr: '被普通举报的帖子', jubao: [['reporter_1'], 1], reportStatus: 'pending' } }
+    ]
+  }, 'big_openid')
+
+  const { adminAction } = loadCloudModules(env.cloud)
+  const listRes = await adminAction.main({ action: 'listReports', schoolId: 'tjarts' })
+  assert.equal(listRes.success, true)
+  assert.ok(listRes.data.reports.some(item => item.postId === 'post_report_big'))
+  assert.equal(JSON.stringify(listRes.data.reports).includes('reporter_1'), false, '不应暴露举报人')
+
+  const ignoreRes = await adminAction.main({
+    action: 'resolveReport', postId: 'post_report_big', schoolId: 'tjarts',
+    status: 'ignored', reason: '核实无违规'
+  })
+  assert.equal(ignoreRes.success, true)
+  assert.equal(ignoreRes.data.reportStatus, 'dismissed')
+  const after = await adminAction.main({ action: 'listReports', schoolId: 'tjarts' })
+  assert.equal(after.data.reports.some(item => item.postId === 'post_report_big'), false)
 })

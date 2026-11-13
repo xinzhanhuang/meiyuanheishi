@@ -168,7 +168,8 @@ async function main(event = {}, context) {
     (Array.isArray(role.schoolRoles) && role.schoolRoles.some(item => item && item.role === 'big_host'))
   const BIG_HOST_ALLOWED_LEGACY_ACTIONS = [
     'restrictUser', 'restoreRestriction', 'emergencyFreeze',
-    'createGlobalBanRequest', 'listUserRestrictions'
+    'createGlobalBanRequest', 'listUserRestrictions',
+    'listReports', 'resolveReport'
   ]
   if (role.role !== 'hq_admin' && (!hasBigHostRole || !BIG_HOST_ALLOWED_LEGACY_ACTIONS.includes(action))) {
     return fail('PERMISSION_DENIED', '无管理权限', requestId)
@@ -355,7 +356,7 @@ async function main(event = {}, context) {
             postId: cr.postId,
             schoolId: cr.schoolId,
             authorUserId: cr.authorUserId,
-            reporterUserId: cr.reporterUserId,
+            ...(isHqReportReader ? { reporterUserId: cr.reporterUserId } : {}),
             reason: cr.reason,
             reportStatus: cr.status,
             status: cr.status,

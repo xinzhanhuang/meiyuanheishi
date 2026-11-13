@@ -34,7 +34,8 @@ const ROLE_PERMISSIONS = {
   ],
   big_host: [
     'restrictUser', 'restoreRestriction', 'emergencyFreeze',
-    'listUserRestrictions', 'createGlobalBanRequest'
+    'listUserRestrictions', 'createGlobalBanRequest',
+    'listReports', 'resolveReport'
   ],
   small_host: []
 }

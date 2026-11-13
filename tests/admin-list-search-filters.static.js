@@ -211,7 +211,14 @@ test('系统通知统一为账号/帖子治理卡片布局', () => {
   assert.ok(messageService.includes("'campus_auth'"), '学籍认证通知应归入系统通知分类')
 })
 
-test('大主持的举报入口只展示吹哨举报', () => {
-  assert.ok(wxml.includes("{{isHq ? '举报' : '吹哨举报'}}"), '非总部角色应显示吹哨举报')
-  assert.ok(wxml.includes("isHq && reportSubTab === 'ordinary'"), '普通举报仅总部可见')
+test('大主持可查看并处理本校普通举报，但不显示举报人', () => {
+  const base = fs.readFileSync(path.join(__dirname, '../cloudfunctions/adminAction/base.js'), 'utf8')
+  const router = fs.readFileSync(path.join(__dirname, '../cloudfunctions/adminAction/router.js'), 'utf8')
+  const moderation = fs.readFileSync(path.join(__dirname, '../miniprogram/package-admin/pages/admin-governance/governance-moderation.js'), 'utf8')
+  assert.ok(base.includes("'listReports', 'resolveReport'"), '大主持应具备举报查看与处理权限')
+  assert.ok(router.includes('isHqReportReader ? { reporterUserId'), '非总部举报列表不得返回举报人')
+  assert.ok(wxml.includes('isHq || isBigHost'), '大主持应看到吹哨/普通双入口')
+  assert.ok(wxml.includes("(isHq || isBigHost) && reportSubTab === 'ordinary'"), '大主持可见普通举报列表')
+  assert.ok(wxml.includes('handleIgnoreReportedPost'), '大主持可忽略举报')
+  assert.ok(moderation.includes("status: 'dismissed'"), '忽略应走 resolveReport dismissed')
 })

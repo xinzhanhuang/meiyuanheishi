@@ -302,9 +302,9 @@ Page({
         appeals: []
       })
 
-      // 下钻/恢复现场时立即预取普通举报，避免红点要等切到举报页才亮
-      if (roleInfo.isHq && isScopeDrilled) {
-        this.loadReportedPosts(scopeSchoolId).catch(() => {})
+      // 下钻/恢复现场、或本校大主持进入时立即预取普通举报
+      if ((roleInfo.isHq && isScopeDrilled) || roleInfo.isBigHost) {
+        this.loadReportedPosts(scopeSchoolId || curId).catch(() => {})
       }
 
       this._appealLoadVersion = (this._appealLoadVersion || 0) + 1
@@ -365,7 +365,7 @@ Page({
     const tab = (e && e.currentTarget && e.currentTarget.dataset && e.currentTarget.dataset.tab) === 'ordinary' ? 'ordinary' : 'whistle'
     this._reportSubTabPinned = true
     this.setData({ reportSubTab: tab, suggestionSearchKeyword: '', reportSearchKeyword: '' })
-    if (tab === 'ordinary' && this.data.isHq) {
+    if (tab === 'ordinary' && (this.data.isHq || this.data.isBigHost)) {
       this.loadReportedPosts(this.data.isHqDrilled ? this.data.currentSchoolId : '')
     }
   },
@@ -559,7 +559,7 @@ Page({
           }))
         }
 
-        const reports = this.data.isHq
+        const reports = (this.data.isHq || this.data.isBigHost)
           ? await this.loadReportedPosts(schoolId)
           : []
         const nextReports = Array.isArray(reports) ? reports : []

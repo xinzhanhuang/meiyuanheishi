@@ -248,6 +248,27 @@ module.exports = ({ adminService }) => ({
   },
 
   /**
+   * 普通举报：忽略（标记 dismissed，不再进入待办）
+   */
+  handleIgnoreReportedPost(e) {
+    const { id, schoolid, reason } = (e && e.currentTarget && e.currentTarget.dataset) || {}
+    if (!id || !schoolid) {
+      if (typeof wx.showToast === 'function') wx.showToast({ title: '帖子信息不完整', icon: 'none' })
+      return
+    }
+    this.promptAction('忽略普通举报', reason ? `举报理由：${String(reason).slice(0, 30)}` : '请选择忽略原因', async (tags) => {
+      await adminService.resolveReport({
+        postId: id,
+        schoolId: schoolid,
+        status: 'dismissed',
+        reason: tags
+      })
+      if (typeof wx.showToast === 'function') wx.showToast({ title: '已忽略该举报', icon: 'success' })
+      this.loadCurrentTabData()
+    })
+  },
+
+  /**
    * 普通举报：直接下架处理（原因标签）
    */
   handleHideReportedPost(e) {
