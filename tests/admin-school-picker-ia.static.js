@@ -71,6 +71,8 @@ test('举报待办入口选中待办最多的院校，并落到对应举报分�
   assert.ok(hqJs.includes("const weight = s => (s.pendingSuggestions || 0) + (s.pendingReports || 0)"),
     '举报胶囊应按吹哨+普通举报合计选校')
   assert.ok(hqJs.includes('.sort((a, b) => weight(b) - weight(a))'), '应选合计最多的院校而不是第一个')
+  assert.ok(hqJs.includes("(target.pendingReports || 0) > (target.pendingSuggestions || 0) ? 'ordinary' : 'whistle'"),
+    '应落到数量更多的一类举报')
   assert.ok(wxml.includes('data-reporttab="ordinary"'), '普通举报行应直达普通举报分类')
   assert.ok(wxml.includes('data-reporttab="whistle"'), '吹哨举报行应直达吹哨分类')
 })

@@ -168,7 +168,7 @@ module.exports = ({ adminService }) => ({
       // 举报入口覆盖吹哨与普通举报：选合计最多的一所，再落到有内容的那一类
       const weight = s => (s.pendingSuggestions || 0) + (s.pendingReports || 0)
       target = schools.slice().sort((a, b) => weight(b) - weight(a)).find(s => weight(s) > 0) || null
-      reportSubTab = target && (target.pendingSuggestions || 0) > 0 ? 'whistle' : 'ordinary'
+      reportSubTab = target && (target.pendingReports || 0) > (target.pendingSuggestions || 0) ? 'ordinary' : 'whistle'
     } else if (spec) {
       target = schools.slice().sort((a, b) => (b[spec.field] || 0) - (a[spec.field] || 0))
         .find(s => (s[spec.field] || 0) > 0) || null
