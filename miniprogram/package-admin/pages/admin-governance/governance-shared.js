@@ -199,6 +199,14 @@ const sharedActions = {
   },
 
   refreshAdminTabBadges() {
+    if (this._adminBadgeTimer) return
+    this._adminBadgeTimer = setTimeout(() => {
+      this._adminBadgeTimer = null
+      this.refreshAdminTabBadgesNow()
+    }, 30)
+  },
+
+  refreshAdminTabBadgesNow() {
     const d = this.data || {}
     const badges = {
       posts: (d.posts || []).length,

@@ -439,6 +439,15 @@ Page({
     this.loadCurrentTabData()
   },
 
+  onUnload() {
+    if (this._adminBadgeTimer) clearTimeout(this._adminBadgeTimer)
+    if (this._contentSearchTimer) clearTimeout(this._contentSearchTimer)
+    if (this._appealSearchTimer) clearTimeout(this._appealSearchTimer)
+    this._adminBadgeTimer = null
+    this._contentSearchTimer = null
+    this._appealSearchTimer = null
+  },
+
   stopBubble() {},
 
   viewPostDetail(e) {
@@ -493,15 +502,21 @@ Page({
     if (this.data.isHq && !this.data.isHqDrilled && (this.data.currentTab === 0 || this.data.currentTab === 1 || this.data.currentTab === 2 || this.data.currentTab === 3 || this.data.currentTab === 5 || this.data.currentTab === 10)) {
       this.setData({ loading: true })
       try {
-        await this.loadHqHome(true)
+        const hqHomeStale = forceRefresh || (Date.now() - (this._hqHomeAt || 0) > 20000)
         if (this.data.currentTab === 0) {
-          await this.loadSpamSamplesAdmin()
+          await Promise.all([
+            hqHomeStale ? this.loadHqHome(true) : Promise.resolve(),
+            this.loadSpamSamplesAdmin()
+          ])
         } else if (this.data.currentTab === 3) {
           await Promise.all([
+            hqHomeStale ? this.loadHqHome(true) : Promise.resolve(),
             this.loadGlobalBanRequests(),
             this.loadHqAdminLogs(),
             this.loadAdminSchools()
           ])
+        } else if (hqHomeStale) {
+          await this.loadHqHome(true)
         }
       } finally {
         this.setData({ loading: false })
@@ -523,20 +538,26 @@ Page({
           const searchKeyword = String(this.data.contentSearchKeyword || '').trim()
           if (searchKeyword) postOptions.keyword = searchKeyword
           if (this.data.contentPostType && this.data.contentPostType !== 'all') postOptions.postType = this.data.contentPostType
-          const res = await adminService.listHostPosts(schoolId, postOptions)
+          const [res] = await Promise.all([
+            adminService.listHostPosts(schoolId, postOptions),
+            this.data.isHq ? this.loadSpamSamplesAdmin() : Promise.resolve()
+          ])
           this.setData({
             posts: res.posts || [],
             postHasMore: res.hasMore,
             postSkip: res.nextSkip || 0
           })
           if (typeof this.refreshAdminTabBadges === 'function') this.refreshAdminTabBadges()
-          if (this.data.isHq) {
-            await this.loadSpamSamplesAdmin()
-            if (!this.data.isHqDrilled) await this.loadHqHome(true)
-          }
         }
       } else if (this.data.currentTab === 1) {
-        const suggestionsRes = typeof adminService.listHostSuggestions === 'function' ? await adminService.listHostSuggestions(schoolId, { status: 'pending' }).catch(() => ({ suggestions: [] })) : { suggestions: [] }
+        const [suggestionsRes] = await Promise.all([
+          typeof adminService.listHostSuggestions === 'function'
+            ? adminService.listHostSuggestions(schoolId, { status: 'pending' }).catch(() => ({ suggestions: [] }))
+            : Promise.resolve({ suggestions: [] }),
+          (this.data.isHq || this.data.isBigHost) && typeof this.loadReportedPosts === 'function'
+            ? this.loadReportedPosts(schoolId).catch(() => [])
+            : Promise.resolve([])
+        ])
         const rawSuggestions = (suggestionsRes && suggestionsRes.suggestions) || (Array.isArray(suggestionsRes) ? suggestionsRes : [])
         const suggestions = rawSuggestions.map(item => {
           const displayTime = formatTimeStr(item.time || item.createdAt)
@@ -565,10 +586,7 @@ Page({
           }))
         }
 
-        const reports = (this.data.isHq || this.data.isBigHost)
-          ? await this.loadReportedPosts(schoolId)
-          : []
-        const nextReports = Array.isArray(reports) ? reports : []
+        const nextReports = Array.isArray(this.data.reports) ? this.data.reports : []
         // 用户没有手动切换时，自动落到实际有内容的一类，避免红点亮着却是空列表
         const autoSubTab = (!this._reportSubTabPinned && this.data.reportSubTab === 'whistle' &&
           (!suggestions || suggestions.length === 0) && nextReports.length > 0) ? 'ordinary' : this.data.reportSubTab

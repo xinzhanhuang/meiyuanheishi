@@ -267,3 +267,14 @@ test('消息二级页与首页共用实时通知刷新', () => {
   assert.ok(xiaoxi.includes('unbindRealtimeMessages'), '应有退订方法')
   assert.ok(xiaoxi.includes('onHide()') && xiaoxi.includes('onUnload()'), '隐藏/卸载时应退订')
 })
+
+test('管理端性能：请求并行、总览缓存、角标防抖', () => {
+  const pageJs = fs.readFileSync(path.join(__dirname, '../miniprogram/package-admin/pages/admin-governance/admin-governance.js'), 'utf8')
+  const shared = fs.readFileSync(path.join(__dirname, '../miniprogram/package-admin/pages/admin-governance/governance-shared.js'), 'utf8')
+  const hq = fs.readFileSync(path.join(__dirname, '../miniprogram/package-admin/pages/admin-governance/governance-hq.js'), 'utf8')
+  assert.ok(pageJs.includes('Promise.all(['), '独立请求应并行')
+  assert.ok(pageJs.includes('_hqHomeAt'), '总览数据应有短时缓存')
+  assert.ok(hq.includes('_hqHomeAt = Date.now()'), '总览刷新后应记录时间')
+  assert.ok(shared.includes('_adminBadgeTimer'), '角标刷新应防抖')
+  assert.ok(pageJs.includes('onUnload()'), '页面卸载应清理定时器')
+})

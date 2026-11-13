@@ -245,6 +245,7 @@ module.exports = ({ adminService }) => ({
         hqHomeNextSkip: result.nextSkip || 0,
         hqHomeError: ''
       })
+      this._hqHomeAt = Date.now()
       if (typeof this.refreshAdminTabBadges === 'function') this.refreshAdminTabBadges()
       if (this.data.schoolPickerOpen) {
         this.refreshSchoolPickerList(this.data.schoolPickerKeyword || '')
