@@ -689,7 +689,7 @@
       <text class="more-operate-card-text">状态修改</text>
     </view>
 
-    <!-- 动态治理按钮（用户看“举报”，小主持看“建议封禁”，大主持/总部看“封禁”；已隐藏显示“恢复帖子”） -->
+    <!-- 动态治理按钮（用户看“举报”，小主持看“举报 + 吹哨建议”，大主持/总部看“违规处置”；已隐藏显示“恢复帖子”） -->
     <block wx:if="{{hostMenuAction === 'restoreHostPost'}}">
       <view class="more-operate-card host-card" bindtap="handleMenuHostAction">
         <text class="more-operate-card-emoji">🔓</text>
@@ -703,9 +703,14 @@
       </view>
     </block>
     <block wx:elif="{{hostMenuAction === 'suggestionHostPost'}}">
+      <!-- 小主持：普通举报与吹哨建议并存 -->
+      <view class="more-operate-card danger-card" bindtap="openReportPopup">
+        <image class="more-operate-card-icon" src="/images/icon/icon_report.png" mode="aspectFit" />
+        <text class="more-operate-card-text danger-text">举报</text>
+      </view>
       <view class="more-operate-card danger-card" bindtap="handleMenuHostAction">
         <text class="more-operate-card-emoji">🚩</text>
-        <text class="more-operate-card-text danger-text">建议封禁</text>
+        <text class="more-operate-card-text danger-text">吹哨建议</text>
       </view>
     </block>
     <block wx:else>

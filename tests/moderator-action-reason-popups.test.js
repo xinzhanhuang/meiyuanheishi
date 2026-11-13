@@ -143,3 +143,17 @@ test('big host submits multi-selected reasons through unified dialog to ban post
   assert.ok(toasts.includes('已隐藏'))
   assert.equal(navBacks.length, 1)
 })
+
+test('small host more menu exposes both normal report and whistle suggestion', () => {
+  const fs = require('node:fs')
+  const path = require('node:path')
+  const plate2Wxml = fs.readFileSync(path.join(__dirname, '../miniprogram/pages/plate2/plate2.wxml'), 'utf8')
+  const modalWxml = fs.readFileSync(path.join(__dirname, '../miniprogram/components/post-more-modal/post-more-modal.wxml'), 'utf8')
+  for (const source of [plate2Wxml, modalWxml]) {
+    const block = source.slice(source.indexOf("hostMenuAction === 'suggestionHostPost'"))
+    const end = block.indexOf('</block>')
+    const segment = block.slice(0, end)
+    assert.ok(segment.includes('举报'), '小主持菜单应保留普通举报')
+    assert.ok(segment.includes('吹哨建议'), '小主持菜单应提供吹哨建议入口')
+  }
+})
