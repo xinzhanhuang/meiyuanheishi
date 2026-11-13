@@ -294,3 +294,19 @@ test('管理端弹窗完成组件化', () => {
     assert.ok(wxml.includes(`<${name}`), `${name} 应在页面使用`)
   }
 })
+
+test('弹窗组件使用自身属性名且 WXML 标签闭合', () => {
+  const cases = [
+    ['admin-sample-sheet', ['form.', 'categories', 'show'], ['sampleForm', 'sampleCategories', 'showSampleModal']],
+    ['admin-announcement-sheet', ['modal.'], ['announcementModal']],
+    ['admin-school-sheet', ['modal.'], ['schoolModal']]
+  ]
+  for (const [name, required, forbidden] of cases) {
+    const src = fs.readFileSync(path.join(__dirname, `../miniprogram/components/${name}/${name}.wxml`), 'utf8')
+    for (const token of required) assert.ok(src.includes(token), `${name} 应使用属性 ${token}`)
+    for (const token of forbidden) assert.equal(src.includes(token), false, `${name} 不应引用页面状态 ${token}`)
+    const opens = (src.match(/<view\b/g) || []).length
+    const closes = (src.match(/<\/view>/g) || []).length
+    assert.equal(opens, closes, `${name} 的 view 标签应闭合`)
+  }
+})

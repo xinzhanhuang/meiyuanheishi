@@ -1,10 +1,10 @@
-<view class="sample-sheet-mask {{showSampleModal ? 'active' : ''}}" wx:if="{{showSampleModal}}" bindtap="close" catchtouchmove="true">
+<view class="sample-sheet-mask {{show ? 'active' : ''}}" wx:if="{{show}}" bindtap="close" catchtouchmove="true">
   <view class="sample-bottom-sheet" catchtap="noop">
     <view class="sheet-drag-handle"></view>
     <view class="sheet-header">
       <view class="sheet-title-box">
         <text class="sheet-icon">🛡️</text>
-        <text class="sheet-title">{{sampleForm.fromPost ? '沉淀为违规样本' : '录入新违规样本'}}</text>
+        <text class="sheet-title">{{form.fromPost ? '沉淀为违规样本' : '录入新违规样本'}}</text>
       </view>
       <view class="sheet-close-btn" bindtap="close">✕</view>
     </view>
@@ -17,7 +17,7 @@
           <text class="group-req">* 必选</text>
         </view>
         <view class="category-chip-grid">
-          <view class="cat-chip {{sampleForm.category === item.key ? 'selected' : ''}}" wx:for="{{sampleCategories}}" wx:key="key" data-key="{{item.key}}" bindtap="onCategory">
+          <view class="cat-chip {{form.category === item.key ? 'selected' : ''}}" wx:for="{{categories}}" wx:key="key" data-key="{{item.key}}" bindtap="onCategory">
             <text class="cat-chip-icon">{{item.icon}}</text>
             <text class="cat-chip-label">{{item.label}}</text>
           </view>
@@ -31,8 +31,8 @@
           <text class="group-req">* 必填 (支持修改调整)</text>
         </view>
         <view class="sample-textarea-box">
-          <textarea class="sample-textarea" placeholder="输入典型违规文本内容，支持编辑修改..." value="{{sampleForm.content}}" maxlength="1000" bindinput="onContent"></textarea>
-          <text class="sample-word-count">{{sampleForm.content.length || 0}}/1000</text>
+          <textarea class="sample-textarea" placeholder="输入典型违规文本内容，支持编辑修改..." value="{{form.content}}" maxlength="1000" bindinput="onContent"></textarea>
+          <text class="sample-word-count">{{form.content.length || 0}}/1000</text>
         </view>
       </view>
 
@@ -42,7 +42,7 @@
           <text class="group-title">特征说明 / 违规标签</text>
           <text class="group-tip">选填，便于模型与人工识别</text>
         </view>
-        <input class="sample-input" placeholder="如：兼职刷单引流、典型招兼职黑话" value="{{sampleForm.reason}}" bindinput="onReason"/>
+        <input class="sample-input" placeholder="如：兼职刷单引流、典型招兼职黑话" value="{{form.reason}}" bindinput="onReason"/>
       </view>
 
       <!-- 4. 生效作用域 -->
@@ -51,11 +51,11 @@
           <text class="group-title">生效作用域</text>
         </view>
         <view class="scope-radio-row">
-          <view class="scope-radio-item {{sampleForm.scope === '*' ? 'active' : ''}}" data-scope="*" bindtap="onScope">
+          <view class="scope-radio-item {{form.scope === '*' ? 'active' : ''}}" data-scope="*" bindtap="onScope">
             <text class="radio-dot"></text>
             <text>🌐 全网通用 (全平台各校生效)</text>
           </view>
-          <view class="scope-radio-item {{sampleForm.scope === 'school' ? 'active' : ''}}" data-scope="school" bindtap="onScope">
+          <view class="scope-radio-item {{form.scope === 'school' ? 'active' : ''}}" data-scope="school" bindtap="onScope">
             <text class="radio-dot"></text>
             <text>🏫 本校专属 (仅当前学校生效)</text>
           </view>
@@ -69,3 +69,4 @@
       <button class="sheet-btn-confirm" bindtap="submit">确认存入样本库</button>
     </view>
   </view>
+</view>

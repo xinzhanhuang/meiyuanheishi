@@ -1,10 +1,10 @@
-<view class="sheet-modal-mask" wx:if="{{announcementModal.show}}" bindtap="close">
+<view class="sheet-modal-mask" wx:if="{{modal.show}}" bindtap="close">
   <view class="sheet-modal-container" catchtap="true">
     <view class="sheet-handle-bar"></view>
     <view class="sheet-header">
       <view class="sheet-title-group">
-        <text class="sheet-title">{{announcementModal.mode === 'edit' ? '编辑校园公告' : '发布校园公告'}}</text>
-        <text class="sheet-subtitle">{{announcementModal.mode === 'edit' ? '修改已发布的校园公告内容' : '面向全校同学发布官方通告或活动提醒'}}</text>
+        <text class="sheet-title">{{modal.mode === 'edit' ? '编辑校园公告' : '发布校园公告'}}</text>
+        <text class="sheet-subtitle">{{modal.mode === 'edit' ? '修改已发布的校园公告内容' : '面向全校同学发布官方通告或活动提醒'}}</text>
       </view>
       <view class="sheet-close-btn" bindtap="close">✕</view>
     </view>
@@ -24,24 +24,24 @@
       <view class="sheet-field-item">
         <view class="sheet-label-row">
           <text class="sheet-field-label">公告标题 <text class="required-star">*</text></text>
-          <text class="char-count {{announcementModal.form.title.length >= 100 ? 'count-limit' : ''}}">{{announcementModal.form.title.length || 0}}/100</text>
+          <text class="char-count {{modal.form.title.length >= 100 ? 'count-limit' : ''}}">{{modal.form.title.length || 0}}/100</text>
         </view>
-        <input class="sheet-input" placeholder="例如：【通知】期末图书馆延时开放安排" placeholder-class="sheet-placeholder" maxlength="100" value="{{announcementModal.form.title}}" data-field="title" bindinput="onInput"/>
+        <input class="sheet-input" placeholder="例如：【通知】期末图书馆延时开放安排" placeholder-class="sheet-placeholder" maxlength="100" value="{{modal.form.title}}" data-field="title" bindinput="onInput"/>
       </view>
 
       <!-- 公告正文 -->
       <view class="sheet-field-item">
         <view class="sheet-label-row">
           <text class="sheet-field-label">公告正文 <text class="required-star">*</text></text>
-          <text class="char-count {{announcementModal.form.content.length >= 2000 ? 'count-limit' : ''}}">{{announcementModal.form.content.length || 0}}/2000</text>
+          <text class="char-count {{modal.form.content.length >= 2000 ? 'count-limit' : ''}}">{{modal.form.content.length || 0}}/2000</text>
         </view>
-        <textarea class="sheet-textarea" placeholder="请输入公告完整正文内容、注意事项及联系方式..." placeholder-class="sheet-placeholder" maxlength="2000" value="{{announcementModal.form.content}}" data-field="content" bindinput="onInput"></textarea>
+        <textarea class="sheet-textarea" placeholder="请输入公告完整正文内容、注意事项及联系方式..." placeholder-class="sheet-placeholder" maxlength="2000" value="{{modal.form.content}}" data-field="content" bindinput="onInput"></textarea>
       </view>
     </scroll-view>
 
     <view class="sheet-footer">
       <button class="sheet-btn-cancel" bindtap="close">取消</button>
-      <button class="sheet-btn-submit" bindtap="submit">{{announcementModal.mode === 'edit' ? '保存修改' : '确认发布'}}</button>
+      <button class="sheet-btn-submit" bindtap="submit">{{modal.mode === 'edit' ? '保存修改' : '确认发布'}}</button>
     </view>
   </view>
 </view>
