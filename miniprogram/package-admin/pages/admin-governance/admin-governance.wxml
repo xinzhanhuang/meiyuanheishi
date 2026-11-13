@@ -1706,6 +1706,7 @@
           </view>
           <view class="kpi-status-box" style="margin-top: 16rpx;">
             <text class="kpi-desc">💡 您在校园帖子详情页点击右上角转发分享到微信群，新同学点进并完成认证后，将自动计入您的专属拉新成果。</text>
+            <text class="kpi-desc" wx:if="{{operationsDashboard.myGrowth.totalReferrals === 0}}" style="margin-top: 8rpx; color: #94a3b8;">本月暂无有效拉新：需新同学通过您分享的帖子链接进入并完成注册；对方发帖后计为有效转化。</text>
           </view>
         </view>
 
