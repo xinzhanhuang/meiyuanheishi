@@ -7,6 +7,10 @@ const user = require('./user')
 const ops = require('./ops')
 const permissions = require('./permissions')
 const { canRoleAction } = require('./capabilities')
+const {
+  buildRestrictionCase, buildGlobalBanCase,
+  ensureCollection: ensureEnforcementCollection, addCase, closeCase, updateCaseStatus
+} = require('./enforcement')
 
 const {
   db, _, crypto, cloud, DEFAULT_SCHOOL_ID, V2_ROLES, DISABLED_ELECTION_ACTIONS,
@@ -727,6 +731,7 @@ async function main(event = {}, context) {
       durationText: banDurationText,
       sourceIdentityId: restriction.sourceIdentityId || ''
     }
+    await ensureEnforcementCollection(db)
     await db.runTransaction(async transaction => {
       if (action === 'restoreRestriction' && restrictionId) {
         await transaction.collection('user_restrictions').doc(restrictionId).update({ data: { active: false, endedAt: now, endedBy: actor.userId, updatedAt: now } })
@@ -801,6 +806,20 @@ async function main(event = {}, context) {
       }
       await appendLog(transaction, logData(actor, role, action, requestId, { userId: target.userId }, null, result, schoolId, result))
     })
+    if (action === 'restoreRestriction' && existingRestriction) {
+      await closeCase(db, existingRestriction, actor, event.reason, now)
+    } else if (result.restrictionId) {
+      const caseDoc = buildRestrictionCase({
+        restriction: Object.assign({}, restriction, { _id: result.restrictionId }),
+        target, actor, schoolId, requestId, now
+      })
+      const caseId = await addCase(db, caseDoc)
+      if (caseId) {
+        result.enforcementCaseId = caseId
+        await db.collection('user_restrictions').doc(result.restrictionId)
+          .update({ data: { enforcementCaseId: caseId } }).catch(() => {})
+      }
+    }
     if (typeof bumpForDocumentId === 'function') {
       bumpForDocumentId(db, target._id).catch(() => {})
     }
@@ -822,10 +841,19 @@ async function main(event = {}, context) {
     if (!text(event.reason, 1000)) return fail('INVALID_ARGUMENT', '请填写全平台封禁申请理由', requestId)
     const request = { type: 'global_ban', targetUserId: target.userId, sourceSchoolId: schoolId, evidencePostIds: Array.isArray(event.evidencePostIds) ? event.evidencePostIds.map(id => text(id, 128)).filter(Boolean).slice(0, 20) : [], reason: text(event.reason, 500), status: 'pending', createdBy: actor.userId, createdAt: Date.now(), requestId }
     let added
+    await ensureEnforcementCollection(db)
     await db.runTransaction(async transaction => {
       added = await transaction.collection('moderation_requests').add({ data: request })
       await appendLog(transaction, logData(actor, role, 'createGlobalBanRequest', requestId, { requestId: added._id, userId: target.userId }, null, { status: 'pending' }, schoolId, { moderationRequestId: added._id, status: 'pending' }))
     })
+    const caseDoc = buildGlobalBanCase({
+      request, target, actor, schoolId, requestId,
+      moderationRequestId: added._id, now: Date.now()
+    })
+    const caseId = await addCase(db, caseDoc)
+    if (caseId) {
+      await db.collection('moderation_requests').doc(added._id).update({ data: { enforcementCaseId: caseId } }).catch(() => {})
+    }
     return ok({ moderationRequestId: added._id, status: 'pending' }, requestId)
   }
 
