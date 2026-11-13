@@ -8,7 +8,10 @@ module.exports = ({ adminService }) => ({
         typeof adminService.listAppeals !== 'function') return
     const version = (this._appealLoadVersion || 0) + 1
     this._appealLoadVersion = version
-    const appeals = await adminService.listAppeals(schoolId, { status: 'pending' })
+    const options = { status: 'pending' }
+    const keyword = String(this.data.appealSearchKeyword || '').trim()
+    if (keyword) options.keyword = keyword
+    const appeals = await adminService.listAppeals(schoolId, options)
     if (version === this._appealLoadVersion && schoolId === this.data.currentSchoolId) {
       this.setData({ appeals: (appeals || []).filter(item => item && item.status === 'pending') })
     }
@@ -31,7 +34,11 @@ module.exports = ({ adminService }) => ({
     const schoolId = this.data.currentSchoolId
     this.setData({ loading: true })
     try {
-      const res = await adminService.listHostPosts(schoolId, { skip: this.data.postSkip, limit: 20 })
+      const options = { skip: this.data.postSkip, limit: 20 }
+      const keyword = String(this.data.contentSearchKeyword || '').trim()
+      if (keyword) options.keyword = keyword
+      if (this.data.contentPostType && this.data.contentPostType !== 'all') options.postType = this.data.contentPostType
+      const res = await adminService.listHostPosts(schoolId, options)
       this.setData({
         posts: this.data.posts.concat(res.posts || []),
         postHasMore: res.hasMore,
@@ -42,6 +49,51 @@ module.exports = ({ adminService }) => ({
     } finally {
       this.setData({ loading: false })
     }
+  },
+
+  // 内容治理：关键词搜索（防抖，服务端过滤）
+  inputContentSearch(e) {
+    const keyword = (e && e.detail && e.detail.value) || ''
+    this.setData({ contentSearchKeyword: keyword })
+    if (this._contentSearchTimer) clearTimeout(this._contentSearchTimer)
+    this._contentSearchTimer = setTimeout(() => {
+      this._contentSearchTimer = null
+      this.reloadContentList()
+    }, 300)
+  },
+
+  selectContentPostType(e) {
+    const type = (e && e.currentTarget && e.currentTarget.dataset && e.currentTarget.dataset.type) || 'all'
+    if (type === this.data.contentPostType) return
+    this.setData({ contentPostType: type })
+    this.reloadContentList()
+  },
+
+  clearContentSearch() {
+    this.setData({ contentSearchKeyword: '' })
+    this.reloadContentList()
+  },
+
+  reloadContentList() {
+    if (this.data.currentTab !== 0 || !this.data.currentSchoolId) return
+    this.setData({ posts: [], postSkip: 0, postHasMore: false })
+    this.loadCurrentTabData(true)
+  },
+
+  // 申诉列表：关键词搜索（防抖，服务端过滤）
+  inputAppealSearch(e) {
+    const keyword = (e && e.detail && e.detail.value) || ''
+    this.setData({ appealSearchKeyword: keyword })
+    if (this._appealSearchTimer) clearTimeout(this._appealSearchTimer)
+    this._appealSearchTimer = setTimeout(() => {
+      this._appealSearchTimer = null
+      if (this.data.currentTab === 2) this.loadPendingAppeals(this.data.currentSchoolId)
+    }, 300)
+  },
+
+  clearAppealSearch() {
+    this.setData({ appealSearchKeyword: '' })
+    if (this.data.currentTab === 2) this.loadPendingAppeals(this.data.currentSchoolId)
   },
 
   async loadPinHistory(schoolId) {

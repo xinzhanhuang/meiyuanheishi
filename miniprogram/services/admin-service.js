@@ -111,7 +111,7 @@ function revokeHost(userId, schoolId, reason) { return adminAction('revokeHost',
 function listGlobalBanRequests() { return adminAction('listGlobalBanRequests').then(r => r.requests || r.list || []) }
 function approveGlobalBan(moderationRequestId, reason) { return adminAction('approveGlobalBan', { moderationRequestId, reason }) }
 function rejectGlobalBan(moderationRequestId, reason) { return adminAction('rejectGlobalBan', { moderationRequestId, reason }) }
-function listAppeals(schoolId, options = {}) { const payload = {}; if (schoolId) payload.schoolId = schoolId; if (options.status === 'pending') payload.status = 'pending'; return adminAction('listAppeals', payload).then(r => r.appeals || r.list || []) }
+function listAppeals(schoolId, options = {}) { const payload = {}; if (schoolId) payload.schoolId = schoolId; if (options.status === 'pending') payload.status = 'pending'; if (options.keyword) payload.keyword = options.keyword; return adminAction('listAppeals', payload).then(r => r.appeals || r.list || []) }
 function processAppeal(appealId, status, reason) { return adminAction('processAppeal', { appealId, status, reason }) }
 function listLogs(limit = 100) { return adminAction('listLogs', { limit }).then(r => r.logs || r.list || []) }
 function getMyRestrictions(type) { return adminAction('getMyRestrictions', { type }).then(r => r.restrictions || r.list || []) }

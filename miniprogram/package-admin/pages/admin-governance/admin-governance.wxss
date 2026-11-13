@@ -1,3 +1,62 @@
+/* ============================================================
+   列表工具栏：搜索 + 筛选（内容治理 / 申诉复议共用）
+   ============================================================ */
+.list-toolbar {
+  padding: 20rpx 28rpx 8rpx;
+  background: #ffffff;
+}
+
+.list-search-box {
+  display: flex;
+  align-items: center;
+  height: 76rpx;
+  padding: 0 20rpx;
+  background: #f1f5f9;
+  border-radius: 16rpx;
+}
+
+.list-search-icon {
+  margin-right: 10rpx;
+  font-size: 26rpx;
+}
+
+.list-search-input {
+  flex: 1;
+  height: 100%;
+  font-size: 28rpx;
+  color: #0f172a;
+}
+
+.list-search-placeholder {
+  color: #94a3b8;
+}
+
+.list-search-clear {
+  padding: 8rpx 12rpx;
+  font-size: 24rpx;
+  color: #94a3b8;
+}
+
+.list-filter-chips {
+  display: flex;
+  align-items: center;
+  gap: 12rpx;
+  padding: 16rpx 0 4rpx;
+}
+
+.filter-chip {
+  padding: 10rpx 26rpx;
+  font-size: 24rpx;
+  color: #475569;
+  background: #f1f5f9;
+  border-radius: 999rpx;
+}
+
+.filter-chip.active {
+  color: #ffffff;
+  background: #2563eb;
+}
+
 /* 校园治理中心 2.0 (朵朵同款质感样式) */
 page {
   background-color: #f7f8fa;

@@ -1,0 +1,36 @@
+const test = require('node:test')
+const assert = require('node:assert/strict')
+const fs = require('node:fs')
+const path = require('node:path')
+
+const wxml = fs.readFileSync(path.join(__dirname, '../miniprogram/package-admin/pages/admin-governance/admin-governance.wxml'), 'utf8')
+const wxss = fs.readFileSync(path.join(__dirname, '../miniprogram/package-admin/pages/admin-governance/admin-governance.wxss'), 'utf8')
+const moderationJs = fs.readFileSync(path.join(__dirname, '../miniprogram/package-admin/pages/admin-governance/governance-moderation.js'), 'utf8')
+const hostJs = fs.readFileSync(path.join(__dirname, '../cloudfunctions/adminAction/host.js'), 'utf8')
+const userJs = fs.readFileSync(path.join(__dirname, '../cloudfunctions/adminAction/user.js'), 'utf8')
+
+test('内容治理与申诉列表提供搜索和筛选工具栏', () => {
+  assert.ok(wxml.includes('list-toolbar'), '应存在统一列表工具栏')
+  assert.ok(wxml.includes('inputContentSearch'), '内容列表应支持关键词搜索')
+  assert.ok(wxml.includes('selectContentPostType'), '内容列表应支持类型筛选')
+  assert.ok(wxml.includes('inputAppealSearch'), '申诉列表应支持关键词搜索')
+  assert.ok(wxml.includes('filter-chip'), '应提供筛选胶囊')
+  assert.ok(wxss.includes('.list-search-box'), '应定义搜索框样式')
+  assert.ok(wxss.includes('.filter-chip.active'), '应定义筛选选中态样式')
+})
+
+test('搜索走防抖并透传到服务端', () => {
+  assert.ok(moderationJs.includes('inputContentSearch('), '应实现内容搜索输入处理')
+  assert.ok(moderationJs.includes('_contentSearchTimer'), '搜索应做防抖')
+  assert.ok(moderationJs.includes('clearContentSearch('), '应支持清空内容搜索')
+  assert.ok(moderationJs.includes('clearAppealSearch('), '应支持清空申诉搜索')
+  assert.ok(hostJs.includes('event.keyword'), '服务端应接收内容关键词')
+  assert.ok(hostJs.includes('postTypeFilter'), '服务端应支持普通帖/派单筛选')
+  assert.ok(hostJs.includes('db.RegExp'), '服务端应按正文正则匹配关键词')
+  assert.ok(userJs.includes('event.keyword'), '服务端应接收申诉关键词')
+})
+
+test('筛选结果为空时展示与筛选相关的提示', () => {
+  assert.ok(wxml.includes("contentSearchKeyword || contentPostType !== 'all' ? '没有匹配的内容'"), '内容筛选为空应提示无匹配')
+  assert.ok(wxml.includes("appealSearchKeyword ? '没有匹配的申诉'"), '申诉筛选为空应提示无匹配')
+})

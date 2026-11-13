@@ -336,6 +336,23 @@ async function handleAppealsAction(event, actor, role, roleRecords, requestId, a
       } catch (_) {}
     }
 
+    const keyword = text(event.keyword, 50).trim().toLowerCase()
+    if (keyword) {
+      const matched = appeals.filter(item => {
+        const textContent = [
+          item.reason,
+          item.postText,
+          item.targetContent,
+          item.schoolId,
+          item.targetType,
+          item.targetUserInfo && item.targetUserInfo.nickName,
+          item.restrictionDetail && item.restrictionDetail.reason
+        ].filter(Boolean).join(' ').toLowerCase()
+        return textContent.indexOf(keyword) !== -1
+      })
+      return ok({ appeals: matched }, requestId)
+    }
+
     return ok({ appeals }, requestId)
   }
 

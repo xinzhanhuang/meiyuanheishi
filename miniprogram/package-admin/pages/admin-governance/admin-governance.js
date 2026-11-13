@@ -51,6 +51,9 @@ Page({
     mySuggestions: [],
 
     contentSubTab: 'posts', // 'posts' | 'samples' (HQ 超管在 Tab 0 的子分类)
+    contentSearchKeyword: '',
+    contentPostType: 'all', // 'all' | 'post' | 'order'
+    appealSearchKeyword: '',
     teamSubTab: 'schools', // 'schools' | 'settings' (HQ 超管在 Tab 3 未下钻时的子分类)
 
     schools: [],
@@ -484,7 +487,11 @@ Page({
         if (this.data.isHq) await this.loadHqHome(true)
       } else if (this.data.currentTab === 0) {
         if (typeof adminService.listHostPosts === 'function') {
-          const res = await adminService.listHostPosts(schoolId, { skip: 0, limit: 20 })
+          const postOptions = { skip: 0, limit: 20 }
+          const searchKeyword = String(this.data.contentSearchKeyword || '').trim()
+          if (searchKeyword) postOptions.keyword = searchKeyword
+          if (this.data.contentPostType && this.data.contentPostType !== 'all') postOptions.postType = this.data.contentPostType
+          const res = await adminService.listHostPosts(schoolId, postOptions)
           this.setData({
             posts: res.posts || [],
             postHasMore: res.hasMore,

@@ -506,10 +506,22 @@
             <view class="empty-state-sm">在本校普通帖子详情的“更多”中提交处理建议；这里集中查看已隐藏的帖子。</view>
             <button class="btn-sub" size="mini" bindtap="browseNormalPosts">去浏览本校帖子</button>
           </view>
+          <view class="list-toolbar">
+            <view class="list-search-box">
+              <text class="list-search-icon">🔍</text>
+              <input class="list-search-input" placeholder="搜索违规内容关键词" value="{{contentSearchKeyword}}" bindinput="inputContentSearch" confirm-type="search" placeholder-class="list-search-placeholder" />
+              <text class="list-search-clear" wx:if="{{contentSearchKeyword}}" bindtap="clearContentSearch">✕</text>
+            </view>
+            <view class="list-filter-chips">
+              <view class="filter-chip {{contentPostType === 'all' ? 'active' : ''}}" data-type="all" bindtap="selectContentPostType">全部</view>
+              <view class="filter-chip {{contentPostType === 'post' ? 'active' : ''}}" data-type="post" bindtap="selectContentPostType">普通帖</view>
+              <view class="filter-chip {{contentPostType === 'order' ? 'active' : ''}}" data-type="order" bindtap="selectContentPostType">派单</view>
+            </view>
+          </view>
           <view class="empty-state" wx:if="{{posts.length === 0}}">
             <text class="empty-icon">🛡️</text>
-            <text class="empty-title">当前校区暂无违规/被隐藏内容</text>
-            <text class="empty-desc">校园风清气正，感谢主持人的守护</text>
+            <text class="empty-title">{{contentSearchKeyword || contentPostType !== 'all' ? '没有匹配的内容' : '当前校区暂无违规/被隐藏内容'}}</text>
+            <text class="empty-desc">{{contentSearchKeyword || contentPostType !== 'all' ? '换个关键词或筛选条件试试' : '校园风清气正，感谢主持人的守护'}}</text>
           </view>
 
           <view class="post-card-v2" wx:for="{{posts}}" wx:key="_id">
@@ -665,9 +677,16 @@
 
       <!-- 单校大主持视角 / 总部已下钻视角：本校待审申诉列表 -->
       <block wx:else>
+        <view class="list-toolbar">
+          <view class="list-search-box">
+            <text class="list-search-icon">🔍</text>
+            <input class="list-search-input" placeholder="搜索申诉原因 / 帖子内容 / 用户" value="{{appealSearchKeyword}}" bindinput="inputAppealSearch" confirm-type="search" placeholder-class="list-search-placeholder" />
+            <text class="list-search-clear" wx:if="{{appealSearchKeyword}}" bindtap="clearAppealSearch">✕</text>
+          </view>
+        </view>
         <view class="empty-state" wx:if="{{appeals.length === 0}}">
           <text class="empty-icon">📝</text>
-          <text class="empty-title">暂无待办申诉</text>
+          <text class="empty-title">{{appealSearchKeyword ? '没有匹配的申诉' : '暂无待办申诉'}}</text>
           <text class="empty-desc">被处罚同学暂未提交申诉或已全部审结</text>
         </view>
 

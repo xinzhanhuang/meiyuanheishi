@@ -333,13 +333,20 @@ async function hostContentAction(event, actor, roleRecords, requestId, action) {
     const limit = Number.isInteger(event.limit) ? event.limit : 20
     const skip = Number.isInteger(event.skip) ? event.skip : 0
     if (limit < 1 || limit > 50 || skip < 0) return fail('INVALID_ARGUMENT', '分页参数无效', requestId)
+    const keyword = text(event.keyword, 50).trim()
+    const postTypeFilter = event.postType === 'order' || event.postType === 'post' ? event.postType : ''
     const rows = []
     let offset = skip
     let exhausted = false
     // Query only hidden content; the report-count branch also covers old posts without a status field.
-    const hiddenWhere = _.and([{ schoolId: requestedSchoolId }, _.or([
+    const hiddenConditions = [{ schoolId: requestedSchoolId }, _.or([
       { status: 'hidden' }, { moderationStatus: 'hidden' }, { 'ss_xx.jubao.1': _.gt(9) }
-    ])])
+    ])]
+    if (keyword) {
+      const regexp = '.*' + keyword.replace(/[.*+?^${}()|[\]\\]/g, '\\$&') + '.*'
+      hiddenConditions.push({ 'ss_xx.nr': db.RegExp({ regexp, options: 'i' }) })
+    }
+    const hiddenWhere = _.and(hiddenConditions)
     // Scan bounded pages so orders never enter the host response, including old rows without postType.
     while (rows.length < limit && !exhausted && offset - skip < 500) {
       const page = await db.collection('ss').where(hiddenWhere)
@@ -352,6 +359,9 @@ async function hostContentAction(event, actor, roleRecords, requestId, action) {
       const items = page.data || []
       for (const item of items) {
         offset++
+        const isOrder = item.postType === 'order'
+        if (postTypeFilter === 'order' && !isOrder) continue
+        if (postTypeFilter === 'post' && isOrder) continue
         if (ordinaryHostPost(item)) rows.push({ ...hostPostView(item),
           canRestore: (v2.isHqAdmin || item.hostHiddenByRole === 'big_host' || !item.hostHiddenByRole) &&
             item.status === 'hidden' && item.moderationStatus === 'hidden' })
