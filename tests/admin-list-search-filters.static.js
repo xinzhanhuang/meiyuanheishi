@@ -152,3 +152,12 @@ test('团队三个子段角标进入页面即可显示', () => {
   assert.ok(wxml.includes('adminAnnouncementsTotal || adminAnnouncements.length'), '公告角标应在预取后显示')
   assert.ok(team.includes('_announcementBadgeSchool'), '进入团队页应预取公告角标')
 })
+
+test('管理端按钮与卡片收敛到统一视觉层', () => {
+  const wxss = fs.readFileSync(path.join(__dirname, '../miniprogram/package-admin/pages/admin-governance/admin-governance.wxss'), 'utf8')
+  assert.ok(wxss.includes('管理端视觉统一层'), '应有统一视觉层')
+  assert.ok(/\.btn-primary,[\s\S]*?background: var\(--admin-accent\)/.test(wxss), '主按钮应使用管理端强调蓝')
+  assert.ok(wxss.includes('.btn-text-danger'), '应提供文字型危险操作')
+  assert.ok(/border-radius: var\(--admin-card-radius\) !important/.test(wxss), '卡片应统一圆角')
+  assert.ok(wxml.includes('btn-text-danger'), '申请卡片的驳回应为文字按钮，减少色块')
+})

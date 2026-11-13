@@ -4792,3 +4792,175 @@ page {
   background: #0f172a;
   color: #ffffff;
 }
+
+/* ============================================================
+   管理端视觉统一层（2026-11）
+   目的：收敛历史按钮/卡片的多套写法，统一到 UI_STYLE_GUIDE
+   ============================================================ */
+
+/* 1. 按钮尺寸：卡片内 56/24，卡片底部主操作 64/26 */
+.btn-sub,
+.btn-sample-v2,
+.btn-restore-v2,
+.btn-edit-school,
+.btn-revoke,
+.btn-create-ann,
+.btn-school-act,
+.btn-action-edit,
+.btn-action-offline,
+.btn-action-online,
+.btn-cancel-pin {
+  height: 56rpx !important;
+  line-height: 56rpx !important;
+  min-height: 56rpx !important;
+  padding: 0 22rpx !important;
+  border-radius: 12rpx !important;
+  font-size: 24rpx !important;
+  font-weight: 600 !important;
+  box-sizing: border-box !important;
+  margin: 0 !important;
+}
+
+.btn-primary,
+.btn-danger,
+.btn-confirm,
+.btn-cancel,
+.btn-appeal-approve,
+.btn-appeal-reject,
+.btn-todo-danger,
+.btn-todo-ignore {
+  height: 64rpx !important;
+  line-height: 64rpx !important;
+  min-height: 64rpx !important;
+  padding: 0 24rpx !important;
+  border-radius: 12rpx !important;
+  font-size: 26rpx !important;
+  font-weight: 600 !important;
+  box-sizing: border-box !important;
+  margin: 0 !important;
+}
+
+/* 2. 按钮配色：主蓝、次灰、危险红；保留“通过/恢复”的绿色语义 */
+.btn-primary,
+.btn-confirm {
+  background: var(--admin-accent) !important;
+  color: #ffffff !important;
+  border: none !important;
+}
+
+.btn-sub,
+.btn-cancel,
+.btn-todo-ignore,
+.btn-appeal-reject,
+.btn-cancel-pin {
+  background: var(--admin-fill) !important;
+  color: var(--admin-text-sub) !important;
+  border: none !important;
+}
+
+.btn-danger,
+.btn-todo-danger {
+  background: var(--admin-danger) !important;
+  color: #ffffff !important;
+  border: none !important;
+}
+
+.btn-appeal-approve,
+.btn-restore-v2 {
+  background: var(--admin-success) !important;
+  color: #ffffff !important;
+  border: none !important;
+}
+
+.btn-action-edit {
+  background: var(--admin-accent-soft) !important;
+  color: var(--admin-accent) !important;
+}
+
+.btn-action-offline,
+.btn-revoke {
+  background: var(--admin-danger-bg) !important;
+  color: var(--admin-danger-text) !important;
+}
+
+.btn-action-online {
+  background: var(--admin-success-soft) !important;
+  color: var(--admin-success) !important;
+}
+
+.btn-sample-v2 {
+  background: #fff7ed !important;
+  color: #c2410c !important;
+  border: 1rpx solid #fed7aa !important;
+}
+
+/* 3. 卡片：统一圆角/描边/阴影，保留各自内边距 */
+.post-card-v2,
+.todo-card-v2,
+.item-card,
+.hq-stat-card,
+.hq-team-school-card,
+.hq-pin-school-card,
+.admin-school-card,
+.host-kpi-card,
+.ann-card-v2,
+.appeal-card-v2,
+.ban-req-card,
+.whistle-card,
+.sample-item-v2 {
+  border-radius: var(--admin-card-radius) !important;
+  border: 1rpx solid #eef2f6 !important;
+  box-shadow: var(--admin-card-shadow) !important;
+  background: var(--admin-surface) !important;
+}
+
+/* 4. 工具栏与筛选统一 */
+.list-search-box {
+  height: 72rpx !important;
+  border-radius: 16rpx !important;
+  background: var(--admin-fill) !important;
+}
+
+.filter-chip {
+  min-height: 52rpx;
+  padding: 0 24rpx;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  font-size: 24rpx;
+  border-radius: 999rpx;
+}
+
+.report-mode-btn,
+.sub-tab-item {
+  height: 64rpx !important;
+  font-size: 24rpx !important;
+}
+
+/* 5. 表单输入统一高度与圆角 */
+.form-input,
+.appoint-form-card input,
+.sample-form-input {
+  height: 72rpx !important;
+  border-radius: 16rpx !important;
+  font-size: 26rpx !important;
+  box-sizing: border-box;
+}
+
+/* 文字型危险操作：降低卡片内按钮的色块数量 */
+.btn-text-danger {
+  height: 56rpx !important;
+  line-height: 56rpx !important;
+  min-height: 56rpx !important;
+  padding: 0 12rpx !important;
+  margin: 0 !important;
+  background: transparent !important;
+  color: var(--admin-danger-text) !important;
+  border: none !important;
+  border-radius: 12rpx !important;
+  font-size: 24rpx !important;
+  font-weight: 600 !important;
+}
+.btn-text-danger:active {
+  background: var(--admin-danger-bg) !important;
+}

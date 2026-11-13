@@ -1426,7 +1426,7 @@
             <view class="card-actions" wx:if="{{item.status === 'pending' || item.status === 'talent'}}">
               <button class="btn-primary" size="mini" data-id="{{item._id}}" bindtap="handleApproveApplication">通过并任命</button>
               <button class="btn-sub" size="mini" wx:if="{{item.status === 'pending'}}" data-id="{{item._id}}" bindtap="handleTalentApplication">加入人才库</button>
-              <button class="btn-danger" size="mini" data-id="{{item._id}}" bindtap="handleRejectApplication">驳回申请</button>
+              <button class="btn-text-danger" size="mini" data-id="{{item._id}}" bindtap="handleRejectApplication">驳回</button>
             </view>
             <view class="app-review-note" wx:if="{{item.reviewReason}}">处理说明：{{item.reviewReason}}</view>
           </view>
