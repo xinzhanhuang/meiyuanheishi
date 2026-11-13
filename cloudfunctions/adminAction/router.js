@@ -207,11 +207,15 @@ async function main(event = {}, context) {
       if (!text(event.reason, 1000)) return fail('INVALID_ARGUMENT', '请填写隐藏理由', requestId)
       update.moderationStatus = 'hidden'
       update.status = 'hidden'
+      update['ss_xx.reportStatus'] = 'resolved'
+      update['ss_xx.reportResolvedAt'] = now
     } else if (action === 'softDeletePost') {
       if (!text(event.reason, 1000)) return fail('INVALID_ARGUMENT', '请填写删除理由', requestId)
       update.moderationStatus = 'deleted'
       update.status = 'deleted'
       update.deletedAt = now
+      update['ss_xx.reportStatus'] = 'resolved'
+      update['ss_xx.reportResolvedAt'] = now
       update.deletedReason = text(event.reason, 500)
     } else {
       update.moderationStatus = 'active'
@@ -268,12 +272,14 @@ async function main(event = {}, context) {
       const reportBase = _.and([
         { 'ss_xx.jubao.1': _.gt(0) },
         _.or([{ 'ss_xx.reportStatus': _.exists(false) },
-          { 'ss_xx.reportStatus': null }, { 'ss_xx.reportStatus': 'pending' }])
+          { 'ss_xx.reportStatus': null }, { 'ss_xx.reportStatus': 'pending' }]),
       ])
       for (const collectionName of POST_COLLECTIONS) {
         const pending = schoolId ? schoolWhere(schoolId, reportBase) : reportBase
         const items = await db.collection(collectionName).where(pending).limit(100).get()
         ;(items.data || []).forEach(post => {
+          // 已下架/删除的帖子转入内容治理，不再显示为「普通举报」
+          if (['hidden', 'deleted'].includes(post.status) || ['hidden', 'deleted'].includes(post.moderationStatus)) return
           const detail = (post && post.ss_xx) || {}
           const reportCount = Number(detail.jubao && detail.jubao[1]) || 0
           const reason = detail.lastReportReason || detail.reportReason || detail.jubaoReason ||
@@ -334,6 +340,8 @@ async function main(event = {}, context) {
         }
         commentReports.forEach(cr => {
           const relatedComm = commentsMap[cr.commentId] || {}
+          // 评论已被下架/删除时，举报项转入评论治理，不再显示为「被举报」
+          if (['hidden', 'deleted', 'banned_by_admin', 'deleted_by_user'].includes(relatedComm.status)) return
           const relatedPost = postsMap[cr.postId] || {}
           const commentText = cr.commentContent || relatedComm.content || relatedComm.nr || relatedComm.text || ''
           const postText = (relatedPost.ss_xx && relatedPost.ss_xx.nr) || relatedPost.title || relatedPost.content || ''

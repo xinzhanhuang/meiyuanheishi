@@ -207,7 +207,10 @@ exports.main = async (event = {}) => {
     }
     if (ordinaryPost && reachedThreshold) Object.assign(postUpdate, {
       status: 'hidden', moderationStatus: 'hidden', moderationSource: 'report_threshold',
-      moderationReasonPublic: '累计举报达到10次，帖子已隐藏', moderatedAt: Date.now()
+      moderationReasonPublic: '累计举报达到10次，帖子已隐藏', moderatedAt: Date.now(),
+      // 自动处置后关闭举报项，帖子转入内容治理，不再占用被举报视图
+      'ss_xx.reportStatus': 'auto_hidden',
+      'ss_xx.reportResolvedAt': Date.now()
     })
     await transaction.collection(collectionName).doc(event.id).update({ data: postUpdate })
 

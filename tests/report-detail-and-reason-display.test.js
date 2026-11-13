@@ -662,3 +662,44 @@ test('listMyHostSuggestions and suggestHostPost graceful fallback when moderatio
   assert.deepEqual(res.data.suggestions, [], '应安全返回空建议数组')
   assert.equal(createCalled, true, '应自动触发底层建表创建 moderation_suggestions')
 })
+
+test('【普通举报列表】1 次举报可见，下架后移出并转入违规内容', async () => {
+  const env = createInMemoryCloud({
+    users: [
+      { _id: 'u_admin', userId: 'user_admin', _openid: 'admin_openid', schoolId: 'tjarts' },
+      { _id: 'u_author', userId: 'user_author', _openid: 'author_openid', schoolId: 'tjarts' }
+    ],
+    admin_roles: [
+      { _id: 'r_admin', userId: 'user_admin', role: 'hq_admin', schoolId: '*', subjectIdType: 'userId', active: true, schemaVersion: 2 }
+    ],
+    ss: [
+      {
+        _id: 'post_one_report',
+        schoolId: 'tjarts',
+        status: 'active',
+        moderationStatus: 'active',
+        ss_xx: {
+          lzid: 'user_author', nr: '仅被举报一次的帖子',
+          jubao: [['reporter_1'], 1], reportStatus: 'pending'
+        }
+      },
+      {
+        _id: 'post_auto_hidden',
+        schoolId: 'tjarts',
+        status: 'hidden',
+        moderationStatus: 'hidden',
+        ss_xx: {
+          lzid: 'user_author', nr: '已被自动隐藏的帖子',
+          jubao: [['r1', 'r2'], 10], reportStatus: 'auto_hidden'
+        }
+      }
+    ]
+  }, 'admin_openid')
+
+  const { adminAction } = loadCloudModules(env.cloud)
+  const res = await adminAction.main({ action: 'listReports', schoolId: 'tjarts' })
+  assert.equal(res.success, true)
+  const ids = res.data.reports.map(item => item.postId)
+  assert.ok(ids.includes('post_one_report'), '被打过一次的帖子应显示在普通举报')
+  assert.equal(ids.includes('post_auto_hidden'), false, '已下架帖子不应再显示在普通举报')
+})

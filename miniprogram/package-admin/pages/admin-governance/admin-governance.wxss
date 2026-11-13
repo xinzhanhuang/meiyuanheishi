@@ -3842,6 +3842,10 @@ page {
   color: #64748b;
   transition: all 0.2s ease;
   position: relative;
+  padding: 0 14rpx;
+  min-width: 0;
+  white-space: nowrap;
+  overflow: hidden;
 }
 
 .sub-tab-item.active {
@@ -3854,18 +3858,33 @@ page {
 .sub-tab-icon {
   margin-right: 8rpx;
   font-size: 24rpx;
+  flex-shrink: 0;
+}
+
+.sub-tab-label {
+  flex: 1;
+  min-width: 0;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+  text-align: center;
 }
 
 .sub-tab-badge {
-  margin-left: 8rpx;
+  position: absolute;
+  top: -2rpx;
+  right: 4rpx;
   background: #ef4444;
   color: #ffffff;
   font-size: 18rpx;
   font-weight: 700;
-  padding: 0 10rpx;
-  height: 30rpx;
-  line-height: 30rpx;
-  border-radius: 15rpx;
+  min-width: 28rpx;
+  padding: 0 8rpx;
+  height: 28rpx;
+  line-height: 28rpx;
+  border-radius: 14rpx;
+  text-align: center;
+  box-sizing: border-box;
 }
 
 /* ============================================================

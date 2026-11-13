@@ -457,6 +457,8 @@ async function hostContentAction(event, actor, roleRecords, requestId, action) {
             moderationSource: suggestion.sourceType || 'small_host_suggestion',
             moderationReasonPublic: reviewReason,
             moderatedAt: now,
+            'ss_xx.reportStatus': 'resolved',
+            'ss_xx.reportResolvedAt': Date.now(),
             updatedAt: now
           }
           try {

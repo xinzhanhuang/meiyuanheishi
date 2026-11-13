@@ -471,11 +471,11 @@ Page({
       try {
         await this.loadHqHome(true)
         if (this.data.currentTab === 0) {
-          if (this.data.contentSubTab === 'reported') {
-            await this.loadReportedPosts('')
-          } else {
-            await this.loadSpamSamplesAdmin()
-          }
+          // 进入内容治理即预取两个角标，避免「点了子 Tab 才出现数字」
+          await Promise.all([
+            this.loadReportedPosts(''),
+            this.loadSpamSamplesAdmin()
+          ])
         } else if (this.data.currentTab === 3) {
           await Promise.all([
             this.loadGlobalBanRequests(),
@@ -508,11 +508,11 @@ Page({
             postSkip: res.nextSkip || 0
           })
         }
-        if (this.data.contentSubTab === 'reported') {
-          await this.loadReportedPosts(schoolId)
-        }
         if (this.data.isHq) {
-          await this.loadSpamSamplesAdmin()
+          await Promise.all([
+            this.loadReportedPosts(schoolId),
+            this.loadSpamSamplesAdmin()
+          ])
           if (!this.data.isHqDrilled) await this.loadHqHome(true)
         }
       } else if (this.data.currentTab === 1) {
@@ -620,6 +620,7 @@ Page({
       if (this.data.currentTab === 0) {
         snapshot.posts = this.data.posts
         snapshot.spamSamples = this.data.spamSamples
+        snapshot.reports = this.data.reports
       } else if (this.data.currentTab === 1) {
         snapshot.aiSuggestions = this.data.aiSuggestions
       } else if (this.data.currentTab === 2) {

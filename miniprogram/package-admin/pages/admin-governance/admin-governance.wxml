@@ -483,16 +483,16 @@
       <view class="governance-sub-tabs" wx:if="{{isHq}}">
         <view class="sub-tab-item {{contentSubTab === 'posts' ? 'active' : ''}}" data-tab="posts" bindtap="switchContentSubTab">
           <text class="sub-tab-icon">🏫</text>
-          <text>各校违规内容治理</text>
+          <text class="sub-tab-label">违规内容</text>
         </view>
         <view class="sub-tab-item {{contentSubTab === 'samples' ? 'active' : ''}}" data-tab="samples" bindtap="switchContentSubTab">
           <text class="sub-tab-icon">🛡️</text>
-          <text>全网 AI 垃圾样本库</text>
+          <text class="sub-tab-label">AI 样本库</text>
           <text class="sub-tab-badge" wx:if="{{spamSamples.length > 0}}">{{spamSamples.length}}</text>
         </view>
         <view class="sub-tab-item {{contentSubTab === 'reported' ? 'active' : ''}}" data-tab="reported" bindtap="switchContentSubTab">
           <text class="sub-tab-icon">🚨</text>
-          <text>被举报内容</text>
+          <text class="sub-tab-label">普通举报</text>
           <text class="sub-tab-badge" wx:if="{{reports.length > 0}}">{{reports.length}}</text>
         </view>
       </view>
@@ -502,16 +502,16 @@
         <view class="list-toolbar">
           <view class="list-search-box">
             <text class="list-search-icon">🔍</text>
-            <input class="list-search-input" placeholder="搜索举报内容 / 理由 / 学校" value="{{reportSearchKeyword}}" data-scope="report" bindinput="inputAdminListSearch" confirm-type="search" placeholder-class="list-search-placeholder" />
+            <input class="list-search-input" placeholder="搜索普通举报内容 / 理由 / 学校" value="{{reportSearchKeyword}}" data-scope="report" bindinput="inputAdminListSearch" confirm-type="search" placeholder-class="list-search-placeholder" />
             <text class="list-search-clear" wx:if="{{reportSearchKeyword}}" data-scope="report" bindtap="clearAdminListSearch">✕</text>
           </view>
         </view>
 
-        <template wx:if="{{adminFilter.isEmpty(reports, reportSearchKeyword, 'postText,reason,authorName,schoolId')}}" is="adminEmptyState" data="{{size: 'lg', icon: '🚨', title: '暂无被举报内容', desc: '1~9 次举报会在这里保留只读记录；满 10 次自动隐藏后进入内容治理'}}" />
+        <template wx:if="{{adminFilter.isEmpty(reports, reportSearchKeyword, 'postText,reason,authorName,schoolId')}}" is="adminEmptyState" data="{{size: 'lg', icon: '🚨', title: '暂无普通举报', desc: '1~9 次举报会保留在这里；满 10 次自动隐藏后转入违规内容'}}" />
 
         <view class="report-card-v2" wx:for="{{adminFilter.filterList(reports, reportSearchKeyword, 'postText,reason,authorName,schoolId')}}" wx:key="_id">
           <view class="report-head">
-            <text class="badge-tag badge-report">🚨 被举报</text>
+            <text class="badge-tag badge-report">🚨 普通举报</text>
             <text class="report-count">{{item.schoolId}} · 累计 {{item.reportCount || 1}} 次</text>
           </view>
           <text class="report-post-text">{{item.postText || item.targetContent || '原帖内容详情 · 点击查看'}}</text>
