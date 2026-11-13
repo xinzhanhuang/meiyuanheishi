@@ -955,6 +955,47 @@ page {
   margin-bottom: 12rpx;
 }
 
+.ban-appeal-card {
+  margin: 4rpx 0 14rpx;
+  padding: 18rpx 20rpx;
+  border-radius: 14rpx;
+  background: #fffbeb;
+  border: 1rpx solid #fde68a;
+}
+
+.ban-appeal-head {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  margin-bottom: 8rpx;
+}
+
+.ban-appeal-title {
+  font-size: 22rpx;
+  font-weight: 700;
+  color: #92400e;
+}
+
+.ban-appeal-status {
+  font-size: 20rpx;
+  color: #b45309;
+}
+
+.ban-appeal-reason {
+  display: block;
+  font-size: 24rpx;
+  line-height: 1.55;
+  color: #78350f;
+  word-break: break-all;
+}
+
+.ban-no-appeal {
+  display: block;
+  margin-bottom: 12rpx;
+  font-size: 22rpx;
+  color: #94a3b8;
+}
+
 .ban-process-note {
   font-size: 22rpx;
   color: #646a73;

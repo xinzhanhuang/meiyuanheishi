@@ -1048,6 +1048,45 @@ async function main(event = {}, context) {
       } catch (_) {}
     }
 
+    // 关联账号申诉：封禁申请可能来自冻结/处罚，总部审核时需要看到用户申诉原文。
+    try {
+      const restrictionIds = Array.from(new Set(requests.map(item => text(item.sourceRestrictionId, 128)).filter(Boolean)))
+      const targetIds = Array.from(new Set(requests.map(item => text(item.targetUserId, 128)).filter(Boolean)))
+      const appealMap = {}
+      const collect = (list) => {
+        ;(list || []).forEach(appeal => {
+          if (!appeal || !appeal._id) return
+          if (appeal.targetType === 'post' || appeal.postId) return
+          const item = {
+            _id: appeal._id,
+            reason: appeal.reason || '',
+            status: appeal.status || 'pending',
+            createdAt: appeal.createdAt || 0,
+            restrictionId: appeal.restrictionId || '',
+            targetUserId: appeal.targetUserId || appeal.createdBy || ''
+          }
+          if (item.restrictionId) appealMap[`r:${item.restrictionId}`] = item
+          if (item.targetUserId) {
+            const key = `u:${item.targetUserId}`
+            if (!appealMap[key] || Number(item.createdAt) > Number(appealMap[key].createdAt || 0)) appealMap[key] = item
+          }
+        })
+      }
+      if (restrictionIds.length) {
+        const rAppeals = await db.collection('appeals').where({ restrictionId: _.in(restrictionIds) }).limit(100).get().catch(() => ({ data: [] }))
+        collect(rAppeals.data)
+      }
+      if (targetIds.length) {
+        const uAppeals = await db.collection('appeals').where({ targetUserId: _.in(targetIds) }).limit(100).get().catch(() => ({ data: [] }))
+        collect(uAppeals.data)
+      }
+      requests.forEach(item => {
+        const byRestriction = item.sourceRestrictionId ? appealMap[`r:${item.sourceRestrictionId}`] : null
+        const byUser = item.targetUserId ? appealMap[`u:${item.targetUserId}`] : null
+        item.appeal = byRestriction || byUser || null
+      })
+    } catch (_) {}
+
     const pendingCount = requests.filter(item => item.status === 'pending').length
     return ok({ requests, pendingCount }, requestId)
   }

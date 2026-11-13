@@ -334,3 +334,12 @@ test('处罚单 enforcement_cases 覆盖处罚、解封与全平台封禁申请'
   assert.ok(router.includes('buildRestrictionCase('), '处罚应写入处罚单')
   assert.ok(router.includes('closeCase(db, existingRestriction'), '解封应更新处罚单')
 })
+
+test('全局封禁审核卡片展示账号申诉内容', () => {
+  const router = fs.readFileSync(path.join(__dirname, '../cloudfunctions/adminAction/router.js'), 'utf8')
+  assert.ok(router.includes("db.collection('appeals')"), '封禁申请应关联申诉集合')
+  assert.ok(router.includes('item.appeal = byRestriction || byUser || null'), '应优先按处罚关联、再按用户兜底')
+  assert.ok(wxml.includes('ban-appeal-card'), '审核卡片应展示申诉卡片')
+  assert.ok(wxml.includes('item.appeal.reason'), '审核卡片应展示申诉理由')
+  assert.ok(wxml.includes('该用户暂未提交申诉'), '无申诉时应明确提示')
+})

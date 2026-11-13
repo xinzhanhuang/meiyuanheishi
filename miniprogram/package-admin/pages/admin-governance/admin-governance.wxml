@@ -1029,6 +1029,14 @@
               </view>
 
               <text class="ban-reason">违规理由：{{item.reason || '未填写违规说明'}}</text>
+              <view class="ban-appeal-card" wx:if="{{item.appeal}}">
+                <view class="ban-appeal-head">
+                  <text class="ban-appeal-title">用户申诉</text>
+                  <text class="ban-appeal-status">{{item.appeal.status === 'approved' ? '已通过' : (item.appeal.status === 'rejected' ? '已驳回' : '待处理')}}</text>
+                </view>
+                <text class="ban-appeal-reason">{{item.appeal.reason || '用户未填写申诉理由'}}</text>
+              </view>
+              <text class="ban-no-appeal" wx:elif="{{item.targetUserId}}">该用户暂未提交申诉</text>
               <text class="ban-process-note" wx:if="{{item.status !== 'pending' && item.processReason}}">审批意见：{{item.processReason}}</text>
 
               <view class="card-actions" wx:if="{{item.status === 'pending'}}">
