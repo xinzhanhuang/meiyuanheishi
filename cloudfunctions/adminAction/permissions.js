@@ -7,6 +7,7 @@ const ROLE_REQUIRED_ACTIONS = [
   'getContext',
   'getHqHome',
   'getOperationsDashboard',
+  'sendTestAssessmentNotification',
   'listHostGrants',
   'appointHost',
   'revokeHost',

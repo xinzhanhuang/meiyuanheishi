@@ -123,7 +123,7 @@
                 <view class="wbnr" wx:if="{{item0.type==='huifu'}}">{{item0.isorder?'订单':'帖子'}} 回复了你的评论</view>
                 <view class="wbnr" wx:if="{{item0.type==='announcement'}}">校园公告通知</view>
                 <view class="wbnr" wx:if="{{item0.type==='host_grant'}}">主持人权限变动通知</view>
-                <view class="wbnr" wx:if="{{item0.type==='host_assessment'}}">小主持人月度考核通知</view>
+                <view class="wbnr" wx:if="{{item0.type==='host_assessment'}}">{{item0.test ? '月度考核通知（测试）' : '主持人月度考核通知'}}</view>
                 <view class="wbnr" wx:if="{{item0.type==='Mazhupinglun'}}">马住{{item0.isorder?'订单':'帖子'}}新评论</view>
                 <view class="wbnr" wx:if="{{item0.type==='takeorder'}}">{{item0.isTaker ? '你已成功接单' : '有人接了你的派单'}}</view>
                 <view class="wbnr" wx:if="{{item0.type==='order_reopened'}}">订单已重新开放接单</view>

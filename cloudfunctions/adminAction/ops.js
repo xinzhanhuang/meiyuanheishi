@@ -2,7 +2,7 @@ const base = require('./base')
 const shared = require('./shared')
 const managers = require('./managers')
 const { POST_COLLECTIONS, ROLE_PAGE_SIZE, ROLE_PERMISSIONS, _, db, homePin } = base
-const { computeHostMetrics, fail, getMonthRange, ok, roleForSchool, schoolWhere, scopeError, text, v2Context, validV2Grant } = shared
+const { bumpForDocumentId, computeHostMetrics, fail, getMonthRange, ok, roleForSchool, schoolWhere, scopeError, text, v2Context, validV2Grant } = shared
 
 async function dashboard(event, role, requestId) {
   const requestedSchoolId = text(event.schoolId, 64)
@@ -155,6 +155,39 @@ async function trackGrowthEvent(event, actor, requestId) {
   }
 
   return ok({ tracked: true, source, schoolId }, requestId)
+}
+
+async function sendTestAssessmentNotification(actor, roleRecords, requestId) {
+  const valid = (roleRecords || []).filter(item => item && item.schemaVersion === 2 && validV2Grant(item, actor.userId, Date.now()))
+  const context = v2Context(valid, actor.userId, '')
+  const hostGrant = (context.schools || []).find(item => ['small_host', 'big_host'].includes(item.role))
+  if (!context.isHqAdmin && !hostGrant) return fail('PERMISSION_DENIED', '仅主持人可预览考核通知', requestId)
+  const isBig = context.isHqAdmin || (hostGrant && hostGrant.role === 'big_host')
+  const userRes = await db.collection('users').doc(actor._id).get().catch(() => ({ data: null }))
+  const user = userRes && userRes.data
+  if (!user) return fail('USER_NOT_FOUND', '用户不存在', requestId)
+  const now = Date.now()
+  const { monthKey } = getMonthRange()
+  const message = {
+    id: `host_monthly_test:${actor.userId}`,
+    type: 'host_assessment',
+    test: true,
+    schoolId: (hostGrant && hostGrant.schoolId) || actor.schoolId || '',
+    time: now,
+    month: monthKey,
+    assessmentStatus: 'passed',
+    name: isBig ? '大主持人月度考核结果（测试）' : '小主持人月度考核结果（测试）',
+    plnr: isBig
+      ? `上月完成5篇有效帖子、5条有效评论，考核达标。这是测试通知，不会计入考核数据。`
+      : `你上个月完成了5篇帖子、5条评论，已达到小主持人月度考核要求。这是测试通知，不会计入考核数据。`
+  }
+  const messages = Array.isArray(user.message) ? user.message.slice() : []
+  const existing = messages.findIndex(item => item && item.id === message.id)
+  if (existing !== -1) messages[existing] = message
+  else messages.push(message)
+  await db.collection('users').doc(actor._id).update({ data: { message: messages.slice(-99) } })
+  if (typeof bumpForDocumentId === 'function') bumpForDocumentId(db, actor._id).catch(() => {})
+  return ok({ sent: true, message }, requestId)
 }
 
 async function getOperationsDashboard(event, actor, roleRecords, requestId) {
@@ -352,4 +385,4 @@ async function getOperationsDashboard(event, actor, roleRecords, requestId) {
   return ok(Object.assign({ view: 'big_host', role: 'big_host' }, schoolDetail), requestId)
 }
 
-module.exports = { dashboard, getHqHome, trackGrowthEvent, getOperationsDashboard }
+module.exports = { dashboard, getHqHome, trackGrowthEvent, getOperationsDashboard, sendTestAssessmentNotification }

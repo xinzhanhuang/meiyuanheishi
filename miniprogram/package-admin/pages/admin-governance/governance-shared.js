@@ -1,5 +1,6 @@
 // miniprogram/package-admin/pages/admin-governance/governance-shared.js
-// 治理工作台跨领域共享工具与通用交互封装
+const adminService = require('../../../services/admin-service')
+
 
 function formatTimeStr(val) {
   if (!val) return '近期'
@@ -99,6 +100,15 @@ const sharedActions = {
       this.reloadContentList()
     } else if (scope === 'appeal' && this.data.currentTab === 2 && typeof this.loadPendingAppeals === 'function') {
       this.loadPendingAppeals(this.data.currentSchoolId)
+    }
+  },
+
+  async sendTestAssessmentNotification() {
+    try {
+      await adminService.sendTestAssessmentNotification()
+      if (typeof wx.showToast === 'function') wx.showToast({ title: '测试通知已发送', icon: 'success' })
+    } catch (err) {
+      if (typeof wx.showToast === 'function') wx.showToast({ title: errorText(err), icon: 'none' })
     }
   },
 

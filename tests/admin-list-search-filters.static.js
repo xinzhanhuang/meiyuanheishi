@@ -200,3 +200,16 @@ test('运营大盘补充治理与风控数据', () => {
   assert.ok(wxml.includes('governanceStats.aiRiskDetected'), '应展示 AI 风险命中')
   assert.ok(wxml.includes('governanceStats.hiddenCount'), '应展示已下架内容')
 })
+
+test('考核通知预览：按钮、服务与消息卡片结构完整', () => {
+  const service = fs.readFileSync(path.join(__dirname, '../miniprogram/services/admin-service.js'), 'utf8')
+  const ops = fs.readFileSync(path.join(__dirname, '../cloudfunctions/adminAction/ops.js'), 'utf8')
+  const router = fs.readFileSync(path.join(__dirname, '../cloudfunctions/adminAction/router.js'), 'utf8')
+  const xiaoxi = fs.readFileSync(path.join(__dirname, '../miniprogram/pages/message/xiaoxi/xiaoxi.wxml'), 'utf8')
+  assert.ok(wxml.includes('sendTestAssessmentNotification'), '运营大盘应提供测试通知按钮')
+  assert.ok(service.includes("adminAction('sendTestAssessmentNotification')"), '服务层应提供测试通知接口')
+  assert.ok(ops.includes('async function sendTestAssessmentNotification'), '后端应实现测试通知')
+  assert.ok(router.includes("action === 'sendTestAssessmentNotification'"), '路由应接入测试通知')
+  assert.ok(ops.includes("type: 'host_assessment'"), '测试通知应复用考核通知类型')
+  assert.ok(xiaoxi.includes("item0.test ? '月度考核通知（测试）'"), '消息中心应区分测试通知')
+})
