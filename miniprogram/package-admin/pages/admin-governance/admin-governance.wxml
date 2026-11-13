@@ -240,9 +240,6 @@
           <text>申诉复议</text>
           <text class="chip-count" wx:if="{{appeals.length > 0}}">{{appeals.length}}</text>
         </view>
-        <view class="sub-tab-chip {{currentTab === 10 ? 'active' : ''}}" data-tab="10" bindtap="switchTab">
-          <text>置顶管理</text>
-        </view>
         <view class="sub-tab-chip {{currentTab === 3 ? 'active' : ''}}" data-tab="3" bindtap="switchTab">
           <text>团队与公告</text>
           <text class="chip-count" wx:if="{{(hostApplications.length || (schoolSummary && schoolSummary.pendingApplications) || 0) + (campusAuthTodos.length || (schoolSummary && schoolSummary.pendingCampusAuth) || 0) > 0}}">{{(hostApplications.length || (schoolSummary && schoolSummary.pendingApplications) || 0) + (campusAuthTodos.length || (schoolSummary && schoolSummary.pendingCampusAuth) || 0)}}</text>
@@ -466,20 +463,24 @@
     <!-- Tab 0: 内容治理 (违规/隐藏帖子 与 AI 垃圾样本库) -->
     <view class="tab-pane" wx:if="{{currentTab === 0}}">
       <!-- HQ 超管专属：内容巡查 vs 垃圾样本库 切换 -->
-      <view class="governance-sub-tabs" wx:if="{{isHq}}">
+      <view class="governance-sub-tabs" wx:if="{{isHq || isBigHost}}">
         <view class="sub-tab-item {{contentSubTab === 'posts' ? 'active' : ''}}" data-tab="posts" bindtap="switchContentSubTab">
           <text class="sub-tab-icon">🏫</text>
           <text class="sub-tab-label">违规内容</text>
         </view>
-        <view class="sub-tab-item {{contentSubTab === 'samples' ? 'active' : ''}}" data-tab="samples" bindtap="switchContentSubTab">
+        <view class="sub-tab-item {{contentSubTab === 'samples' ? 'active' : ''}}" data-tab="samples" bindtap="switchContentSubTab" wx:if="{{isHq}}">
           <text class="sub-tab-icon">🛡️</text>
           <text class="sub-tab-label">AI 样本库</text>
           <text class="sub-tab-badge" wx:if="{{spamSamples.length > 0}}">{{spamSamples.length}}</text>
         </view>
+        <view class="sub-tab-item {{contentSubTab === 'pins' ? 'active' : ''}}" data-tab="pins" bindtap="switchContentSubTab" wx:if="{{isHq || isBigHost}}">
+          <text class="sub-tab-icon">📌</text>
+          <text class="sub-tab-label">置顶管理</text>
+        </view>
       </view>
 
       <!-- 视图 A：各校违规内容治理 (未下钻看全国大盘，已下钻看本校帖子) -->
-      <block wx:if="{{!isHq || contentSubTab === 'posts'}}">
+      <block wx:if="{{contentSubTab === 'posts'}}">
         <!-- 总部宏观大盘：各院校已下架内容统计 -->
         <block wx:if="{{isHq && !isHqDrilled}}">
           <template is="hqStatCard" data="{{schools: hqSchools, tab: 0, badgeClass: 'badge-warn', unit: '篇已下架', hint: '点击进入该校治理列表（行使大主持全部特权） ›', emptyIcon: '🛡️'}}" />
@@ -554,6 +555,138 @@
             <text>点击加载更多内容</text>
           </view>
         </block>
+      </block>
+
+      <!-- 视图 C：置顶管理（从原 Tab 10 合并，减少一级 Tab） -->
+      <block wx:if="{{contentSubTab === 'pins'}}">
+
+        <!-- 置顶规则与管理员配额说明卡片 (直观说明权限与每周次数) -->
+        <view class="pin-quota-card">
+          <view class="quota-head-row">
+            <view class="quota-title-box">
+              <text class="quota-icon">📌</text>
+              <text class="quota-title">置顶权限与本周额度</text>
+            </view>
+            <view class="quota-role-pill {{isHq ? 'pill-hq' : (isBigHost ? 'pill-bighost' : 'pill-smallhost')}}">
+              {{isHq ? '总部超管 · 不限次' : (isBigHost ? '大主持 · 每周2次' : '小主持 · 每周1次')}}
+            </view>
+          </view>
+
+          <!-- 额度状态速览条 -->
+          <view class="quota-status-row">
+            <block wx:if="{{isHq}}">
+              <text class="quota-desc">总部管理员享有全校全局置顶与替换权，置顶次数不设上限。</text>
+            </block>
+            <block wx:elif="{{isBigHost}}">
+              <view class="quota-status-box">
+                <text class="quota-desc">本校大主持额度：<text class="quota-highlight">每周 2 次</text>（周一 00:00 刷新）</text>
+                <view class="quota-remaining-pill {{pinQuota && pinQuota.remaining === 0 ? 'pill-depleted' : 'pill-avail'}}">
+                  已用 {{pinQuota ? pinQuota.used : 0}}/2 次 · 剩余 {{pinQuota && pinQuota.remaining !== null && pinQuota.remaining !== undefined ? pinQuota.remaining : 2}} 次
+                </view>
+              </view>
+            </block>
+            <block wx:else>
+              <view class="quota-status-box">
+                <text class="quota-desc">本校小主持额度：<text class="quota-highlight">每周 1 次</text>（周一 00:00 刷新）</text>
+                <view class="quota-remaining-pill {{pinQuota && pinQuota.remaining === 0 ? 'pill-depleted' : 'pill-avail'}}">
+                  已用 {{pinQuota ? pinQuota.used : 0}}/1 次 · 剩余 {{pinQuota && pinQuota.remaining !== null && pinQuota.remaining !== undefined ? pinQuota.remaining : 1}} 次
+                </view>
+              </view>
+            </block>
+          </view>
+
+          <!-- 极简规则小贴士 -->
+          <view class="quota-tips-list">
+            <view class="tip-item"><text class="tip-dot">•</text><text>可选置顶 1h ~ 24h，全校设 1 个精选位，后置顶将替换前置顶。</text></view>
+            <view class="tip-item"><text class="tip-dot">•</text><text>{{isHq || isBigHost ? '大主持与总部可随时暂停/撤销生效置顶。' : '小主持可撤销自己发起的置顶；大主持和总部可协调撤免。'}}</text></view>
+          </view>
+        </view>
+
+        <!-- 1. 当前正在生效置顶卡片 -->
+        <view class="pin-active-card">
+          <view class="pin-section-title">
+            <text class="title-bold">📌 本校当前生效置顶</text>
+            <text class="status-tag-active" wx:if="{{currentPin}}">生效中</text>
+            <text class="status-tag-idle" wx:else>空闲中</text>
+          </view>
+
+          <!-- 生效中展示 -->
+          <block wx:if="{{currentPin}}">
+            <view class="pin-post-preview" data-id="{{currentPin.postId}}" bindtap="viewPostDetail">
+              <text class="pin-post-text">{{currentPin.postText || '置顶原帖详情'}}</text>
+              <view class="pin-post-imgs" wx:if="{{currentPin.postImages && currentPin.postImages.length > 0}}">
+                <image class="pin-img" wx:for="{{currentPin.postImages}}" wx:for-item="img" wx:key="*this" src="{{img}}" mode="aspectFill" catchtap="previewPostImage" data-urls="{{currentPin.postImages}}" data-current="{{img}}"></image>
+              </view>
+            </view>
+            <view class="pin-meta-bar">
+              <view class="pin-author-cell">
+                <image class="pin-avatar" src="{{currentPin.pinnedByAvatar || '/images/message/touxiang1.png'}}" mode="aspectFill"></image>
+                <view class="pin-author-meta">
+                  <text class="pin-author-name">{{currentPin.pinnedByName || '校园主持人'}} <text class="pin-uid-text">({{currentPin.pinnedByUserId}})</text></text>
+                  <text class="pin-time-range">于 {{currentPin.startedAtFormatted}} 置顶 · 将于 {{currentPin.expiresAtFormatted}} 到期</text>
+                </view>
+              </view>
+            </view>
+            <!-- 操作区：大主持/总部可暂停结束置顶；小主持自己置顶的可取消 -->
+            <view class="pin-actions-bar" wx:if="{{currentPin.canCancel}}">
+              <button class="btn-cancel-pin" size="mini" data-postid="{{currentPin.postId}}" bindtap="handleCancelPinNow">
+                {{(isBigHost || isHq) ? '暂停/结束当前置顶' : '取消我的置顶'}}
+              </button>
+            </view>
+          </block>
+
+          <!-- 空闲中展示 -->
+          <view class="empty-pin-box" wx:else>
+            <text class="empty-pin-icon">📭</text>
+            <text class="empty-pin-text">当前暂无正在生效的置顶内容</text>
+            <text class="empty-pin-sub">主持团队可在校园普通帖子的详情页点击“置顶到首页”进行发布</text>
+          </view>
+        </view>
+
+        <!-- 2. 历史置顶记录列表 (仅总部管理下钻时可见，主持人视角不展示历史) -->
+        <view class="pin-history-section" wx:if="{{isHq}}">
+          <view class="section-title-row">
+            <text class="section-title-text">{{isSmallHost && !isBigHost && !isHq ? '📜 我置顶过的历史记录' : '📜 院校历史置顶记录'}}</text>
+            <text class="section-count-badge" wx:if="{{pinHistory.length > 0}}">{{pinHistory.length}} 条记录</text>
+          </view>
+
+          <template wx:if="{{pinHistory.length === 0}}" is="adminEmptyState" data="{{size: 'lg', icon: '📜', title: '暂无历史置顶记录', desc: '该院校过往未发起过置顶或暂无记录'}}" />
+
+          <view class="todo-card-v2" wx:for="{{pinHistory}}" wx:key="_id">
+            <view class="todo-header-v2">
+              <view class="todo-badge-group">
+                <text class="badge-tag {{item.status === 'active' ? 'badge-ai' : 'badge-sub'}}">{{item.status === 'active' ? '● 生效中' : (item.status === 'expired' ? '已自然到期' : '已结束/被替换')}}</text>
+                <text class="badge-sub">置顶 {{item.hours || 24}} 小时</text>
+              </view>
+              <text class="todo-time-v2">{{item.createdAtFormatted}}</text>
+            </view>
+
+            <!-- 置顶人身份栏（大主持和总部视图下清晰标注置顶人） -->
+            <view class="pin-host-author-row" wx:if="{{isBigHost || isHq}}">
+              <text class="author-label">置顶人：</text>
+              <text class="author-name-highlight">{{item.actorName}}</text>
+              <text class="author-uid-tag">({{item.actorId}})</text>
+              <text class="author-role-badge {{item.actorRole === 'big_host' ? 'role-bighost' : (item.actorRole === 'hq_admin' ? 'role-hq' : 'role-smallhost')}}">{{item.actorRole === 'big_host' ? '大主持' : (item.actorRole === 'hq_admin' ? '总部' : '小主持')}}</text>
+            </view>
+
+            <!-- 帖子内容（3 行截断） -->
+            <view class="todo-post-clamp" data-id="{{item.postId}}" bindtap="viewPostDetail">
+              <text class="clamp-icon">📄</text>
+              <view class="clamp-content">
+                <text class="clamp-text">{{item.postText || '原帖内容详情'}}</text>
+                <view class="clamp-imgs" wx:if="{{item.postImages && item.postImages.length > 0}}">
+                  <image class="clamp-img" wx:for="{{item.postImages}}" wx:for-item="imgUrl" wx:key="*this" src="{{imgUrl}}" mode="aspectFill" catchtap="previewPostImage" data-urls="{{item.postImages}}" data-current="{{imgUrl}}"></image>
+                </view>
+              </view>
+              <text class="clamp-more">查看详情 ›</text>
+            </view>
+
+            <!-- 底部起止时间 -->
+            <view class="pin-history-footer">
+              <text class="footer-time-text">起止时间：{{item.createdAtFormatted}} ~ {{item.expiresAtFormatted}}</text>
+            </view>
+          </view>
+        </view>
       </block>
 
       <!-- 视图 B：全网 AI 垃圾样本库 (总部专属维护) -->
@@ -820,10 +953,10 @@
     </view>
 
     <!-- Tab 10: 置顶管理 (总部展示各校置顶大盘，下钻/单校大主持展示本校置顶与历史记录) -->
-    <view class="tab-pane" wx:if="{{currentTab === 10}}">
+    <view class="tab-pane" wx:if="{{currentTab === 10 && ((isHq && !isHqDrilled) || (isSmallHost && !isBigHost && !isHq))}}">
       <!-- 1. 总部宏观大盘：各院校当前置顶状态概览列表 (未下钻状态) -->
       <block wx:if="{{isHq && !isHqDrilled}}">
-        <view class="hq-pin-school-card" wx:for="{{hqSchools}}" wx:key="schoolId" data-schoolid="{{item.schoolId}}" data-tab="10" bindtap="openHqSchool">
+        <view class="hq-pin-school-card" wx:for="{{hqSchools}}" wx:key="schoolId" data-schoolid="{{item.schoolId}}" data-tab="0" data-contenttab="pins" bindtap="openHqSchool">
           <!-- 头部：院校信息与状态药丸徽章（两端对齐） -->
           <view class="pin-card-header">
             <view class="school-title-box">

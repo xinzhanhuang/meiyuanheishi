@@ -356,6 +356,8 @@ Page({
     this.setData({ contentSubTab: tab })
     if (tab === 'samples') {
       this.loadSpamSamplesAdmin()
+    } else if (tab === 'pins') {
+      this.loadPinHistory(this.data.currentSchoolId)
     }
   },
 
@@ -509,7 +511,9 @@ Page({
       if (this.data.currentTab === 5) {
         if (this.data.isHq) await this.loadHqHome(true)
       } else if (this.data.currentTab === 0) {
-        if (typeof adminService.listHostPosts === 'function') {
+        if (this.data.contentSubTab === 'pins') {
+          await this.loadPinHistory(schoolId)
+        } else if (typeof adminService.listHostPosts === 'function') {
           const postOptions = { skip: 0, limit: 20 }
           const searchKeyword = String(this.data.contentSearchKeyword || '').trim()
           if (searchKeyword) postOptions.keyword = searchKeyword
@@ -520,10 +524,10 @@ Page({
             postHasMore: res.hasMore,
             postSkip: res.nextSkip || 0
           })
-        }
-        if (this.data.isHq) {
-          await this.loadSpamSamplesAdmin()
-          if (!this.data.isHqDrilled) await this.loadHqHome(true)
+          if (this.data.isHq) {
+            await this.loadSpamSamplesAdmin()
+            if (!this.data.isHqDrilled) await this.loadHqHome(true)
+          }
         }
       } else if (this.data.currentTab === 1) {
         const suggestionsRes = typeof adminService.listHostSuggestions === 'function' ? await adminService.listHostSuggestions(schoolId, { status: 'pending' }).catch(() => ({ suggestions: [] })) : { suggestions: [] }

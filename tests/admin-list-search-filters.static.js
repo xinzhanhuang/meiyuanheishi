@@ -168,3 +168,13 @@ test('工作台化：顶部重复统计收敛到二级 Tab 数字', () => {
   assert.ok(wxml.includes('chip-count'), '待办数字应显示在二级 Tab 上')
   assert.ok(wxml.includes('aiSuggestions.length + (reports.length || reportBadgeCount) > 0'), '举报 Tab 数字与列表一致')
 })
+
+test('置顶管理并入内容治理，总部与大主持一级 Tab 收敛为 5 个', () => {
+  assert.ok(wxml.includes("data-tab=\"pins\""), '内容治理应提供置顶子段')
+  assert.ok(wxml.includes('contentSubTab === \'pins\''), '置顶子段应可切换')
+  assert.ok(wxml.includes('isHq || isBigHost'), '总部与大主持都应看到置顶子段')
+  const hqPinChip = /data-tab="10"[^>]*bindtap="switchTab"/.test(wxml)
+  assert.equal(hqPinChip, true, '小主持仍保留置顶一级 Tab')
+  assert.ok(wxml.includes("currentTab === 10 && ((isHq && !isHqDrilled) || (isSmallHost && !isBigHost && !isHq))"),
+    '置顶一级页仅保留平台大盘与小主持')
+})

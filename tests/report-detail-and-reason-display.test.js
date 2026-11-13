@@ -601,7 +601,7 @@ test('HQ pin overview and horizontal scrollable tabs wxml layout', async () => {
   const path = require('path')
   const wxml = fs.readFileSync(path.join(__dirname, '../miniprogram/package-admin/pages/admin-governance/admin-governance.wxml'), 'utf8')
   assert.match(wxml, /scroll-view class="nav-tabs-scroll/, '工作台导航必须支持横向滑动')
-  assert.match(wxml, /data-tab="10" bindtap="openHqSchool"/, '总部的置顶管理必须包含各校置顶大盘并支持点击下钻')
+  assert.match(wxml, /data-tab="0" data-contenttab="pins" bindtap="openHqSchool"/, '总部置顶大盘应进入内容治理的置顶子段')
 })
 
 test('listMyHostSuggestions and suggestHostPost graceful fallback when moderation_suggestions table does not exist', async () => {

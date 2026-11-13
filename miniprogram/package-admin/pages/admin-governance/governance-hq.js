@@ -360,12 +360,14 @@ module.exports = ({ adminService }) => ({
     })
     const teamTab = e.currentTarget.dataset.teamtab
     const reportTab = e.currentTarget.dataset.reporttab
+    const contentTab = e.currentTarget.dataset.contenttab
     if (reportTab === 'ordinary' || reportTab === 'whistle') {
       this._reportSubTabPinned = true
       this.setData({ reportSubTab: reportTab })
     }
     this._rememberScope(schoolId, tab)
     if (tab === 3) this.setData({ teamDrillTab: ['team', 'review', 'announcements'].includes(teamTab) ? teamTab : 'team' })
+    if (tab === 0 && ['posts', 'samples', 'pins'].includes(contentTab)) this.setData({ contentSubTab: contentTab })
     this.loadReportedPosts(schoolId).catch(() => {})
     this.loadCurrentTabData()
   },
