@@ -43,7 +43,31 @@ Page({
       themeService.applyThemeToPage(this)
     } catch (_) {}
     this.loadMessages()
+    this.bindRealtimeMessages()
     app.ensureCurrentUser({ refresh: true }).then(() => this.loadMessages()).catch(err => console.error('刷新消息失败', err))
+  },
+
+  onHide() {
+    this.unbindRealtimeMessages()
+  },
+
+  onUnload() {
+    this.unbindRealtimeMessages()
+  },
+
+  bindRealtimeMessages() {
+    if (!app || typeof app.subscribeUserWatcher !== 'function') return
+    if (typeof this._unsubscribeRealtimeMessages === 'function') return
+    this._unsubscribeRealtimeMessages = app.subscribeUserWatcher(() => {
+      this.loadMessages()
+    })
+  },
+
+  unbindRealtimeMessages() {
+    if (typeof this._unsubscribeRealtimeMessages === 'function') {
+      this._unsubscribeRealtimeMessages()
+    }
+    this._unsubscribeRealtimeMessages = null
   },
 
   async onPullDownRefresh() {

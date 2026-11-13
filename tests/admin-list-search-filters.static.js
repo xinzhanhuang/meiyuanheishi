@@ -259,3 +259,11 @@ test('管理端 P1 五个基础组件全部落地并被页面使用', () => {
   const json = fs.readFileSync(path.join(__dirname, '../miniprogram/package-admin/pages/admin-governance/admin-governance.json'), 'utf8')
   for (const name of components) assert.ok(json.includes(`"${name}"`), `${name} 应注册到页面`)
 })
+
+test('消息二级页与首页共用实时通知刷新', () => {
+  const xiaoxi = fs.readFileSync(path.join(__dirname, '../miniprogram/pages/message/xiaoxi/xiaoxi.js'), 'utf8')
+  assert.ok(xiaoxi.includes('subscribeUserWatcher'), '二级页应订阅通知信号')
+  assert.ok(xiaoxi.includes('bindRealtimeMessages'), '应有订阅绑定方法')
+  assert.ok(xiaoxi.includes('unbindRealtimeMessages'), '应有退订方法')
+  assert.ok(xiaoxi.includes('onHide()') && xiaoxi.includes('onUnload()'), '隐藏/卸载时应退订')
+})
