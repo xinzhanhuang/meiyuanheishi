@@ -597,8 +597,8 @@ test('AI label survives public projection and view-model adaptation; virtual aut
   assert.match(detail, /item0\.isAiComment.*AI/)
   assert.match(feed, /item1\.isAiComment.*AI/)
   assert.match(detail, /data-isai="{{item0\.isAiComment}}"/)
-  assert.equal((detail.match(/data-isai="{{item1\.isAiComment}}"/g) || []).length, 10)
-  assert.equal((detail.match(/wx:if="{{item1\.isAiComment}}" class="author-school-tag">AI<\/text>/g) || []).length, 5)
+  assert.equal((detail.match(/data-isai="{{item1\.isAiComment}}"/g) || []).length, 3, '二级回复模板化后仅保留一份 AI 标识')
+  assert.equal((detail.match(/wx:if="{{item1\.isAiComment}}" class="author-school-tag">AI<\/text>/g) || []).length, 1, '二级回复模板化后仅保留一份 AI 标签')
   const view = commentService.adaptCommentToViewModel({ commentId: 'test', authorType: 'ai', isAiComment: true,
     authorSnapshot: { nickname: '小鱼' }, publicAuthorId: 'ai:tjarts:xiaoyu', content: '说具体的评论。' },
   { schoolId: 'tjarts' })
