@@ -62,6 +62,7 @@ test('总部会记住上次访问的院校与 tab', () => {
   assert.ok(pageJs.includes('admin_governance_scope'), '应持久化上次院校')
   assert.ok(pageJs.includes('admin_governance_tab'), '应持久化上次 tab')
   assert.ok(pageJs.includes('hasScopeMemory'), '加载时应尝试恢复上次院校')
-  assert.ok(hqJs.includes('_rememberScope('), '切换院校/ tab 时应写入记忆')
+  assert.ok(hqJs.includes('_rememberScope(scope, tab)'), '必须定义 _rememberScope 方法本体')
+  assert.equal((hqJs.match(/this\._rememberScope\(/g) || []).length >= 1, true, '切换院校/ tab 时应写入记忆')
   assert.ok(hqJs.includes('pendingReports'), '院校未处理数应计入普通举报')
 })

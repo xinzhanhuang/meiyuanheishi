@@ -241,6 +241,15 @@ module.exports = ({ adminService }) => ({
     return this.loadHqHome(false).finally(() => this.setData({ loading: false }))
   },
 
+  // 记住上次访问的院校与 tab，重新进入管理中心时恢复
+  _rememberScope(scope, tab) {
+    try {
+      if (typeof wx === 'undefined' || typeof wx.setStorageSync !== 'function') return
+      wx.setStorageSync('admin_governance_scope', scope || 'platform')
+      wx.setStorageSync('admin_governance_tab', Number(tab) || 0)
+    } catch (_) {}
+  },
+
   selectPrimaryScope(e) {
     if (!this.data.isHq) return
     const scope = (e && e.currentTarget && e.currentTarget.dataset && e.currentTarget.dataset.scope) || (typeof e === 'string' ? e : 'platform')
@@ -250,7 +259,7 @@ module.exports = ({ adminService }) => ({
         isHqDrilled: false,
         currentTab: 5
       })
-      this._rememberScope('platform', 5)
+      if (typeof this._rememberScope === 'function') this._rememberScope('platform', 5)
       this.loadPlatformOverview()
     } else {
       const schoolId = scope
@@ -275,7 +284,7 @@ module.exports = ({ adminService }) => ({
         currentTab: targetTab,
         schoolSummary
       })
-      this._rememberScope(schoolId, targetTab)
+      if (typeof this._rememberScope === 'function') this._rememberScope(schoolId, targetTab)
       this.loadCurrentTabData()
     }
   },
