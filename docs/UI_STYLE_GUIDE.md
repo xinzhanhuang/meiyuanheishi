@@ -338,6 +338,23 @@ padding: var(--ui-space-md);
 - 样式文件：`miniprogram/components/post-item/post-item.wxss` + `miniprogram/styles/posts.wxss`
 - 适用：首页、板块、搜索、用户主页、管理端列表卡片的结构与按钮
 
+
+### 7.4 管理端卡片与按钮（2026-11 统一）
+
+| 项 | 规范 |
+|---|---|
+| 卡片圆角 | `18rpx`（`--admin-card-radius`） |
+| 卡片内边距 | 数据卡 `20rpx`；面板卡 `24rpx` |
+| 卡片间距 | `20rpx`（`--admin-card-gap`） |
+| 卡片阴影 | `0 4rpx 14rpx rgba(15,23,42,0.04)` |
+| 卡片描边 | `1rpx solid #eef2f6` |
+| 卡片内小按钮 | 高 `56rpx`，字号 `24rpx`，圆角 `12rpx` |
+| 卡片底部主操作 | 高 `64rpx`，字号 `26rpx` |
+| 搜索框 | 高 `72rpx`，圆角 `16rpx`，底色 `#f1f5f9` |
+| 筛选 chip | 字号 `24rpx`，圆角 `999rpx` |
+
+管理端字号收口为：`20 / 22 / 24 / 26 / 28 / 30 / 32 / 36`，不再使用 `21 / 23 / 25` 等中间值。
+
 ### 15.1 卡片容器
 
 | 项 | 值 |

@@ -195,7 +195,7 @@
 .list-search-box {
   display: flex;
   align-items: center;
-  height: 76rpx;
+  height: 72rpx;
   padding: 0 20rpx;
   background: #f1f5f9;
   border-radius: 16rpx;
@@ -417,6 +417,14 @@ page {
   --admin-success: #059669;
   --admin-success-soft: #d1fae5;
   --admin-accent: #2563eb;
+  --admin-accent-soft: #eff6ff;
+  --admin-text-sub: #64748b;
+  --admin-line: #e2e8f0;
+  --admin-fill: #f1f5f9;
+  --admin-card-radius: 18rpx;
+  --admin-card-padding: 20rpx;
+  --admin-card-gap: 20rpx;
+  --admin-card-shadow: 0 4rpx 14rpx rgba(15, 23, 42, 0.04);
 }
 
 /* ============================================================
@@ -659,11 +667,11 @@ page {
   display: inline-flex;
   align-items: center;
   position: relative;
-  height: 52rpx;
+  height: 56rpx;
   padding: 0 24rpx;
   background: #e2e8f0;
   border-radius: 26rpx;
-  font-size: 23rpx;
+  font-size: 24rpx;
   font-weight: 500;
   color: #475569;
   transition: all 0.15s ease;
@@ -776,11 +784,11 @@ page {
 
 /* 卡片样式 */
 .item-card {
-  background: #ffffff;
-  border-radius: 20rpx;
-  padding: 28rpx;
-  margin-bottom: 24rpx;
-  box-shadow: 0 4rpx 16rpx rgba(0, 0, 0, 0.03);
+  background: var(--admin-surface);
+  border-radius: var(--admin-card-radius);
+  padding: 24rpx;
+  margin-bottom: var(--admin-card-gap);
+  box-shadow: var(--admin-card-shadow);
 }
 
 .card-header {
@@ -1192,7 +1200,7 @@ page {
 }
 
 .metrics-grid-4 .metric-num {
-  font-size: 34rpx;
+  font-size: 32rpx;
 }
 
 .metrics-grid-4 .metric-label {
@@ -1210,7 +1218,7 @@ page {
 }
 
 .metric-num {
-  font-size: 40rpx;
+  font-size: 36rpx;
   font-weight: 700;
   color: #1f2329;
   display: block;
@@ -1651,7 +1659,7 @@ page {
   gap: 8rpx;
   padding: 6rpx 16rpx;
   border-radius: 20rpx;
-  font-size: 21rpx;
+  font-size: 22rpx;
   font-weight: 600;
 }
 
@@ -1697,7 +1705,7 @@ page {
 }
 
 .ann-time-v2 {
-  font-size: 21rpx;
+  font-size: 22rpx;
   color: #94a3b8;
 }
 
@@ -1743,7 +1751,7 @@ page {
   border-radius: 10rpx;
   padding: 10rpx 16rpx;
   margin-bottom: 16rpx;
-  font-size: 21rpx;
+  font-size: 22rpx;
 }
 
 .ann-reason-bar .reason-tag {
@@ -1774,10 +1782,10 @@ page {
 .btn-action-offline,
 .btn-action-online {
   margin: 0 !important;
-  height: 52rpx;
-  line-height: 52rpx;
+  height: 56rpx;
+  line-height: 56rpx;
   padding: 0 24rpx !important;
-  font-size: 23rpx;
+  font-size: 24rpx;
   font-weight: 600;
   border-radius: 10rpx;
   border: none !important;
@@ -1887,7 +1895,7 @@ page {
 }
 
 .sample-content-text {
-  font-size: 23rpx;
+  font-size: 24rpx;
   color: #334155;
   line-height: 1.5;
   display: -webkit-box;
@@ -1898,7 +1906,7 @@ page {
 }
 
 .sample-reason-sub {
-  font-size: 21rpx;
+  font-size: 22rpx;
   color: #94a3b8;
 }
 
@@ -1927,13 +1935,21 @@ page {
 /* 主持人申请待办卡片样式 */
 .app-admin-card {
   margin-top: 16rpx;
-  border-left: 6rpx solid #1890ff;
+  border-left: 6rpx solid var(--admin-accent);
 }
 
 .app-applicant-info {
   display: flex;
   align-items: center;
   gap: 12rpx;
+  min-width: 0;
+}
+
+.app-applicant-name {
+  min-width: 0;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
 }
 
 .app-applicant-name {
@@ -1995,8 +2011,8 @@ page {
 .assessment-title { color: #15243a; font-size: 29rpx; font-weight: 600; margin-bottom: 6rpx; }
 .assessment-history { color: #667085; font-size: 22rpx; }
 .hq-school-title { font-weight: 600; color: #172b4d; padding: 12rpx 0 6rpx; }
-.hq-todo { padding: 16rpx 18rpx; margin: 8rpx 0; background: #fff6e9; border-radius: 12rpx; color: #8a4b15; font-size: 25rpx; }
-.hq-overview-card { padding: 18rpx; margin: 10rpx 0; background: #fff; border-radius: 14rpx; color: #475467; font-size: 23rpx; line-height: 1.7; }
+.hq-todo { padding: 16rpx 18rpx; margin: 8rpx 0; background: #fff6e9; border-radius: 12rpx; color: #8a4b15; font-size: 24rpx; }
+.hq-overview-card { padding: 18rpx; margin: 10rpx 0; background: #fff; border-radius: 14rpx; color: #475467; font-size: 24rpx; line-height: 1.7; }
 
 /* ========================================================
    2.0 极简精修：申诉复议、举报待办与内容治理卡片
@@ -2259,10 +2275,10 @@ page {
 /* --- 2. 举报与吹哨待办卡片 --- */
 .todo-card-v2 {
   background: var(--admin-surface);
-  border-radius: var(--admin-radius);
-  padding: 20rpx;
-  margin: 0 0 20rpx 0;
-  box-shadow: 0 4rpx 14rpx rgba(15, 23, 42, 0.05);
+  border-radius: var(--admin-card-radius);
+  padding: var(--admin-card-padding);
+  margin: 0 0 var(--admin-card-gap) 0;
+  box-shadow: var(--admin-card-shadow);
   border: 1rpx solid #eef2f6;
 }
 
@@ -2314,13 +2330,13 @@ page {
 
 .todo-reason-box {
   margin-bottom: 14rpx;
-  font-size: 25rpx;
+  font-size: 24rpx;
   line-height: 1.45;
 }
 
 .reason-prefix {
   color: #64748b;
-  font-size: 23rpx;
+  font-size: 24rpx;
 }
 
 .reason-highlight {
@@ -2377,7 +2393,7 @@ page {
 }
 
 .clamp-more {
-  font-size: 21rpx;
+  font-size: 22rpx;
   color: #2563eb;
   margin-left: 10rpx;
   white-space: nowrap;
@@ -2421,10 +2437,10 @@ page {
 /* --- 3. 内容治理帖子卡片 --- */
 .post-card-v2 {
   background: var(--admin-surface);
-  border-radius: var(--admin-radius);
-  padding: 20rpx;
-  margin: 0 0 20rpx 0;
-  box-shadow: 0 4rpx 14rpx rgba(15, 23, 42, 0.05);
+  border-radius: var(--admin-card-radius);
+  padding: var(--admin-card-padding);
+  margin: 0 0 var(--admin-card-gap) 0;
+  box-shadow: var(--admin-card-shadow);
   border: 1rpx solid #eef2f6;
 }
 
@@ -2454,7 +2470,7 @@ page {
 }
 
 .author-name-v2 {
-  font-size: 25rpx;
+  font-size: 24rpx;
   font-weight: 600;
   color: #1e293b;
 }
@@ -2550,7 +2566,7 @@ page {
 }
 
 .view-detail-link {
-  font-size: 23rpx;
+  font-size: 24rpx;
   color: #2563eb;
   font-weight: 500;
 }
@@ -2564,11 +2580,11 @@ page {
 .btn-restore-v2 {
   background: #16a34a !important;
   color: #ffffff !important;
-  font-size: 23rpx !important;
+  font-size: 24rpx !important;
   font-weight: 600 !important;
   border-radius: 12rpx !important;
-  height: 52rpx !important;
-  line-height: 52rpx !important;
+  height: 56rpx !important;
+  line-height: 56rpx !important;
   padding: 0 20rpx !important;
   margin: 0 !important;
   display: inline-flex !important;
@@ -2581,12 +2597,12 @@ page {
 .btn-sample-v2 {
   background: #fff7ed !important;
   color: #c2410c !important;
-  font-size: 23rpx !important;
+  font-size: 24rpx !important;
   font-weight: 600 !important;
   border-radius: 12rpx !important;
   border: 1rpx solid #fed7aa !important;
-  height: 52rpx !important;
-  line-height: 50rpx !important;
+  height: 56rpx !important;
+  line-height: 54rpx !important;
   padding: 0 18rpx !important;
   margin: 0 !important;
   display: inline-flex !important;
@@ -2606,9 +2622,9 @@ page {
 
 .hq-stat-card {
   background: var(--admin-surface);
-  border-radius: var(--admin-radius);
+  border-radius: var(--admin-card-radius);
   padding: 24rpx 20rpx;
-  margin: 0 0 20rpx 0;
+  margin: 0 0 var(--admin-card-gap) 0;
   border: 1rpx solid #eef2f6;
   box-shadow: 0 4rpx 14rpx rgba(15, 23, 42, 0.04);
   box-sizing: border-box;
@@ -2919,7 +2935,7 @@ page {
 }
 
 .quota-desc {
-  font-size: 23rpx;
+  font-size: 24rpx;
   color: #475569;
   line-height: 1.45;
 }
@@ -2932,7 +2948,7 @@ page {
 .quota-remaining-pill {
   display: inline-flex;
   align-self: flex-start;
-  font-size: 21rpx;
+  font-size: 22rpx;
   font-weight: 600;
   padding: 4rpx 14rpx;
   border-radius: 8rpx;
@@ -2958,7 +2974,7 @@ page {
 .tip-item {
   display: flex;
   align-items: flex-start;
-  font-size: 21rpx;
+  font-size: 22rpx;
   color: #64748b;
   line-height: 1.45;
 }
@@ -3128,7 +3144,7 @@ page {
 }
 
 .empty-pin-sub {
-  font-size: 21rpx;
+  font-size: 22rpx;
   color: #94a3b8;
 }
 
@@ -3146,7 +3162,7 @@ page {
 }
 
 .section-count-badge {
-  font-size: 21rpx;
+  font-size: 22rpx;
   color: #64748b;
   background: #f1f5f9;
   padding: 4rpx 14rpx;
@@ -3157,7 +3173,7 @@ page {
   display: flex;
   align-items: center;
   gap: 8rpx;
-  font-size: 23rpx;
+  font-size: 24rpx;
   margin-bottom: 10rpx;
   background: #f8fafc;
   padding: 8rpx 12rpx;
@@ -3207,7 +3223,7 @@ page {
 }
 
 .footer-time-text {
-  font-size: 21rpx;
+  font-size: 22rpx;
   color: #94a3b8;
 }
 
@@ -3447,7 +3463,7 @@ page {
 }
 
 .banner-text {
-  font-size: 23rpx;
+  font-size: 24rpx;
   line-height: 1.4;
   flex: 1;
 }
@@ -3541,7 +3557,7 @@ page {
   background: #f8fafc;
   padding: 12rpx 16rpx;
   border-radius: 10rpx;
-  font-size: 21rpx;
+  font-size: 22rpx;
   color: #64748b;
   line-height: 1.45;
 }
@@ -3604,7 +3620,7 @@ page {
 }
 
 .rule-item-desc {
-  font-size: 25rpx;
+  font-size: 24rpx;
   color: #475569;
   line-height: 1.6;
   word-break: break-word;
@@ -3652,13 +3668,13 @@ page {
 }
 
 .sub-title {
-  font-size: 25rpx;
+  font-size: 24rpx;
   font-weight: 700;
   color: #0f172a;
 }
 
 .sub-desc {
-  font-size: 23rpx;
+  font-size: 24rpx;
   color: #64748b;
   line-height: 1.5;
 }
@@ -3762,7 +3778,7 @@ page {
 
 .sheet-close-btn {
   width: 52rpx;
-  height: 52rpx;
+  height: 56rpx;
   border-radius: 26rpx;
   background: #f1f5f9;
   color: #64748b;
@@ -3811,7 +3827,7 @@ page {
 }
 
 .char-count {
-  font-size: 21rpx;
+  font-size: 22rpx;
   color: #94a3b8;
 }
 
@@ -3842,7 +3858,7 @@ page {
 }
 
 .school-scope-tip {
-  font-size: 21rpx;
+  font-size: 22rpx;
   color: #15803d;
 }
 
@@ -4027,10 +4043,10 @@ page {
    各院校团队卡片 (按学校分类下钻展示)
    ============================================================ */
 .hq-team-school-card {
-  background: #ffffff;
-  border-radius: 20rpx;
-  padding: 24rpx 28rpx;
-  margin-bottom: 20rpx;
+  background: var(--admin-surface);
+  border-radius: var(--admin-card-radius);
+  padding: 24rpx;
+  margin-bottom: var(--admin-card-gap);
   border: 1rpx solid #edf2f7;
   box-shadow: 0 4rpx 16rpx rgba(15, 23, 42, 0.04);
   transition: transform 0.15s ease, box-shadow 0.15s ease;
@@ -4323,7 +4339,7 @@ page {
 }
 
 .tool-tile-icon {
-  font-size: 40rpx;
+  font-size: 36rpx;
   flex-shrink: 0;
 }
 
@@ -4413,7 +4429,7 @@ page {
 }
 
 .sheet-icon {
-  font-size: 34rpx;
+  font-size: 32rpx;
 }
 
 .sheet-title {
@@ -4522,7 +4538,7 @@ page {
 .sample-textarea {
   width: 100%;
   height: 180rpx;
-  font-size: 25rpx;
+  font-size: 24rpx;
   color: #0f172a;
   line-height: 1.5;
   box-sizing: border-box;
@@ -4544,7 +4560,7 @@ page {
   height: 72rpx;
   line-height: 72rpx;
   padding: 0 20rpx;
-  font-size: 25rpx;
+  font-size: 24rpx;
   color: #0f172a;
   box-sizing: border-box;
 }
@@ -4657,7 +4673,7 @@ page {
 
 .auth-card-thumb {
   width: 52rpx;
-  height: 52rpx;
+  height: 56rpx;
   border-radius: 8rpx;
   margin-right: 12rpx;
   background: #0f172a;

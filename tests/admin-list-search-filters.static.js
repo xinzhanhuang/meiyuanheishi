@@ -41,7 +41,7 @@ test('管理端样式收敛为统一 token，卡片与状态色不再散落魔�
   assert.ok(wxss.includes('--admin-danger:'), '应定义危险色 token')
   assert.ok(wxss.includes('--admin-warn-strong:'), '应定义警示文本次色 token')
   assert.ok(/\.post-card-v2\s*\{[^}]*var\(--admin-surface\)/.test(wxss), '帖子卡片应使用统一底色 token')
-  assert.ok(/\.post-card-v2\s*\{[^}]*var\(--admin-radius\)/.test(wxss), '帖子卡片应使用统一圆角 token')
+  assert.ok(/\.post-card-v2\s*\{[^}]*var\(--admin-(card-)?radius\)/.test(wxss), '帖子卡片应使用统一圆角 token')
   assert.ok(/\.todo-card-v2\s*\{[^}]*var\(--admin-surface\)/.test(wxss), '待办卡片应使用统一底色 token')
   assert.ok(/\.appeal-card-v2\s*\{[^}]*var\(--admin-surface\)/.test(wxss), '申诉卡片应使用统一底色 token')
   assert.ok(wxss.includes('var(--admin-warn-soft)'), '警示徽标应使用统一色 token')
