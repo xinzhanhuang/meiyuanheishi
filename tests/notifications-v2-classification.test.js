@@ -236,18 +236,13 @@ test('xiaoxi page loadMessages automatically enriches violation notifications wi
           postId: 'post_999',
           moderationReason: '存在违规引流内容',
           schoolId: 'tjarts',
-          time: 1700000000000
-          // ywnr 原本为空
+          time: 1700000000000,
+          // 通知自身携带正文（users.wenzhang 已下线）
+          ywnr: '出二手九成新美术画板，低价转让！',
+          imgs: ['https://example.com/art.png']
         }
       ],
-      dzmessage: [],
-      wenzhang: [
-        {
-          id: 'post_999',
-          nr: '出二手九成新美术画板，低价转让！',
-          tp: ['https://example.com/art.png']
-        }
-      ]
+      dzmessage: []
     }
   }
 
@@ -258,7 +253,7 @@ test('xiaoxi page loadMessages automatically enriches violation notifications wi
   assert.equal(page.data.message.length, 1)
   const systemMsg = page.data.message[0]
   assert.equal(systemMsg.id, 'v1')
-  // 必须自动补齐笔记的具体正文内容
+  // 直接使用通知自带的正文内容
   assert.equal(systemMsg.ywnr, '出二手九成新美术画板，低价转让！')
   assert.equal(systemMsg.nr, '出二手九成新美术画板，低价转让！')
 })

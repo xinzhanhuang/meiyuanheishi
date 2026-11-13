@@ -1,3 +1,4 @@
+<import src="/templates/message-ui.wxml" />
 <page-meta page-style="{{themeStyle}}" />
 
 <view class="message-container {{isDark ? 'theme-dark' : ''}}" style="{{themeStyle}}">
@@ -94,13 +95,10 @@
             <text class="desc-text">{{item.desc}}</text>
           </view>
 
-          <!-- 朵朵同款：马住/追踪帖子的【取消追踪/继续追踪】操作条 -->
-          <view class="track-action-bar" wx:if="{{item.type === 'Mazhupinglun'}}">
-            <view class="cancel-track-btn {{untrackedPostMap[item.postId || item.ssid] ? 'is-untracked' : ''}}" catchtap="onCancelTrack" data-post-id="{{item.postId || item.ssid}}" data-school-id="{{item.schoolId}}" data-id="{{item.id}}">
-              <image class="cancel-track-icon" src="{{untrackedPostMap[item.postId || item.ssid] ? '/images/icon/track.svg' : '/images/icon/untrack.svg'}}" mode="aspectFit" />
-              <text class="cancel-track-text">{{untrackedPostMap[item.postId || item.ssid] ? '继续追踪' : '取消追踪'}}</text>
-            </view>
-          </view>
+          <!-- 马住/追踪帖子的取消/继续追踪操作条（共享模板） -->
+          <block wx:if="{{item.type === 'Mazhupinglun'}}">
+            <template is="trackActionBar" data="{{item: item, untrackedPostMap: untrackedPostMap}}" />
+          </block>
         </view>
 
         <!-- 右侧原帖缩略图或右箭头 -->
@@ -114,11 +112,7 @@
     </view>
 
     <!-- 空状态 (朵朵样式) -->
-    <view class="message-empty" wx:else>
-      <image class="empty-icon-img" src="/images/kong.png" mode="aspectFit" />
-      <text class="empty-text">暂无追踪动态</text>
-      <text class="empty-subtext">在帖子中点击“马住”，新回复动态将在此提醒</text>
-    </view>
+    <template wx:else is="emptyState" data="{{wrapClass: 'message-empty', iconClass: 'empty-icon-img', titleClass: 'empty-text', descClass: 'empty-subtext', title: '暂无追踪动态', desc: '在帖子中点击“马住”，新回复动态将在此提醒'}}" />
   </view>
 
   <!-- 朵朵同款：未开启订阅消息权限时的底部悬浮提示条 -->

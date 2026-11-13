@@ -80,7 +80,6 @@ Page({
     const visible = messageService.getVisibleUserMessages(app.userInfo || {}, app)
     const categorized = visible.categorized || messageService.categorizeMessages(visible.message || [], visible.dzmessage || [])
 
-    const userArticles = (app && app.userInfo && Array.isArray(app.userInfo.wenzhang)) ? app.userInfo.wenzhang : []
     const enrichViolationMessages = list => (list || []).map(item => {
       if (!item) return item
 
@@ -147,13 +146,6 @@ Page({
       // 2. 帖子违规/恢复/申诉通知：彻底拆解“处理原因/恢复说明”与“笔记正文内容”，防止两者内容重复
       if (['post_moderation', 'jubao'].includes(item.type)) {
         let postContent = item.postText || item.ywnr || item.nr || item.zbtitle || ''
-        if (!postContent) {
-          const pid = item.postId || item.ssid
-          const matched = userArticles.find(a => a && (a.id === pid || a.postId === pid))
-          if (matched) {
-            postContent = matched.nr || matched.ywnr || matched.zbtitle || matched.title || ''
-          }
-        }
         const reasonText = (item.moderationReason || item.reason || (item.plnr && item.plnr !== postContent ? item.plnr : '') || (item.moderationAction === 'restored' || item.moderationAction === 'appeal_approved' ? '经复核内容符合规范，已恢复展示' : '含有敏感或违规内容')).trim()
         const noteText = postContent || ((item.imgs && item.imgs.length > 0) || (item.tp && item.tp.length > 0) ? '[配图分享]' : '原笔记内容详情')
         return Object.assign({}, item, {

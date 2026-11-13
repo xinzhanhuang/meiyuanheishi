@@ -1,5 +1,6 @@
 <page-meta page-style="{{themeStyle}}" data-weui-theme="{{weuiTheme || (isDark ? 'dark' : 'light')}}" />
 <wxs module="tools" src="/utils/filter.wxs" />
+<import src="/templates/message-ui.wxml" />
 
 <view class="xiaoxi-page {{isDark ? 'theme-dark' : ''}}" style="{{themeStyle}}">
 <view class="top-bar">
@@ -139,13 +140,10 @@
               <view class="sub-title" wx:if="{{item0.type==='Mazhupinglun'}}">帖子:{{item0.ywnr}}</view>
               <view class="sub-title" wx:if="{{item0.type==='takeorder'||item0.type==='order_reopened'||item0.type==='order_completed'}}">订单:{{item0.ywnr}}</view>
 
-              <!-- 朵朵同款：马住/追踪帖子的【取消追踪/继续追踪】操作条 -->
-              <view class="track-action-bar" wx:if="{{item0.type === 'Mazhupinglun'}}">
-                <view class="cancel-track-btn {{untrackedPostMap[item0.postId || item0.ssid] ? 'is-untracked' : ''}}" catchtap="onCancelTrack" data-post-id="{{item0.postId || item0.ssid}}" data-school-id="{{item0.schoolId}}" data-id="{{item0.id}}">
-                  <image class="cancel-track-icon" src="{{untrackedPostMap[item0.postId || item0.ssid] ? '/images/icon/track.svg' : '/images/icon/untrack.svg'}}" mode="aspectFit" />
-                  <text class="cancel-track-text">{{untrackedPostMap[item0.postId || item0.ssid] ? '继续追踪' : '取消追踪'}}</text>
-                </view>
-              </view>
+              <!-- 马住/追踪帖子的取消/继续追踪操作条（共享模板） -->
+              <block wx:if="{{item0.type === 'Mazhupinglun'}}">
+                <template is="trackActionBar" data="{{item: item0, untrackedPostMap: untrackedPostMap}}" />
+              </block>
             </view>
           </view>
         </view>
@@ -154,11 +152,7 @@
   </view>
 </view>
 
-<view wx:else class="empty-state-wrap">
-  <image class="empty-icon-img" src="/images/kong.png" mode="aspectFit" />
-  <text class="empty-state-title">{{activeTab==='system'?'暂无系统消息':activeTab==='order'?'暂无派单消息':activeTab==='like_fav'?'暂无赞和收藏':'暂无评论回复'}}</text>
-  <text class="empty-state-desc">{{activeTab==='system'?'近期无违规处罚或系统公告':activeTab==='order'?'发单或接单动态将显示在这里':activeTab==='like_fav'?'收到的点赞与收藏将汇聚于此':'有人评论或回复你时会第一时间通知'}}</text>
-</view>
+<template wx:else is="emptyState" data="{{wrapClass: 'empty-state-wrap', iconClass: 'empty-icon-img', titleClass: 'empty-state-title', descClass: 'empty-state-desc', title: activeTab==='system'?'暂无系统消息':activeTab==='order'?'暂无派单消息':activeTab==='like_fav'?'暂无赞和收藏':'暂无评论回复', desc: activeTab==='system'?'近期无违规处罚或系统公告':activeTab==='order'?'发单或接单动态将显示在这里':activeTab==='like_fav'?'收到的点赞与收藏将汇聚于此':'有人评论或回复你时会第一时间通知'}}" />
 </view>
 
 <!-- 全局统一自定义弹窗与操作菜单 -->
