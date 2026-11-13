@@ -39,7 +39,7 @@ const {
   readAppealedRestriction, createAppeal, getMyRestrictions, listMyAppeals,
   handleAppealsAction, checkRestriction, listUsers
 } = user
-const { dashboard, getHqHome, trackGrowthEvent, getOperationsDashboard, sendTestAssessmentNotification } = ops
+const { dashboard, getHqHome, trackGrowthEvent, getOperationsDashboard } = ops
 const { getHostApplicationManager, getCampusAuthGovernance, getCommentGovernance } = managers
 
 managers.configure({ activeHostGrants, applyHostGrantInTx })
@@ -97,9 +97,6 @@ async function main(event = {}, context) {
   if (action === 'getHqHome') return getHqHome(event, actor, roleRecords, requestId)
   if (action === 'getOperationsDashboard') {
     return getOperationsDashboard(event, actor, roleRecords, requestId)
-  }
-  if (action === 'sendTestAssessmentNotification') {
-    return sendTestAssessmentNotification(actor, roleRecords, requestId)
   }
   if (action === 'listHostGrants') return listHostGrants(event, actor, roleRecords, requestId)
   if (action === 'appointHost' || action === 'revokeHost') return changeHostGrant(event, actor, roleRecords, requestId, action)

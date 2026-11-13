@@ -1647,16 +1647,6 @@
     <view class="tab-pane" wx:if="{{currentTab === 4}}">
       <template wx:if="{{!operationsDashboard}}" is="adminEmptyState" data="{{size: 'lg', icon: '📊', title: '暂无运营数据', desc: '请下拉刷新拉取最新数据大盘'}}" />
 
-      <view class="section-container" wx:if="{{isSmallHost || isBigHost || isHq}}">
-        <view class="section-title-bar">
-          <text class="section-heading">考核通知预览</text>
-        </view>
-        <view class="kpi-status-box">
-          <text class="kpi-desc">发送一条测试通知到自己的消息中心，点击通知可预览弹窗效果；测试通知不会计入考核数据。</text>
-        </view>
-        <button class="btn-sub" size="mini" bindtap="sendTestAssessmentNotification">发送测试通知</button>
-      </view>
-
 
 
       <!-- 小主持个人成长视角（极简4大核心指标：邀请同学数、本月发帖数、提交吹哨数、采纳下架数） -->

@@ -259,7 +259,6 @@ function parseRoleInfo(context) {
   return { hasRole, role, roleTitle, isHq, isBigHost, isSmallHost, schoolIds }
 }
 
-function sendTestAssessmentNotification() { return adminAction('sendTestAssessmentNotification') }
 function getOperationsDashboard(schoolId, month) {
   return adminAction('getOperationsDashboard', { schoolId, month })
 }
@@ -325,7 +324,7 @@ function reviewCampusAuth(authId, decision, rejectReason) {
   return adminAction('reviewCampusAuth', { authId, decision, rejectReason })
 }
 
-module.exports = { adminAction, getContext, getAdminContext, getContextCached, getContextSync, clearContextCache, hasPermission, hasSchoolPermission, isMaskPostRecord, deletePost, deleteComment, setUserRestriction, emergencyFreeze, listUserRestrictions, restoreRestriction, listHostGrants, listHostGrantsPage, appointHost, revokeHost, listGlobalBanRequests, approveGlobalBan, rejectGlobalBan, listAppeals, processAppeal, listReports, listLogs, getMyRestrictions, listMyAppeals, createAppeal, createPostAppeal, createCommentAppeal, getMyModeratedPosts, suggestHostPost, listHostSuggestions, resolveHostSuggestion, listMyHostSuggestions, listPublicHosts, getSmallHostMonthlyProgress, listSmallHostMonthlyResults, getBigHostMonthlyProgress, listBigHostMonthlyResults, listHostPosts, hideHostPost, restoreHostPost, getHostPinStatus, pinHostPost, cancelHostPin, listHostPinHistory, listSpamSamples, createSpamSample, toggleSpamSampleStatus, getOperationsDashboard, sendTestAssessmentNotification, parseRoleInfo, listSchoolsAdmin, createSchool, updateSchoolConfig, setSchoolStatus, listPublicAnnouncements, listSchoolAnnouncementsAdmin, createSchoolAnnouncement, updateSchoolAnnouncement, setSchoolAnnouncementStatus, submitHostApplication, getMyHostApplication, listHostApplicationsAdmin, resolveHostApplication, listCampusAuthTodos, reviewCampusAuth }
+module.exports = { adminAction, getContext, getAdminContext, getContextCached, getContextSync, clearContextCache, hasPermission, hasSchoolPermission, isMaskPostRecord, deletePost, deleteComment, setUserRestriction, emergencyFreeze, listUserRestrictions, restoreRestriction, listHostGrants, listHostGrantsPage, appointHost, revokeHost, listGlobalBanRequests, approveGlobalBan, rejectGlobalBan, listAppeals, processAppeal, listReports, listLogs, getMyRestrictions, listMyAppeals, createAppeal, createPostAppeal, createCommentAppeal, getMyModeratedPosts, suggestHostPost, listHostSuggestions, resolveHostSuggestion, listMyHostSuggestions, listPublicHosts, getSmallHostMonthlyProgress, listSmallHostMonthlyResults, getBigHostMonthlyProgress, listBigHostMonthlyResults, listHostPosts, hideHostPost, restoreHostPost, getHostPinStatus, pinHostPost, cancelHostPin, listHostPinHistory, listSpamSamples, createSpamSample, toggleSpamSampleStatus, getOperationsDashboard, parseRoleInfo, listSchoolsAdmin, createSchool, updateSchoolConfig, setSchoolStatus, listPublicAnnouncements, listSchoolAnnouncementsAdmin, createSchoolAnnouncement, updateSchoolAnnouncement, setSchoolAnnouncementStatus, submitHostApplication, getMyHostApplication, listHostApplicationsAdmin, resolveHostApplication, listCampusAuthTodos, reviewCampusAuth }
 module.exports.getHqHome = getHqHome
 module.exports.aiAutoPost = aiAutoPost
 module.exports.moderatePostAndAuthor = moderatePostAndAuthor

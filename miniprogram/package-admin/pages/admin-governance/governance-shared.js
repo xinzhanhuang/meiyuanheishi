@@ -103,15 +103,6 @@ const sharedActions = {
     }
   },
 
-  async sendTestAssessmentNotification() {
-    try {
-      await adminService.sendTestAssessmentNotification()
-      if (typeof wx.showToast === 'function') wx.showToast({ title: '测试通知已发送', icon: 'success' })
-    } catch (err) {
-      if (typeof wx.showToast === 'function') wx.showToast({ title: errorText(err), icon: 'none' })
-    }
-  },
-
   /**
    * 通用二次确认弹窗封装
    */
