@@ -111,10 +111,31 @@ try {
   failures.push(`[manifest] 无法解析 miniprogram/app.json: ${error.message}`)
 }
 
+// WXS 不支持正则字面量（replace(/.../, ...) 会在开发者工具编译期报错）
+let wxsCount = 0
+try {
+  const walk = dir => {
+    for (const entry of fs.readdirSync(dir, { withFileTypes: true })) {
+      const full = path.join(dir, entry.name)
+      if (entry.isDirectory()) { walk(full); continue }
+      if (!entry.name.endsWith('.wxs')) continue
+      wxsCount++
+      const source = fs.readFileSync(full, 'utf8')
+      const relative = path.relative(ROOT, full)
+      if (/(?:replace|match|test|search|split)\(\s*\//.test(source)) {
+        failures.push(`[wxs] ${relative} 使用了正则字面量，WXS 不支持，请改为手写字符串处理`)
+      }
+    }
+  }
+  walk(path.join(ROOT, 'miniprogram'))
+} catch (error) {
+  failures.push(`[wxs] 扫描失败: ${error.message}`)
+}
+
 if (failures.length) {
   console.error(`✖ 自检失败（${failures.length} 项）`)
   for (const line of failures) console.error(`  ${line}`)
   process.exit(1)
 }
 
-console.log(`✔ 自检通过：${jsFiles.length} 个 JS 语法正常、${jsonFiles.length} 个 JSON 可解析、${pageCount} 个页面文件齐全`)
+console.log(`✔ 自检通过：${jsFiles.length} 个 JS 语法正常、${jsonFiles.length} 个 JSON 可解析、${wxsCount} 个 WXS 无正则字面量、${pageCount} 个页面文件齐全`)

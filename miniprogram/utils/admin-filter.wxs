@@ -1,7 +1,7 @@
 // 管理端列表本地搜索：在 WXML 渲染层过滤，避免为每个列表额外维护一份 filtered 数据
 var getValue = function (item, path) {
   if (!item) return ''
-  var parts = String(path).split('.')
+  var parts = ('' + path).split('.')
   var value = item
   for (var i = 0; i < parts.length; i++) {
     if (value === null || value === undefined) return ''
@@ -10,18 +10,35 @@ var getValue = function (item, path) {
   return value
 }
 
+var trim = function (value) {
+  var str = value === null || value === undefined ? '' : ('' + value)
+  var start = 0
+  var end = str.length
+  while (start < end) {
+    var head = str.charAt(start)
+    if (head !== ' ' && head !== '\n' && head !== '\t' && head !== '\r') break
+    start++
+  }
+  while (end > start) {
+    var tail = str.charAt(end - 1)
+    if (tail !== ' ' && tail !== '\n' && tail !== '\t' && tail !== '\r') break
+    end--
+  }
+  return str.slice(start, end)
+}
+
 var filterList = function (list, keyword, keys) {
   var source = list || []
-  var kw = keyword ? String(keyword).toLowerCase().replace(/^\s+|\s+$/g, '') : ''
+  var kw = keyword ? trim(keyword).toLowerCase() : ''
   if (!kw) return source
-  var keyList = String(keys || '').split(',')
+  var keyList = ('' + (keys || '')).split(',')
   var result = []
   for (var i = 0; i < source.length; i++) {
     var item = source[i]
     var hit = false
     for (var j = 0; j < keyList.length; j++) {
       var value = getValue(item, keyList[j])
-      if (value !== '' && value !== null && value !== undefined && String(value).toLowerCase().indexOf(kw) !== -1) {
+      if (value !== '' && value !== null && value !== undefined && ('' + value).toLowerCase().indexOf(kw) !== -1) {
         hit = true
         break
       }
