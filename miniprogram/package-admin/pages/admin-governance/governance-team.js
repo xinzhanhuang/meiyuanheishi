@@ -82,6 +82,46 @@ module.exports = ({ adminService }) => ({
   /**
    * 加载本校待审核小主持申请
    */
+  switchTeamDrillTab(e) {
+    const tab = (e && e.currentTarget && e.currentTarget.dataset && e.currentTarget.dataset.tab) || 'team'
+    if (!['team', 'review', 'announcements'].includes(tab)) return
+    this.setData({ teamDrillTab: tab })
+    this._clearAllTabCache()
+    return this.loadTeamDrillTab()
+  },
+
+  async loadTeamDrillTab() {
+    const schoolId = this.data.currentSchoolId
+    if (!schoolId) return
+    const tab = this.data.isHq ? (this.data.teamDrillTab || 'team') : 'announcements'
+    const tasks = [this.loadPersonalMonthlyProgress()]
+
+    if (this.data.isHq && tab === 'team') {
+      tasks.push((async () => {
+        let grants = []
+        if (typeof adminService.listHostGrantsPage === 'function') {
+          const res = await adminService.listHostGrantsPage(schoolId, 0).catch(() => ({ grants: [] }))
+          grants = res.grants || []
+        } else if (typeof adminService.listHostGrants === 'function') {
+          grants = await adminService.listHostGrants(schoolId).catch(() => [])
+        }
+        this.setData({ hostGrants: grants || [] })
+      })())
+      tasks.push(this.loadHostKpis())
+    }
+
+    if (this.data.isHq && tab === 'review') {
+      tasks.push(this.loadHostApplicationsAdmin())
+      tasks.push(this.loadCampusAuthTodosAdmin())
+    }
+
+    if ((this.data.isBigHost || this.data.isHq) && tab === 'announcements') {
+      tasks.push(this.loadSchoolAnnouncementsAdmin(true))
+    }
+
+    await Promise.all(tasks)
+  },
+
   async loadHostApplicationsAdmin() {
     const schoolId = this.data.currentSchoolId
     if (!schoolId) return

@@ -132,3 +132,15 @@ test('主持人申请支持人才库与联系方式复制', () => {
   assert.ok(team.includes("resolveHostApplication(appId, 'talent'"), '人才库动作应调用后端 talent 决策')
   assert.ok(schoolWxml.includes('申请加入主持人'), '学校主页应以招募人才为入口文案')
 })
+
+test('团队与公告拆分为团队考核、申请认证、校园公告三个子段', () => {
+  const team = fs.readFileSync(path.join(__dirname, '../miniprogram/package-admin/pages/admin-governance/governance-team.js'), 'utf8')
+  assert.ok(wxml.includes('teamDrillTab'), '团队页应维护三个子段状态')
+  assert.ok(wxml.includes('团队与考核'), '应有团队与考核子段')
+  assert.ok(wxml.includes('申请与认证'), '应有申请与认证子段')
+  assert.ok(wxml.includes('校园公告'), '应有校园公告子段')
+  assert.ok(team.includes('switchTeamDrillTab'), '应支持切换子段')
+  assert.ok(team.includes('loadTeamDrillTab'), '应按子段懒加载数据')
+  assert.ok(team.includes("tab === 'review'"), '申请与认证只在对应子段加载')
+  assert.ok(team.includes("tab === 'announcements'"), '公告只在对应子段加载')
+})

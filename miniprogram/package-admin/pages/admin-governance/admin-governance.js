@@ -80,6 +80,7 @@ Page({
     spamSamples: [],
     hostApplications: [],
     applicationFilter: 'pending',
+    teamDrillTab: 'team',
     campusAuthTodos: [],
     campusAuthTotal: 0,
 
@@ -590,25 +591,8 @@ Page({
             adminSchools: (schoolsAdminRes && schoolsAdminRes.schools) || []
           })
         } else {
-          // 单校视角 (大主持或总部已下钻某校)：并发拉取该校属地人事与公告
-          const tasks = [
-            this.loadPersonalMonthlyProgress(),
-            (async () => {
-              let grants = []
-              if (this.data.isHq && typeof adminService.listHostGrantsPage === 'function') {
-                const res = await adminService.listHostGrantsPage(schoolId, 0).catch(() => ({ grants: [] }))
-                grants = res.grants || []
-              } else if (this.data.isHq && typeof adminService.listHostGrants === 'function') {
-                grants = await adminService.listHostGrants(schoolId).catch(() => [])
-              }
-              this.setData({ hostGrants: grants || [] })
-            })(),
-            this.loadHostKpis(),
-            (this.data.isBigHost || this.data.isHq) ? this.loadSchoolAnnouncementsAdmin(true) : Promise.resolve(),
-            this.data.isHq ? this.loadHostApplicationsAdmin() : Promise.resolve(),
-            this.data.isHq ? this.loadCampusAuthTodosAdmin() : Promise.resolve()
-          ]
-          await Promise.all(tasks)
+          // 单校视角：按「团队与考核 / 申请与认证 / 校园公告」子段懒加载
+          await this.loadTeamDrillTab()
         }
       } else if (this.data.currentTab === 4) {
         if (typeof adminService.getOperationsDashboard === 'function') {

@@ -176,12 +176,16 @@ module.exports = ({ adminService }) => ({
 
     if (target) {
       this._reportSubTabPinned = true
+      if (spec && spec.tab === 3) {
+        this.setData({ teamDrillTab: (type === 'applications' || type === 'campusAuth') ? 'review' : 'team' })
+      }
       this.setData({ reportSubTab })
       this.openHqSchool({
         currentTarget: {
           dataset: {
             schoolid: target.schoolId,
-            tab: spec.tab
+            tab: spec.tab,
+            teamtab: spec.tab === 3 ? ((type === 'applications' || type === 'campusAuth') ? 'review' : 'team') : ''
           }
         }
       })
@@ -303,6 +307,9 @@ module.exports = ({ adminService }) => ({
         selectedSchoolIndex: idx >= 0 ? idx : 0,
         isHqDrilled: true,
         currentTab: targetTab,
+        teamDrillTab: targetTab === 3 && schoolSummary &&
+          (((schoolSummary.pendingApplications || 0) + (schoolSummary.pendingCampusAuth || 0)) > 0)
+          ? 'review' : 'team',
         schoolSummary,
         reportBadgeCount: (schoolSummary && schoolSummary.pendingReports) || 0
       })
@@ -351,12 +358,14 @@ module.exports = ({ adminService }) => ({
       schoolSummary: fromHome,
       reportBadgeCount: (fromHome && fromHome.pendingReports) || 0
     })
+    const teamTab = e.currentTarget.dataset.teamtab
     const reportTab = e.currentTarget.dataset.reporttab
     if (reportTab === 'ordinary' || reportTab === 'whistle') {
       this._reportSubTabPinned = true
       this.setData({ reportSubTab: reportTab })
     }
     this._rememberScope(schoolId, tab)
+    if (tab === 3) this.setData({ teamDrillTab: ['team', 'review', 'announcements'].includes(teamTab) ? teamTab : 'team' })
     this.loadReportedPosts(schoolId).catch(() => {})
     this.loadCurrentTabData()
   },

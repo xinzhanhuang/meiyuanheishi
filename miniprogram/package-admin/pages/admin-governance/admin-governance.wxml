@@ -1260,6 +1260,24 @@
 
       <!-- 单校大主持视角 / 总部已下钻视角：展示该校专属的人事、考核、申请与校园公告 -->
       <block wx:else>
+        <!-- 团队与公告：三个独立子段，避免人事、审核、公告混在一个长列表 -->
+        <view class="governance-sub-tabs" wx:if="{{isHq}}">
+          <view class="sub-tab-item {{teamDrillTab === 'team' ? 'active' : ''}}" data-tab="team" bindtap="switchTeamDrillTab">
+            <text class="sub-tab-icon">👥</text>
+            <text class="sub-tab-label">团队与考核</text>
+          </view>
+          <view class="sub-tab-item {{teamDrillTab === 'review' ? 'active' : ''}}" data-tab="review" bindtap="switchTeamDrillTab">
+            <text class="sub-tab-icon">📥</text>
+            <text class="sub-tab-label">申请与认证</text>
+          </view>
+          <view class="sub-tab-item {{teamDrillTab === 'announcements' ? 'active' : ''}}" data-tab="announcements" bindtap="switchTeamDrillTab">
+            <text class="sub-tab-icon">📢</text>
+            <text class="sub-tab-label">校园公告</text>
+            <text class="sub-tab-badge" wx:if="{{adminAnnouncements.length > 0}}">{{adminAnnouncements.length}}</text>
+          </view>
+        </view>
+
+        <block wx:if="{{isHq && teamDrillTab === 'team'}}">
         <!-- 1. 本校主持人团队卡片 -->
         <view class="section-container" wx:if="{{isHq}}">
           <view class="section-title-bar">
@@ -1349,6 +1367,9 @@
           <button wx:if="{{bigHostMonthlyHasMore}}" bindtap="loadMoreBigHostMonthlyResults">查看更多</button>
         </view>
 
+        </block>
+
+        <block wx:if="{{isHq && teamDrillTab === 'review'}}">
         <!-- 4. 主持人在线申请待办 (大主持 / 超管) -->
         <view class="section-container" wx:if="{{isHq}}">
           <view class="section-title-bar">
@@ -1464,6 +1485,9 @@
           </view>
         </view>
 
+        </block>
+
+        <block wx:if="{{!isHq || teamDrillTab === 'announcements'}}">
         <!-- 5. 校园公告发布与管理 (含 + 发布新公告半屏弹窗) -->
         <view class="section-container" wx:if="{{isBigHost || isHq}}">
           <view class="section-title-bar ann-title-bar">
@@ -1517,6 +1541,7 @@
             </view>
           </view>
         </view>
+        </block>
       </block>
     </view>
 
