@@ -425,7 +425,41 @@ Page({
     }
 
     // 4. 系统公告/主持人权责变更/月度考核通知：弹窗阅读全文
-    if (type === 'announcement' || type === 'host_grant' || type === 'host_assessment' || type === 'campus_auth') {
+    if (type === 'host_assessment') {
+      const msgItem = currentMsgItem.id ? currentMsgItem : ((this.data.message || []).find(m => m.id === id) || {})
+      const revoked = msgItem.assessmentStatus === 'revoked'
+      wx.showModal({
+        title: msgItem.name || '主持人月度考核通知',
+        content: msgItem.plnr || msgItem.content || '暂无详细内容',
+        showCancel: !revoked,
+        cancelText: '关闭',
+        confirmText: revoked ? '知道了' : '查看考核',
+        success: res => {
+          if (res && res.confirm && !revoked) {
+            wx.navigateTo({ url: '/package-admin/pages/admin-governance/admin-governance?tab=4' })
+          }
+        }
+      })
+      return
+    }
+
+    if (type === 'campus_auth') {
+      const msgItem = currentMsgItem.id ? currentMsgItem : ((this.data.message || []).find(m => m.id === id) || {})
+      wx.showModal({
+        title: msgItem.name || '校园学籍认证通知',
+        content: msgItem.plnr || msgItem.content || '暂无详细内容',
+        cancelText: '关闭',
+        confirmText: '查看认证',
+        success: res => {
+          if (res && res.confirm) {
+            wx.navigateTo({ url: '/pages/my/campus-auth/campus-auth' })
+          }
+        }
+      })
+      return
+    }
+
+    if (type === 'announcement' || type === 'host_grant') {
       const msgItem = currentMsgItem.id ? currentMsgItem : ((this.data.message || []).find(m => m.id === id) || {})
       wx.showModal({
         title: msgItem.name || '系统公告',

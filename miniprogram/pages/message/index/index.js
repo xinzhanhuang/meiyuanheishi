@@ -417,7 +417,39 @@ Page({
     }
 
     // 3. 系统公告、主持人权责变动或考核通知：弹窗阅读
-    if (type === 'announcement' || type === 'host_grant' || type === 'host_assessment' || type === 'campus_auth') {
+    if (type === 'host_assessment') {
+      const revoked = raw.assessmentStatus === 'revoked'
+      wx.showModal({
+        title: raw.name || '主持人月度考核通知',
+        content: raw.plnr || raw.content || '暂无详细内容',
+        showCancel: !revoked,
+        cancelText: '关闭',
+        confirmText: revoked ? '知道了' : '查看考核',
+        success: res => {
+          if (res && res.confirm && !revoked) {
+            wx.navigateTo({ url: '/package-admin/pages/admin-governance/admin-governance?tab=4' })
+          }
+        }
+      })
+      return
+    }
+
+    if (type === 'campus_auth') {
+      wx.showModal({
+        title: raw.name || '校园学籍认证通知',
+        content: raw.plnr || raw.content || '暂无详细内容',
+        cancelText: '关闭',
+        confirmText: '查看认证',
+        success: res => {
+          if (res && res.confirm) {
+            wx.navigateTo({ url: '/pages/my/campus-auth/campus-auth' })
+          }
+        }
+      })
+      return
+    }
+
+    if (type === 'announcement' || type === 'host_grant') {
       wx.showModal({
         title: raw.name || '系统公告',
         content: raw.plnr || raw.content || '暂无详细内容',

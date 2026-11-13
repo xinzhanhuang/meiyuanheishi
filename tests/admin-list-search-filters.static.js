@@ -222,3 +222,13 @@ test('大主持可查看并处理本校普通举报，但不显示举报人', ()
   assert.ok(wxml.includes('handleIgnoreReportedPost'), '大主持可忽略举报')
   assert.ok(moderation.includes("status: 'dismissed'"), '忽略应走 resolveReport dismissed')
 })
+
+test('考核与学籍通知提供安全的下一步跳转', () => {
+  const xiaoxi = fs.readFileSync(path.join(__dirname, '../miniprogram/pages/message/xiaoxi/xiaoxi.js'), 'utf8')
+  const index = fs.readFileSync(path.join(__dirname, '../miniprogram/pages/message/index/index.js'), 'utf8')
+  for (const source of [xiaoxi, index]) {
+    assert.ok(source.includes("assessmentStatus === 'revoked'"), '撤权考核通知不应再跳管理端')
+    assert.ok(source.includes("'/package-admin/pages/admin-governance/admin-governance?tab=4'"), '在职考核通知应跳运营大盘')
+    assert.ok(source.includes("'/pages/my/campus-auth/campus-auth'"), '学籍认证通知应跳认证页')
+  }
+})
