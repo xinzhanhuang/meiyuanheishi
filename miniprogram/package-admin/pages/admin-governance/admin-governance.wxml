@@ -1,16 +1,6 @@
 <page-meta page-style="{{themeStyle}}" />
 <wxs module="adminFilter" src="/utils/admin-filter.wxs" />
 
-<template name="adminSearchBar">
-  <view class="admin-search-bar">
-    <view class="list-search-box">
-      <text class="list-search-icon">🔍</text>
-      <input class="list-search-input" placeholder="{{placeholder}}" value="{{value}}" data-scope="{{scope}}" bindinput="inputAdminListSearch" bindconfirm="inputAdminListSearch" confirm-type="search" placeholder-class="list-search-placeholder" />
-      <text class="list-search-clear" wx:if="{{value}}" data-scope="{{scope}}" bindtap="clearAdminListSearch">✕</text>
-    </view>
-  </view>
-</template>
-
 <template name="adminEmptyState">
   <view class="empty-state">
     <text class="empty-icon">{{icon}}</text>
@@ -507,7 +497,7 @@
             <view class="empty-state-sm">在本校普通帖子详情的“更多”中提交处理建议；这里集中查看已隐藏的帖子。</view>
             <button class="btn-sub" size="mini" bindtap="browseNormalPosts">浏览帖子</button>
           </view>
-          <template is="adminSearchBar" data="{{value: contentSearchKeyword, scope: 'content', placeholder: '搜索违规内容关键词'}}" />
+          <admin-search-bar value="{{contentSearchKeyword}}" scope="content" placeholder="{{'搜索违规内容关键词'}}" bind:change="handleAdminSearchChange" bind:clear="handleAdminSearchClear" />
           <view class="list-filter-row">
             <view class="filter-chip {{contentPostType === 'all' ? 'active' : ''}}" data-type="all" bindtap="selectContentPostType">全部</view>
             <view class="filter-chip {{contentPostType === 'post' ? 'active' : ''}}" data-type="post" bindtap="selectContentPostType">普通帖</view>
@@ -699,7 +689,7 @@
 
       <!-- 视图 B：全网 AI 垃圾样本库 (总部专属维护) -->
       <block wx:if="{{isHq && contentSubTab === 'samples'}}">
-        <template is="adminSearchBar" data="{{value: sampleSearchKeyword, scope: 'sample', placeholder: '搜索样本内容或违规特征'}}" />
+        <admin-search-bar value="{{sampleSearchKeyword}}" scope="sample" placeholder="{{'搜索样本内容或违规特征'}}" bind:change="handleAdminSearchChange" bind:clear="handleAdminSearchClear" />
         <view class="section-container">
           <view class="section-title-bar">
             <view class="title-with-count">
@@ -763,7 +753,7 @@
 
         <!-- 吹哨举报：小主持建议下架 -->
         <block wx:if="{{!isHq || reportSubTab === 'whistle'}}">
-          <template is="adminSearchBar" data="{{value: suggestionSearchKeyword, scope: 'suggestion', placeholder: '搜索吹哨内容或用户'}}" />
+          <admin-search-bar value="{{suggestionSearchKeyword}}" scope="suggestion" placeholder="{{'搜索吹哨内容或用户'}}" bind:change="handleAdminSearchChange" bind:clear="handleAdminSearchClear" />
           <template wx:if="{{adminFilter.isEmpty(aiSuggestions, suggestionSearchKeyword, 'postText,reason,postSummary.nr,userName,nickName')}}" is="adminEmptyState" data="{{size: 'lg', icon: '✅', title: suggestionSearchKeyword ? '没有匹配的建议' : '当前校区暂无吹哨举报', desc: '小主持提交的下架建议会汇总在这里'}}" />
 
           <view class="post-card-v2 todo-card-v2" wx:for="{{adminFilter.filterList(aiSuggestions, suggestionSearchKeyword, 'postText,reason,postSummary.nr,userName,nickName')}}" wx:key="_id">
@@ -806,7 +796,7 @@
 
         <!-- 普通举报：1~9 次，仅总部可见 -->
         <block wx:if="{{(isHq || isBigHost) && reportSubTab === 'ordinary'}}">
-          <template is="adminSearchBar" data="{{value: reportSearchKeyword, scope: 'report', placeholder: '搜索普通举报内容 / 理由 / 学校'}}" />
+          <admin-search-bar value="{{reportSearchKeyword}}" scope="report" placeholder="{{'搜索普通举报内容 / 理由 / 学校'}}" bind:change="handleAdminSearchChange" bind:clear="handleAdminSearchClear" />
 
           <template wx:if="{{adminFilter.isEmpty(reports, reportSearchKeyword, 'postText,reason,authorName,schoolId')}}" is="adminEmptyState" data="{{size: 'lg', icon: '🚨', title: '暂无普通举报', desc: '1~9 次举报会保留在这里；满 10 次自动隐藏后转入违规内容'}}" />
 
@@ -859,7 +849,7 @@
 
       <!-- 单校大主持视角 / 总部已下钻视角：本校待审申诉列表 -->
       <block wx:else>
-        <template is="adminSearchBar" data="{{value: appealSearchKeyword, scope: 'appeal', placeholder: '搜索申诉原因 / 帖子内容 / 用户'}}" />
+        <admin-search-bar value="{{appealSearchKeyword}}" scope="appeal" placeholder="{{'搜索申诉原因 / 帖子内容 / 用户'}}" bind:change="handleAdminSearchChange" bind:clear="handleAdminSearchClear" />
         <template wx:if="{{appeals.length === 0}}" is="adminEmptyState" data="{{size: 'lg', icon: '📝', title: appealSearchKeyword ? '没有匹配的申诉' : '暂无待办申诉', desc: '被处罚同学暂未提交申诉或已全部审结'}}" />
 
         <view class="appeal-card-v2 {{item.postId ? 'appeal-card-post' : 'appeal-card-account'}}" wx:for="{{appeals}}" wx:key="_id">
@@ -1181,7 +1171,7 @@
             <text>全平台院校与审计</text>
           </view>
         </view>
-        <template is="adminSearchBar" data="{{value: teamSearchKeyword, scope: 'team', placeholder: teamSubTab === 'schools' ? '搜索院校或主持人' : '搜索院校 / 城市 / 简介'}}" />
+        <admin-search-bar value="{{teamSearchKeyword}}" scope="team" placeholder="{{teamSubTab === 'schools' ? '搜索院校或主持人' : '搜索院校 / 城市 / 简介'}}" bind:change="handleAdminSearchChange" bind:clear="handleAdminSearchClear" />
 
         <!-- 子分段 1：各院校团队总览卡片列表 -->
         <block wx:if="{{teamSubTab === 'schools'}}">
@@ -1374,7 +1364,7 @@
             <text class="sub-tab-badge" wx:if="{{(adminAnnouncementsTotal || adminAnnouncements.length) > 0}}">{{adminAnnouncementsTotal || adminAnnouncements.length}}</text>
           </view>
         </view>
-        <template is="adminSearchBar" data="{{value: teamSearchKeyword, scope: 'team', placeholder: teamDrillTab === 'team' ? '搜索主持人 / 考核' : (teamDrillTab === 'review' ? '搜索申请 / 学籍认证' : '搜索校园公告')}}" />
+        <admin-search-bar value="{{teamSearchKeyword}}" scope="team" placeholder="{{teamDrillTab === 'team' ? '搜索主持人 / 考核' : (teamDrillTab === 'review' ? '搜索申请 / 学籍认证' : '搜索校园公告')}}" bind:change="handleAdminSearchChange" bind:clear="handleAdminSearchClear" />
 
         <block wx:if="{{isHq && teamDrillTab === 'team'}}">
         <!-- 1. 本校主持人团队卡片 -->
@@ -2107,23 +2097,5 @@
   </view>
 </template>
 
-<!-- 管理员决策：原因标签选择弹窗（替代自由输入） -->
-<view class="reason-sheet-mask" wx:if="{{reasonSheet.show}}" bindtap="closeReasonSheet"></view>
-<view class="reason-sheet" wx:if="{{reasonSheet.show}}" catchtap="noop">
-  <view class="reason-sheet-head">
-    <text class="reason-sheet-title">{{reasonSheet.title}}</text>
-    <text class="reason-sheet-sub" wx:if="{{reasonSheet.subtitle}}">{{reasonSheet.subtitle}}</text>
-  </view>
-  <scroll-view class="reason-sheet-scroll" scroll-y="true">
-    <view class="reason-sheet-tags">
-      <view class="reason-sheet-tag {{reasonSheet.selected[index] ? 'active' : ''}}" wx:for="{{reasonSheet.options}}" wx:key="*this" data-index="{{index}}" bindtap="toggleReasonTag">
-        <text class="reason-tag-check" wx:if="{{reasonSheet.selected[index]}}">✓</text>
-        <text>{{item}}</text>
-      </view>
-    </view>
-  </scroll-view>
-  <view class="reason-sheet-actions">
-    <button class="reason-sheet-btn cancel" bindtap="closeReasonSheet">取消</button>
-    <button class="reason-sheet-btn confirm" bindtap="confirmReasonSheet">{{reasonSheet.confirmText || '确认提交'}}</button>
-  </view>
-</view>
+<!-- 管理员决策：原因标签选择弹窗（组件化） -->
+<admin-reason-sheet show="{{reasonSheet.show}}" title="{{reasonSheet.title}}" subtitle="{{reasonSheet.subtitle}}" options="{{reasonSheet.options}}" confirm-text="{{reasonSheet.confirmText}}" bind:confirm="handleReasonConfirm" bind:cancel="handleReasonCancel" />

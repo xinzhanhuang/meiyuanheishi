@@ -10,10 +10,10 @@ const hostJs = fs.readFileSync(path.join(__dirname, '../cloudfunctions/adminActi
 const userJs = fs.readFileSync(path.join(__dirname, '../cloudfunctions/adminAction/user.js'), 'utf8')
 
 test('内容治理与申诉列表提供搜索和筛选工具栏', () => {
-  assert.ok(wxml.includes('adminSearchBar'), '应存在统一搜索模板')
-  assert.ok(wxml.includes("scope: 'content'"), '内容列表应支持关键词搜索')
+  assert.ok(wxml.includes('<admin-search-bar'), '应存在统一搜索组件')
+  assert.ok(wxml.includes('scope="content"'), '内容列表应支持关键词搜索')
   assert.ok(wxml.includes('selectContentPostType'), '内容列表应支持类型筛选')
-  assert.ok(wxml.includes("scope: 'appeal'"), '申诉列表应支持关键词搜索')
+  assert.ok(wxml.includes('scope="appeal"'), '申诉列表应支持关键词搜索')
   assert.ok(wxml.includes('filter-chip'), '应提供筛选胶囊')
   assert.ok(wxss.includes('.list-search-box'), '应定义搜索框样式')
   assert.ok(wxss.includes('.filter-chip.active'), '应定义筛选选中态样式')
@@ -94,8 +94,8 @@ test('管理员决策统一使用原因标签弹窗，不再弹输入框', () =>
   const shared = fs.readFileSync(path.join(__dirname, '../miniprogram/package-admin/pages/admin-governance/governance-shared.js'), 'utf8')
   const pageJs = fs.readFileSync(path.join(__dirname, '../miniprogram/package-admin/pages/admin-governance/admin-governance.js'), 'utf8')
   assert.equal(shared.includes('editable: true'), false, '决策理由不应再使用可编辑输入弹窗')
-  assert.ok(wxml.includes('reason-sheet-tags'), '决策弹窗应提供标签选择')
-  assert.ok(wxml.includes('confirmReasonSheet'), '决策弹窗应有确认提交')
+  assert.ok(fs.existsSync(path.join(__dirname, '../miniprogram/components/admin-reason-sheet/admin-reason-sheet.wxml')), '决策弹窗应组件化')
+  assert.ok(wxml.includes('bind:confirm="handleReasonConfirm"'), '决策弹窗应有确认事件')
   assert.ok(pageJs.includes('...sharedActions'), '页面应接入统一决策弹窗方法')
   assert.ok(shared.includes('REASON_PRESETS'), '应有分类原因标签库')
   assert.ok(shared.includes('批准申诉'), '申诉通过应有专属标签')
@@ -182,7 +182,7 @@ test('置顶管理并入内容治理，总部与大主持一级 Tab 收敛为 5 
 test('搜索位置统一且卡片按钮不会被文字挤压', () => {
   const samplesStart = wxml.indexOf('视图 B：全网 AI 垃圾样本库')
   const samplesBlock = wxml.slice(samplesStart, wxml.indexOf('</block>', samplesStart))
-  const searchIndex = samplesBlock.indexOf('adminSearchBar')
+  const searchIndex = samplesBlock.indexOf('<admin-search-bar')
   const sectionIndex = samplesBlock.indexOf('class="section-container"')
   assert.ok(searchIndex > -1 && searchIndex < sectionIndex, '样本库搜索应在标题与列表之前')
 
@@ -231,4 +231,13 @@ test('考核与学籍通知提供安全的下一步跳转', () => {
     assert.ok(source.includes("'/package-admin/pages/admin-governance/admin-governance?tab=4'"), '在职考核通知应跳运营大盘')
     assert.ok(source.includes("'/pages/my/campus-auth/campus-auth'"), '学籍认证通知应跳认证页')
   }
+})
+
+test('管理端搜索与决策弹窗已组件化', () => {
+  const json = fs.readFileSync(path.join(__dirname, '../miniprogram/package-admin/pages/admin-governance/admin-governance.json'), 'utf8')
+  assert.ok(json.includes('admin-search-bar'), '应注册统一搜索组件')
+  assert.ok(json.includes('admin-reason-sheet'), '应注册原因选择组件')
+  assert.ok((wxml.match(/<admin-search-bar/g) || []).length >= 7, '所有列表使用搜索组件')
+  assert.equal(wxml.includes('toggleReasonTag'), false, '页面不再保留原因标签内部逻辑')
+  assert.ok(wxml.includes('<admin-reason-sheet'), '页面使用原因选择组件')
 })

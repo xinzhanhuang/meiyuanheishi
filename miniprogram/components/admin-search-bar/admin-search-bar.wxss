@@ -1,0 +1,49 @@
+.asb-bar {
+  padding: 16rpx 0;
+  background: transparent;
+}
+
+.asb-box {
+  display: flex;
+  align-items: center;
+  height: 72rpx;
+  padding: 0 24rpx;
+  border-radius: 16rpx;
+  background: var(--admin-fill, #f1f5f9);
+  box-sizing: border-box;
+}
+
+.asb-icon {
+  width: 36rpx;
+  margin-right: 8rpx;
+  font-size: 26rpx;
+  line-height: 1;
+  text-align: center;
+  flex-shrink: 0;
+}
+
+.asb-input {
+  flex: 1;
+  min-width: 0;
+  height: 72rpx;
+  font-size: 26rpx;
+  color: var(--admin-text, #0f172a);
+}
+
+.asb-placeholder {
+  color: var(--admin-muted, #94a3b8);
+  font-size: 24rpx;
+}
+
+.asb-clear {
+  width: 40rpx;
+  height: 40rpx;
+  line-height: 40rpx;
+  margin-left: 8rpx;
+  border-radius: 50%;
+  background: #e2e8f0;
+  color: var(--admin-text-sub, #64748b);
+  font-size: 22rpx;
+  text-align: center;
+  flex-shrink: 0;
+}

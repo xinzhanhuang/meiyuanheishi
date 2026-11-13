@@ -1,0 +1,98 @@
+.ars-mask {
+  position: fixed;
+  inset: 0;
+  background: rgba(15, 23, 42, 0.45);
+  z-index: 12000;
+}
+
+.ars-sheet {
+  position: fixed;
+  left: 0;
+  right: 0;
+  bottom: 0;
+  z-index: 12001;
+  background: #ffffff;
+  border-radius: 28rpx 28rpx 0 0;
+  padding: 28rpx 24rpx calc(24rpx + env(safe-area-inset-bottom));
+  box-shadow: 0 -8rpx 32rpx rgba(15, 23, 42, 0.12);
+  animation: arsUp 0.22s ease-out;
+}
+
+@keyframes arsUp {
+  from { transform: translateY(100%); }
+  to { transform: translateY(0); }
+}
+
+.ars-head { padding: 0 4rpx 20rpx; }
+
+.ars-title {
+  display: block;
+  font-size: 32rpx;
+  font-weight: 700;
+  color: #0f172a;
+}
+
+.ars-sub {
+  display: block;
+  margin-top: 8rpx;
+  font-size: 24rpx;
+  line-height: 1.5;
+  color: #64748b;
+}
+
+.ars-scroll { max-height: 46vh; }
+
+.ars-tags {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 16rpx;
+  padding: 4rpx;
+}
+
+.ars-tag {
+  display: inline-flex;
+  align-items: center;
+  gap: 6rpx;
+  padding: 14rpx 24rpx;
+  border-radius: 999rpx;
+  background: #f1f5f9;
+  color: #334155;
+  font-size: 26rpx;
+  line-height: 1;
+}
+
+.ars-tag.active {
+  background: #fef2f2;
+  color: #b91c1c;
+  font-weight: 600;
+  box-shadow: inset 0 0 0 2rpx #fca5a5;
+}
+
+.ars-check { font-size: 22rpx; }
+
+.ars-actions {
+  display: flex;
+  gap: 20rpx;
+  margin-top: 28rpx;
+}
+
+.ars-btn {
+  flex: 1;
+  height: 84rpx;
+  line-height: 84rpx;
+  border-radius: 18rpx;
+  font-size: 28rpx;
+  font-weight: 600;
+  text-align: center;
+  margin: 0;
+}
+
+.ars-btn.cancel {
+  background: #f1f5f9;
+  color: #475569;
+}
+
+.ars-btn.confirm {
+  background: #0f172a;
+  color: #ffffff;
+}

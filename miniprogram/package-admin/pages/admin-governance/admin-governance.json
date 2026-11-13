@@ -3,5 +3,9 @@
   "navigationBarBackgroundColor": "#ffffff",
   "navigationBarTextStyle": "black",
   "enablePullDownRefresh": true,
-  "backgroundTextStyle": "dark"
+  "backgroundTextStyle": "dark",
+  "usingComponents": {
+    "admin-search-bar": "/components/admin-search-bar/admin-search-bar",
+    "admin-reason-sheet": "/components/admin-reason-sheet/admin-reason-sheet"
+  }
 }

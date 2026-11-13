@@ -1,0 +1,7 @@
+<view class="asb-bar">
+  <view class="asb-box">
+    <text class="asb-icon">🔍</text>
+    <input class="asb-input" value="{{value}}" placeholder="{{placeholder}}" placeholder-class="asb-placeholder" confirm-type="search" bindinput="onInput" />
+    <text class="asb-clear" wx:if="{{value}}" bindtap="onClear">✕</text>
+  </view>
+</view>

@@ -158,8 +158,23 @@ const sharedActions = {
   },
 
   /**
-   * 通用决策弹窗：用标签选择代替自由输入
-   * 保留 promptAction 名称，所有调用方无需改动
+   * 统一搜索组件事件：转成原有列表搜索处理
+   */
+  handleAdminSearchChange(e) {
+    const detail = (e && e.detail) || {}
+    this.inputAdminListSearch({
+      detail: { value: detail.value || '' },
+      currentTarget: { dataset: { scope: detail.scope || '' } }
+    })
+  },
+
+  handleAdminSearchClear(e) {
+    const detail = (e && e.detail) || {}
+    this.clearAdminListSearch({ currentTarget: { dataset: { scope: detail.scope || '' } } })
+  },
+
+  /**
+   * 统一决策弹窗：标签选择由组件负责，页面只处理结果
    */
   promptAction(title, placeholder, actionFn, options) {
     if (this.data.busy) return Promise.resolve()
@@ -173,43 +188,24 @@ const sharedActions = {
           title: title || '请选择原因',
           subtitle: placeholder || '',
           options: tags,
-          selected: tags.map(() => false),
           confirmText: '确认提交'
         }
       })
     })
   },
 
-  toggleReasonTag(e) {
-    const index = Number(e && e.currentTarget && e.currentTarget.dataset && e.currentTarget.dataset.index)
-    const sheet = this.data.reasonSheet || {}
-    if (!Number.isInteger(index) || !Array.isArray(sheet.options) || index < 0 || index >= sheet.options.length) return
-    const selected = Array.isArray(sheet.selected) ? sheet.selected.slice() : sheet.options.map(() => false)
-    selected[index] = !selected[index]
-    this.setData({ reasonSheet: Object.assign({}, sheet, { selected }) })
-  },
-
-  closeReasonSheet() {
-    const resolve = this._reasonResolve
-    this._reasonResolve = null
-    this._reasonAction = null
-    this.setData({ reasonSheet: { show: false, title: '', subtitle: '', options: [], selected: [] } })
-    if (typeof resolve === 'function') resolve(false)
-  },
-
-  async confirmReasonSheet() {
+  async handleReasonConfirm(e) {
     if (this.data.busy) return
-    const sheet = this.data.reasonSheet || {}
-    const labels = (sheet.options || []).filter((_, index) => sheet.selected && sheet.selected[index])
-    if (!labels.length) {
-      if (typeof wx.showToast === 'function') wx.showToast({ title: '请至少选择一个原因', icon: 'none' })
-      return
-    }
+    const labels = (e && e.detail && e.detail.labels) || []
+    if (!labels.length) return
     const actionFn = this._reasonAction
     const resolve = this._reasonResolve
     this._reasonAction = null
     this._reasonResolve = null
-    this.setData({ reasonSheet: { show: false, title: '', subtitle: '', options: [], selected: [] }, busy: true })
+    this.setData({
+      reasonSheet: { show: false, title: '', subtitle: '', options: [] },
+      busy: true
+    })
     try {
       if (typeof actionFn === 'function') await actionFn(labels.join('；'))
     } catch (err) {
@@ -220,7 +216,14 @@ const sharedActions = {
     }
   },
 
-  noop() {}
+  handleReasonCancel() {
+    const resolve = this._reasonResolve
+    this._reasonResolve = null
+    this._reasonAction = null
+    this.setData({ reasonSheet: { show: false, title: '', subtitle: '', options: [] } })
+    if (typeof resolve === 'function') resolve(false)
+  }
+
 }
 
 module.exports = {

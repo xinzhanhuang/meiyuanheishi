@@ -341,7 +341,7 @@ padding: var(--ui-space-md);
 
 ### 7.5 管理端搜索统一规范
 
-所有管理端搜索统一使用 `adminSearchBar` 模板，位置固定在 **Tab / 子段下方、区块标题与列表之前**。
+所有管理端搜索统一使用 `admin-search-bar` 组件，位置固定在 **Tab / 子段下方、区块标题与列表之前**。
 禁止把搜索放在列表末尾、卡片内部或标题栏右侧。
 
 | 项 | 规范 |
@@ -480,7 +480,7 @@ padding: var(--ui-space-md);
 - 主题注入：`miniprogram/utils/theme.js`
 - 管理端样式：`miniprogram/package-admin/pages/admin-governance/admin-governance.wxss`
 - 空状态模板：`miniprogram/package-admin/pages/admin-governance/admin-governance.wxml`（`adminEmptyState`）
-- 举报/决策原因弹窗：`admin-governance.wxml` 的 `reason-sheet`
+- 原因选择弹窗：`miniprogram/components/admin-reason-sheet/`
 
 ---
 

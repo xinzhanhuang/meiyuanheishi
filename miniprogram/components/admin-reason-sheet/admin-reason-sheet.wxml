@@ -1,0 +1,19 @@
+<view class="ars-mask" wx:if="{{show}}" bindtap="cancel"></view>
+<view class="ars-sheet" wx:if="{{show}}" catchtap="noop">
+  <view class="ars-head">
+    <text class="ars-title">{{title}}</text>
+    <text class="ars-sub" wx:if="{{subtitle}}">{{subtitle}}</text>
+  </view>
+  <scroll-view class="ars-scroll" scroll-y="true">
+    <view class="ars-tags">
+      <view class="ars-tag {{selected[index] ? 'active' : ''}}" wx:for="{{options}}" wx:key="*this" data-index="{{index}}" bindtap="toggle">
+        <text class="ars-check" wx:if="{{selected[index]}}">✓</text>
+        <text>{{item}}</text>
+      </view>
+    </view>
+  </scroll-view>
+  <view class="ars-actions">
+    <button class="ars-btn cancel" bindtap="cancel">取消</button>
+    <button class="ars-btn confirm" bindtap="confirm">{{confirmText}}</button>
+  </view>
+</view>
