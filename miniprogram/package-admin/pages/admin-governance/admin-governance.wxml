@@ -59,7 +59,7 @@
         <view class="stat-divider"></view>
         <view class="stat-col" bindtap="switchTab" data-tab="1">
           <text class="stat-val">{{(isHq && !isHqDrilled) ? (hqTotalSuggestions || 0) : (aiSuggestions.length || 0)}}</text>
-          <text class="stat-name">待办复核</text>
+          <text class="stat-name">吹哨建议</text>
         </view>
         <view class="stat-divider" wx:if="{{isBigHost || isHq}}"></view>
         <view class="stat-col" wx:if="{{isBigHost || isHq}}" bindtap="switchTab" data-tab="2">
@@ -248,7 +248,7 @@
           <text>内容治理</text>
         </view>
         <view class="sub-tab-chip {{currentTab === 1 ? 'active' : ''}}" data-tab="1" bindtap="switchTab">
-          <text>举报待办</text>
+          <text>吹哨建议</text>
           <view class="chip-dot badge-dot" wx:if="{{aiSuggestions.length > 0 || (schoolSummary && schoolSummary.pendingSuggestions > 0)}}"></view>
         </view>
         <view class="sub-tab-chip {{currentTab === 2 ? 'active' : ''}}" data-tab="2" bindtap="switchTab">
@@ -329,7 +329,7 @@
           <view class="overview-todo-chip" data-type="suggestions" bindtap="handleTodoCategoryTap">
             <view class="chip-main">
               <text class="chip-icon">⚠️</text>
-              <text class="chip-title">小主持吹哨</text>
+              <text class="chip-title">吹哨建议</text>
             </view>
             <view class="chip-badge-group">
               <text class="chip-num {{hqTotalSuggestions > 0 ? 'text-warn' : 'text-gray'}}">{{hqTotalSuggestions || 0}}</text>

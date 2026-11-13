@@ -144,16 +144,23 @@ test('big host submits multi-selected reasons through unified dialog to ban post
   assert.equal(navBacks.length, 1)
 })
 
-test('small host more menu exposes both normal report and whistle suggestion', () => {
+test('all host roles keep normal report alongside their governance actions', () => {
   const fs = require('node:fs')
   const path = require('node:path')
   const plate2Wxml = fs.readFileSync(path.join(__dirname, '../miniprogram/pages/plate2/plate2.wxml'), 'utf8')
   const modalWxml = fs.readFileSync(path.join(__dirname, '../miniprogram/components/post-more-modal/post-more-modal.wxml'), 'utf8')
   for (const source of [plate2Wxml, modalWxml]) {
-    const block = source.slice(source.indexOf("hostMenuAction === 'suggestionHostPost'"))
-    const end = block.indexOf('</block>')
-    const segment = block.slice(0, end)
-    assert.ok(segment.includes('举报'), '小主持菜单应保留普通举报')
-    assert.ok(segment.includes('吹哨建议'), '小主持菜单应提供吹哨建议入口')
+    // 小主持：吹哨建议存在
+    const whistle = source.slice(source.indexOf("hostMenuAction === 'suggestionHostPost'"))
+    assert.ok(whistle.slice(0, whistle.indexOf('</block>')).includes('吹哨建议'), '小主持应有吹哨建议')
+    // 举报卡不在任何角色分支内，所有角色都能看到
+    const reportIndex = Math.max(source.lastIndexOf('onOpenReport'), source.lastIndexOf('openReportPopup'))
+    assert.ok(reportIndex > 0, '举报入口应存在')
+    const governanceStart = source.indexOf("hostMenuAction === 'restoreHostPost'")
+    const reportPos = source.indexOf('举报</text>', governanceStart)
+    assert.ok(reportPos > 0, '举报应出现在治理按钮之后且不受角色分支限制')
+    // 发帖人专属按钮仍只对本人可见
+    assert.match(source, /wx:if="\{\{[^"]*isOwner[^"]*\}\}"[^>]*class="more-operate-card"/,
+      '内容修改/状态修改必须保持 isOwner 限制')
   }
 })

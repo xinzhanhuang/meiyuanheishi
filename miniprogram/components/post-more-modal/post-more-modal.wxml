@@ -43,22 +43,17 @@
       </view>
     </block>
     <block wx:elif="{{hostMenuAction === 'suggestionHostPost'}}">
-      <!-- 小主持：普通举报与吹哨建议并存，两种通道职责不同 -->
-      <view class="more-operate-card danger-card" bindtap="onOpenReport">
-        <image class="more-operate-card-icon" src="/images/icon/icon_report.png" mode="aspectFit" />
-        <text class="more-operate-card-text danger-text">举报</text>
-      </view>
       <view class="more-operate-card danger-card" bindtap="onHostAction">
         <text class="more-operate-card-emoji">🚩</text>
         <text class="more-operate-card-text danger-text">吹哨建议</text>
       </view>
     </block>
-    <block wx:else>
-      <view class="more-operate-card danger-card" bindtap="onOpenReport">
-        <image class="more-operate-card-icon" src="/images/icon/icon_report.png" mode="aspectFit" />
-        <text class="more-operate-card-text danger-text">举报</text>
-      </view>
-    </block>
+
+    <!-- 举报：所有用户（含各级管理员）都能看到，与治理动作并存 -->
+    <view class="more-operate-card danger-card" bindtap="onOpenReport">
+      <image class="more-operate-card-icon" src="/images/icon/icon_report.png" mode="aspectFit" />
+      <text class="more-operate-card-text danger-text">举报</text>
+    </view>
 
     <!-- 置顶管理（主持人） -->
     <view wx:if="{{hostCanPin}}" class="more-operate-card host-card" bindtap="onHostPin">
