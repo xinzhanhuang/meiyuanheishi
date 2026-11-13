@@ -126,7 +126,7 @@ test('大主持不能复核自己做出的处罚，申诉标记为待总部复�
 test('主持人申请支持人才库与联系方式复制', () => {
   const team = fs.readFileSync(path.join(__dirname, '../miniprogram/package-admin/pages/admin-governance/governance-team.js'), 'utf8')
   const schoolWxml = fs.readFileSync(path.join(__dirname, '../miniprogram/pages/school-home/school-home.wxml'), 'utf8')
-  assert.ok(wxml.includes('加入人才库'), '管理端应支持把申请人加入人才库')
+  assert.ok(wxml.includes('备选'), '管理端应支持把申请人加入人才库')
   assert.ok(wxml.includes('data-filter="talent"'), '管理端应能筛选人才库')
   assert.ok(wxml.includes('copyApplicationContact'), '管理端应能复制联系方式')
   assert.ok(team.includes("resolveHostApplication(appId, 'talent'"), '人才库动作应调用后端 talent 决策')
@@ -177,4 +177,19 @@ test('置顶管理并入内容治理，总部与大主持一级 Tab 收敛为 5 
   assert.equal(hqPinChip, true, '小主持仍保留置顶一级 Tab')
   assert.ok(wxml.includes("currentTab === 10 && ((isHq && !isHqDrilled) || (isSmallHost && !isBigHost && !isHq))"),
     '置顶一级页仅保留平台大盘与小主持')
+})
+
+test('搜索位置统一且卡片按钮不会被文字挤压', () => {
+  const samplesStart = wxml.indexOf('视图 B：全网 AI 垃圾样本库')
+  const samplesBlock = wxml.slice(samplesStart, wxml.indexOf('</block>', samplesStart))
+  const searchIndex = samplesBlock.indexOf('adminSearchBar')
+  const sectionIndex = samplesBlock.indexOf('class="section-container"')
+  assert.ok(searchIndex > -1 && searchIndex < sectionIndex, '样本库搜索应在标题与列表之前')
+
+  const wxss = fs.readFileSync(path.join(__dirname, '../miniprogram/package-admin/pages/admin-governance/admin-governance.wxss'), 'utf8')
+  assert.ok(wxss.includes('.action-right'), '操作区应固定右侧')
+  assert.ok(/white-space: nowrap/.test(wxss), '按钮文字不应换行')
+  assert.ok(/\.card-actions,[\s\S]*?flex-wrap: wrap/.test(wxss), '多按钮操作区应允许换行')
+  assert.ok(wxml.includes('恢复上架') && wxml.includes('维持下架'), '申诉按钮应精简文案')
+  assert.ok(wxml.includes('采纳</button>') && wxml.includes('驳回</button>'), '举报按钮应精简文案')
 })

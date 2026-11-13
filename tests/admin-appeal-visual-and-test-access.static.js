@@ -29,8 +29,8 @@ test('admin-appeal-visual-and-test-access: WXML 与 JS 支持申诉视觉区分�
   assert.ok(wxml.includes('appeal-badge-pill-account'), 'WXML 须包含账号申诉徽标')
   assert.ok(wxml.includes('todo-user-clamp'), 'WXML 须包含账号申诉主体卡片')
   assert.ok(wxml.includes('bindtap="viewUserProfile"'), 'WXML 须绑定 viewUserProfile 事件')
-  assert.ok(wxml.includes('同意解除限制'), '账号申诉通过按钮须为 同意解除限制')
-  assert.ok(wxml.includes('同意恢复上架'), '帖子申诉通过按钮须为 同意恢复上架')
+  assert.ok(wxml.includes('解除限制'), '账号申诉通过按钮须为 解除限制')
+  assert.ok(wxml.includes('恢复上架'), '帖子申诉通过按钮须为 恢复上架')
 
   // 3. WXSS 中必须有针对账号申诉和用户卡片的样式规则
   assert.ok(wxss.includes('.appeal-card-account'), 'WXSS 须定义 .appeal-card-account')

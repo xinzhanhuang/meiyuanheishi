@@ -5078,3 +5078,83 @@ page {
   text-align: center;
   flex-shrink: 0;
 }
+
+/* ============================================================
+   卡片标题与按钮抗挤压：文字省略、按钮不换行、操作区可换行
+   ============================================================ */
+.section-title-bar {
+  gap: 16rpx;
+}
+
+.section-title-bar .title-with-count {
+  min-width: 0;
+  flex: 1;
+}
+
+.section-heading {
+  min-width: 0;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+.section-title-bar .btn-create-ann {
+  flex-shrink: 0;
+}
+
+.card-actions,
+.ann-actions-v2,
+.appeal-actions-v2,
+.todo-actions-v2 {
+  flex-wrap: wrap;
+  gap: 12rpx;
+}
+
+.post-actions-v2 {
+  gap: 12rpx;
+}
+
+.action-left {
+  flex: 1;
+  min-width: 0;
+  overflow: hidden;
+  white-space: nowrap;
+  text-overflow: ellipsis;
+}
+
+.action-right {
+  flex-shrink: 0;
+}
+
+.action-right button,
+.ann-actions-v2 button,
+.appeal-actions-v2 button,
+.todo-actions-v2 button,
+.card-actions button {
+  flex-shrink: 0;
+  white-space: nowrap;
+}
+
+.btn-sub,
+.btn-primary,
+.btn-danger,
+.btn-confirm,
+.btn-cancel,
+.btn-appeal-approve,
+.btn-appeal-reject,
+.btn-todo-danger,
+.btn-todo-ignore,
+.btn-sample-v2,
+.btn-restore-v2,
+.btn-create-ann,
+.btn-edit-school,
+.btn-revoke,
+.btn-school-act,
+.btn-action-edit,
+.btn-action-offline,
+.btn-action-online,
+.btn-cancel-pin {
+  white-space: nowrap;
+  overflow: hidden;
+  text-overflow: ellipsis;
+}
