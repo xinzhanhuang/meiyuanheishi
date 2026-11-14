@@ -51,8 +51,7 @@
     <view class="sh-pin-section">
       <view class="sh-section-head">
         <text class="sh-section-title">置顶管理</text>
-        <text class="sh-section-sub" wx:if="{{roleInfo.isHq}}">总部不限次</text>
-        <text class="sh-section-sub" wx:else>本周剩余 {{pinQuota.remaining === null || pinQuota.remaining === undefined ? '-' : pinQuota.remaining}} 次</text>
+        <text class="sh-section-sub" wx:if="{{!roleInfo.isHq}}">本周剩余 {{pinQuota.remaining === null || pinQuota.remaining === undefined ? '-' : pinQuota.remaining}} 次</text>
         <view class="sh-ann-history" bindtap="openPinHistory"><text class="sh-ann-btn-text">历史置顶</text></view>
       </view>
       <view class="sh-pin-loading" wx:if="{{pinLoading}}">正在加载置顶…</view>
@@ -74,7 +73,7 @@
     </view>
 
 
-    <admin-empty-state icon="🏫" title="院校范围已锁定" desc="本页所有操作只影响当前院校" />
+    <view class="sh-scope-mark">🏫</view>
   </block>
 
   <view class="ui-sheet-mask" wx:if="{{announcementHistoryShow}}" bindtap="closeAnnouncementHistory" catchtouchmove="true">

@@ -551,3 +551,11 @@ test('院校首页顶部操作按钮使用 view 触发布局，避免原生 butt
   assert.ok(wxml.includes('<view class="sh-ann-history" bindtap="openPinHistory">'), '历史置顶应使用 view')
   assert.equal(wxml.includes('<button class="sh-ann-create"'), false, '不再使用原生 button')
 })
+
+test('院校首页去掉范围提示文字和总部不限次说明', () => {
+  const wxml = fs.readFileSync(path.join(__dirname, '../miniprogram/package-admin/pages/admin-school-home/admin-school-home.wxml'), 'utf8')
+  assert.equal(wxml.includes('院校范围已锁定'), false, '去掉院校范围提示')
+  assert.equal(wxml.includes('本页所有操作只影响当前院校'), false, '去掉范围说明')
+  assert.ok(wxml.includes('sh-scope-mark'), '保留底部院校图标')
+  assert.equal(wxml.includes('总部不限次'), false, '去掉总部不限次文案')
+})
