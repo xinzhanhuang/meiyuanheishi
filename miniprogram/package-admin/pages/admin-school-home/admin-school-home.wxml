@@ -11,6 +11,7 @@
 
     <admin-card class="sh-entry" bindtap="openGovernance">
       <view class="sh-entry-row">
+        <view class="sh-entry-dot" wx:if="{{governancePending > 0}}"></view>
         <view class="sh-entry-info">
           <text class="sh-entry-title">院校治理</text>
           <text class="sh-entry-desc">内容治理 · 举报 · 申诉</text>
@@ -21,6 +22,7 @@
 
     <admin-card class="sh-entry" bindtap="openOperation">
       <view class="sh-entry-row">
+        <view class="sh-entry-dot" wx:if="{{operationPending > 0}}"></view>
         <view class="sh-entry-info">
           <text class="sh-entry-title">院校运营</text>
           <text class="sh-entry-desc">团队 · 申请认证</text>

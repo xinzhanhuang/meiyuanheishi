@@ -220,6 +220,38 @@ async function getOperationsDashboard(event, actor, roleRecords, requestId) {
   const reportsRes = await db.collection('ss').where(schoolWhere(activeSchoolId, { 'ss_xx.jubao.1': _.gt(0) })).count().catch(() => ({ total: 0 }))
   const aiRisksRes = await db.collection('moderation_suggestions').where(schoolWhere(activeSchoolId, { createdAt: _.gte(start) })).count().catch(() => ({ total: 0 }))
 
+  // 与治理页待办口径保持一致：未处理帖子举报 + 未处理评论举报 + 待复议申诉
+  const safeCount = (collectionName, query) => {
+    try {
+      return db.collection(collectionName).where(query).count().catch(() => ({ total: 0 }))
+    } catch (_) {
+      return Promise.resolve({ total: 0 })
+    }
+  }
+  let pendingPostReportsPromise = Promise.resolve(reportsRes)
+  if (typeof _.or === 'function' && typeof _.and === 'function') {
+    const reportStatusPending = typeof _.exists === 'function'
+      ? _.or([{ 'ss_xx.reportStatus': _.exists(false) },
+        { 'ss_xx.reportStatus': null }, { 'ss_xx.reportStatus': 'pending' }])
+      : _.or([{ 'ss_xx.reportStatus': _.in([null, 'pending']) },
+        { 'ss_xx.reportStatus': 'pending' }])
+    pendingPostReportsPromise = safeCount('ss', schoolWhere(activeSchoolId, _.and([
+      { 'ss_xx.jubao.1': _.gt(0) },
+      reportStatusPending
+    ])))
+  }
+  const [pendingPostReportsRes, pendingCommentReportsRes, pendingAppealsRes,
+    pendingApplicationsRes, pendingCampusAuthRes, pendingSuggestionsRes,
+    assessmentErrorsRes] = await Promise.all([
+    pendingPostReportsPromise,
+    safeCount('comment_reports', { schoolId: activeSchoolId, status: 'pending' }),
+    safeCount('appeals', { schoolId: activeSchoolId, status: 'pending' }),
+    safeCount('host_applications', { schoolId: activeSchoolId, status: 'pending' }),
+    safeCount('campus_auth', { schoolId: activeSchoolId, status: 'pending' }),
+    safeCount('moderation_suggestions', { schoolId: activeSchoolId, status: 'pending' }),
+    safeCount('host_assessments', { schoolId: activeSchoolId, status: 'verification_required' })
+  ])
+
   const totalRefRes = await db.collection('host_referral_events').where({ schoolId: activeSchoolId }).count().catch(() => ({ total: 0 }))
   const activeRefRes = await db.collection('host_referral_events').where({ schoolId: activeSchoolId, hasActiveBehavior: true }).count().catch(() => ({ total: 0 }))
   const totalRefs = totalRefRes.total || 0
@@ -290,8 +322,16 @@ async function getOperationsDashboard(event, actor, roleRecords, requestId) {
     },
     governanceStats: {
       totalReports: reportsRes.total || 0,
+      pendingReports: (pendingPostReportsRes.total || 0) + (pendingCommentReportsRes.total || 0),
+      pendingAppeals: pendingAppealsRes.total || 0,
+      pendingSuggestions: pendingSuggestionsRes.total || 0,
       aiRiskDetected: aiRisksRes.total || 0,
       hiddenCount: hiddenPostsRes.total || 0
+    },
+    operationStats: {
+      pendingApplications: pendingApplicationsRes.total || 0,
+      pendingCampusAuth: pendingCampusAuthRes.total || 0,
+      assessmentErrors: assessmentErrorsRes.total || 0
     },
     growthStats: {
       totalReferrals: totalRefs,

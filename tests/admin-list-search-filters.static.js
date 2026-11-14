@@ -673,3 +673,14 @@ test('历史公告编辑/上下线按钮小字居中，编辑读取历史列表�
   assert.ok(/\.sh-history-btn[^}]*font-size: 20rpx/.test(wxss), '历史公告按钮字号应为 20rpx')
   assert.ok(/\.sh-history-btn[^}]*justify-content: center/.test(wxss), '历史公告按钮文字应居中')
 })
+
+test('院校首页待处理计数来自真实待办，并给治理/运营入口加红点', () => {
+  const ops = fs.readFileSync(path.join(__dirname, '../cloudfunctions/adminAction/ops.js'), 'utf8')
+  const js = fs.readFileSync(path.join(__dirname, '../miniprogram/package-admin/pages/admin-school-home/admin-school-home.js'), 'utf8')
+  const wxml = fs.readFileSync(path.join(__dirname, '../miniprogram/package-admin/pages/admin-school-home/admin-school-home.wxml'), 'utf8')
+  assert.ok(ops.includes('pendingReports: (pendingPostReportsRes.total || 0) + (pendingCommentReportsRes.total || 0)'), '后端应返回待处理举报数')
+  assert.ok(ops.includes('pendingAppeals: pendingAppealsRes.total || 0'), '后端应返回待复议申诉数')
+  assert.ok(ops.includes('operationStats'), '后端应返回运营待办数')
+  assert.ok(js.includes('governance.pendingReports') && js.includes('governance.pendingAppeals'), '前端应读取待办字段')
+  assert.ok(wxml.includes('wx:if="{{governancePending > 0}}"') && wxml.includes('wx:if="{{operationPending > 0}}"'), '两个入口应按待办显示红点')
+})

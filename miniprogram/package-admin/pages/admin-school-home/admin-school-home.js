@@ -9,6 +9,7 @@ Page({
     schoolId: '',
     schoolName: '',
     metrics: { users: 0, posts: 0, reports: 0, appeals: 0 },
+    governancePending: 0, operationPending: 0,
     pinQuota: {}, currentPin: null, pinHistory: [], pinLoading: true,
     currentAnnouncement: null, announcementsLoading: true,
     announcementHistory: [], announcementHistoryShow: false, announcementHistoryLoading: false, announcementHistoryHasMore: false, announcementHistorySkip: 0, announcementHistoryTotal: 0,
@@ -69,15 +70,24 @@ Page({
       const users = selected.userStats || {}
       const content = selected.contentStats || {}
       const governance = selected.governanceStats || {}
+      const operation = selected.operationStats || {}
+      const governancePending = Number(governance.pendingReports || 0) +
+        Number(governance.pendingAppeals || 0) +
+        Number(governance.pendingSuggestions || 0)
+      const operationPending = Number(operation.pendingApplications || 0) +
+        Number(operation.pendingCampusAuth || 0) +
+        Number(operation.assessmentErrors || 0)
       this.setData({
         loading: false,
         schoolName: selected.schoolName || selected.name || this.data.schoolName,
         metrics: {
           users: Number(users.totalUsers || users.userCount || 0),
           posts: Number(content.totalPosts || content.postCount || 0),
-          reports: Number(governance.pendingReports || governance.reportCount || 0),
-          appeals: Number(governance.pendingAppeals || governance.appealCount || 0)
+          reports: Number(governance.pendingReports || 0),
+          appeals: Number(governance.pendingAppeals || 0)
         },
+        governancePending,
+        operationPending,
         pinQuota,
         currentPin,
         pinHistory,

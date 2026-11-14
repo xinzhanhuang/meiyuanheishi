@@ -6,7 +6,7 @@
 .sh-num { font-size: 32rpx; font-weight: 700; color: #0f172a; }
 .sh-label { margin-top: 6rpx; font-size: 20rpx; color: #64748b; }
 .sh-entry { display: block; }
-.sh-entry-row { display: flex; align-items: center; justify-content: space-between; gap: 16rpx; }
+.sh-entry-row { position: relative; display: flex; align-items: center; justify-content: space-between; gap: 16rpx; }
 .sh-entry-info { min-width: 0; }
 .sh-entry-title { display: block; font-size: 30rpx; font-weight: 700; color: #0f172a; }
 .sh-entry-desc { display: block; margin-top: 6rpx; font-size: 22rpx; color: #64748b; }
@@ -82,3 +82,5 @@
   border-radius: 8rpx; background: #f1f5f9; color: #475569; font-size: 20rpx; line-height: 1; flex-shrink: 0;
 }
 .sh-history-btn.danger { background: #fef2f2; color: #b91c1c; }
+
+.sh-entry-dot { position: absolute; top: 0; right: 0; width: 14rpx; height: 14rpx; border-radius: 50%; background: #ef4444; box-shadow: 0 0 0 4rpx #fff; }
