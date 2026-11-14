@@ -255,10 +255,7 @@
   <!-- 页面主体内容区 -->
   <view class="content-body">
     <!-- 加载中指示器 (切换 Tab 时清晰居中展示，杜绝下方露出旧数据) -->
-    <view class="loading-state" wx:if="{{loading}}">
-      <view class="spinner"></view>
-      <text>正在拉取最新治理数据…</text>
-    </view>
+    <admin-loading wx:if="{{loading}}" text="正在拉取最新治理数据…" />
 
     <!-- 业务 Tab 内容区 (仅在加载完成后渲染呈现) -->
     <view class="tab-content-container" wx:if="{{!loading}}">

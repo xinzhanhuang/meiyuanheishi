@@ -9,7 +9,7 @@ test('governance tab contents are cleanly gated under !loading to avoid showing 
   const wxml = fs.readFileSync(path.join(root, 'miniprogram/package-admin/pages/admin-governance/admin-governance.wxml'), 'utf8')
 
   // 1. 存在 loading-state 指示器
-  assert.ok(wxml.includes('class="loading-state" wx:if="{{loading}}"'))
+  assert.ok(wxml.includes('<admin-loading wx:if="{{loading}}"'))
 
   // 2. tab 业务内容区被 tab-content-container 且 wx:if="{{!loading}}" 保护
   assert.match(wxml, /class="tab-content-container"\s+wx:if="\{\{!loading\}\}"/)

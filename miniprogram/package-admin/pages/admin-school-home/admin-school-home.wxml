@@ -1,6 +1,6 @@
 <admin-page-shell show-header="{{false}}">
   <view class="sh-top-gap"></view>
-  <view class="sh-loading" wx:if="{{loading}}">正在加载院校数据…</view>
+  <admin-loading wx:if="{{loading}}" text="正在加载院校数据…" />
   <block wx:else>
     <view class="sh-metrics">
       <view class="sh-metric"><text class="sh-num">{{metrics.users}}</text><text class="sh-label">本校用户</text></view>
@@ -37,7 +37,7 @@
           <view class="sh-ann-history" bindtap="openAnnouncementHistory"><text class="sh-ann-btn-text">历史公告</text></view>
         </view>
       </view>
-      <view class="sh-inline-empty" wx:if="{{announcementsLoading}}">公告加载中…</view>
+      <admin-loading wx:if="{{announcementsLoading}}" compact text="公告加载中…" />
       <admin-card wx:elif="{{currentAnnouncement}}">
         <view class="sh-ann-head">
           <text class="sh-ann-title">{{currentAnnouncement.title}}</text>
@@ -54,7 +54,7 @@
         <text class="sh-section-sub" wx:if="{{!roleInfo.isHq}}">本周剩余 {{pinQuota.remaining === null || pinQuota.remaining === undefined ? '-' : pinQuota.remaining}} 次</text>
         <view class="sh-ann-history" bindtap="openPinHistory"><text class="sh-ann-btn-text">历史置顶</text></view>
       </view>
-      <view class="sh-pin-loading" wx:if="{{pinLoading}}">正在加载置顶…</view>
+      <admin-loading wx:if="{{pinLoading}}" compact text="正在加载置顶…" />
       <admin-card wx:elif="{{currentPin}}">
         <view class="sh-pin-head">
           <text class="sh-pin-status">当前生效置顶</text>
@@ -94,7 +94,7 @@
             <button class="sh-pin-btn" size="mini" data-id="{{item._id || item.id}}" data-status="{{item.status === 'active' ? 'offline' : 'active'}}" bindtap="toggleAnnouncement">{{item.status === 'active' ? '下线' : '上线'}}</button>
           </view>
         </view>
-        <view class="sh-history-tip" wx:if="{{announcementHistoryLoading}}">加载中…</view>
+        <admin-loading wx:if="{{announcementHistoryLoading}}" compact text="加载中…" />
         <view class="sh-history-tip" wx:elif="{{!announcementHistoryHasMore && announcementHistory.length}}">没有更多了</view>
         <view class="sh-history-tip" wx:elif="{{!announcementHistory.length}}">暂无历史公告</view>
       </scroll-view>

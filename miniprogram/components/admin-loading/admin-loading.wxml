@@ -1,0 +1,4 @@
+<view class="al-wrap {{compact ? 'compact' : ''}}">
+  <image class="al-img" src="/images/loading2.gif" mode="aspectFit"></image>
+  <text class="al-text" wx:if="{{text}}">{{text}}</text>
+</view>

@@ -613,3 +613,15 @@ test('治理页头部四角圆角，Tab 与按钮改为轻微圆角', () => {
   assert.ok(/\.ast\s*\{[^}]*border-radius: 10rpx/.test(tabs), '内容子段应轻微圆角')
   assert.ok(/\.governance-page button[^}]*border-radius: 10rpx/.test(wxss), '页面按钮应轻微圆角')
 })
+
+test('管理端加载统一使用项目 loading2.gif 组件', () => {
+  const app = JSON.parse(fs.readFileSync(path.join(__dirname, '../miniprogram/app.json'), 'utf8'))
+  assert.equal(app.usingComponents['admin-loading'], '/components/admin-loading/admin-loading', '应全局注册 admin-loading')
+  const pages = ['admin-workbench', 'admin-governance', 'admin-school-home', 'admin-schools', 'admin-audit', 'admin-operation', 'ai-operations']
+  for (const name of pages) {
+    const wxml = fs.readFileSync(path.join(__dirname, `../miniprogram/package-admin/pages/${name}/${name}.wxml`), 'utf8')
+    assert.ok(wxml.includes('<admin-loading'), `${name} 应使用统一加载组件`)
+  }
+  const loading = fs.readFileSync(path.join(__dirname, '../miniprogram/components/admin-loading/admin-loading.wxml'), 'utf8')
+  assert.ok(loading.includes('/images/loading2.gif'), '加载动图应使用项目 loading2.gif')
+})

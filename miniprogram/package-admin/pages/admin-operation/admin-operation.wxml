@@ -1,7 +1,7 @@
 <admin-page-shell show-header="{{false}}">
   <view class="op-top-gap"></view>
   <admin-sub-tabs items="{{tabs}}" active="{{tab}}" bind:change="switchTab" />
-  <view class="op-loading" wx:if="{{loading}}">正在加载…</view>
+  <admin-loading wx:if="{{loading}}" text="正在加载…" />
   <block wx:else>
     <block wx:if="{{tab === 'team'}}">
       <view class="op-inline-form">

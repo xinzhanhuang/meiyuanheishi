@@ -1,7 +1,6 @@
 @import "../../../components/admin-announcement-sheet/admin-announcement-sheet.wxss";
 @import "../../../styles/tokens.wxss";
 .sh-top-gap { height: 24rpx; }
-.sh-loading { padding: 100rpx 0; text-align: center; color: #64748b; font-size: 24rpx; }
 .sh-metrics { display: grid; grid-template-columns: repeat(4, 1fr); gap: 12rpx; margin-bottom: 20rpx; }
 .sh-metric { display: flex; flex-direction: column; align-items: center; padding: 22rpx 8rpx; border-radius: 18rpx; background: #fff; border: 1rpx solid #eef2f6; }
 .sh-num { font-size: 32rpx; font-weight: 700; color: #0f172a; }
@@ -17,7 +16,6 @@
 .sh-section-head { display: flex; align-items: center; justify-content: space-between; gap: 12rpx; padding: 0 4rpx 12rpx; }
 .sh-section-title { font-size: 28rpx; font-weight: 700; color: #0f172a; }
 .sh-section-sub { font-size: 20rpx; color: #94a3b8; }
-.sh-pin-loading { padding: 28rpx 0; text-align: center; color: #94a3b8; font-size: 22rpx; }
 .sh-pin-head { display: flex; align-items: center; justify-content: space-between; gap: 12rpx; }
 .sh-pin-status { font-size: 24rpx; font-weight: 700; color: #16a34a; }
 .sh-pin-time { font-size: 20rpx; color: #94a3b8; }

@@ -1,3 +1,4 @@
+<admin-loading wx:if="{{loading}}" text="正在加载 AI 运营数据…" />
 <view class="ai-page" wx:if="{{!loading && isHq}}">
   <!-- 顶部状态看板 -->
   <view class="ai-header-card">

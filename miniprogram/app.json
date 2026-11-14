@@ -1,6 +1,7 @@
 {
   "usingComponents": {
-    "custom-modal": "/components/custom-modal/custom-modal"
+    "custom-modal": "/components/custom-modal/custom-modal",
+    "admin-loading": "/components/admin-loading/admin-loading"
   },
   "pages": [
     "pages/index/index",

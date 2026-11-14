@@ -1,6 +1,5 @@
 @import "../../../styles/tokens.wxss";
 .op-top-gap { height: 24rpx; }
-.op-loading { padding: 80rpx 0; text-align: center; color: #64748b; font-size: 24rpx; }
 .op-section-title { display: block; margin: 8rpx 4rpx 14rpx; font-size: 28rpx; font-weight: 700; color: #0f172a; }
 .op-head { display: flex; align-items: center; justify-content: space-between; margin-bottom: 12rpx; }
 .op-head .op-section-title { margin: 0; }
