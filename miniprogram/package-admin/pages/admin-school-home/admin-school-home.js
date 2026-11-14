@@ -11,6 +11,8 @@ Page({
     metrics: { users: 0, posts: 0, reports: 0, appeals: 0 },
     pinQuota: {}, currentPin: null, pinHistory: [], pinLoading: true,
     announcements: [],
+    announcementHistory: [], announcementHistoryShow: false, announcementHistoryLoading: false, announcementHistoryHasMore: false, announcementHistorySkip: 0, announcementHistoryTotal: 0,
+    pinHistoryShow: false, pinHistoryVisible: 10,
     announcementModal: { show: false, mode: 'create', form: { title: '', content: '' } },
     roleInfo: null
   },
@@ -41,10 +43,9 @@ Page({
   async loadSummary() {
     this.setData({ loading: true })
     try {
-      const [dash, pinRes, annRes] = await Promise.all([
+      const [dash, pinRes] = await Promise.all([
         adminService.getOperationsDashboard(this.data.schoolId).catch(() => null),
-        adminService.listHostPinHistory(this.data.schoolId).catch(() => null),
-        adminService.listSchoolAnnouncementsAdmin(this.data.schoolId, 0, 20).catch(() => null)
+        adminService.listHostPinHistory(this.data.schoolId).catch(() => null)
       ])
       const selected = (dash && (dash.selectedSchool || dash)) || {}
       const pinData = (pinRes && pinRes.data) || pinRes || {}
@@ -79,16 +80,15 @@ Page({
         pinQuota,
         currentPin,
         pinHistory,
-        pinLoading: false,
-        announcements: ((annRes && annRes.announcements) || []).map(item => Object.assign({}, item, {
-          createdAtText: item.createdAt ? new Date(Number(item.createdAt)).toLocaleString() : ''
-        }))
+        pinLoading: false
       })
       this.applyTitle(this.data.schoolName)
     } catch (_) {
       this.setData({ loading: false, pinLoading: false })
     }
   },
+
+  noop() {},
 
   viewPinPost(e) {
     const ds = (e && e.currentTarget && e.currentTarget.dataset) || {}
@@ -102,6 +102,53 @@ Page({
     if (ds.urls && ds.urls.length && typeof wx.previewImage === 'function') {
       wx.previewImage({ current: ds.current || ds.urls[0], urls: ds.urls })
     }
+  },
+
+  async openAnnouncementHistory() {
+    this.setData({ announcementHistoryShow: true, announcementHistory: [], announcementHistorySkip: 0, announcementHistoryHasMore: true, announcementHistoryTotal: 0 })
+    await this.loadAnnouncementHistory(true)
+  },
+
+  closeAnnouncementHistory() {
+    this.setData({ announcementHistoryShow: false })
+  },
+
+  async loadAnnouncementHistory(reset) {
+    if (this.data.announcementHistoryLoading) return
+    const skip = reset ? 0 : this.data.announcementHistorySkip
+    this.setData({ announcementHistoryLoading: true })
+    try {
+      const res = await adminService.listSchoolAnnouncementsAdmin(this.data.schoolId, skip, 20)
+      const list = (res.announcements || []).map(item => Object.assign({}, item, {
+        createdAtText: item.createdAt ? new Date(Number(item.createdAt)).toLocaleString() : ''
+      }))
+      this.setData({
+        announcementHistory: reset ? list : this.data.announcementHistory.concat(list),
+        announcementHistorySkip: skip + list.length,
+        announcementHistoryHasMore: Boolean(res.hasMore),
+        announcementHistoryTotal: res.total || (skip + list.length),
+        announcementHistoryLoading: false
+      })
+    } catch (_) {
+      this.setData({ announcementHistoryLoading: false, announcementHistoryHasMore: false })
+    }
+  },
+
+  loadMoreAnnouncementHistory() {
+    if (this.data.announcementHistoryHasMore) this.loadAnnouncementHistory(false)
+  },
+
+  openPinHistory() {
+    this.setData({ pinHistoryShow: true, pinHistoryVisible: 10 })
+  },
+
+  closePinHistory() {
+    this.setData({ pinHistoryShow: false })
+  },
+
+  loadMorePinHistory() {
+    if (this.data.pinHistoryVisible >= this.data.pinHistory.length) return
+    this.setData({ pinHistoryVisible: this.data.pinHistoryVisible + 10 })
   },
 
   openCreateAnnouncement() {
@@ -141,6 +188,7 @@ Page({
       wx.showToast({ title: '已保存', icon: 'success' })
       this.closeAnnouncement()
       this.loadSummary()
+      if (this.data.announcementHistoryShow) this.loadAnnouncementHistory(true)
     } catch (_) {
       wx.showToast({ title: '保存失败', icon: 'none' })
     }
@@ -153,6 +201,7 @@ Page({
       await adminService.setSchoolAnnouncementStatus(id, status, status === 'offline' ? '院校下线' : '重新上线')
       wx.showToast({ title: '已更新', icon: 'success' })
       this.loadSummary()
+      if (this.data.announcementHistoryShow) this.loadAnnouncementHistory(true)
     } catch (_) {
       wx.showToast({ title: '操作失败', icon: 'none' })
     }

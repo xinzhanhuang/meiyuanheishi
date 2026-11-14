@@ -32,20 +32,11 @@
     <view class="sh-ann-section">
       <view class="sh-section-head">
         <text class="sh-section-title">校园公告</text>
-        <button class="sh-ann-create" size="mini" bindtap="openCreateAnnouncement">发布公告</button>
+        <view class="sh-section-actions">
+          <button class="sh-ann-create" size="mini" bindtap="openCreateAnnouncement">发布公告</button>
+          <button class="sh-ann-history" size="mini" bindtap="openAnnouncementHistory">历史公告</button>
+        </view>
       </view>
-      <view class="sh-ann-empty" wx:if="{{announcements.length === 0}}">暂无校园公告</view>
-      <admin-card wx:for="{{announcements}}" wx:key="_id">
-        <view class="sh-ann-head">
-          <text class="sh-ann-title">{{item.title}}</text>
-          <text class="sh-ann-status {{item.status === 'active' ? 'ok' : ''}}">{{item.status === 'active' ? '生效中' : '已下线'}}</text>
-        </view>
-        <text class="sh-ann-content">{{item.content}}</text>
-        <view class="sh-ann-actions">
-          <button class="sh-pin-btn" size="mini" data-id="{{item._id || item.id}}" bindtap="openEditAnnouncement">编辑</button>
-          <button class="sh-pin-btn" size="mini" data-id="{{item._id || item.id}}" data-status="{{item.status === 'active' ? 'offline' : 'active'}}" bindtap="toggleAnnouncement">{{item.status === 'active' ? '下线' : '上线'}}</button>
-        </view>
-      </admin-card>
     </view>
 
     <view class="sh-pin-section">
@@ -53,6 +44,7 @@
         <text class="sh-section-title">置顶管理</text>
         <text class="sh-section-sub" wx:if="{{roleInfo.isHq}}">总部不限次</text>
         <text class="sh-section-sub" wx:else>本周剩余 {{pinQuota.remaining === null || pinQuota.remaining === undefined ? '-' : pinQuota.remaining}} 次</text>
+        <button class="sh-ann-history" size="mini" bindtap="openPinHistory">历史置顶</button>
       </view>
       <view class="sh-pin-loading" wx:if="{{pinLoading}}">正在加载置顶…</view>
       <admin-card wx:elif="{{currentPin}}">
@@ -70,18 +62,57 @@
         </view>
       </admin-card>
       <admin-empty-state wx:else icon="📌" title="当前院校暂无置顶" desc="可在帖子详情中选择置顶" />
-      <view class="sh-pin-history" wx:if="{{roleInfo.isHq && pinHistory.length}}">
-        <text class="sh-pin-history-title">历史置顶</text>
-        <view class="sh-pin-history-row" wx:for="{{pinHistory}}" wx:key="_id" data-postid="{{item.postId}}" bindtap="viewPinPost">
-          <text class="sh-pin-history-text">{{item.postText || '历史帖子'}}</text>
-          <text class="sh-pin-history-time">{{item.createdAtText}}</text>
-        </view>
-      </view>
     </view>
 
 
     <admin-empty-state icon="🏫" title="院校范围已锁定" desc="本页所有操作只影响当前院校" />
   </block>
+
+  <view class="ui-sheet-mask" wx:if="{{announcementHistoryShow}}" bindtap="closeAnnouncementHistory" catchtouchmove="true">
+    <view class="ui-sheet sh-history-sheet" catchtap="noop">
+      <view class="ui-sheet-handle"></view>
+      <view class="sh-history-head">
+        <text class="sh-history-title">历史公告</text>
+        <text class="sh-history-close" bindtap="closeAnnouncementHistory">✕</text>
+      </view>
+      <scroll-view class="sh-history-body" scroll-y="true" bindscrolltolower="loadMoreAnnouncementHistory" lower-threshold="80">
+        <view class="sh-history-item" wx:for="{{announcementHistory}}" wx:key="_id">
+          <view class="sh-ann-head">
+            <text class="sh-ann-title">{{item.title}}</text>
+            <text class="sh-ann-status {{item.status === 'active' ? 'ok' : ''}}">{{item.status === 'active' ? '生效中' : '已下线'}}</text>
+          </view>
+          <text class="sh-ann-content">{{item.content}}</text>
+          <view class="sh-ann-actions">
+            <text class="sh-history-time">{{item.createdAtText}}</text>
+            <button class="sh-pin-btn" size="mini" data-id="{{item._id || item.id}}" bindtap="openEditAnnouncement">编辑</button>
+            <button class="sh-pin-btn" size="mini" data-id="{{item._id || item.id}}" data-status="{{item.status === 'active' ? 'offline' : 'active'}}" bindtap="toggleAnnouncement">{{item.status === 'active' ? '下线' : '上线'}}</button>
+          </view>
+        </view>
+        <view class="sh-history-tip" wx:if="{{announcementHistoryLoading}}">加载中…</view>
+        <view class="sh-history-tip" wx:elif="{{!announcementHistoryHasMore && announcementHistory.length}}">没有更多了</view>
+        <view class="sh-history-tip" wx:elif="{{!announcementHistory.length}}">暂无历史公告</view>
+      </scroll-view>
+    </view>
+  </view>
+
+  <view class="ui-sheet-mask" wx:if="{{pinHistoryShow}}" bindtap="closePinHistory" catchtouchmove="true">
+    <view class="ui-sheet sh-history-sheet" catchtap="noop">
+      <view class="ui-sheet-handle"></view>
+      <view class="sh-history-head">
+        <text class="sh-history-title">历史置顶</text>
+        <text class="sh-history-close" bindtap="closePinHistory">✕</text>
+      </view>
+      <scroll-view class="sh-history-body" scroll-y="true" bindscrolltolower="loadMorePinHistory" lower-threshold="80">
+        <view class="sh-history-item" wx:for="{{pinHistory}}" wx:key="_id" wx:if="{{index < pinHistoryVisible}}" data-postid="{{item.postId}}" bindtap="viewPinPost">
+          <text class="sh-pin-history-text">{{item.postText || '历史帖子'}}</text>
+          <view class="sh-history-meta"><text>{{item.createdAtText}}</text><text>至 {{item.expiresAtText}}</text></view>
+        </view>
+        <view class="sh-history-tip" wx:if="{{!pinHistory.length}}">暂无历史置顶</view>
+        <view class="sh-history-tip" wx:elif="{{pinHistoryVisible >= pinHistory.length}}">没有更多了</view>
+      </scroll-view>
+    </view>
+  </view>
+
   <admin-announcement-sheet show="{{announcementModal.show}}" modal="{{announcementModal}}" bind:close="closeAnnouncement" bind:input="onAnnouncementInput" bind:submit="submitAnnouncement" />
 </admin-page-shell>
 <custom-modal id="custom-modal" />
