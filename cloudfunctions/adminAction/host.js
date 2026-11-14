@@ -362,7 +362,9 @@ async function hostContentAction(event, actor, roleRecords, requestId, action) {
         const isOrder = item.postType === 'order'
         if (postTypeFilter === 'order' && !isOrder) continue
         if (postTypeFilter === 'post' && isOrder) continue
-        if (ordinaryHostPost(item)) rows.push({ ...hostPostView(item),
+        const hiddenItem = item.status === 'hidden' || item.moderationStatus === 'hidden'
+        // 普通帖按原规则；被举报/下架的派单也要进入违规内容，避免两处都查不到
+        if (ordinaryHostPost(item) || hiddenItem) rows.push({ ...hostPostView(item),
           canRestore: (v2.isHqAdmin || item.hostHiddenByRole === 'big_host' || !item.hostHiddenByRole) &&
             item.status === 'hidden' && item.moderationStatus === 'hidden' })
         if (rows.length >= limit) break

@@ -721,5 +721,7 @@ test('普通举报忽略/下架后立即从当前列表移除，不等待缓存�
   assert.ok(js.includes('removeReportedPostFromList(postId)'), '应提供本地移除方法')
   assert.ok(js.includes("item.postId) !== id"), '按 postId 过滤当前举报项')
   assert.ok(js.includes("this.removeReportedPostFromList(id)"), '忽略与下架后应本地移除')
-  assert.ok(js.includes('this._clearAllTabCache()') && js.includes('this.loadCurrentTabData(true)'), '应清缓存并强制刷新')
+  assert.ok(js.includes('this._clearAllTabCache()'), '应清缓存，等待下次切换再拉取')
+  const block = js.slice(js.indexOf('handleIgnoreReportedPost'), js.indexOf('handleHideReportedPost'))
+  assert.equal(block.includes('loadCurrentTabData(true)'), false, '忽略后不得立即重拉覆盖本地移除')
 })

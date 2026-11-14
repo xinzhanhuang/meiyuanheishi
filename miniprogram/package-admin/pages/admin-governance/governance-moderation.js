@@ -268,8 +268,8 @@ module.exports = ({ adminService }) => ({
       })
       this.removeReportedPostFromList(id)
       if (typeof wx.showToast === 'function') wx.showToast({ title: '已忽略该举报', icon: 'success' })
+      // 不立即重拉当前举报列表：云端读可能短暂滞后，重拉会把刚移除的卡片又贴回来
       this._clearAllTabCache()
-      this.loadCurrentTabData(true)
     })
   },
 
@@ -287,8 +287,8 @@ module.exports = ({ adminService }) => ({
       await adminService.resolveReport({ postId: id, schoolId: schoolid, status: 'removed', reason: tags })
       this.removeReportedPostFromList(id)
       if (typeof wx.showToast === 'function') wx.showToast({ title: '已下架', icon: 'success' })
+      // 只清缓存，等用户切换 Tab 时再拉取；避免读滞后把卡片重新显示
       this._clearAllTabCache()
-      this.loadCurrentTabData(true)
     })
   },
 

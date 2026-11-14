@@ -64,3 +64,9 @@ test('大主持举报页只显示当前子段，团队与公告入口下线', ()
   assert.ok(home.includes('class="sh-ann-create" wx:if="{{roleInfo.isHq}}"'), '发布公告仅总部显示')
   assert.ok(home.includes('class="sh-history-btn" wx:if="{{roleInfo.isHq}}"'), '历史公告管理仅总部显示')
 })
+
+test('被下架的派单也会进入违规内容，避免两处都查不到', () => {
+  const host = read('cloudfunctions/adminAction/host.js')
+  assert.ok(host.includes('const hiddenItem = item.status ==='), '应识别隐藏项')
+  assert.ok(host.includes('if (ordinaryHostPost(item) || hiddenItem)'), '隐藏派单也应进入违规内容')
+})
