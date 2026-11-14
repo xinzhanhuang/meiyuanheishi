@@ -180,6 +180,13 @@ Page({
     })
   },
 
+  previewBanImage(e) {
+    const ds = (e.currentTarget && e.currentTarget.dataset) || {}
+    if (ds.urls && ds.urls.length && typeof wx.previewImage === 'function') {
+      wx.previewImage({ current: ds.current || ds.urls[0], urls: ds.urls })
+    }
+  },
+
   viewUser(e) {
     const userId = e.currentTarget.dataset.userid
     if (userId) wx.navigateTo({ url: `/pages/user-home/user-home?userId=${encodeURIComponent(userId)}` })

@@ -68,15 +68,34 @@
       <view class="wb-ban-card" wx:for="{{banRequests}}" wx:key="_id">
         <view class="wb-ban-head">
           <view class="wb-ban-user" data-userid="{{item.targetUserId}}" bindtap="viewUser">
-            <text class="wb-ban-name">{{(item.targetUserInfo && (item.targetUserInfo.nickName || item.targetUserInfo.name)) || '待核查用户'}}</text>
-            <text class="wb-ban-school">{{item.sourceSchoolName || item.sourceSchoolId || '全平台'}}</text>
+            <image class="wb-ban-avatar" src="{{(item.targetUserInfo && item.targetUserInfo.avatarUrl) || '/images/default-avatar.png'}}" mode="aspectFill"></image>
+            <view class="wb-ban-user-info">
+              <text class="wb-ban-name">{{(item.targetUserInfo && (item.targetUserInfo.nickName || item.targetUserInfo.name)) || '待核查用户'}}</text>
+              <text class="wb-ban-meta">用户 ID：{{item.targetUserId || '未知'}} · {{item.sourceSchoolName || item.sourceSchoolId || '全平台'}}</text>
+            </view>
           </view>
           <text class="wb-ban-pill">待审核</text>
         </view>
+
+        <view class="wb-ban-post-box" wx:if="{{item.evidencePosts.length}}">
+          <text class="wb-ban-post-label">关联帖子</text>
+          <view class="wb-ban-post" wx:for="{{item.evidencePosts}}" wx:for-item="post" wx:key="postId">
+            <text class="wb-ban-post-text">{{post.text || '该帖子暂无正文'}}</text>
+            <view class="wb-ban-post-imgs" wx:if="{{post.images.length}}">
+              <image class="wb-ban-post-img" wx:for="{{post.images}}" wx:for-item="img" wx:key="*this" src="{{img}}" mode="aspectFill" data-urls="{{post.images}}" data-current="{{img}}" catchtap="previewBanImage"></image>
+            </view>
+          </view>
+        </view>
+        <text class="wb-ban-no-post" wx:else>未关联帖子内容</text>
+
         <text class="wb-ban-reason">违规理由：{{item.reason || '未填写'}}</text>
+        <view class="wb-ban-appeal" wx:if="{{item.appeal}}">
+          <text class="wb-ban-appeal-title">用户申诉</text>
+          <text class="wb-ban-appeal-text">{{item.appeal.reason || '用户未填写申诉理由'}}</text>
+        </view>
         <view class="wb-ban-actions">
-          <button class="wb-btn-danger" size="mini" data-id="{{item._id}}" bindtap="approveBan">批准</button>
-          <button class="wb-btn-sub" size="mini" data-id="{{item._id}}" bindtap="rejectBan">驳回</button>
+          <button class="wb-btn-approve" size="mini" data-id="{{item._id}}" bindtap="approveBan">批准封禁</button>
+          <button class="wb-btn-reject" size="mini" data-id="{{item._id}}" bindtap="rejectBan">驳回</button>
         </view>
       </view>
     </view>

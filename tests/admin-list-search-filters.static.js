@@ -402,3 +402,16 @@ test('工作台只保留全平台封禁审核卡片，不再提供自助提交�
   assert.equal(js.includes('submitBanForm'), false, '不保留提交逻辑')
   assert.equal(service.includes('function createGlobalBanRequest'), false, '移除未使用的提交包装')
 })
+
+test('全平台封禁审核卡片展示用户头像、关联帖子与协调按钮', () => {
+  const router = fs.readFileSync(path.join(__dirname, '../cloudfunctions/adminAction/router.js'), 'utf8')
+  const wxml = fs.readFileSync(path.join(__dirname, '../miniprogram/package-admin/pages/admin-workbench/admin-workbench.wxml'), 'utf8')
+  const wxss = fs.readFileSync(path.join(__dirname, '../miniprogram/package-admin/pages/admin-workbench/admin-workbench.wxss'), 'utf8')
+  assert.ok(router.includes('evidencePosts'), '接口应补充关联帖子')
+  assert.ok(wxml.includes('wb-ban-avatar'), '卡片应展示头像')
+  assert.ok(wxml.includes('item.evidencePosts'), '卡片应展示关联帖子')
+  assert.ok(wxml.includes('item.appeal'), '卡片应展示账号申诉')
+  assert.ok(wxml.includes('wb-btn-approve') && wxml.includes('wb-btn-reject'), '审核按钮应使用独立样式')
+  assert.ok(/\.wb-btn-approve[^}]*font-size: 22rpx/.test(wxss), '批准按钮字号应缩小到 22rpx')
+  assert.ok(/\.wb-btn-reject[^}]*font-size: 22rpx/.test(wxss), '驳回按钮字号应缩小到 22rpx')
+})

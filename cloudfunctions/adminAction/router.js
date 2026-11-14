@@ -1020,6 +1020,33 @@ async function main(event = {}, context) {
       } catch (_) {}
     }
 
+    // 关联证据帖子：让总部在审核卡片内直接看到被举报/违规内容。
+    try {
+      const evidenceIds = Array.from(new Set(
+        requests.flatMap(item => Array.isArray(item.evidencePostIds) ? item.evidencePostIds : [])
+          .map(id => text(id, 128)).filter(Boolean)
+      ))
+      if (evidenceIds.length) {
+        const postRes = await db.collection('ss').where({ _id: _.in(evidenceIds) }).limit(100).get()
+        const postMap = {}
+        ;(postRes.data || []).forEach(post => {
+          const detail = post.ss_xx || {}
+          const images = Array.isArray(detail.tp) ? detail.tp.filter(Boolean).slice(0, 3)
+            : (Array.isArray(post.images) ? post.images.filter(Boolean).slice(0, 3) : [])
+          postMap[post._id] = {
+            postId: post._id,
+            text: String(detail.nr || post.content || post.title || '').slice(0, 200),
+            images,
+            createdAt: Number(post.createdAt) || 0
+          }
+        })
+        requests.forEach(item => {
+          const ids = Array.isArray(item.evidencePostIds) ? item.evidencePostIds : []
+          item.evidencePosts = ids.map(id => postMap[id]).filter(Boolean).slice(0, 3)
+        })
+      }
+    } catch (_) {}
+
     // 关联账号申诉：封禁申请可能来自冻结/处罚，总部审核时需要看到用户申诉原文。
     try {
       const restrictionIds = Array.from(new Set(requests.map(item => text(item.sourceRestrictionId, 128)).filter(Boolean)))

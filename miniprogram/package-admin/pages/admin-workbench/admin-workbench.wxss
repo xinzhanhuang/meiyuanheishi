@@ -34,19 +34,27 @@
 .wb-school-enter { font-size: 24rpx; color: #2563eb; font-weight: 600; }
 .wb-more { margin: 8rpx auto 0; height: 56rpx; line-height: 56rpx; padding: 0 28rpx; border-radius: 999rpx; background: #fff; border: 1rpx solid #e2e8f0; color: #475569; font-size: 22rpx; }
 
-.wb-ban-card { margin-bottom: 14rpx; padding: 20rpx; border-radius: 18rpx; background: #fff; border: 1rpx solid #fde68a; }
-.wb-ban-head { display: flex; align-items: center; justify-content: space-between; }
-.wb-ban-user { display: flex; align-items: baseline; gap: 12rpx; min-width: 0; }
-.wb-ban-name { font-size: 26rpx; font-weight: 700; color: #0f172a; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
-.wb-ban-school { flex-shrink: 0; font-size: 20rpx; color: #94a3b8; }
+ .wb-ban-card { margin-bottom: 16rpx; padding: 20rpx; border-radius: 18rpx; background: #fff; border: 1rpx solid #fde68a; }
+.wb-ban-head { display: flex; align-items: flex-start; justify-content: space-between; gap: 12rpx; }
+.wb-ban-user { display: flex; align-items: center; gap: 14rpx; min-width: 0; }
+.wb-ban-avatar { width: 64rpx; height: 64rpx; border-radius: 50%; background: #f1f5f9; flex-shrink: 0; }
+.wb-ban-user-info { min-width: 0; }
+.wb-ban-name { display: block; font-size: 27rpx; font-weight: 700; color: #0f172a; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.wb-ban-meta { display: block; margin-top: 4rpx; font-size: 20rpx; color: #94a3b8; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
 .wb-ban-pill { flex-shrink: 0; padding: 4rpx 12rpx; border-radius: 8rpx; background: #fef3c7; color: #92400e; font-size: 20rpx; font-weight: 600; }
-.wb-ban-reason { display: block; margin-top: 10rpx; font-size: 24rpx; line-height: 1.5; color: #475569; }
+.wb-ban-post-box { margin-top: 14rpx; padding: 14rpx 16rpx; border-radius: 12rpx; background: #f8fafc; }
+.wb-ban-post-label { display: block; margin-bottom: 8rpx; font-size: 20rpx; font-weight: 600; color: #64748b; }
+.wb-ban-post { margin-bottom: 8rpx; }
+.wb-ban-post:last-child { margin-bottom: 0; }
+.wb-ban-post-text { display: block; font-size: 23rpx; line-height: 1.5; color: #334155; word-break: break-all; }
+.wb-ban-post-imgs { display: flex; gap: 8rpx; margin-top: 8rpx; }
+.wb-ban-post-img { width: 120rpx; height: 120rpx; border-radius: 10rpx; background: #e2e8f0; }
+.wb-ban-no-post { display: block; margin-top: 12rpx; font-size: 21rpx; color: #94a3b8; }
+.wb-ban-reason { display: block; margin-top: 12rpx; font-size: 23rpx; line-height: 1.5; color: #475569; }
+.wb-ban-appeal { margin-top: 10rpx; padding: 12rpx 14rpx; border-radius: 10rpx; background: #fffbeb; border: 1rpx solid #fde68a; }
+.wb-ban-appeal-title { display: block; font-size: 20rpx; font-weight: 700; color: #92400e; }
+.wb-ban-appeal-text { display: block; margin-top: 4rpx; font-size: 22rpx; line-height: 1.5; color: #78350f; }
 .wb-ban-actions { display: flex; justify-content: flex-end; gap: 12rpx; margin-top: 14rpx; }
-.wb-btn-danger, .wb-btn-sub { height: 56rpx; line-height: 56rpx; padding: 0 28rpx; border-radius: 12rpx; font-size: 24rpx; margin: 0; }
-.wb-btn-danger { background: #dc2626; color: #fff; }
-.wb-btn-sub { background: #f1f5f9; color: #475569; }
-
-.wb-tools { display: grid; grid-template-columns: repeat(3, 1fr); gap: 12rpx; }
-.wb-tool { display: flex; flex-direction: column; align-items: center; gap: 8rpx; padding: 22rpx 8rpx; border-radius: 18rpx; background: #fff; border: 1rpx solid #eef2f6; }
-.wb-tool-icon { font-size: 34rpx; }
-.wb-tool-name { font-size: 20rpx; color: #334155; text-align: center; }
+.wb-btn-approve, .wb-btn-reject { margin: 0; height: 52rpx; line-height: 52rpx; padding: 0 20rpx; border-radius: 10rpx; font-size: 22rpx; font-weight: 500; }
+.wb-btn-approve { background: #dc2626; color: #fff; }
+.wb-btn-reject { background: #f1f5f9; color: #475569; }
