@@ -38,7 +38,10 @@
           <text class="op-pill">待审核</text>
         </view>
         <text class="op-reason">申请理由：{{item.reason || '未填写'}}</text>
-        <text class="op-meta" wx:if="{{item.contact}}">联系方式：{{item.contact}}</text>
+        <view class="op-contact-row" wx:if="{{item.contact}}" data-contact="{{item.contact}}" bindtap="copyApplicantContact">
+          <text class="op-meta">联系方式：{{item.contact}}</text>
+          <text class="op-copy">复制</text>
+        </view>
         <view class="op-actions">
           <view class="op-action primary" data-id="{{item._id}}" data-decision="approved" bindtap="resolveApplication">通过</view>
           <view class="op-action sub" data-id="{{item._id}}" data-decision="talent" bindtap="resolveApplication">备选</view>

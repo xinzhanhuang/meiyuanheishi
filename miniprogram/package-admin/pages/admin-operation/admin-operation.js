@@ -103,6 +103,14 @@ Page({
     wx.navigateTo({ url: `/pages/user-home/user-home?userId=${encodeURIComponent(userId)}` })
   },
 
+  copyApplicantContact(e) {
+    const contact = String((e.currentTarget.dataset && e.currentTarget.dataset.contact) || '').trim()
+    if (!contact) return
+    if (typeof wx.setClipboardData === 'function') {
+      wx.setClipboardData({ data: contact })
+    }
+  },
+
   async resolveApplication(e) {
     const { id, decision } = e.currentTarget.dataset
     if (!id || !decision) return

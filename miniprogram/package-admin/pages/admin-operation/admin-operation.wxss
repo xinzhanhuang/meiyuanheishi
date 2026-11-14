@@ -31,3 +31,7 @@
 .op-metric { display: flex; flex-direction: column; align-items: center; padding: 22rpx 8rpx; border-radius: 18rpx; background: #fff; border: 1rpx solid #eef2f6; }
 .op-num { font-size: 32rpx; font-weight: 700; color: #0f172a; }
 .op-label { margin-top: 6rpx; font-size: 20rpx; color: #64748b; }
+
+.op-contact-row { display: flex; align-items: center; justify-content: space-between; gap: 12rpx; margin-top: 6rpx; padding: 8rpx 0; }
+.op-contact-row .op-meta { margin: 0; min-width: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.op-copy { flex-shrink: 0; font-size: 20rpx; color: #2563eb; font-weight: 600; }

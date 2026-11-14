@@ -580,3 +580,11 @@ test('主持人申请卡片展示头像昵称并可进入主页，操作按钮�
   assert.ok(/\.op-action[^}]*font-size: 20rpx/.test(wxss), '按钮字号应为 20rpx')
   assert.ok(/\.op-action[^}]*justify-content: center/.test(wxss), '按钮文字应居中')
 })
+
+test('主持人申请联系方式支持点击复制', () => {
+  const wxml = fs.readFileSync(path.join(__dirname, '../miniprogram/package-admin/pages/admin-operation/admin-operation.wxml'), 'utf8')
+  const js = fs.readFileSync(path.join(__dirname, '../miniprogram/package-admin/pages/admin-operation/admin-operation.js'), 'utf8')
+  assert.ok(wxml.includes('bindtap="copyApplicantContact"') && wxml.includes('data-contact'), '联系方式应可点击复制')
+  assert.ok(js.includes('setClipboardData'), '应调用剪贴板接口')
+  assert.ok(js.includes('copyApplicantContact'), '应提供复制处理方法')
+})
