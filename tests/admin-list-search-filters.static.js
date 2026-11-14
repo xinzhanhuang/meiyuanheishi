@@ -566,3 +566,17 @@ test('院校运营页标题对 URL 编码的院校名做安全解码', () => {
   assert.ok(js.includes('const displayName = decodeName'), '应先解码再设置标题')
   assert.ok(js.includes('this.applyTitle(displayName)'), '应使用解码后的名称设置原生标题')
 })
+
+test('主持人申请卡片展示头像昵称并可进入主页，操作按钮更小且居中', () => {
+  const wxml = fs.readFileSync(path.join(__dirname, '../miniprogram/package-admin/pages/admin-operation/admin-operation.wxml'), 'utf8')
+  const js = fs.readFileSync(path.join(__dirname, '../miniprogram/package-admin/pages/admin-operation/admin-operation.js'), 'utf8')
+  const wxss = fs.readFileSync(path.join(__dirname, '../miniprogram/package-admin/pages/admin-operation/admin-operation.wxss'), 'utf8')
+  assert.ok(wxml.includes('op-avatar') && wxml.includes('applicantAvatar'), '申请卡片应展示头像')
+  assert.ok(wxml.includes('applicantName'), '申请卡片应展示昵称')
+  assert.ok(wxml.includes('bindtap="viewApplicant"'), '点击申请人应进入主页')
+  assert.ok(js.includes('/pages/user-home/user-home'), '应跳转用户主页')
+  assert.ok(wxml.includes('op-action primary'), '三个按钮应使用统一小按钮')
+  assert.ok(/\.op-action[^}]*height: 48rpx/.test(wxss), '按钮高度应为 48rpx')
+  assert.ok(/\.op-action[^}]*font-size: 20rpx/.test(wxss), '按钮字号应为 20rpx')
+  assert.ok(/\.op-action[^}]*justify-content: center/.test(wxss), '按钮文字应居中')
+})

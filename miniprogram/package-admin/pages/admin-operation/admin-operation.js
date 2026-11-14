@@ -97,6 +97,12 @@ Page({
       } catch (_) { wx.showToast({ title: '撤职失败', icon: 'none' }) }
     } })
   },
+  viewApplicant(e) {
+    const userId = e.currentTarget.dataset.userid
+    if (!userId) return
+    wx.navigateTo({ url: `/pages/user-home/user-home?userId=${encodeURIComponent(userId)}` })
+  },
+
   async resolveApplication(e) {
     const { id, decision } = e.currentTarget.dataset
     if (!id || !decision) return

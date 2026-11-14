@@ -28,18 +28,21 @@
       <admin-empty-state wx:if="{{applications.length === 0}}" icon="📥" title="暂无待审申请" />
       <admin-card wx:for="{{applications}}" wx:key="_id">
         <view class="op-row">
-          <view class="op-info">
-            <text class="op-name">{{item.applicantName || item.userId || '申请人'}}</text>
-            <text class="op-meta">{{item.userId}} · {{item.timeText}}</text>
+          <view class="op-user" data-userid="{{item.userId}}" bindtap="viewApplicant">
+            <image class="op-avatar" src="{{item.applicantAvatar || '/images/default-avatar.png'}}" mode="aspectFill"></image>
+            <view class="op-info">
+              <text class="op-name">{{item.applicantName || item.userId || '申请人'}}</text>
+              <text class="op-meta">{{item.userId}} · {{item.timeText}}</text>
+            </view>
           </view>
           <text class="op-pill">待审核</text>
         </view>
         <text class="op-reason">申请理由：{{item.reason || '未填写'}}</text>
         <text class="op-meta" wx:if="{{item.contact}}">联系方式：{{item.contact}}</text>
         <view class="op-actions">
-          <button class="op-primary" size="mini" data-id="{{item._id}}" data-decision="approved" bindtap="resolveApplication">通过</button>
-          <button class="op-sub" size="mini" data-id="{{item._id}}" data-decision="talent" bindtap="resolveApplication">备选</button>
-          <button class="op-danger-text" size="mini" data-id="{{item._id}}" data-decision="rejected" bindtap="resolveApplication">驳回</button>
+          <view class="op-action primary" data-id="{{item._id}}" data-decision="approved" bindtap="resolveApplication">通过</view>
+          <view class="op-action sub" data-id="{{item._id}}" data-decision="talent" bindtap="resolveApplication">备选</view>
+          <view class="op-action danger-text" data-id="{{item._id}}" data-decision="rejected" bindtap="resolveApplication">驳回</view>
         </view>
       </admin-card>
 
