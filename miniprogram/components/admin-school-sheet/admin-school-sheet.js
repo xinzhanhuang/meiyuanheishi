@@ -10,6 +10,7 @@ Component({
       const ds = e.currentTarget.dataset || {}
       this.triggerEvent('input', { field: ds.field || '', value: (e.detail && e.detail.value) || '' })
     },
-    submit() { this.triggerEvent('submit') }
+    submit() { this.triggerEvent('submit') },
+    noop() {}
   }
 })

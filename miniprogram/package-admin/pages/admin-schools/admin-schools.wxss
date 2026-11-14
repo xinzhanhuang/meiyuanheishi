@@ -1,3 +1,4 @@
+@import "../../../components/admin-school-sheet/admin-school-sheet.wxss";
 @import "../../../styles/tokens.wxss";
 .sc-top-gap { height: 24rpx; }
 .sc-head { display: flex; align-items: center; justify-content: space-between; padding: 0 4rpx 16rpx; }
