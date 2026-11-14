@@ -660,3 +660,16 @@ test('全局审计去掉页内返回栏，加载时只显示加载图标', () =>
   assert.ok(wxml.includes('<admin-page-shell wx:else'), '加载结束后才挂载页面内容')
   assert.ok(wxml.includes('暂无操作日志'), '无数据时才显示暂无操作日志')
 })
+
+test('历史公告编辑/上下线按钮小字居中，编辑读取历史列表不报 find 错误', () => {
+  const wxml = fs.readFileSync(path.join(__dirname, '../miniprogram/package-admin/pages/admin-school-home/admin-school-home.wxml'), 'utf8')
+  const js = fs.readFileSync(path.join(__dirname, '../miniprogram/package-admin/pages/admin-school-home/admin-school-home.js'), 'utf8')
+  const wxss = fs.readFileSync(path.join(__dirname, '../miniprogram/package-admin/pages/admin-school-home/admin-school-home.wxss'), 'utf8')
+  assert.ok(wxml.includes('sh-history-btn') && wxml.includes('bindtap="openEditAnnouncement"'), '历史公告应使用小按钮')
+  assert.ok(wxml.includes('data-status="{{item.status === \'active\' ? \'offline\' : \'active\'}}"'), '上下线按钮应保留状态')
+  assert.ok(js.includes('Array.isArray(this.data.announcementHistory)'), '编辑应安全读取历史公告列表')
+  assert.ok(js.includes('announcementHistory') && js.includes('.find('), '编辑应从历史列表查找')
+  assert.ok(/\.sh-history-btn[^}]*height: 44rpx/.test(wxss), '历史公告按钮高度应为 44rpx')
+  assert.ok(/\.sh-history-btn[^}]*font-size: 20rpx/.test(wxss), '历史公告按钮字号应为 20rpx')
+  assert.ok(/\.sh-history-btn[^}]*justify-content: center/.test(wxss), '历史公告按钮文字应居中')
+})

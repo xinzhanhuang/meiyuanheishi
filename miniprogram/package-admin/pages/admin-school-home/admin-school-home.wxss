@@ -76,3 +76,9 @@
   text-overflow: ellipsis;
   white-space: nowrap;
 }
+
+.sh-history-btn {
+  height: 44rpx; padding: 0 14rpx; display: inline-flex; align-items: center; justify-content: center;
+  border-radius: 8rpx; background: #f1f5f9; color: #475569; font-size: 20rpx; line-height: 1; flex-shrink: 0;
+}
+.sh-history-btn.danger { background: #fef2f2; color: #b91c1c; }

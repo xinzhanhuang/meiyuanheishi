@@ -163,7 +163,9 @@ Page({
 
   openEditAnnouncement(e) {
     const id = e.currentTarget.dataset.id
-    const item = this.data.announcements.find(a => (a._id || a.id) === id)
+    const list = Array.isArray(this.data.announcementHistory) ? this.data.announcementHistory : []
+    const item = list.find(a => a && (a._id || a.id) === id) ||
+      (this.data.currentAnnouncement && (this.data.currentAnnouncement._id || this.data.currentAnnouncement.id) === id ? this.data.currentAnnouncement : null)
     if (!item) return
     this.setData({ announcementModal: { show: true, mode: 'edit', form: { title: item.title || '', content: item.content || '', announcementId: id } } })
   },
