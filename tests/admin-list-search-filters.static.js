@@ -575,7 +575,8 @@ test('主持人申请卡片展示头像昵称并可进入主页，操作按钮�
   assert.ok(wxml.includes('applicantName'), '申请卡片应展示昵称')
   assert.ok(wxml.includes('bindtap="viewApplicant"'), '点击申请人应进入主页')
   assert.ok(js.includes('/pages/user-home/user-home'), '应跳转用户主页')
-  assert.ok(wxml.includes('op-action primary'), '三个按钮应使用统一小按钮')
+  assert.ok(wxml.includes('op-action sub') && wxml.includes('op-action danger-text'), '只保留备选与驳回按钮')
+  assert.equal(wxml.includes('data-decision="approved"'), false, '不再提供直接通过按钮')
   assert.ok(/\.op-action[^}]*height: 48rpx/.test(wxss), '按钮高度应为 48rpx')
   assert.ok(/\.op-action[^}]*font-size: 20rpx/.test(wxss), '按钮字号应为 20rpx')
   assert.ok(/\.op-action[^}]*justify-content: center/.test(wxss), '按钮文字应居中')
@@ -587,4 +588,10 @@ test('主持人申请联系方式支持点击复制', () => {
   assert.ok(wxml.includes('bindtap="copyApplicantContact"') && wxml.includes('data-contact'), '联系方式应可点击复制')
   assert.ok(js.includes('setClipboardData'), '应调用剪贴板接口')
   assert.ok(js.includes('copyApplicantContact'), '应提供复制处理方法')
+})
+
+test('主持人申请备选后通知用户可联系总部管理员', () => {
+  const js = fs.readFileSync(path.join(__dirname, '../cloudfunctions/adminAction/host-application.js'), 'utf8')
+  assert.ok(js.includes('主持人申请已通过备选'), '通知标题应明确已通过备选')
+  assert.ok(js.includes('可联系总部管理员'), '通知内容应提示联系总部管理员')
 })

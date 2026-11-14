@@ -23,8 +23,12 @@ function createHostApplicationManager(deps) {
       type: 'host_grant',
       schoolId: schoolId || '',
       time: now || Date.now(),
-      name: isApproved ? '主持人申请已通过' : (isTalent ? '主持人申请已进入备选' : '主持人申请未通过'),
-      plnr: reviewReason || (isApproved ? `恭喜您已成功成为本校${roleNameZh}！` : (isTalent ? '您的申请已加入本校主持人人才库，后续有需要会与您联系。' : '很遗憾，您的申请暂未通过审核。')),
+      name: isApproved ? '主持人申请已通过' : (isTalent ? '主持人申请已通过备选' : '主持人申请未通过'),
+      plnr: isApproved
+        ? (reviewReason || `恭喜您已成功成为本校${roleNameZh}！`)
+        : (isTalent
+          ? `您已通过本校主持人备选，可联系总部管理员了解后续安排。${reviewReason ? `备注：${reviewReason}` : ''}`
+          : (reviewReason || '很遗憾，您的申请暂未通过审核。')),
       role,
       decision,
       applicationId

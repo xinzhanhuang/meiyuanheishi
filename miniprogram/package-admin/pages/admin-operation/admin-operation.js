@@ -114,11 +114,22 @@ Page({
   async resolveApplication(e) {
     const { id, decision } = e.currentTarget.dataset
     if (!id || !decision) return
-    wx.showModal({ title: decision === 'approved' ? '通过申请' : (decision === 'talent' ? '加入人才库' : '驳回申请'), editable: true, placeholderText: '填写处理理由', success: async res => {
-      if (!res.confirm) return
+    if (decision === 'talent') {
       try {
-        await adminService.resolveHostApplication(id, decision, res.content || '院校审核')
-        wx.showToast({ title: '已处理', icon: 'success' })
+        await adminService.resolveHostApplication(id, 'talent', '')
+        wx.showToast({ title: '已通过备选', icon: 'success' })
+        this.loadApplications()
+      } catch (_) {
+        wx.showToast({ title: '处理失败', icon: 'none' })
+      }
+      return
+    }
+    wx.showModal({ title: '驳回申请', editable: true, placeholderText: '填写驳回理由', success: async res => {
+      if (!res.confirm) return
+      if (!String(res.content || '').trim()) return wx.showToast({ title: '驳回理由必填', icon: 'none' })
+      try {
+        await adminService.resolveHostApplication(id, 'rejected', res.content.trim())
+        wx.showToast({ title: '已驳回', icon: 'none' })
         this.loadApplications()
       } catch (_) { wx.showToast({ title: '处理失败', icon: 'none' }) }
     } })

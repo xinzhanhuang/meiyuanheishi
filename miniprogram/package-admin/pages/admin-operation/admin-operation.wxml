@@ -43,7 +43,6 @@
           <text class="op-copy">复制</text>
         </view>
         <view class="op-actions">
-          <view class="op-action primary" data-id="{{item._id}}" data-decision="approved" bindtap="resolveApplication">通过</view>
           <view class="op-action sub" data-id="{{item._id}}" data-decision="talent" bindtap="resolveApplication">备选</view>
           <view class="op-action danger-text" data-id="{{item._id}}" data-decision="rejected" bindtap="resolveApplication">驳回</view>
         </view>

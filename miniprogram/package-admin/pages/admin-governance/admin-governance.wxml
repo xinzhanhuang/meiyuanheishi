@@ -1207,7 +1207,6 @@
             </view>
 
             <view class="card-actions" wx:if="{{item.status === 'pending' || item.status === 'talent'}}">
-              <button class="btn-primary" size="mini" data-id="{{item._id}}" bindtap="handleApproveApplication">通过</button>
               <button class="btn-sub" size="mini" wx:if="{{item.status === 'pending'}}" data-id="{{item._id}}" bindtap="handleTalentApplication">备选</button>
               <button class="btn-text-danger" size="mini" data-id="{{item._id}}" bindtap="handleRejectApplication">驳回</button>
             </view>
