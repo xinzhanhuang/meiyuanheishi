@@ -1,14 +1,6 @@
 <view class="ui-sheet-mask" wx:if="{{modal.show}}" bindtap="close" catchtouchmove="true">
   <view class="ui-sheet school-sheet" catchtap="noop">
     <view class="ui-sheet-handle"></view>
-    <view class="ui-sheet-header">
-      <view class="school-title-group">
-        <text class="ui-sheet-title">{{modal.mode === 'edit' ? '编辑学校配置' : '新建校区'}}</text>
-        <text class="school-subtitle">{{modal.mode === 'edit' ? '修改院校基础信息与负责人配置' : '新校区创建后默认为筹备中状态'}}</text>
-      </view>
-      <view class="ui-sheet-close" bindtap="close">✕</view>
-    </view>
-
     <scroll-view class="ui-sheet-body school-sheet-body" scroll-y="true" enhanced="{{true}}" show-scrollbar="{{false}}">
       <view class="ss-field" wx:if="{{modal.mode === 'edit'}}">
         <text class="ss-label">学校 ID（永久固定，不可修改）</text>

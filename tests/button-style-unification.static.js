@@ -71,9 +71,12 @@ test('新建/编辑校区使用半屏抽屉并自带表单样式', () => {
   const wxml = read('miniprogram/components/admin-school-sheet/admin-school-sheet.wxml')
   const wxss = read('miniprogram/components/admin-school-sheet/admin-school-sheet.wxss')
   assert.ok(wxml.includes('ui-sheet-mask') && wxml.includes('ui-sheet-body'), '应使用全局半屏抽屉结构')
+  assert.equal(wxml.includes('ui-sheet-header'), false, '弹窗顶部标题和关闭按钮应去除')
+  assert.equal(wxml.includes('ui-sheet-close'), false, '不再显示弹窗关闭按钮')
   assert.equal(wxml.includes('ui-dialog'), false, '不再使用居中整块弹窗')
   assert.ok(wxml.includes('modal.form.name') && wxml.includes('modal.form.contact'), '保留学校表单字段')
   assert.ok(wxss.includes('.school-sheet') && wxss.includes('.ss-input'), '组件应自带半屏与表单样式')
+  assert.ok(/\.school-sheet-body[^}]*padding: 16rpx 28rpx 20rpx/.test(wxss), '去除标题后表单顶部间距应补齐')
   for (const page of ['admin-schools', 'admin-governance']) {
     const pageWxss = read(`miniprogram/package-admin/pages/${page}/${page}.wxss`)
     assert.ok(pageWxss.includes('admin-school-sheet/admin-school-sheet.wxss'), `${page} 应引入校区弹窗样式`)
