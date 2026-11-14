@@ -1,3 +1,4 @@
+@import "../../../components/admin-announcement-sheet/admin-announcement-sheet.wxss";
 @import "../../../styles/tokens.wxss";
 .sh-top-gap { height: 24rpx; }
 .sh-loading { padding: 100rpx 0; text-align: center; color: #64748b; font-size: 24rpx; }

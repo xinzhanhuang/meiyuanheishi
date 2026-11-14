@@ -536,3 +536,10 @@ test('发布公告弹窗使用全局半屏样式并包含标题正文表单', ()
   assert.ok(wxml.includes('ann-btn confirm'), '应提供发布按钮')
   assert.ok(wxss.includes('.ann-input') && wxss.includes('.ann-textarea'), '组件应自带表单样式')
 })
+
+test('公告弹窗样式显式引入使用页面，避免组件样式未加载', () => {
+  for (const page of ['admin-school-home', 'admin-governance']) {
+    const wxss = fs.readFileSync(path.join(__dirname, `../miniprogram/package-admin/pages/${page}/${page}.wxss`), 'utf8')
+    assert.ok(wxss.includes('components/admin-announcement-sheet/admin-announcement-sheet.wxss'), `${page} 应引入公告弹窗样式`)
+  }
+})
