@@ -625,3 +625,12 @@ test('管理端加载统一使用项目 loading2.gif 组件', () => {
   const loading = fs.readFileSync(path.join(__dirname, '../miniprogram/components/admin-loading/admin-loading.wxml'), 'utf8')
   assert.ok(loading.includes('/images/loading2.gif'), '加载动图应使用项目 loading2.gif')
 })
+
+test('工作台加载期间只显示加载图标，不渲染页面内容', () => {
+  const wxml = fs.readFileSync(path.join(__dirname, '../miniprogram/package-admin/pages/admin-workbench/admin-workbench.wxml'), 'utf8')
+  const loadingIndex = wxml.indexOf('wb-page-loading')
+  const shellIndex = wxml.indexOf('<admin-page-shell')
+  assert.ok(loadingIndex > 0 && loadingIndex < shellIndex, '加载层应在页面外壳之前')
+  assert.ok(wxml.includes('<view class="wb-page-loading" wx:if="{{loading}}">'), '加载时只渲染加载层')
+  assert.ok(wxml.includes('<admin-page-shell wx:else'), '加载结束后才渲染工作台外壳')
+})

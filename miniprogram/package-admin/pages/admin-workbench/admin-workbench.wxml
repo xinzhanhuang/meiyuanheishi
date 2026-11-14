@@ -1,7 +1,9 @@
-<admin-page-shell title="工作台" subtitle="全平台院校概览">
-  <admin-loading wx:if="{{loading}}" text="正在加载工作台…" />
+<view class="wb-page-loading" wx:if="{{loading}}">
+  <admin-loading text="正在加载工作台…" />
+</view>
 
-  <admin-empty-state wx:elif="{{error}}" icon="" title="工作台加载失败" desc="{{error}}" />
+<admin-page-shell wx:else title="工作台" subtitle="全平台院校概览">
+  <admin-empty-state wx:if="{{error}}" icon="" title="工作台加载失败" desc="{{error}}" />
   <button class="wb-retry" wx:if="{{error}}" bindtap="retry">重试</button>
 
   <block wx:else>
