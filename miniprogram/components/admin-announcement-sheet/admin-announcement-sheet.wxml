@@ -27,9 +27,9 @@
       </view>
     </scroll-view>
 
-    <view class="ui-sheet-footer">
-      <button class="ui-sheet-btn-cancel" bindtap="close">取消</button>
-      <button class="ui-sheet-btn-confirm" bindtap="submit">{{modal.mode === 'edit' ? '保存修改' : '确认发布'}}</button>
+    <view class="ann-footer">
+      <button class="ann-btn cancel" bindtap="close">取消</button>
+      <button class="ann-btn confirm" bindtap="submit">{{modal.mode === 'edit' ? '保存修改' : '确认发布'}}</button>
     </view>
   </view>
 </view>

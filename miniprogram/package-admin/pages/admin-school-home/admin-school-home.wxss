@@ -13,7 +13,7 @@
 .sh-entry-arrow { flex-shrink: 0; font-size: 40rpx; color: #94a3b8; line-height: 1; }
 
 .sh-pin-section { margin-bottom: 20rpx; }
-.sh-section-head { display: flex; align-items: baseline; justify-content: space-between; padding: 0 4rpx 12rpx; }
+.sh-section-head { display: flex; align-items: center; justify-content: space-between; gap: 12rpx; padding: 0 4rpx 12rpx; }
 .sh-section-title { font-size: 28rpx; font-weight: 700; color: #0f172a; }
 .sh-section-sub { font-size: 20rpx; color: #94a3b8; }
 .sh-pin-loading { padding: 28rpx 0; text-align: center; color: #94a3b8; font-size: 22rpx; }
@@ -58,9 +58,10 @@
 
 .sh-inline-empty { padding: 22rpx 0; text-align: center; color: #94a3b8; font-size: 22rpx; }
 .sh-ann-create, .sh-ann-history {
-  height: 56rpx; line-height: 56rpx;
-  padding: 0 20rpx;
-  font-size: 25rpx;
+  height: 48rpx; line-height: 48rpx;
+  padding: 0 16rpx;
+  font-size: 22rpx;
   font-weight: 500;
   display: flex; align-items: center; justify-content: center;
+  flex-shrink: 0;
 }
