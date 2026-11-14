@@ -642,3 +642,11 @@ test('管理端 WXSS 花括号成对，避免删除样式后残留语法错误',
     assert.equal((wxss.match(/\{/g) || []).length, (wxss.match(/\}/g) || []).length, `${name}.wxss 花括号应成对`)
   }
 })
+
+test('举报/申诉原因弹窗底部按钮文字垂直居中', () => {
+  const wxss = fs.readFileSync(path.join(__dirname, '../miniprogram/components/admin-reason-sheet/admin-reason-sheet.wxss'), 'utf8')
+  assert.ok(/\.ars-btn[^}]*display: flex/.test(wxss), '按钮应使用 flex 布局')
+  assert.ok(/\.ars-btn[^}]*align-items: center/.test(wxss), '按钮文字应垂直居中')
+  assert.ok(/\.ars-btn[^}]*justify-content: center/.test(wxss), '按钮文字应水平居中')
+  assert.ok(/\.ars-btn[^}]*line-height: 1/.test(wxss), '不再依赖 height 行高居中')
+})
