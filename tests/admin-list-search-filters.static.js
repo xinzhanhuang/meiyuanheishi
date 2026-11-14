@@ -288,11 +288,13 @@ test('置顶管理展示在院校首页，内容治理不再渲染置顶面板',
 })
 
 test('管理端弹窗完成组件化', () => {
-  const names = ['admin-announcement-sheet', 'admin-assessment-rules', 'admin-sample-sheet', 'admin-school-sheet']
+  const names = ['admin-announcement-sheet', 'admin-assessment-rules', 'admin-sample-sheet']
   for (const name of names) {
     assert.ok(fs.existsSync(path.join(__dirname, `../miniprogram/components/${name}/${name}.wxml`)), `${name} 应存在`)
-    assert.ok(wxml.includes(`<${name}`), `${name} 应在页面使用`)
+    assert.ok(wxml.includes(`<${name}`), `${name} 应在治理页使用`)
   }
+  const schoolsWxml = fs.readFileSync(path.join(__dirname, '../miniprogram/package-admin/pages/admin-schools/admin-schools.wxml'), 'utf8')
+  assert.ok(schoolsWxml.includes('<admin-school-sheet'), '校区弹窗应只在校区管理中心使用')
 })
 
 test('弹窗组件使用自身属性名且 WXML 标签闭合', () => {

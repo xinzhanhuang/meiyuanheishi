@@ -1059,8 +1059,6 @@
     </view>
   </view>
 
-  <admin-school-sheet show="{{schoolModal.show}}" modal="{{schoolModal}}" bind:close="closeSchoolModal" bind:input="handleSchoolInput" bind:submit="submitSchoolForm" />
-
   <admin-announcement-sheet show="{{announcementModal.show}}" modal="{{announcementModal}}" bind:close="closeAnnouncementModal" bind:input="handleAnnouncementInput" bind:submit="submitAnnouncement" />
 
   <admin-assessment-rules show="{{showAssessmentRulesModal}}" bind:close="closeAssessmentRulesModal" />

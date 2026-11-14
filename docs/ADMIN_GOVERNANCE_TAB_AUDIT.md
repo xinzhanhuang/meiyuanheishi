@@ -317,3 +317,38 @@ WXML 1519 行 → 1097 行
 2. 删除对应 `adminService` 调用（服务本身保留）。
 3. 删除 228 处 `!important` 与历史样式。
 4. 继续抽离大主持/小主持仍活跃的区块。
+
+---
+
+## 10. 执行第三步：清理 JS 与死数据（2026-11-14）
+
+已删除治理页中不再有 WXML 引用的历史方法：
+
+- 全平台总览 / 平台下钻：`loadPlatformOverview`、`exitHqDrill`
+- 校区管理：`loadAdminSchools`、`toggleCreateSchoolModal`、`openEditSchoolModal`、`closeSchoolModal`、`inputSchoolField`、`submitSchoolForm`、`handleToggleSchoolStatus`
+- 审计日志：`loadHqAdminLogs`、`openAuditLogsFromHome`
+- 全平台封禁：`loadGlobalBanRequests`、`_normalizeBanRequests`、`handleApproveBan`、`handleRejectBan`、`openBanRequestsFromHome`
+- 旧平台入口：`openSpamSamplesFromHome`、`openSchoolManageFromHome`、`handleTodoCategoryTap`
+- 旧平台团队子段：`adminTeamPlatformTabs`、`teamSubTab`、`switchTeamSubTab`
+- 旧校区弹窗绑定：`schoolModal`、`handleSchoolInput`、治理页 `admin-school-sheet` 注册与引用
+- 已无 UI 的 `tab === 3` HQ 平台加载分支
+
+结果：
+
+```
+WXML 1519 → 1095 行（累计 -424）
+admin-governance.js 711 → 661 行
+governance-hq.js 约 546 → 215 行
+```
+
+服务层保留：
+
+- `listSchoolsAdmin`、`createSchool` 等仍供校区管理中心使用
+- `listLogs` 仍供全局审计使用
+- `listGlobalBanRequests` 仍供工作台使用
+
+只删除治理页调用，不删除 `adminService` 能力。
+
+当前基线：行为 1059 + 静态 214 全过。
+
+下一步：历史 WXSS 清理（`!important`、重复选择器、死样式），最后再做一次真机回归。

@@ -59,7 +59,6 @@ Page({
     reportBadgeCount: 0,
     reportSubTab: 'whistle',
     appealSearchKeyword: '',
-    teamSubTab: 'schools', // 'schools' | 'settings' (HQ 超管在 Tab 3 未下钻时的子分类)
     sampleSearchKeyword: '',
     suggestionSearchKeyword: '',
     teamSearchKeyword: '',
@@ -84,7 +83,6 @@ Page({
     teamDrillTab: 'team',
     adminContentTabs: [],
     adminReportTabs: [],
-    adminTeamPlatformTabs: [],
     adminTeamDrillTabs: [],
     campusAuthTodos: [],
     campusAuthTotal: 0,
@@ -94,16 +92,6 @@ Page({
     hostUserId: '',
     hostRole: 'small_host',
     hostRoleIndex: 0,
-
-    // 超管专属
-    banRequests: [],
-    logs: [],
-    adminSchools: [],
-    schoolModal: {
-      show: false,
-      mode: 'create',
-      form: { id: '', schoolId: '', name: '', shortName: '', city: '', logo: '', description: '', contact: '', communityQrCode: '' }
-    },
 
     // 垃圾样本录入半屏弹窗
     showSampleModal: false,
@@ -397,16 +385,6 @@ Page({
     }
   },
 
-  switchTeamSubTab(e) {
-    const tab = (e && e.currentTarget && e.currentTarget.dataset && e.currentTarget.dataset.tab) || 'schools'
-    this.setData({ teamSubTab: tab, teamSearchKeyword: '' })
-    if (tab === 'settings') {
-      this.loadAdminSchools()
-    } else {
-      this.loadHqHome(true)
-    }
-  },
-
   browseNormalPosts() {
     wx.switchTab({ url: '/pages/index/index' })
   },
@@ -528,7 +506,7 @@ Page({
     }
 
     // 总部未下钻状态下，Tab 0/1/2/3/5/10 统一加载全国各大院校宏观汇总大盘
-    if (this.data.isHq && !this.data.isHqDrilled && (this.data.currentTab === 0 || this.data.currentTab === 1 || this.data.currentTab === 2 || this.data.currentTab === 3 || this.data.currentTab === 5 || this.data.currentTab === 10)) {
+    if (this.data.isHq && !this.data.isHqDrilled && (this.data.currentTab === 0 || this.data.currentTab === 1 || this.data.currentTab === 2)) {
       this.setData({ loading: true })
       try {
         const hqHomeStale = forceRefresh || (Date.now() - (this._hqHomeAt || 0) > 20000)
@@ -536,13 +514,6 @@ Page({
           await Promise.all([
             hqHomeStale ? this.loadHqHome(true) : Promise.resolve(),
             this.loadSpamSamplesAdmin()
-          ])
-        } else if (this.data.currentTab === 3) {
-          await Promise.all([
-            hqHomeStale ? this.loadHqHome(true) : Promise.resolve(),
-            this.loadGlobalBanRequests(),
-            this.loadHqAdminLogs(),
-            this.loadAdminSchools()
           ])
         } else if (hqHomeStale) {
           await this.loadHqHome(true)
@@ -557,9 +528,7 @@ Page({
 
     this.setData({ loading: true })
     try {
-      if (this.data.currentTab === 5) {
-        if (this.data.isHq) await this.loadHqHome(true)
-      } else if (this.data.currentTab === 0) {
+      if (this.data.currentTab === 0) {
         if (this.data.contentSubTab === 'pins') {
           await this.loadPinHistory(schoolId)
         } else if (typeof adminService.listHostPosts === 'function') {
@@ -633,24 +602,8 @@ Page({
       } else if (this.data.currentTab === 11) {
         await this.loadMySuggestions(schoolId)
       } else if (this.data.currentTab === 3) {
-        if (this.data.isHq && !this.data.isHqDrilled) {
-          await this.loadHqHome(true)
-          const [bans, logs, schoolsAdminRes] = await Promise.all([
-            typeof adminService.listGlobalBanRequests === 'function' ? adminService.listGlobalBanRequests().catch(() => []) : Promise.resolve([]),
-            typeof adminService.listLogs === 'function' ? adminService.listLogs(30).catch(() => []) : Promise.resolve([]),
-            typeof adminService.listSchoolsAdmin === 'function' ? adminService.listSchoolsAdmin().catch(() => ({ schools: [] })) : Promise.resolve({ schools: [] })
-          ])
-          const normalizedBans = this._normalizeBanRequests(bans)
-          this.setData({
-            banRequests: normalizedBans.requests,
-            hqTotalBanRequests: normalizedBans.pendingCount,
-            logs: logs || [],
-            adminSchools: (schoolsAdminRes && schoolsAdminRes.schools) || []
-          })
-        } else {
-          // 单校视角：按「团队与考核 / 申请与认证 / 校园公告」子段懒加载
-          await this.loadTeamDrillTab()
-        }
+        // 仅保留单校大主持 / 总部下钻的团队、申请认证与公告
+        await this.loadTeamDrillTab()
       } else if (this.data.currentTab === 4) {
         if (typeof adminService.getOperationsDashboard === 'function') {
           const dash = await adminService.getOperationsDashboard(schoolId)
@@ -689,13 +642,7 @@ Page({
         snapshot.schoolAnnouncements = this.data.schoolAnnouncements
         snapshot.hostApplications = this.data.hostApplications
         snapshot.campusAuthTodos = this.data.campusAuthTodos
-        snapshot.banRequests = this.data.banRequests
-        snapshot.logs = this.data.logs
-        snapshot.adminSchools = this.data.adminSchools
       } else if (this.data.currentTab === 4) {
-        snapshot.operationsDashboard = this.data.operationsDashboard
-      } else if (this.data.currentTab === 5) {
-        snapshot.hqSchools = this.data.hqSchools
         snapshot.operationsDashboard = this.data.operationsDashboard
       } else if (this.data.currentTab === 10) {
         snapshot.currentPin = this.data.currentPin

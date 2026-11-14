@@ -1,5 +1,4 @@
 @import "../../../components/admin-school-picker-sheet/admin-school-picker-sheet.wxss";
-@import "../../../components/admin-school-sheet/admin-school-sheet.wxss";
 @import "../../../components/admin-announcement-sheet/admin-announcement-sheet.wxss";
 
 /* 主持人申请：人才库筛选与状态 */

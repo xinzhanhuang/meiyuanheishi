@@ -184,10 +184,6 @@ const sharedActions = {
         { key: 'whistle', label: '吹哨举报' },
         { key: 'ordinary', label: '普通举报' }
       ],
-      adminTeamPlatformTabs: [
-        { key: 'schools', label: '各院校团队一览' },
-        { key: 'settings', label: '全平台院校与审计' }
-      ],
       adminTeamDrillTabs: [
         { key: 'team', label: '团队与考核' },
         { key: 'review', label: '申请与认证' },
@@ -222,14 +218,8 @@ const sharedActions = {
     this.setData({
       adminContentTabs: merge(d.adminContentTabs),
       adminReportTabs: merge(d.adminReportTabs),
-      adminTeamPlatformTabs: merge(d.adminTeamPlatformTabs),
       adminTeamDrillTabs: merge(d.adminTeamDrillTabs)
     })
-  },
-
-  handleSchoolInput(e) {
-    const detail = (e && e.detail) || {}
-    this.inputSchoolField({ currentTarget: { dataset: { field: detail.field || '' } }, detail: { value: detail.value || '' } })
   },
 
   handleAnnouncementInput(e) {
