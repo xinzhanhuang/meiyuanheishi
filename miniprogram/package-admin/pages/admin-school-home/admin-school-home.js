@@ -45,13 +45,17 @@ Page({
   async loadSummary() {
     this.setData({ loading: true })
     try {
+      const isHq = Boolean(this.data.roleInfo && (this.data.roleInfo.isHq || this.data.roleInfo.role === 'hq_admin'))
       const bigPromise = (this.data.roleInfo && this.data.roleInfo.isBigHost)
         ? adminService.getBigHostMonthlyProgress(this.data.schoolId).catch(() => null)
+        : Promise.resolve(null)
+      const annPromise = isHq
+        ? adminService.listSchoolAnnouncementsAdmin(this.data.schoolId, 0, 20).catch(() => null)
         : Promise.resolve(null)
       const [dash, pinRes, annRes, bigProgress] = await Promise.all([
         adminService.getOperationsDashboard(this.data.schoolId).catch(() => null),
         adminService.listHostPinHistory(this.data.schoolId).catch(() => null),
-        adminService.listSchoolAnnouncementsAdmin(this.data.schoolId, 0, 20).catch(() => null),
+        annPromise,
         bigPromise
       ])
       const selected = (dash && (dash.selectedSchool || dash)) || {}
@@ -79,7 +83,6 @@ Page({
       const governancePending = Number(governance.pendingReports || 0) +
         Number(governance.pendingAppeals || 0) +
         Number(governance.pendingSuggestions || 0)
-      const isHq = Boolean(this.data.roleInfo && (this.data.roleInfo.isHq || this.data.roleInfo.role === 'hq_admin'))
       const operationPending = isHq ? (Number(operation.pendingApplications || 0) +
         Number(operation.pendingCampusAuth || 0) +
         Number(operation.assessmentErrors || 0)) : 0

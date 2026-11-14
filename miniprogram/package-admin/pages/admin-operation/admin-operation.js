@@ -39,8 +39,12 @@ Page({
       return
     }
     const isHq = Boolean(roleInfo.isHq || roleInfo.role === 'hq_admin')
-    if (roleInfo.isSmallHost && !roleInfo.isBigHost && !isHq) {
-      wx.redirectTo({ url: '/package-admin/pages/admin-governance/admin-governance' })
+    if (!isHq) {
+      // 院校运营暂只对总部开放；大主持入口先关闭，后续再逐步开放
+      const backUrl = roleInfo.isBigHost
+        ? `/package-admin/pages/admin-school-home/admin-school-home?schoolId=${encodeURIComponent(resolved.schoolId)}`
+        : '/package-admin/pages/admin-governance/admin-governance'
+      wx.redirectTo({ url: backUrl })
       return
     }
     const tabs = isHq ? TABS : TABS.filter(item => item.key === 'team')

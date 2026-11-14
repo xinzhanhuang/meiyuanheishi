@@ -22,7 +22,7 @@
       </view>
     </admin-card>
 
-    <admin-card class="sh-entry" bindtap="openOperation">
+    <admin-card class="sh-entry" wx:if="{{roleInfo.isHq}}" bindtap="openOperation">
       <view class="sh-entry-row">
         <view class="sh-entry-dot" wx:if="{{operationPending > 0}}"></view>
         <view class="sh-entry-info">
@@ -33,7 +33,7 @@
       </view>
     </admin-card>
 
-    <view class="sh-ann-section">
+    <view class="sh-ann-section" wx:if="{{roleInfo.isHq}}">
       <view class="sh-section-head">
         <text class="sh-section-title">校园公告</text>
         <view class="sh-section-actions">
