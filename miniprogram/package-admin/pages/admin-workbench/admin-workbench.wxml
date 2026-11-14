@@ -59,21 +59,11 @@
       <button class="wb-more" wx:if="{{hasMore}}" bindtap="loadMoreSchools">加载更多院校</button>
     </view>
 
-    <view class="wb-section">
+    <view class="wb-section wb-ban-section">
       <view class="wb-section-head">
-        <text class="wb-section-title">全平台封禁</text>
+        <text class="wb-section-title">全平台封禁待审</text>
         <text class="wb-section-sub">{{pendingBanCount}} 条待处理</text>
       </view>
-      <view class="wb-ban-form" wx:if="{{banForm.show}}">
-        <input class="wb-input" placeholder="被处罚用户 ID" value="{{banForm.userId}}" data-field="userId" bindinput="onBanInput" />
-        <input class="wb-input" placeholder="来源学校 ID（如 tjarts）" value="{{banForm.schoolId}}" data-field="schoolId" bindinput="onBanInput" />
-        <textarea class="wb-textarea" placeholder="填写封禁理由" value="{{banForm.reason}}" data-field="reason" bindinput="onBanInput"></textarea>
-        <view class="wb-ban-actions">
-          <button class="wb-btn-sub" size="mini" bindtap="closeBanForm">取消</button>
-          <button class="wb-btn-danger" size="mini" bindtap="submitBanForm">提交审核</button>
-        </view>
-      </view>
-      <button class="wb-more" wx:else bindtap="openBanForm">提交全平台封禁申请</button>
       <admin-empty-state wx:if="{{banRequests.length === 0}}" icon="🛡️" title="暂无待审封禁申请" />
       <view class="wb-ban-card" wx:for="{{banRequests}}" wx:key="_id">
         <view class="wb-ban-head">

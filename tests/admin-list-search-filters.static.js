@@ -390,3 +390,15 @@ test('7 页管理端旧链接兼容与通知链路不变', () => {
   assert.ok(message.includes("assessmentStatus === 'revoked'"), '考核通知跳转保护仍保留')
   assert.ok(message.includes('/pages/my/campus-auth/campus-auth'), '学籍认证通知跳转仍保留')
 })
+
+test('工作台只保留全平台封禁审核卡片，不再提供自助提交入口', () => {
+  const wxml = fs.readFileSync(path.join(__dirname, '../miniprogram/package-admin/pages/admin-workbench/admin-workbench.wxml'), 'utf8')
+  const js = fs.readFileSync(path.join(__dirname, '../miniprogram/package-admin/pages/admin-workbench/admin-workbench.js'), 'utf8')
+  const service = fs.readFileSync(path.join(__dirname, '../miniprogram/services/admin-service.js'), 'utf8')
+  assert.ok(wxml.includes('全平台封禁待审'), '保留封禁审核区块')
+  assert.ok(wxml.includes('wb-ban-card'), '保留他人提交的封禁卡片')
+  assert.ok(wxml.includes('bindtap="approveBan"') && wxml.includes('bindtap="rejectBan"'), '保留批准/驳回')
+  assert.equal(wxml.includes('submitBanForm'), false, '不提供自助提交表单')
+  assert.equal(js.includes('submitBanForm'), false, '不保留提交逻辑')
+  assert.equal(service.includes('function createGlobalBanRequest'), false, '移除未使用的提交包装')
+})

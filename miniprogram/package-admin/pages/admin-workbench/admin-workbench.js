@@ -14,8 +14,7 @@ Page({
     hasMore: false,
     nextSkip: 0,
     banRequests: [],
-    pendingBanCount: 0,
-    banForm: { show: false, userId: '', schoolId: '', reason: '' }
+    pendingBanCount: 0
   },
 
   onLoad() {
@@ -104,8 +103,7 @@ Page({
     const type = (e.currentTarget.dataset && e.currentTarget.dataset.type) || ''
     if (!type) return
     if (type === 'bans') {
-      this.openBanForm()
-      setTimeout(() => { wx.pageScrollTo({ selector: '.wb-ban-form', duration: 200 }) }, 50)
+      wx.pageScrollTo({ selector: '.wb-ban-section', duration: 200 })
       return
     }
     const pick = (field) => this.data.schools
@@ -140,33 +138,6 @@ Page({
 
   openSchools() {
     wx.navigateTo({ url: '/package-admin/pages/admin-schools/admin-schools' })
-  },
-
-  openBanForm() {
-    this.setData({ banForm: { show: true, userId: '', schoolId: '', reason: '' } })
-  },
-  closeBanForm() {
-    this.setData({ banForm: { show: false, userId: '', schoolId: '', reason: '' } })
-  },
-  onBanInput(e) {
-    const field = (e.currentTarget.dataset && e.currentTarget.dataset.field) || ''
-    const form = Object.assign({}, this.data.banForm, { [field]: (e.detail && e.detail.value) || '' })
-    this.setData({ banForm: form })
-  },
-  async submitBanForm() {
-    const form = this.data.banForm
-    const userId = String(form.userId || '').trim()
-    const reason = String(form.reason || '').trim()
-    const schoolId = String(form.schoolId || '').trim()
-    if (!userId || !reason || !schoolId) return wx.showToast({ title: '用户 ID、学校、理由必填', icon: 'none' })
-    try {
-      await adminService.createGlobalBanRequest(userId, reason, schoolId)
-      wx.showToast({ title: '已提交审核', icon: 'success' })
-      this.closeBanForm()
-      this.loadAll()
-    } catch (_) {
-      wx.showToast({ title: '提交失败', icon: 'none' })
-    }
   },
 
   async approveBan(e) {
