@@ -375,8 +375,6 @@ Page({
     this.setData({ contentSubTab: tab, contentSearchKeyword: '', pinReady: tab !== 'pins' })
     if (tab === 'samples') {
       this.loadSpamSamplesAdmin()
-    } else if (tab === 'pins') {
-      this.loadPinHistory(this.data.currentSchoolId)
     }
   },
 
@@ -604,8 +602,6 @@ Page({
         if (this.data.isHq && typeof adminService.listAppeals === 'function') {
           await this.loadPendingAppeals(schoolId)
         }
-      } else if (this.data.currentTab === 10) {
-        await this.loadPinHistory(schoolId)
       } else if (this.data.currentTab === 11) {
         await this.loadMySuggestions(schoolId)
       } else if (this.data.currentTab === 3) {
@@ -651,9 +647,6 @@ Page({
         snapshot.campusAuthTodos = this.data.campusAuthTodos
       } else if (this.data.currentTab === 4) {
         snapshot.operationsDashboard = this.data.operationsDashboard
-      } else if (this.data.currentTab === 10) {
-        snapshot.currentPin = this.data.currentPin
-        snapshot.pinHistory = this.data.pinHistory
       } else if (this.data.currentTab === 11) {
         snapshot.mySuggestions = this.data.mySuggestions
       }

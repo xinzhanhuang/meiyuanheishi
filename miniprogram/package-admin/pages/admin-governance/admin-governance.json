@@ -10,7 +10,6 @@
     "admin-sub-tabs": "/components/admin-sub-tabs/admin-sub-tabs",
     "admin-card": "/components/admin-card/admin-card",
     "admin-action-bar": "/components/admin-action-bar/admin-action-bar",
-    "admin-pin-panel": "/components/admin-pin-panel/admin-pin-panel",
     "admin-assessment-rules": "/components/admin-assessment-rules/admin-assessment-rules",
     "admin-sample-sheet": "/components/admin-sample-sheet/admin-sample-sheet",
     "admin-announcement-sheet": "/components/admin-announcement-sheet/admin-announcement-sheet",

@@ -182,7 +182,7 @@ test('置顶管理从内容治理移到院校首页', () => {
   assert.ok(home.includes('listHostPinHistory'), '院校首页应加载置顶数据')
   assert.ok(home.includes('cancelHostPin'), '院校首页应支持结束置顶')
   const hqPinChip = /data-tab="10"[^>]*bindtap="switchTab"/.test(wxml)
-  assert.equal(hqPinChip, true, '小主持仍保留置顶一级 Tab')
+  assert.equal(hqPinChip, false, '小主持置顶统一在院校首页，不再保留重复 Tab')
 })
 
 test('搜索位置统一且卡片按钮不会被文字挤压', () => {
@@ -537,7 +537,8 @@ test('发布公告弹窗使用全局半屏样式并包含标题正文表单', ()
   assert.ok(wxml.includes('ui-sheet-mask') && wxml.includes('ui-sheet-body'), '应使用全局半屏抽屉样式')
   assert.ok(wxml.includes('data-field="title"') && wxml.includes('data-field="content"'), '应提供标题与正文输入')
   assert.ok(wxml.includes('ann-btn confirm'), '应提供发布按钮')
-  assert.ok(wxss.includes('.ann-input') && wxss.includes('.ann-textarea'), '组件应自带表单样式')
+  const common = fs.readFileSync(path.join(__dirname, '../miniprogram/styles/common.wxss'), 'utf8')
+  assert.ok(common.includes('.admin-form-input') && common.includes('.admin-form-textarea'), '应使用共享表单样式')
 })
 
 test('公告弹窗样式显式引入使用页面，避免组件样式未加载', () => {
@@ -551,7 +552,7 @@ test('院校首页顶部操作按钮使用 view 触发布局，避免原生 butt
   const wxml = fs.readFileSync(path.join(__dirname, '../miniprogram/package-admin/pages/admin-school-home/admin-school-home.wxml'), 'utf8')
   assert.ok(/<view class="sh-ann-create"[^>]*bindtap="openCreateAnnouncement"/.test(wxml), '发布公告应使用 view')
   assert.ok(wxml.includes('<view class="sh-ann-history" bindtap="openAnnouncementHistory">'), '历史公告应使用 view')
-  assert.ok(wxml.includes('<view class="sh-ann-history" bindtap="openPinHistory">'), '历史置顶应使用 view')
+  assert.ok(/<view class="sh-ann-history"[^>]*bindtap="openPinHistory"/.test(wxml), '历史置顶应使用 view')
   assert.equal(wxml.includes('<button class="sh-ann-create"'), false, '不再使用原生 button')
 })
 

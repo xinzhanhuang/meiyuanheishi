@@ -10,20 +10,20 @@
     </view>
 
     <scroll-view class="ui-sheet-body ann-body" scroll-y="true" enhanced="{{true}}" show-scrollbar="{{false}}">
-      <view class="ann-field">
-        <view class="ann-label-row">
-          <text class="ann-label">公告标题</text>
-          <text class="ann-count">{{modal.form.title.length || 0}}/100</text>
+      <view class="admin-form-field">
+        <view class="admin-form-label-row">
+          <text class="admin-form-label">公告标题</text>
+          <text class="admin-form-count">{{modal.form.title.length || 0}}/100</text>
         </view>
-        <input class="ann-input" placeholder="例如：【通知】期末图书馆延时开放安排" placeholder-class="ann-placeholder" maxlength="100" value="{{modal.form.title}}" data-field="title" bindinput="onInput" />
+        <input class="admin-form-input" placeholder="例如：【通知】期末图书馆延时开放安排" placeholder-class="admin-form-placeholder" maxlength="100" value="{{modal.form.title}}" data-field="title" bindinput="onInput" />
       </view>
 
-      <view class="ann-field">
-        <view class="ann-label-row">
-          <text class="ann-label">公告正文</text>
-          <text class="ann-count">{{modal.form.content.length || 0}}/2000</text>
+      <view class="admin-form-field">
+        <view class="admin-form-label-row">
+          <text class="admin-form-label">公告正文</text>
+          <text class="admin-form-count">{{modal.form.content.length || 0}}/2000</text>
         </view>
-        <textarea class="ann-textarea" placeholder="请输入公告完整正文内容、注意事项及联系方式..." placeholder-class="ann-placeholder" maxlength="2000" value="{{modal.form.content}}" data-field="content" bindinput="onInput"></textarea>
+        <textarea class="admin-form-textarea" placeholder="请输入公告完整正文内容、注意事项及联系方式..." placeholder-class="admin-form-placeholder" maxlength="2000" value="{{modal.form.content}}" data-field="content" bindinput="onInput"></textarea>
       </view>
     </scroll-view>
 

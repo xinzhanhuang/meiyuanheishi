@@ -2,43 +2,43 @@
   <view class="ui-sheet school-sheet" catchtap="noop">
     <view class="ui-sheet-handle"></view>
     <scroll-view class="ui-sheet-body school-sheet-body" scroll-y="true" enhanced="{{true}}" show-scrollbar="{{false}}">
-      <view class="ss-field" wx:if="{{modal.mode === 'edit'}}">
-        <text class="ss-label">学校 ID（永久固定，不可修改）</text>
-        <input class="ss-input ss-input-disabled" value="{{modal.form.schoolId}}" disabled="true" />
+      <view class="admin-form-field" wx:if="{{modal.mode === 'edit'}}">
+        <text class="admin-form-label">学校 ID（永久固定，不可修改）</text>
+        <input class="admin-form-input disabled" value="{{modal.form.schoolId}}" disabled="true" />
       </view>
-      <view class="ss-field" wx:else>
-        <text class="ss-label">学校 ID（唯一英文标识，创建后不可修改）*</text>
-        <input class="ss-input" placeholder="如 meiyuan, pku, thu" placeholder-class="ss-placeholder" maxlength="40" value="{{modal.form.id}}" data-field="id" bindinput="onInput" />
-      </view>
-
-      <view class="ss-field">
-        <text class="ss-label">学校全称 *</text>
-        <input class="ss-input" placeholder="如 梅园大学" placeholder-class="ss-placeholder" maxlength="40" value="{{modal.form.name}}" data-field="name" bindinput="onInput" />
+      <view class="admin-form-field" wx:else>
+        <text class="admin-form-label">学校 ID（唯一英文标识，创建后不可修改）*</text>
+        <input class="admin-form-input" placeholder="如 meiyuan, pku, thu" placeholder-class="admin-form-placeholder" maxlength="40" value="{{modal.form.id}}" data-field="id" bindinput="onInput" />
       </view>
 
-      <view class="ss-field">
-        <text class="ss-label">学校简称</text>
-        <input class="ss-input" placeholder="如 梅大" placeholder-class="ss-placeholder" maxlength="20" value="{{modal.form.shortName}}" data-field="shortName" bindinput="onInput" />
+      <view class="admin-form-field">
+        <text class="admin-form-label">学校全称 *</text>
+        <input class="admin-form-input" placeholder="如 梅园大学" placeholder-class="admin-form-placeholder" maxlength="40" value="{{modal.form.name}}" data-field="name" bindinput="onInput" />
       </view>
 
-      <view class="ss-field">
-        <text class="ss-label">所在城市</text>
-        <input class="ss-input" placeholder="如 广州 / 武汉" placeholder-class="ss-placeholder" maxlength="30" value="{{modal.form.city}}" data-field="city" bindinput="onInput" />
+      <view class="admin-form-field">
+        <text class="admin-form-label">学校简称</text>
+        <input class="admin-form-input" placeholder="如 梅大" placeholder-class="admin-form-placeholder" maxlength="20" value="{{modal.form.shortName}}" data-field="shortName" bindinput="onInput" />
       </view>
 
-      <view class="ss-field">
-        <text class="ss-label">学校简介</text>
-        <textarea class="ss-textarea" placeholder="填写学校介绍与标语..." placeholder-class="ss-placeholder" maxlength="500" value="{{modal.form.description}}" data-field="description" bindinput="onInput"></textarea>
+      <view class="admin-form-field">
+        <text class="admin-form-label">所在城市</text>
+        <input class="admin-form-input" placeholder="如 广州 / 武汉" placeholder-class="admin-form-placeholder" maxlength="30" value="{{modal.form.city}}" data-field="city" bindinput="onInput" />
       </view>
 
-      <view class="ss-field">
-        <text class="ss-label">官方社群二维码（URL / fileID）</text>
-        <input class="ss-input" placeholder="https:// 或 cloud://" placeholder-class="ss-placeholder" value="{{modal.form.communityQrCode}}" data-field="communityQrCode" bindinput="onInput" />
+      <view class="admin-form-field">
+        <text class="admin-form-label">学校简介</text>
+        <textarea class="admin-form-textarea" placeholder="填写学校介绍与标语..." placeholder-class="admin-form-placeholder" maxlength="500" value="{{modal.form.description}}" data-field="description" bindinput="onInput"></textarea>
       </view>
 
-      <view class="ss-field">
-        <text class="ss-label">负责人联系方式</text>
-        <input class="ss-input" placeholder="微信 / 手机号 / 邮箱" placeholder-class="ss-placeholder" value="{{modal.form.contact}}" data-field="contact" bindinput="onInput" />
+      <view class="admin-form-field">
+        <text class="admin-form-label">官方社群二维码（URL / fileID）</text>
+        <input class="admin-form-input" placeholder="https:// 或 cloud://" placeholder-class="admin-form-placeholder" value="{{modal.form.communityQrCode}}" data-field="communityQrCode" bindinput="onInput" />
+      </view>
+
+      <view class="admin-form-field">
+        <text class="admin-form-label">负责人联系方式</text>
+        <input class="admin-form-input" placeholder="微信 / 手机号 / 邮箱" placeholder-class="admin-form-placeholder" value="{{modal.form.contact}}" data-field="contact" bindinput="onInput" />
       </view>
     </scroll-view>
 

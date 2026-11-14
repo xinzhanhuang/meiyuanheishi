@@ -17,7 +17,7 @@
         <view class="sh-entry-dot" wx:if="{{governancePending > 0}}"></view>
         <view class="sh-entry-info">
           <text class="sh-entry-title">院校治理</text>
-          <text class="sh-entry-desc">{{roleInfo.isHq || roleInfo.isBigHost ? '内容治理 · 举报 · 申诉' : '置顶 · 吹哨 · 成长'}}</text>
+          <text class="sh-entry-desc">{{roleInfo.isHq || roleInfo.isBigHost ? '内容治理 · 举报 · 申诉' : '吹哨 · 成长'}}</text>
         </view>
         <text class="sh-entry-arrow">›</text>
       </view>
@@ -57,7 +57,7 @@
       <view class="sh-section-head">
         <text class="sh-section-title">置顶管理</text>
         <text class="sh-section-sub" wx:if="{{!roleInfo.isHq}}">本周剩余 {{pinQuota.remaining === null || pinQuota.remaining === undefined ? '-' : pinQuota.remaining}} 次</text>
-        <view class="sh-ann-history" bindtap="openPinHistory"><text class="sh-ann-btn-text">历史置顶</text></view>
+        <view class="sh-ann-history" wx:if="{{roleInfo.isHq}}" bindtap="openPinHistory"><text class="sh-ann-btn-text">历史置顶</text></view>
       </view>
       <admin-loading wx:if="{{pinLoading}}" compact text="正在加载置顶…" />
       <admin-card wx:elif="{{currentPin}}">

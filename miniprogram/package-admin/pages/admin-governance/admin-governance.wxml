@@ -36,7 +36,7 @@
     <!-- 统计概览三列 (小主持显示置顶与吹哨，大主持与超管显示治理大盘) -->
     <view class="stats-row" wx:if="{{isSmallHost && !isBigHost && !isHq && currentTab !== 5}}">
       <block wx:if="{{isSmallHost && !isBigHost && !isHq}}">
-        <view class="stat-col" bindtap="switchTab" data-tab="10">
+        <view class="stat-col">
           <text class="stat-val">{{currentPin ? '生效中' : '空闲'}}</text>
           <text class="stat-name">当前置顶</text>
         </view>
@@ -90,9 +90,6 @@
     <view class="secondary-nav-inner nav-tabs-inner">
       <!-- 小主持专属导航：无权板块彻底隐藏，按置顶->吹哨->成长看板排序 -->
       <block wx:if="{{isSmallHost && !isBigHost && !isHq}}">
-        <view class="sub-tab-chip {{currentTab === 10 ? 'active' : ''}}" data-tab="10" bindtap="switchTab">
-          <text>置顶管理</text>
-        </view>
         <view class="sub-tab-chip {{currentTab === 11 ? 'active' : ''}}" data-tab="11" bindtap="switchTab">
           <text>我的吹哨</text>
           <view class="badge-dot chip-dot" wx:if="{{mySuggestions.length > 0}}"></view>
@@ -429,13 +426,6 @@
     </view>
 
     <!-- Tab 10: 置顶管理（小主持专用） -->
-    <view class="tab-pane" wx:if="{{currentTab === 10 && isSmallHost && !isBigHost && !isHq}}">
-      <block>
-        <admin-pin-panel wx:if="{{pinReady}}" quota="{{pinQuota}}" current-pin="{{currentPin}}" records="{{pinHistory}}" is-hq="{{isHq}}" is-big-host="{{isBigHost}}" is-small-host="{{isSmallHost}}" bind:cancel="handlePinPanelCancel" bind:viewpost="handlePinPanelView" bind:preview="handlePinPanelPreview" />
-      </block>
-    </view>
-
-    <!-- Tab 11: 我的吹哨 (小主持专属：查看自己建议下架的帖子与处理状态) -->
     <view class="tab-pane" wx:if="{{currentTab === 11 && isSmallHost && !isBigHost && !isHq}}">
       <view class="section-title-row">
         <text class="section-title-text">我建议下架的帖子（高权吹哨）</text>
