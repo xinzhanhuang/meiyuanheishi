@@ -1,4 +1,5 @@
 @import "../../../styles/tokens.wxss";
+.sh-top-gap { height: 24rpx; }
 .sh-loading { padding: 100rpx 0; text-align: center; color: #64748b; font-size: 24rpx; }
 .sh-metrics { display: grid; grid-template-columns: repeat(4, 1fr); gap: 12rpx; margin-bottom: 20rpx; }
 .sh-metric { display: flex; flex-direction: column; align-items: center; padding: 22rpx 8rpx; border-radius: 18rpx; background: #fff; border: 1rpx solid #eef2f6; }
