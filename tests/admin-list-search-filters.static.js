@@ -391,13 +391,13 @@ test('7 页管理端旧链接兼容与通知链路不变', () => {
   assert.ok(message.includes('/pages/my/campus-auth/campus-auth'), '学籍认证通知跳转仍保留')
 })
 
-test('工作台只保留全平台封禁审核卡片，不再提供自助提交入口', () => {
+test('工作台把全平台封禁收进今日待办弹窗，不再提供自助提交入口', () => {
   const wxml = fs.readFileSync(path.join(__dirname, '../miniprogram/package-admin/pages/admin-workbench/admin-workbench.wxml'), 'utf8')
   const js = fs.readFileSync(path.join(__dirname, '../miniprogram/package-admin/pages/admin-workbench/admin-workbench.js'), 'utf8')
   const service = fs.readFileSync(path.join(__dirname, '../miniprogram/services/admin-service.js'), 'utf8')
-  assert.ok(wxml.includes('全平台封禁待审'), '保留封禁审核区块')
-  assert.ok(wxml.includes('wb-ban-card'), '保留他人提交的封禁卡片')
-  assert.ok(wxml.includes('bindtap="approveBan"') && wxml.includes('bindtap="rejectBan"'), '保留批准/驳回')
+  assert.ok(wxml.includes('data-type="bans"'), '今日待办保留封禁一行')
+  assert.ok(wxml.includes('<admin-ban-review-sheet'), '点击后使用封禁审核弹窗')
+  assert.equal(wxml.includes('wb-ban-card'), false, '工作台不再内联卡片')
   assert.equal(wxml.includes('submitBanForm'), false, '不提供自助提交表单')
   assert.equal(js.includes('submitBanForm'), false, '不保留提交逻辑')
   assert.equal(service.includes('function createGlobalBanRequest'), false, '移除未使用的提交包装')
@@ -405,13 +405,21 @@ test('工作台只保留全平台封禁审核卡片，不再提供自助提交�
 
 test('全平台封禁审核卡片展示用户头像、关联帖子与协调按钮', () => {
   const router = fs.readFileSync(path.join(__dirname, '../cloudfunctions/adminAction/router.js'), 'utf8')
-  const wxml = fs.readFileSync(path.join(__dirname, '../miniprogram/package-admin/pages/admin-workbench/admin-workbench.wxml'), 'utf8')
-  const wxss = fs.readFileSync(path.join(__dirname, '../miniprogram/package-admin/pages/admin-workbench/admin-workbench.wxss'), 'utf8')
+  const wxml = fs.readFileSync(path.join(__dirname, '../miniprogram/components/admin-ban-review-sheet/admin-ban-review-sheet.wxml'), 'utf8')
+  const wxss = fs.readFileSync(path.join(__dirname, '../miniprogram/components/admin-ban-review-sheet/admin-ban-review-sheet.wxss'), 'utf8')
   assert.ok(router.includes('evidencePosts'), '接口应补充关联帖子')
-  assert.ok(wxml.includes('wb-ban-avatar'), '卡片应展示头像')
+  assert.ok(wxml.includes('brs-avatar'), '卡片应展示头像')
   assert.ok(wxml.includes('item.evidencePosts'), '卡片应展示关联帖子')
   assert.ok(wxml.includes('item.appeal'), '卡片应展示账号申诉')
-  assert.ok(wxml.includes('wb-btn-approve') && wxml.includes('wb-btn-reject'), '审核按钮应使用独立样式')
-  assert.ok(/\.wb-btn-approve[^}]*font-size: 22rpx/.test(wxss), '批准按钮字号应缩小到 22rpx')
-  assert.ok(/\.wb-btn-reject[^}]*font-size: 22rpx/.test(wxss), '驳回按钮字号应缩小到 22rpx')
+  assert.ok(wxml.includes('brs-btn-approve') && wxml.includes('brs-btn-reject'), '审核按钮应使用独立样式')
+  assert.ok(/\.brs-btn-approve[^}]*font-size: 22rpx/.test(wxss), '批准按钮字号应缩小到 22rpx')
+  assert.ok(/\.brs-btn-reject[^}]*font-size: 22rpx/.test(wxss), '驳回按钮字号应缩小到 22rpx')
+})
+
+test('全平台封禁审核弹窗使用项目半屏样式与现有卡片结构', () => {
+  const wxml = fs.readFileSync(path.join(__dirname, '../miniprogram/components/admin-ban-review-sheet/admin-ban-review-sheet.wxml'), 'utf8')
+  const json = fs.readFileSync(path.join(__dirname, '../miniprogram/package-admin/pages/admin-workbench/admin-workbench.json'), 'utf8')
+  assert.ok(wxml.includes('ui-sheet-mask') && wxml.includes('ui-sheet'), '应复用项目半屏抽屉样式')
+  assert.ok(wxml.includes('scroll-view'), '多张卡片应可滚动')
+  assert.ok(json.includes('admin-ban-review-sheet'), '工作台应注册审核弹窗')
 })

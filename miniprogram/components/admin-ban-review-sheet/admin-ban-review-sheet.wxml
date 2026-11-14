@@ -1,0 +1,52 @@
+<view class="ui-sheet-mask" wx:if="{{show}}" bindtap="close" catchtouchmove="true">
+  <view class="ui-sheet brs-sheet" catchtap="noop">
+    <view class="ui-sheet-handle"></view>
+    <view class="ui-sheet-header">
+      <view class="brs-title-box">
+        <text class="ui-sheet-title">全平台封禁待审</text>
+        <text class="brs-count">{{pendingCount}} 条待处理</text>
+      </view>
+      <view class="ui-sheet-close" bindtap="close">✕</view>
+    </view>
+    <scroll-view class="ui-sheet-body brs-body" scroll-y="true" enhanced="{{true}}" show-scrollbar="{{false}}">
+      <view class="brs-empty" wx:if="{{requests.length === 0}}">
+        <text class="brs-empty-icon">🛡️</text>
+        <text class="brs-empty-title">暂无待审封禁申请</text>
+      </view>
+      <view class="brs-card" wx:for="{{requests}}" wx:key="_id">
+        <view class="brs-head">
+          <view class="brs-user" data-userid="{{item.targetUserId}}" bindtap="onViewUser">
+            <image class="brs-avatar" src="{{(item.targetUserInfo && item.targetUserInfo.avatarUrl) || '/images/default-avatar.png'}}" mode="aspectFill"></image>
+            <view class="brs-user-info">
+              <text class="brs-name">{{(item.targetUserInfo && (item.targetUserInfo.nickName || item.targetUserInfo.name)) || '待核查用户'}}</text>
+              <text class="brs-meta">用户 ID：{{item.targetUserId || '未知'}} · {{item.sourceSchoolName || item.sourceSchoolId || '全平台'}}</text>
+            </view>
+          </view>
+          <text class="brs-pill">待审核</text>
+        </view>
+
+        <view class="brs-posts" wx:if="{{item.evidencePosts.length}}">
+          <text class="brs-label">关联帖子</text>
+          <view class="brs-post" wx:for="{{item.evidencePosts}}" wx:for-item="post" wx:key="postId">
+            <text class="brs-post-text">{{post.text || '该帖子暂无正文'}}</text>
+            <view class="brs-imgs" wx:if="{{post.images.length}}">
+              <image class="brs-img" wx:for="{{post.images}}" wx:for-item="img" wx:key="*this" src="{{img}}" mode="aspectFill" data-urls="{{post.images}}" data-current="{{img}}" catchtap="onPreview"></image>
+            </view>
+          </view>
+        </view>
+        <text class="brs-no-post" wx:else>未关联帖子内容</text>
+
+        <text class="brs-reason">违规理由：{{item.reason || '未填写'}}</text>
+        <view class="brs-appeal" wx:if="{{item.appeal}}">
+          <text class="brs-appeal-title">用户申诉</text>
+          <text class="brs-appeal-text">{{item.appeal.reason || '用户未填写申诉理由'}}</text>
+        </view>
+
+        <view class="brs-actions">
+          <button class="brs-btn-approve" size="mini" data-id="{{item._id}}" bindtap="onApprove">批准封禁</button>
+          <button class="brs-btn-reject" size="mini" data-id="{{item._id}}" bindtap="onReject">驳回</button>
+        </view>
+      </view>
+    </scroll-view>
+  </view>
+</view>

@@ -6,6 +6,7 @@
   "usingComponents": {
     "admin-page-shell": "/components/admin-page-shell/admin-page-shell",
     "admin-card": "/components/admin-card/admin-card",
-    "admin-empty-state": "/components/admin-empty-state/admin-empty-state"
+    "admin-empty-state": "/components/admin-empty-state/admin-empty-state",
+    "admin-ban-review-sheet": "/components/admin-ban-review-sheet/admin-ban-review-sheet"
   }
 }

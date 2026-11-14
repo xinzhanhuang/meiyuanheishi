@@ -14,7 +14,8 @@ Page({
     hasMore: false,
     nextSkip: 0,
     banRequests: [],
-    pendingBanCount: 0
+    pendingBanCount: 0,
+    showBanSheet: false
   },
 
   onLoad() {
@@ -103,7 +104,7 @@ Page({
     const type = (e.currentTarget.dataset && e.currentTarget.dataset.type) || ''
     if (!type) return
     if (type === 'bans') {
-      wx.pageScrollTo({ selector: '.wb-ban-section', duration: 200 })
+      this.setData({ showBanSheet: true })
       return
     }
     const pick = (field) => this.data.schools
@@ -140,8 +141,20 @@ Page({
     wx.navigateTo({ url: '/package-admin/pages/admin-schools/admin-schools' })
   },
 
+  closeBanSheet() { this.setData({ showBanSheet: false }) },
+  viewBanUser(e) {
+    const userId = (e.detail && e.detail.userId) || ''
+    if (userId) wx.navigateTo({ url: `/pages/user-home/user-home?userId=${encodeURIComponent(userId)}` })
+  },
+  previewBanImage(e) {
+    const detail = (e.detail || {})
+    if (detail.urls && detail.urls.length && typeof wx.previewImage === 'function') {
+      wx.previewImage({ current: detail.current || detail.urls[0], urls: detail.urls })
+    }
+  },
+
   async approveBan(e) {
-    const id = e.currentTarget.dataset.id
+    const id = (e.detail && e.detail.id) || (e.currentTarget && e.currentTarget.dataset && e.currentTarget.dataset.id)
     if (!id || this.data.loading) return
     wx.showModal({
       title: '批准全平台封禁',
@@ -152,7 +165,8 @@ Page({
         try {
           await adminService.approveGlobalBan(id, res.content || '总部审核通过')
           wx.showToast({ title: '已批准', icon: 'success' })
-          this.loadAll()
+          await this.loadAll()
+          if (this.data.pendingBanCount === 0) this.setData({ showBanSheet: false })
         } catch (err) {
           wx.showToast({ title: '操作失败', icon: 'none' })
         }
@@ -161,7 +175,7 @@ Page({
   },
 
   async rejectBan(e) {
-    const id = e.currentTarget.dataset.id
+    const id = (e.detail && e.detail.id) || (e.currentTarget && e.currentTarget.dataset && e.currentTarget.dataset.id)
     if (!id || this.data.loading) return
     wx.showModal({
       title: '驳回封禁申请',
@@ -172,7 +186,8 @@ Page({
         try {
           await adminService.rejectGlobalBan(id, res.content || '总部审核驳回')
           wx.showToast({ title: '已驳回', icon: 'success' })
-          this.loadAll()
+          await this.loadAll()
+          if (this.data.pendingBanCount === 0) this.setData({ showBanSheet: false })
         } catch (err) {
           wx.showToast({ title: '操作失败', icon: 'none' })
         }
