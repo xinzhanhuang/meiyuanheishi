@@ -175,15 +175,14 @@ test('工作台化：顶部重复统计收敛到二级 Tab 数字', () => {
   assert.ok(wxml.includes('aiSuggestions.length + (reports.length || reportBadgeCount) > 0'), '举报 Tab 数字与列表一致')
 })
 
-test('置顶管理并入内容治理，总部与大主持一级 Tab 收敛为 5 个', () => {
+test('置顶管理从内容治理移到院校首页', () => {
   const shared = fs.readFileSync(path.join(__dirname, '../miniprogram/package-admin/pages/admin-governance/governance-shared.js'), 'utf8')
-  assert.ok(shared.includes("key: 'pins'"), '内容治理应提供置顶子段')
-  assert.ok(wxml.includes('contentSubTab === \'pins\''), '置顶子段应可切换')
-  assert.ok(wxml.includes('isHq || isBigHost'), '总部与大主持都应看到置顶子段')
+  const home = fs.readFileSync(path.join(__dirname, '../miniprogram/package-admin/pages/admin-school-home/admin-school-home.js'), 'utf8')
+  assert.equal(shared.includes("key: 'pins'"), false, '内容治理不再提供置顶子段')
+  assert.ok(home.includes('listHostPinHistory'), '院校首页应加载置顶数据')
+  assert.ok(home.includes('cancelHostPin'), '院校首页应支持结束置顶')
   const hqPinChip = /data-tab="10"[^>]*bindtap="switchTab"/.test(wxml)
   assert.equal(hqPinChip, true, '小主持仍保留置顶一级 Tab')
-  assert.ok(wxml.includes("currentTab === 10 && ((isHq && !isHqDrilled) || (isSmallHost && !isBigHost && !isHq))"),
-    '置顶一级页仅保留平台大盘与小主持')
 })
 
 test('搜索位置统一且卡片按钮不会被文字挤压', () => {
@@ -280,11 +279,12 @@ test('管理端性能：请求并行、总览缓存、角标防抖', () => {
   assert.ok(pageJs.includes('onUnload()'), '页面卸载应清理定时器')
 })
 
-test('置顶面板组件化，去除 Tab10 与内容子段重复结构', () => {
-  assert.ok(fs.existsSync(path.join(__dirname, '../miniprogram/components/admin-pin-panel/admin-pin-panel.wxml')), '置顶面板组件应存在')
-  assert.ok(wxml.includes('<admin-pin-panel'), '页面应使用置顶面板组件')
-  assert.equal((wxml.match(/<admin-pin-panel/g) || []).length, 2, '内容子段与小主持置顶页共用组件')
-  assert.ok(wxml.includes("contentSubTab === 'pins'"), '内容子段仍按 pins 条件渲染')
+test('置顶管理展示在院校首页，内容治理不再渲染置顶面板', () => {
+  const wxml = fs.readFileSync(path.join(__dirname, '../miniprogram/package-admin/pages/admin-governance/admin-governance.wxml'), 'utf8')
+  const homeWxml = fs.readFileSync(path.join(__dirname, '../miniprogram/package-admin/pages/admin-school-home/admin-school-home.wxml'), 'utf8')
+  assert.equal(wxml.includes("contentSubTab === 'pins'"), false, '内容治理不再有置顶子段')
+  assert.ok(homeWxml.includes('sh-pin-section'), '院校首页应展示置顶管理')
+  assert.ok(homeWxml.includes('bindtap="cancelPin"'), '院校首页应提供结束置顶')
 })
 
 test('管理端弹窗完成组件化', () => {

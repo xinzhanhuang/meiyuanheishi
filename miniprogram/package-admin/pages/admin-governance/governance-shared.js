@@ -178,7 +178,6 @@ const sharedActions = {
     const isBigHost = this.data.isBigHost
     const content = [{ key: 'posts', label: '违规内容', icon: '🏫' }]
     if (isHq) content.push({ key: 'samples', label: 'AI 样本库', icon: '🛡️' })
-    if (isHq || isBigHost) content.push({ key: 'pins', label: '置顶管理', icon: '📌' })
     this.setData({
       adminContentTabs: content,
       adminReportTabs: [

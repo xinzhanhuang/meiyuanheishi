@@ -9,6 +9,37 @@
       <view class="sh-metric"><text class="sh-num">{{metrics.appeals}}</text><text class="sh-label">待复议申诉</text></view>
     </view>
 
+    <view class="sh-pin-section">
+      <view class="sh-section-head">
+        <text class="sh-section-title">置顶管理</text>
+        <text class="sh-section-sub" wx:if="{{roleInfo.isHq}}">总部不限次</text>
+        <text class="sh-section-sub" wx:else>本周剩余 {{pinQuota.remaining === null || pinQuota.remaining === undefined ? '-' : pinQuota.remaining}} 次</text>
+      </view>
+      <view class="sh-pin-loading" wx:if="{{pinLoading}}">正在加载置顶…</view>
+      <admin-card wx:elif="{{currentPin}}">
+        <view class="sh-pin-head">
+          <text class="sh-pin-status">当前生效置顶</text>
+          <text class="sh-pin-time" wx:if="{{currentPin.expiresAtText}}">至 {{currentPin.expiresAtText}}</text>
+        </view>
+        <text class="sh-pin-text" bindtap="viewPinPost">{{currentPin.postText || '查看置顶原帖'}}</text>
+        <view class="sh-pin-imgs" wx:if="{{currentPin.postImages && currentPin.postImages.length}}">
+          <image class="sh-pin-img" wx:for="{{currentPin.postImages}}" wx:for-item="img" wx:key="*this" src="{{img}}" mode="aspectFill" data-urls="{{currentPin.postImages}}" data-current="{{img}}" catchtap="previewPinImage"></image>
+        </view>
+        <view class="sh-pin-actions">
+          <button class="sh-pin-btn" size="mini" bindtap="viewPinPost">查看原帖</button>
+          <button class="sh-pin-btn danger" size="mini" bindtap="cancelPin">结束置顶</button>
+        </view>
+      </admin-card>
+      <admin-empty-state wx:else icon="📌" title="当前院校暂无置顶" desc="可在帖子详情中选择置顶" />
+      <view class="sh-pin-history" wx:if="{{roleInfo.isHq && pinHistory.length}}">
+        <text class="sh-pin-history-title">历史置顶</text>
+        <view class="sh-pin-history-row" wx:for="{{pinHistory}}" wx:key="_id">
+          <text class="sh-pin-history-text">{{item.postText || '历史帖子'}}</text>
+          <text class="sh-pin-history-time">{{item.createdAtText}}</text>
+        </view>
+      </view>
+    </view>
+
     <admin-card class="sh-entry" bindtap="openGovernance">
       <view class="sh-entry-row">
         <view class="sh-entry-info">

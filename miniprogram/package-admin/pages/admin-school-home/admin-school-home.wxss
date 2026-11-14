@@ -11,3 +11,24 @@
 .sh-entry-title { display: block; font-size: 30rpx; font-weight: 700; color: #0f172a; }
 .sh-entry-desc { display: block; margin-top: 6rpx; font-size: 22rpx; color: #64748b; }
 .sh-entry-arrow { flex-shrink: 0; font-size: 40rpx; color: #94a3b8; line-height: 1; }
+
+.sh-pin-section { margin-bottom: 20rpx; }
+.sh-section-head { display: flex; align-items: baseline; justify-content: space-between; padding: 0 4rpx 12rpx; }
+.sh-section-title { font-size: 28rpx; font-weight: 700; color: #0f172a; }
+.sh-section-sub { font-size: 20rpx; color: #94a3b8; }
+.sh-pin-loading { padding: 28rpx 0; text-align: center; color: #94a3b8; font-size: 22rpx; }
+.sh-pin-head { display: flex; align-items: center; justify-content: space-between; gap: 12rpx; }
+.sh-pin-status { font-size: 24rpx; font-weight: 700; color: #16a34a; }
+.sh-pin-time { font-size: 20rpx; color: #94a3b8; }
+.sh-pin-text { display: block; margin-top: 8rpx; font-size: 24rpx; line-height: 1.5; color: #334155; }
+.sh-pin-imgs { display: flex; gap: 8rpx; margin-top: 10rpx; }
+.sh-pin-img { width: 120rpx; height: 120rpx; border-radius: 10rpx; background: #e2e8f0; }
+.sh-pin-actions { display: flex; justify-content: flex-end; gap: 12rpx; margin-top: 14rpx; }
+.sh-pin-btn { margin: 0; height: 52rpx; line-height: 52rpx; padding: 0 20rpx; border-radius: 10rpx; background: #f1f5f9; color: #475569; font-size: 22rpx; }
+.sh-pin-btn.danger { background: #fef2f2; color: #b91c1c; }
+.sh-pin-history { margin-top: 14rpx; padding: 16rpx 20rpx; border-radius: 16rpx; background: #fff; border: 1rpx solid #eef2f6; }
+.sh-pin-history-title { display: block; margin-bottom: 8rpx; font-size: 22rpx; font-weight: 600; color: #64748b; }
+.sh-pin-history-row { display: flex; align-items: center; justify-content: space-between; gap: 12rpx; padding: 8rpx 0; border-bottom: 1rpx solid #f8fafc; }
+.sh-pin-history-row:last-child { border-bottom: none; }
+.sh-pin-history-text { flex: 1; min-width: 0; font-size: 22rpx; color: #334155; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.sh-pin-history-time { flex-shrink: 0; font-size: 19rpx; color: #94a3b8; }
