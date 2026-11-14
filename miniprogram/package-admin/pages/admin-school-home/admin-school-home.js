@@ -12,6 +12,7 @@ Page({
     governancePending: 0, operationPending: 0,
     pinQuota: {}, currentPin: null, pinHistory: [], pinLoading: true,
     currentAnnouncement: null, announcementsLoading: true,
+    bigHostMonthlyProgress: null, showAssessmentRules: false,
     announcementHistory: [], announcementHistoryShow: false, announcementHistoryLoading: false, announcementHistoryHasMore: false, announcementHistorySkip: 0, announcementHistoryTotal: 0,
     pinHistoryShow: false, pinHistoryVisible: 10,
     announcementModal: { show: false, mode: 'create', form: { title: '', content: '' } },
@@ -44,10 +45,14 @@ Page({
   async loadSummary() {
     this.setData({ loading: true })
     try {
-      const [dash, pinRes, annRes] = await Promise.all([
+      const bigPromise = (this.data.roleInfo && this.data.roleInfo.isBigHost)
+        ? adminService.getBigHostMonthlyProgress(this.data.schoolId).catch(() => null)
+        : Promise.resolve(null)
+      const [dash, pinRes, annRes, bigProgress] = await Promise.all([
         adminService.getOperationsDashboard(this.data.schoolId).catch(() => null),
         adminService.listHostPinHistory(this.data.schoolId).catch(() => null),
-        adminService.listSchoolAnnouncementsAdmin(this.data.schoolId, 0, 20).catch(() => null)
+        adminService.listSchoolAnnouncementsAdmin(this.data.schoolId, 0, 20).catch(() => null),
+        bigPromise
       ])
       const selected = (dash && (dash.selectedSchool || dash)) || {}
       const pinData = (pinRes && pinRes.data) || pinRes || {}
@@ -93,6 +98,7 @@ Page({
         currentPin,
         pinHistory,
         pinLoading: false,
+        bigHostMonthlyProgress: bigProgress || null,
         currentAnnouncement: (() => {
           const list = (annRes && annRes.announcements) || []
           return list.find(item => item && item.status === 'active') || null
@@ -168,6 +174,8 @@ Page({
     this.setData({ pinHistoryVisible: this.data.pinHistoryVisible + 10 })
   },
 
+  openAssessmentRules() { this.setData({ showAssessmentRules: true }) },
+  closeAssessmentRules() { this.setData({ showAssessmentRules: false }) },
   openCreateAnnouncement() {
     this.setData({ announcementModal: { show: true, mode: 'create', form: { title: '', content: '' } } })
   },

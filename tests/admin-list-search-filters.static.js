@@ -734,3 +734,12 @@ test('内容治理卡片时间统一格式化，不再直接显示原始字符�
   assert.ok(moderation.includes('timeText: formatTimeStr(item.time)'), '加载更多时间应格式化')
   assert.ok(wxml.includes('{{item.timeText || item.time || \'刚刚\'}}'), '卡片优先使用格式化时间')
 })
+
+test('大主持考核卡片已迁到院校首页，不再留在治理页', () => {
+  const homeWxml = fs.readFileSync(path.join(__dirname, '../miniprogram/package-admin/pages/admin-school-home/admin-school-home.wxml'), 'utf8')
+  const homeJs = fs.readFileSync(path.join(__dirname, '../miniprogram/package-admin/pages/admin-school-home/admin-school-home.js'), 'utf8')
+  const governanceWxml = fs.readFileSync(path.join(__dirname, '../miniprogram/package-admin/pages/admin-governance/admin-governance.wxml'), 'utf8')
+  assert.ok(homeWxml.includes('<admin-big-host-assessment'), '院校首页应展示大主持考核卡片')
+  assert.ok(homeJs.includes('getBigHostMonthlyProgress'), '院校首页应加载大主持考核')
+  assert.equal(governanceWxml.includes('我的大主持考核'), false, '治理页不再渲染大主持考核')
+})

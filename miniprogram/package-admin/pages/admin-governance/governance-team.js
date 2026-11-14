@@ -397,24 +397,15 @@ module.exports = ({ adminService }) => ({
 
   async loadPersonalMonthlyProgress() {
     const schoolId = this.data.currentSchoolId
-    if (!schoolId || (!this.data.smallHostSchoolIds.includes(schoolId) &&
-        !this.data.bigHostSchoolIds.includes(schoolId))) {
-      this.setData({ smallHostMonthlyProgress: null, bigHostMonthlyProgress: null, personalMonthlyError: '' })
+    if (!schoolId || !this.data.smallHostSchoolIds.includes(schoolId)) {
+      this.setData({ smallHostMonthlyProgress: null, personalMonthlyError: '' })
       return
     }
-    const [small, big] = await Promise.all([
-      this.data.smallHostSchoolIds.includes(schoolId)
-        ? adminService.getSmallHostMonthlyProgress(schoolId)
-          .then(value => ({ value })).catch(error => ({ error })) : Promise.resolve(null),
-      this.data.bigHostSchoolIds.includes(schoolId)
-        ? adminService.getBigHostMonthlyProgress(schoolId)
-          .then(value => ({ value })).catch(error => ({ error })) : Promise.resolve(null)
-    ])
+    const small = await adminService.getSmallHostMonthlyProgress(schoolId)
+      .then(value => ({ value })).catch(error => ({ error }))
     if (schoolId === this.data.currentSchoolId) this.setData({
       smallHostMonthlyProgress: small && small.value || null,
-      bigHostMonthlyProgress: big && big.value || null,
-      personalMonthlyError: small && small.error ? errorText(small.error)
-        : big && big.error ? errorText(big.error) : ''
+      personalMonthlyError: small && small.error ? errorText(small.error) : ''
     })
   },
 

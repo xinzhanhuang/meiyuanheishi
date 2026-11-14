@@ -1,0 +1,21 @@
+.assessment-card { background: #fff; border-radius: 20rpx; padding: 24rpx 28rpx; margin-bottom: 20rpx; border: 1rpx solid #e2e8f0; box-shadow: 0 4rpx 16rpx rgba(15, 23, 42, .05); color: #344054; font-size: 24rpx; line-height: 1.7; }
+.assessment-header-bar { display: flex; align-items: center; justify-content: space-between; margin-bottom: 18rpx; }
+.assessment-title-group { display: flex; align-items: center; gap: 12rpx; }
+.assessment-title { font-size: 28rpx; font-weight: 700; color: #0f172a; }
+.assessment-month-pill { font-size: 20rpx; color: #64748b; background: #f1f5f9; padding: 4rpx 12rpx; border-radius: 20rpx; }
+.assessment-rules-trigger { display: flex; align-items: center; gap: 6rpx; color: #2563eb; font-size: 22rpx; }
+.assessment-status-banner { display: flex; align-items: center; gap: 12rpx; padding: 14rpx 20rpx; border-radius: 12rpx; margin-bottom: 20rpx; font-size: 23rpx; }
+.banner-progress { background: #eff6ff; color: #2563eb; }
+.banner-passed { background: #ecfdf5; color: #047857; }
+.banner-exempt { background: #f8fafc; color: #64748b; }
+.assessment-metric-progress-row { display: flex; gap: 20rpx; margin-bottom: 18rpx; }
+.metric-progress-cell { flex: 1; min-width: 0; }
+.cell-head { display: flex; align-items: baseline; justify-content: space-between; margin-bottom: 8rpx; }
+.cell-label { font-size: 22rpx; color: #64748b; }
+.cell-val { font-size: 24rpx; font-weight: 700; color: #64748b; }
+.cell-val.cell-done { color: #10b981; }
+.mini-progress-track { width: 100%; height: 12rpx; background: #e2e8f0; border-radius: 6rpx; overflow: hidden; }
+.mini-progress-bar { height: 100%; border-radius: 6rpx; background: linear-gradient(90deg, #38bdf8 0%, #2563eb 100%); transition: width .3s ease; }
+.assessment-rule-tip { background: #f8fafc; padding: 12rpx 16rpx; border-radius: 10rpx; font-size: 21rpx; color: #64748b; }
+.consecutive-fail-alert { margin-top: 10rpx; padding: 10rpx 14rpx; border-radius: 10rpx; background: #fff7ed; color: #b45309; font-size: 22rpx; }
+.assessment-history { margin-top: 8rpx; color: #667085; font-size: 22rpx; }

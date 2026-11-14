@@ -9,6 +9,8 @@
       <view class="sh-metric"><text class="sh-num">{{metrics.appeals}}</text><text class="sh-label">待复议申诉</text></view>
     </view>
 
+    <admin-big-host-assessment progress="{{bigHostMonthlyProgress}}" bind:rules="openAssessmentRules" />
+
     <admin-card class="sh-entry" bindtap="openGovernance">
       <view class="sh-entry-row">
         <view class="sh-entry-dot" wx:if="{{governancePending > 0}}"></view>
@@ -121,5 +123,6 @@
   </view>
 
   <admin-announcement-sheet show="{{announcementModal.show}}" modal="{{announcementModal}}" bind:close="closeAnnouncement" bind:input="onAnnouncementInput" bind:submit="submitAnnouncement" />
+  <admin-assessment-rules show="{{showAssessmentRules}}" bind:close="closeAssessmentRules" />
 </admin-page-shell>
 <custom-modal id="custom-modal" />

@@ -1,0 +1,42 @@
+<view wx:if="{{progress}}" class="assessment-card">
+  <view class="assessment-header-bar">
+    <view class="assessment-title-group">
+      <text class="assessment-title">我的大主持考核</text>
+      <text class="assessment-month-pill">{{progress.month}}</text>
+    </view>
+    <view class="assessment-rules-trigger" bindtap="openRules">
+      <text>考核说明</text>
+    </view>
+  </view>
+
+  <view class="assessment-status-banner {{progress.status === 'exempt' ? 'banner-exempt' : (progress.status === 'passed' ? 'banner-passed' : 'banner-progress')}}">
+    <text class="banner-text" wx:if="{{progress.status === 'exempt'}}">上任当月免考（下月起正式执行五帖五评）</text>
+    <text class="banner-text" wx:elif="{{progress.status === 'appointment_unknown'}}">任命时间待核实，暂不判定</text>
+    <text class="banner-text" wx:elif="{{progress.status === 'passed'}}">本月五帖五评已达标，继续保持！</text>
+    <text class="banner-text" wx:else>考核进行中：还差 {{progress.remainingPosts}} 帖、{{progress.remainingComments}} 评达标</text>
+  </view>
+
+  <view class="assessment-metric-progress-row">
+    <view class="metric-progress-cell">
+      <view class="cell-head">
+        <text class="cell-label">有效发帖</text>
+        <text class="cell-val {{progress.posts >= 5 ? 'cell-done' : ''}}">{{progress.posts}} / 5 篇</text>
+      </view>
+      <view class="mini-progress-track"><view class="mini-progress-bar" style="width: {{progress.posts >= 5 ? 100 : (progress.posts / 5 * 100)}}%;"></view></view>
+    </view>
+    <view class="metric-progress-cell">
+      <view class="cell-head">
+        <text class="cell-label">有效评论</text>
+        <text class="cell-val {{progress.comments >= 5 ? 'cell-done' : ''}}">{{progress.comments}} / 5 条</text>
+      </view>
+      <view class="mini-progress-track"><view class="mini-progress-bar" style="width: {{progress.comments >= 5 ? 100 : (progress.comments / 5 * 100)}}%;"></view></view>
+    </view>
+  </view>
+
+  <view class="assessment-rule-tip">自然月内发满5篇校园贴+5条评论即达标；当月任命免考；连续2个月未达标进入开放挑战。</view>
+  <view wx:if="{{progress.consecutiveFailures > 0}}" class="consecutive-fail-alert">注意：已连续 {{progress.consecutiveFailures}} 个月未达标</view>
+  <view wx:if="{{progress.challengeOpen}}" class="consecutive-fail-alert">总部待处理：大主持人挑战状态</view>
+  <block wx:if="{{progress.status !== 'exempt' && progress.history && progress.history.length > 0}}">
+    <view wx:for="{{progress.history}}" wx:key="month" class="assessment-history">{{item.month}}：{{item.posts}}帖/{{item.comments}}评 · {{item.status === 'passed' ? '达标' : item.status === 'exempt' ? '免考' : item.status === 'warning' ? '提醒' : item.status === 'challenge_open' ? '待总部处理' : '待核实'}}</view>
+  </block>
+</view>

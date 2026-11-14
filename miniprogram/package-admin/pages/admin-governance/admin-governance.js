@@ -129,7 +129,6 @@ Page({
 
     // Tab 3: 主持人月度考核结果
     smallHostMonthlyProgress: null,
-    bigHostMonthlyProgress: null,
     personalMonthlyError: '',
     showAssessmentRulesModal: false,
     smallHostMonthlyError: '',
