@@ -524,7 +524,7 @@ test('院校首页公告/置顶显示当前卡片，空状态为小灰字，历�
   assert.ok(wxml.includes('暂无公告') && wxml.includes('暂无置顶'), '空状态应显示暂无公告/暂无置顶')
   assert.ok(js.includes("item.status === 'active'"), '应定位当前生效公告')
   assert.equal(wxml.includes('sh-history-close'), false, '历史弹窗去掉关闭按钮')
-  assert.ok(/\.sh-ann-create[^}]*height: 44rpx/.test(wxss), '发布公告按钮高度应为 44rpx')
+  assert.ok(/\.sh-ann-create[^}]*height: var\(--ui-btn-height-xs, 44rpx\)/.test(wxss), '发布公告按钮高度应为 44rpx')
   assert.ok(/\.sh-ann-create[^}]*font-size: 20rpx/.test(wxss), '发布公告按钮字号应为 20rpx')
 })
 
@@ -577,7 +577,7 @@ test('主持人申请卡片展示头像昵称并可进入主页，操作按钮�
   assert.ok(js.includes('/pages/user-home/user-home'), '应跳转用户主页')
   assert.ok(wxml.includes('op-action sub') && wxml.includes('op-action danger-text'), '只保留备选与驳回按钮')
   assert.equal(wxml.includes('data-decision="approved"'), false, '不再提供直接通过按钮')
-  assert.ok(/\.op-action[^}]*height: 48rpx/.test(wxss), '按钮高度应为 48rpx')
+  assert.ok(/\.op-action[^}]*height: 44rpx/.test(wxss), '按钮高度应为 44rpx')
   assert.ok(/\.op-action[^}]*font-size: 20rpx/.test(wxss), '按钮字号应为 20rpx')
   assert.ok(/\.op-action[^}]*justify-content: center/.test(wxss), '按钮文字应居中')
 })

@@ -17,11 +17,11 @@
 .op-pill { flex-shrink: 0; padding: 4rpx 12rpx; border-radius: 8rpx; background: #fef3c7; color: #92400e; font-size: 20rpx; font-weight: 600; }
 .op-pill.ok { background: #dcfce7; color: #166534; }
 .op-actions { display: flex; justify-content: flex-end; align-items: center; gap: 12rpx; margin-top: 14rpx; }
-.op-action { height: 48rpx; line-height: 1; display: inline-flex; align-items: center; justify-content: center; padding: 0 18rpx; border-radius: 8rpx; font-size: 20rpx; font-weight: 500; box-sizing: border-box; }
+.op-action { height: 44rpx; line-height: 1; display: inline-flex; align-items: center; justify-content: center; padding: 0 14rpx; border-radius: 8rpx; font-size: 20rpx; font-weight: 500; box-sizing: border-box; }
 .op-action.primary { background: #2563eb; color: #fff; }
 .op-action.sub { background: #f1f5f9; color: #475569; }
 .op-action.danger-text { background: transparent; color: #dc2626; }
-.op-primary, .op-sub, .op-danger, .op-danger-text { margin: 0; height: 56rpx; line-height: 56rpx; padding: 0 24rpx; border-radius: 12rpx; font-size: 24rpx; }
+.op-primary, .op-sub, .op-danger, .op-danger-text { display: inline-flex; align-items: center; justify-content: center; margin: 0; height: 56rpx; padding: 0 20rpx; line-height: 1; border-radius: 12rpx; font-size: 24rpx; font-weight: 500; box-sizing: border-box; }
 .op-primary { background: #2563eb; color: #fff; }
 .op-sub { background: #f1f5f9; color: #475569; }
 .op-danger { background: #dc2626; color: #fff; }

@@ -57,11 +57,12 @@
 
 .sh-inline-empty { padding: 22rpx 0; text-align: center; color: #94a3b8; font-size: 22rpx; }
 .sh-ann-create, .sh-ann-history {
-  height: 44rpx; line-height: 1;
+  height: var(--ui-btn-height-xs, 44rpx); line-height: 1;
   padding: 0 14rpx;
   font-size: 20rpx;
   font-weight: 500;
   display: inline-flex; align-items: center; justify-content: center;
+  border-radius: var(--ui-btn-radius-xs, 8rpx);
   flex-shrink: 0;
   vertical-align: middle;
 }
