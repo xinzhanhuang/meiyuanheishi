@@ -45,16 +45,17 @@ test('治理页院校选择抽屉已抽为组件，单体 WXML 开始收敛', ()
   assert.ok(pageWxml.split('\n').length < 1533, '治理页 WXML 行数应低于抽取前基线')
 })
 
-test('大主持复用院校首页与院校运营，小主持保留治理页', () => {
+test('大主持与小主持都复用院校首页，按角色裁剪模块', () => {
   const workbench = read('miniprogram/package-admin/pages/admin-workbench/admin-workbench.js')
   const operation = read('miniprogram/package-admin/pages/admin-operation/admin-operation.js')
   const home = read('miniprogram/package-admin/pages/admin-school-home/admin-school-home.js')
   const homeWxml = read('miniprogram/package-admin/pages/admin-school-home/admin-school-home.wxml')
-  assert.ok(workbench.includes('roleInfo.isBigHost'), '工作台应识别大主持')
-  assert.ok(workbench.includes('admin-school-home/admin-school-home?schoolId='), '大主持应进入院校首页')
+  assert.ok(workbench.includes('roleInfo.isBigHost || roleInfo.isSmallHost'), '工作台应识别大主持与小主持')
+  assert.ok(workbench.includes('admin-school-home/admin-school-home?schoolId='), '主持角色应进入院校首页')
   assert.ok(operation.includes('if (!isHq)') && operation.includes('admin-school-home/admin-school-home?schoolId='), '非总部直接访问运营页应回院校首页')
-  assert.ok(homeWxml.includes('class="sh-entry" wx:if="{{roleInfo.isHq}}"'), '大主持暂时不展示院校运营入口')
-  assert.ok(homeWxml.includes('class="sh-ann-section" wx:if="{{roleInfo.isHq}}"'), '大主持不展示校园公告栏')
+  assert.ok(homeWxml.includes('class="sh-entry" wx:if="{{roleInfo.isHq}}"'), '非总部暂时不展示院校运营入口')
+  assert.ok(homeWxml.includes('class="sh-ann-section" wx:if="{{roleInfo.isHq}}"'), '非总部不展示校园公告栏')
+  assert.ok(homeWxml.includes('sh-metrics" wx:if="{{roleInfo.isHq || roleInfo.isBigHost}}"'), '小主持不展示总部/大主持数据卡')
   assert.ok(home.includes('const isHq = Boolean(this.data.roleInfo'), '院校首页运营待办红点仅总部显示')
 })
 

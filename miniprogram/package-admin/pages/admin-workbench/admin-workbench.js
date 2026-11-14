@@ -36,7 +36,7 @@ Page({
       }
       if (roleInfo.role !== 'hq_admin') {
         const hostedSchoolId = (roleInfo.schoolIds || [])[0]
-        if (roleInfo.isBigHost && hostedSchoolId) {
+        if ((roleInfo.isBigHost || roleInfo.isSmallHost) && hostedSchoolId) {
           scope.rememberSchool({ schoolId: hostedSchoolId, name: '' })
           wx.redirectTo({ url: `/package-admin/pages/admin-school-home/admin-school-home?schoolId=${encodeURIComponent(hostedSchoolId)}` })
           return

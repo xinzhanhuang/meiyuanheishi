@@ -2,7 +2,7 @@
   <view class="sh-top-gap"></view>
   <admin-loading wx:if="{{loading}}" text="正在加载院校数据…" />
   <block wx:else>
-    <view class="sh-metrics">
+    <view class="sh-metrics" wx:if="{{roleInfo.isHq || roleInfo.isBigHost}}">
       <view class="sh-metric"><text class="sh-num">{{metrics.users}}</text><text class="sh-label">本校用户</text></view>
       <view class="sh-metric"><text class="sh-num">{{metrics.posts}}</text><text class="sh-label">内容量</text></view>
       <view class="sh-metric"><text class="sh-num">{{metrics.reports}}</text><text class="sh-label">待处理举报</text></view>
@@ -16,7 +16,7 @@
         <view class="sh-entry-dot" wx:if="{{governancePending > 0}}"></view>
         <view class="sh-entry-info">
           <text class="sh-entry-title">院校治理</text>
-          <text class="sh-entry-desc">内容治理 · 举报 · 申诉</text>
+          <text class="sh-entry-desc">{{roleInfo.isHq || roleInfo.isBigHost ? '内容治理 · 举报 · 申诉' : '置顶 · 吹哨 · 成长'}}</text>
         </view>
         <text class="sh-entry-arrow">›</text>
       </view>
