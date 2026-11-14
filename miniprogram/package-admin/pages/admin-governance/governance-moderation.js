@@ -245,6 +245,14 @@ module.exports = ({ adminService }) => ({
   /**
    * 普通举报：忽略（标记 dismissed，不再进入待办）
    */
+  removeReportedPostFromList(postId) {
+    const id = String(postId || '')
+    if (!id) return
+    const reports = (this.data.reports || []).filter(item => item && String(item.postId) !== id && String(item._id) !== id)
+    this.setData({ reports, reportBadgeCount: reports.length })
+    if (typeof this.refreshAdminTabBadges === 'function') this.refreshAdminTabBadges()
+  },
+
   handleIgnoreReportedPost(e) {
     const { id, schoolid, reason } = (e && e.currentTarget && e.currentTarget.dataset) || {}
     if (!id || !schoolid) {
@@ -258,8 +266,10 @@ module.exports = ({ adminService }) => ({
         status: 'dismissed',
         reason: tags
       })
+      this.removeReportedPostFromList(id)
       if (typeof wx.showToast === 'function') wx.showToast({ title: '已忽略该举报', icon: 'success' })
-      this.loadCurrentTabData()
+      this._clearAllTabCache()
+      this.loadCurrentTabData(true)
     })
   },
 
@@ -275,8 +285,10 @@ module.exports = ({ adminService }) => ({
     this.promptAction('下架该帖子', reason ? `举报理由：${String(reason).slice(0, 30)}` : '请选择下架原因', async (tags) => {
       // 走 resolveReport，确保同时写入 reportStatus=resolved，举报闭环
       await adminService.resolveReport({ postId: id, schoolId: schoolid, status: 'removed', reason: tags })
+      this.removeReportedPostFromList(id)
       if (typeof wx.showToast === 'function') wx.showToast({ title: '已下架', icon: 'success' })
-      this.loadCurrentTabData()
+      this._clearAllTabCache()
+      this.loadCurrentTabData(true)
     })
   },
 

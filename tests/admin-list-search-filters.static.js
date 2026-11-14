@@ -715,3 +715,11 @@ test('普通举报忽略/下架闭环：下架同时关闭举报状态', () => {
   assert.ok(host.includes("'ss_xx.reportStatus': 'resolved'"), '其他隐藏入口也应关闭举报状态')
   assert.ok(router.includes("['hidden', 'deleted'].includes(post.status)"), '已隐藏帖子不再出现在举报列表')
 })
+
+test('普通举报忽略/下架后立即从当前列表移除，不等待缓存刷新', () => {
+  const js = fs.readFileSync(path.join(__dirname, '../miniprogram/package-admin/pages/admin-governance/governance-moderation.js'), 'utf8')
+  assert.ok(js.includes('removeReportedPostFromList(postId)'), '应提供本地移除方法')
+  assert.ok(js.includes("item.postId) !== id"), '按 postId 过滤当前举报项')
+  assert.ok(js.includes("this.removeReportedPostFromList(id)"), '忽略与下架后应本地移除')
+  assert.ok(js.includes('this._clearAllTabCache()') && js.includes('this.loadCurrentTabData(true)'), '应清缓存并强制刷新')
+})
