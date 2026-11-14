@@ -9,18 +9,15 @@ function timeText(value) {
 
 const TABS = [
   { key: 'team', label: '团队', icon: '👥' },
-  { key: 'review', label: '申请认证', icon: '📥' },
-  { key: 'announcements', label: '公告', icon: '📢' },
-  { key: 'data', label: '运营数据', icon: '📊' }
+  { key: 'review', label: '申请认证', icon: '📥' }
 ]
 
 Page({
   data: {
     ready: false, loading: false, schoolId: '', schoolName: '', roleInfo: null,
     tabs: TABS, tab: 'team',
-    grants: [], applications: [], authTodos: [], announcements: [], dashboard: null,
+    grants: [], applications: [], authTodos: [],
     hostUserId: '', hostRole: 'small_host',
-    announcementModal: { show: false, mode: 'create', form: { title: '', content: '' } }
   },
   async onLoad(options) {
     this._options = options || {}
@@ -30,9 +27,10 @@ Page({
       wx.redirectTo({ url: '/package-admin/pages/admin-workbench/admin-workbench' })
       return
     }
-    const allowed = ['team', 'review', 'announcements', 'data']
+    const allowed = ['team', 'review']
     const initialTab = (this._options && allowed.includes(this._options.tab)) ? this._options.tab : 'team'
-    this.setData({ ready: true, roleInfo, schoolId: resolved.schoolId, schoolName: resolved.name })
+    this.setData({ ready: true, roleInfo, schoolId: resolved.schoolId, schoolName: (this._options && this._options.name) || resolved.name })
+    this.applyTitle(this.data.schoolName)
     await this.loadTab(initialTab)
   },
   back() { wx.navigateBack() },
@@ -45,8 +43,6 @@ Page({
     try {
       if (tab === 'team') await this.loadTeam()
       else if (tab === 'review') await Promise.all([this.loadApplications(), this.loadAuthTodos()])
-      else if (tab === 'announcements') await this.loadAnnouncements()
-      else if (tab === 'data') await this.loadDashboard()
     } finally {
       this.setData({ loading: false })
     }
@@ -64,17 +60,6 @@ Page({
     const res = await adminService.listCampusAuthTodos({ schoolId: this.data.schoolId, limit: 30 }).catch(() => ({ todos: [] }))
     this.setData({ authTodos: (res.todos || []).map(item => Object.assign({}, item, { timeText: timeText(item.createdAt) })) })
   },
-  async loadAnnouncements() {
-    const res = await adminService.listSchoolAnnouncementsAdmin(this.data.schoolId, 0, 20).catch(() => ({ announcements: [] }))
-    this.setData({ announcements: (res.announcements || []).map(item => Object.assign({}, item, { timeText: timeText(item.createdAt) })) })
-  },
-  async loadDashboard() {
-    const dash = await adminService.getOperationsDashboard(this.data.schoolId).catch(() => null)
-    const selected = (dash && (dash.selectedSchool || dash)) || null
-    this.setData({ dashboard: selected })
-  },
-  inputHostUser(e) { this.setData({ hostUserId: (e.detail && e.detail.value) || '' }) },
-  changeHostRole(e) { this.setData({ hostRole: e.detail.value === '0' ? 'big_host' : 'small_host' }) },
   async submitAppoint() {
     const userId = String(this.data.hostUserId || '').trim()
     if (!userId) return wx.showToast({ title: '请输入用户 ID', icon: 'none' })
@@ -125,43 +110,10 @@ Page({
       } catch (_) { wx.showToast({ title: '处理失败', icon: 'none' }) }
     } })
   },
-  openCreateAnnouncement() {
-    this.setData({ announcementModal: { show: true, mode: 'create', form: { title: '', content: '' } } })
-  },
-  openEditAnnouncement(e) {
-    const id = e.currentTarget.dataset.id
-    const item = this.data.announcements.find(a => (a._id || a.id) === id)
-    if (!item) return
-    this.setData({ announcementModal: { show: true, mode: 'edit', form: { title: item.title || '', content: item.content || '', announcementId: id } } })
-  },
-  closeAnnouncement() { this.setData({ announcementModal: { show: false, mode: 'create', form: { title: '', content: '' } } }) },
-  onAnnouncementInput(e) {
-    const detail = e.detail || {}
-    const form = Object.assign({}, this.data.announcementModal.form)
-    form[detail.field] = detail.value
-    this.setData({ announcementModal: Object.assign({}, this.data.announcementModal, { form }) })
-  },
-  async submitAnnouncement() {
-    const modal = this.data.announcementModal
-    if (!modal.form.title || !modal.form.content) return wx.showToast({ title: '标题和正文必填', icon: 'none' })
-    try {
-      if (modal.mode === 'edit') {
-        await adminService.updateSchoolAnnouncement({ announcementId: modal.form.announcementId, title: modal.form.title, content: modal.form.content })
-      } else {
-        await adminService.createSchoolAnnouncement({ schoolId: this.data.schoolId, title: modal.form.title, content: modal.form.content })
-      }
-      wx.showToast({ title: '已保存', icon: 'success' })
-      this.closeAnnouncement()
-      this.loadAnnouncements()
-    } catch (_) { wx.showToast({ title: '保存失败', icon: 'none' }) }
-  },
-  async toggleAnnouncement(e) {
-    const { id, status } = e.currentTarget.dataset
-    if (!id) return
-    try {
-      await adminService.setSchoolAnnouncementStatus(id, status, status === 'offline' ? '院校下线' : '重新上线')
-      wx.showToast({ title: '已更新', icon: 'success' })
-      this.loadAnnouncements()
-    } catch (_) { wx.showToast({ title: '操作失败', icon: 'none' }) }
+
+  applyTitle(name) {
+    if (!name || typeof wx.setNavigationBarTitle !== 'function') return
+    wx.setNavigationBarTitle({ title: String(name) })
   }
+
 })

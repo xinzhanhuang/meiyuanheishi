@@ -10,6 +10,8 @@ Page({
     schoolName: '',
     metrics: { users: 0, posts: 0, reports: 0, appeals: 0 },
     pinQuota: {}, currentPin: null, pinHistory: [], pinLoading: true,
+    announcements: [],
+    announcementModal: { show: false, mode: 'create', form: { title: '', content: '' } },
     roleInfo: null
   },
   onLoad(options) {
@@ -39,9 +41,10 @@ Page({
   async loadSummary() {
     this.setData({ loading: true })
     try {
-      const [dash, pinRes] = await Promise.all([
+      const [dash, pinRes, annRes] = await Promise.all([
         adminService.getOperationsDashboard(this.data.schoolId).catch(() => null),
-        adminService.listHostPinHistory(this.data.schoolId).catch(() => null)
+        adminService.listHostPinHistory(this.data.schoolId).catch(() => null),
+        adminService.listSchoolAnnouncementsAdmin(this.data.schoolId, 0, 20).catch(() => null)
       ])
       const selected = (dash && (dash.selectedSchool || dash)) || {}
       const pinData = (pinRes && pinRes.data) || pinRes || {}
@@ -76,7 +79,10 @@ Page({
         pinQuota,
         currentPin,
         pinHistory,
-        pinLoading: false
+        pinLoading: false,
+        announcements: ((annRes && annRes.announcements) || []).map(item => Object.assign({}, item, {
+          createdAtText: item.createdAt ? new Date(Number(item.createdAt)).toLocaleString() : ''
+        }))
       })
       this.applyTitle(this.data.schoolName)
     } catch (_) {
@@ -84,8 +90,9 @@ Page({
     }
   },
 
-  viewPinPost() {
-    const id = this.data.currentPin && this.data.currentPin.postId
+  viewPinPost(e) {
+    const ds = (e && e.currentTarget && e.currentTarget.dataset) || {}
+    const id = ds.postid || (this.data.currentPin && this.data.currentPin.postId)
     if (!id) return
     wx.navigateTo({ url: `/pages/plate2/plate2?id=${encodeURIComponent(id)}&schoolId=${encodeURIComponent(this.data.schoolId)}` })
   },
@@ -94,6 +101,60 @@ Page({
     const ds = (e.currentTarget && e.currentTarget.dataset) || {}
     if (ds.urls && ds.urls.length && typeof wx.previewImage === 'function') {
       wx.previewImage({ current: ds.current || ds.urls[0], urls: ds.urls })
+    }
+  },
+
+  openCreateAnnouncement() {
+    this.setData({ announcementModal: { show: true, mode: 'create', form: { title: '', content: '' } } })
+  },
+
+  openEditAnnouncement(e) {
+    const id = e.currentTarget.dataset.id
+    const item = this.data.announcements.find(a => (a._id || a.id) === id)
+    if (!item) return
+    this.setData({ announcementModal: { show: true, mode: 'edit', form: { title: item.title || '', content: item.content || '', announcementId: id } } })
+  },
+
+  closeAnnouncement() {
+    this.setData({ announcementModal: { show: false, mode: 'create', form: { title: '', content: '' } } })
+  },
+
+  onAnnouncementInput(e) {
+    const detail = e.detail || {}
+    const form = Object.assign({}, this.data.announcementModal.form)
+    form[detail.field] = detail.value
+    this.setData({ announcementModal: Object.assign({}, this.data.announcementModal, { form }) })
+  },
+
+  async submitAnnouncement() {
+    const modal = this.data.announcementModal
+    if (!modal.form.title || !modal.form.content) {
+      wx.showToast({ title: '标题和正文必填', icon: 'none' })
+      return
+    }
+    try {
+      if (modal.mode === 'edit') {
+        await adminService.updateSchoolAnnouncement({ announcementId: modal.form.announcementId, title: modal.form.title, content: modal.form.content })
+      } else {
+        await adminService.createSchoolAnnouncement({ schoolId: this.data.schoolId, title: modal.form.title, content: modal.form.content })
+      }
+      wx.showToast({ title: '已保存', icon: 'success' })
+      this.closeAnnouncement()
+      this.loadSummary()
+    } catch (_) {
+      wx.showToast({ title: '保存失败', icon: 'none' })
+    }
+  },
+
+  async toggleAnnouncement(e) {
+    const { id, status } = e.currentTarget.dataset
+    if (!id) return
+    try {
+      await adminService.setSchoolAnnouncementStatus(id, status, status === 'offline' ? '院校下线' : '重新上线')
+      wx.showToast({ title: '已更新', icon: 'success' })
+      this.loadSummary()
+    } catch (_) {
+      wx.showToast({ title: '操作失败', icon: 'none' })
     }
   },
 
@@ -128,6 +189,6 @@ Page({
     wx.navigateTo({ url: scope.buildUrl('/package-admin/pages/admin-governance/admin-governance', this.data.schoolId) })
   },
   openOperation() {
-    wx.navigateTo({ url: scope.buildUrl('/package-admin/pages/admin-operation/admin-operation', this.data.schoolId) })
+    wx.navigateTo({ url: scope.buildUrl('/package-admin/pages/admin-operation/admin-operation', this.data.schoolId, { name: this.data.schoolName }) })
   }
 })

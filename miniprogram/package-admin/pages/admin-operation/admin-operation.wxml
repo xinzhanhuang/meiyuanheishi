@@ -1,4 +1,4 @@
-<admin-page-shell title="{{schoolName || '院校运营'}}" subtitle="团队 · 申请认证 · 公告 · 数据" back="{{true}}" backLabel="院校首页" bind:back="back">
+<admin-page-shell title="{{schoolName || '院校运营'}}" subtitle="" back="{{true}}" backLabel="院校首页" bind:back="back">
   <admin-sub-tabs items="{{tabs}}" active="{{tab}}" bind:change="switchTab" />
   <view class="op-loading" wx:if="{{loading}}">正在加载…</view>
   <block wx:else>
@@ -60,33 +60,7 @@
       </admin-card>
     </block>
 
-    <block wx:elif="{{tab === 'announcements'}}">
-      <view class="op-head"><text class="op-section-title">校园公告</text><button class="op-primary" size="mini" bindtap="openCreateAnnouncement">发布公告</button></view>
-      <admin-empty-state wx:if="{{announcements.length === 0}}" icon="📢" title="暂无校园公告" desc="发布后全校学生可见" />
-      <admin-card wx:for="{{announcements}}" wx:key="_id">
-        <view class="op-row">
-          <text class="op-name">{{item.title}}</text>
-          <text class="op-pill {{item.status === 'active' ? 'ok' : ''}}">{{item.status === 'active' ? '生效中' : '已下线'}}</text>
-        </view>
-        <text class="op-content">{{item.content}}</text>
-        <view class="op-actions">
-          <button class="op-sub" size="mini" data-id="{{item._id || item.id}}" bindtap="openEditAnnouncement">编辑</button>
-          <button class="op-sub" size="mini" data-id="{{item._id || item.id}}" data-status="{{item.status === 'active' ? 'offline' : 'active'}}" bindtap="toggleAnnouncement">{{item.status === 'active' ? '下线' : '上线'}}</button>
-        </view>
-      </admin-card>
-    </block>
-
-    <block wx:else>
-      <view class="op-metrics">
-        <view class="op-metric"><text class="op-num">{{(dashboard.userStats && dashboard.userStats.totalUsers) || 0}}</text><text class="op-label">本校用户</text></view>
-        <view class="op-metric"><text class="op-num">{{(dashboard.contentStats && dashboard.contentStats.totalPosts) || 0}}</text><text class="op-label">内容量</text></view>
-        <view class="op-metric"><text class="op-num">{{(dashboard.governanceStats && dashboard.governanceStats.pendingReports) || 0}}</text><text class="op-label">待处理举报</text></view>
-        <view class="op-metric"><text class="op-num">{{(dashboard.governanceStats && dashboard.governanceStats.pendingAppeals) || 0}}</text><text class="op-label">待复议申诉</text></view>
-      </view>
-      <admin-empty-state icon="📊" title="运营数据已接入" desc="详细趋势后续在运营大盘中展开" />
-    </block>
   </block>
 
-  <admin-announcement-sheet show="{{announcementModal.show}}" modal="{{announcementModal}}" bind:close="closeAnnouncement" bind:input="onAnnouncementInput" bind:submit="submitAnnouncement" />
 </admin-page-shell>
 <custom-modal id="custom-modal" />

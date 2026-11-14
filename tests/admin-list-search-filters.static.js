@@ -360,15 +360,16 @@ test('工作台进入院校首页，院校首页进入治理与运营', () => {
   }
 })
 
-test('院校运营页覆盖团队、申请认证、公告与数据', () => {
+test('院校运营页只保留团队与申请认证，并同步院校名称', () => {
   const js = fs.readFileSync(path.join(__dirname, '../miniprogram/package-admin/pages/admin-operation/admin-operation.js'), 'utf8')
   const wxml = fs.readFileSync(path.join(__dirname, '../miniprogram/package-admin/pages/admin-operation/admin-operation.wxml'), 'utf8')
-  for (const token of ['appointHost', 'revokeHost', 'resolveHostApplication', 'reviewCampusAuth', 'createSchoolAnnouncement', 'getOperationsDashboard']) {
+  for (const token of ['appointHost', 'revokeHost', 'resolveHostApplication', 'reviewCampusAuth']) {
     assert.ok(js.includes(token), `运营页应接入 ${token}`)
   }
-  for (const label of ['团队', '申请认证', '公告', '运营数据']) {
-    assert.ok(js.includes(label), `运营页应包含 ${label}`)
-  }
+  assert.ok(js.includes("label: '团队'") && js.includes("label: '申请认证'"), '保留团队与申请认证')
+  assert.equal(js.includes("label: '公告'"), false, '公告已移到院校首页')
+  assert.equal(js.includes("label: '运营数据'"), false, '运营数据已移除')
+  assert.ok(js.includes('setNavigationBarTitle'), '原生导航栏应同步院校名称')
   assert.ok(wxml.includes('admin-sub-tabs'), '运营页应使用统一子段组件')
 })
 
@@ -478,4 +479,17 @@ test('管理端操作栏命名 slot 必须开启 multipleSlots', () => {
   const wxml = fs.readFileSync(path.join(__dirname, '../miniprogram/components/admin-action-bar/admin-action-bar.wxml'), 'utf8')
   assert.ok(wxml.includes('name="left"') && wxml.includes('name="right"'), '应使用命名 slot')
   assert.ok(js.includes('multipleSlots: true'), '命名 slot 组件必须开启 multipleSlots')
+})
+
+test('院校首页顺序为入口、公告、置顶，历史置顶可进详情', () => {
+  const wxml = fs.readFileSync(path.join(__dirname, '../miniprogram/package-admin/pages/admin-school-home/admin-school-home.wxml'), 'utf8')
+  const js = fs.readFileSync(path.join(__dirname, '../miniprogram/package-admin/pages/admin-school-home/admin-school-home.js'), 'utf8')
+  const entry = wxml.indexOf('bindtap="openGovernance"')
+  const ann = wxml.indexOf('sh-ann-section')
+  const pin = wxml.indexOf('sh-pin-section')
+  assert.ok(entry > 0 && ann > entry && pin > ann, '公告应在入口后、置顶前')
+  assert.ok(wxml.includes('sh-pin-history-row') && wxml.includes('data-postid'), '历史置顶应可点击')
+  assert.ok(js.includes('ds.postid ||'), '历史置顶应使用对应帖子 ID 跳转')
+  assert.ok(js.includes('listSchoolAnnouncementsAdmin'), '院校首页应加载校园公告')
+  assert.ok(js.includes('createSchoolAnnouncement'), '院校首页应支持发布公告')
 })

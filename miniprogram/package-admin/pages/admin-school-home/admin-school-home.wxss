@@ -32,3 +32,13 @@
 .sh-pin-history-row:last-child { border-bottom: none; }
 .sh-pin-history-text { flex: 1; min-width: 0; font-size: 22rpx; color: #334155; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
 .sh-pin-history-time { flex-shrink: 0; font-size: 19rpx; color: #94a3b8; }
+
+.sh-ann-section { margin-bottom: 20rpx; }
+.sh-ann-create { margin: 0; height: 52rpx; line-height: 52rpx; padding: 0 20rpx; border-radius: 10rpx; background: #2563eb; color: #fff; font-size: 22rpx; }
+.sh-ann-empty { padding: 28rpx 0; text-align: center; color: #94a3b8; font-size: 22rpx; }
+.sh-ann-head { display: flex; align-items: center; justify-content: space-between; gap: 12rpx; }
+.sh-ann-title { font-size: 25rpx; font-weight: 700; color: #0f172a; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.sh-ann-status { flex-shrink: 0; font-size: 19rpx; color: #94a3b8; }
+.sh-ann-status.ok { color: #16a34a; }
+.sh-ann-content { display: block; margin-top: 8rpx; font-size: 22rpx; line-height: 1.5; color: #475569; }
+.sh-ann-actions { display: flex; justify-content: flex-end; gap: 12rpx; margin-top: 12rpx; }
