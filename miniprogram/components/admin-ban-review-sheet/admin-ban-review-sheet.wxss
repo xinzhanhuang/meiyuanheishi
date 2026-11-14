@@ -1,6 +1,5 @@
-.brs-sheet { max-height: 84vh; display: flex; flex-direction: column; }
-.brs-summary { flex-shrink: 0; padding: 2rpx 28rpx 14rpx; font-size: 22rpx; color: #64748b; text-align: center; }
-.brs-body { flex: 1; max-height: 72vh; padding: 4rpx 24rpx calc(24rpx + env(safe-area-inset-bottom)); box-sizing: border-box; }
+.brs-sheet { height: 66vh; min-height: 66vh; max-height: 84vh; display: flex; flex-direction: column; }
+.brs-body { flex: 1; min-height: 0; padding: 10rpx 24rpx calc(24rpx + env(safe-area-inset-bottom)); box-sizing: border-box; }
 .brs-empty { display: flex; flex-direction: column; align-items: center; gap: 10rpx; padding: 80rpx 0; }
 .brs-empty-icon { font-size: 52rpx; }
 .brs-empty-title { font-size: 24rpx; color: #64748b; }
