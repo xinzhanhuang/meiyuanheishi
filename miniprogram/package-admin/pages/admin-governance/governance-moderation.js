@@ -273,7 +273,8 @@ module.exports = ({ adminService }) => ({
       return
     }
     this.promptAction('下架该帖子', reason ? `举报理由：${String(reason).slice(0, 30)}` : '请选择下架原因', async (tags) => {
-      await adminService.hideHostPost(id, schoolid, tags)
+      // 走 resolveReport，确保同时写入 reportStatus=resolved，举报闭环
+      await adminService.resolveReport({ postId: id, schoolId: schoolid, status: 'removed', reason: tags })
       if (typeof wx.showToast === 'function') wx.showToast({ title: '已下架', icon: 'success' })
       this.loadCurrentTabData()
     })

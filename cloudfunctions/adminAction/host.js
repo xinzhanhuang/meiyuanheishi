@@ -599,7 +599,9 @@ async function hostContentAction(event, actor, roleRecords, requestId, action) {
   const update = action === 'hideHostPost'
     ? { status: 'hidden', moderationStatus: 'hidden', hostHiddenByRole: v2.isHqAdmin ? 'hq_admin' : 'big_host',
       hostHiddenByUserId: actor.userId,
-      moderationSource: 'host_action', moderationReasonPublic: reason, moderatedAt: now, updatedAt: now }
+      moderationSource: 'host_action', moderationReasonPublic: reason, moderatedAt: now,
+      'ss_xx.reportStatus': 'resolved', 'ss_xx.reportResolvedAt': now,
+      updatedAt: now }
     : { status: 'active', moderationStatus: 'active', hostHiddenByRole: null, hostHiddenByUserId: null,
       moderationSource: null, moderationReasonPublic: null, restoredAt: now, updatedAt: now,
       'ss_xx.isModeratedHidden': false, 'ss_xx.moderationNotice': '' }

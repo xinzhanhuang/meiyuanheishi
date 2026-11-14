@@ -704,3 +704,14 @@ test('校区管理中心加载失败有重试，并兼容不同院校列表返�
   assert.ok(js.includes('getHqHome(0)'), '院校列表为空时应回退总部院校数据')
   assert.ok(wxml.includes('wx:if="{{error}}"') && wxml.includes('bindtap="retry"'), '加载失败应显示重试')
 })
+
+test('普通举报忽略/下架闭环：下架同时关闭举报状态', () => {
+  const moderation = fs.readFileSync(path.join(__dirname, '../miniprogram/package-admin/pages/admin-governance/governance-moderation.js'), 'utf8')
+  const router = fs.readFileSync(path.join(__dirname, '../cloudfunctions/adminAction/router.js'), 'utf8')
+  const host = fs.readFileSync(path.join(__dirname, '../cloudfunctions/adminAction/host.js'), 'utf8')
+  assert.ok(moderation.includes("status: 'dismissed'"), '忽略应写 dismissed')
+  assert.ok(moderation.includes("resolveReport({ postId: id, schoolId: schoolid, status: 'removed'"), '下架应走 resolveReport 关闭举报')
+  assert.ok(router.includes("'ss_xx.reportStatus': decision"), '举报决策应写回 reportStatus')
+  assert.ok(host.includes("'ss_xx.reportStatus': 'resolved'"), '其他隐藏入口也应关闭举报状态')
+  assert.ok(router.includes("['hidden', 'deleted'].includes(post.status)"), '已隐藏帖子不再出现在举报列表')
+})
