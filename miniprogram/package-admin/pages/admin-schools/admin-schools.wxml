@@ -1,6 +1,6 @@
 <admin-page-shell show-header="{{false}}">
   <view class="sc-top-gap"></view>
-  <view class="sc-head"><text class="sc-count">共 {{schools.length}} 所院校</text><button class="sc-create" size="mini" bindtap="openCreate">新建校区</button></view>
+  <view class="sc-head"><text class="sc-count">共 {{schools.length}} 所院校</text><view class="sc-create" bindtap="openCreate"><text class="sc-btn-text">新建校区</text></view></view>
   <admin-loading wx:if="{{loading}}" text="正在加载院校…" />
   <admin-empty-state wx:elif="{{schools.length === 0}}" title="暂无院校" desc="点击新建校区开始配置" />
   <admin-card wx:for="{{schools}}" wx:key="_id">
@@ -13,8 +13,8 @@
     </view>
     <view class="sc-meta"><text>负责人：{{item.contact || '未填写'}}</text><text>简介：{{item.description || '未填写'}}</text></view>
     <view class="sc-actions">
-      <button class="sc-btn" size="mini" data-schoolid="{{item.schoolId || item.id || item._id}}" bindtap="openEdit">编辑</button>
-      <button class="sc-btn" size="mini" data-schoolid="{{item.schoolId || item.id || item._id}}" data-status="{{item.status}}" bindtap="toggleStatus">{{item.status === 'active' ? '暂停' : '恢复'}}</button>
+      <view class="sc-btn" data-schoolid="{{item.schoolId || item.id || item._id}}" bindtap="openEdit"><text class="sc-btn-text">编辑</text></view>
+      <view class="sc-btn {{item.status === 'active' ? 'danger' : 'success'}}" data-schoolid="{{item.schoolId || item.id || item._id}}" data-status="{{item.status}}" bindtap="toggleStatus"><text class="sc-btn-text">{{item.status === 'active' ? '暂停' : '恢复'}}</text></view>
     </view>
   </admin-card>
   <admin-school-sheet show="{{schoolModal.show}}" modal="{{schoolModal}}" bind:close="closeSchoolModal" bind:input="onSchoolInput" bind:submit="submitSchoolForm" />

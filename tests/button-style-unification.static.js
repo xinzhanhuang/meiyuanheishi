@@ -54,3 +54,15 @@ test('管理端 P2 页面按钮统一到 XS / S / M', () => {
   const audit = read('miniprogram/package-admin/pages/admin-audit/admin-audit.wxss')
   assert.ok(/\.au-retry[^}]*height: 64rpx/.test(audit) && /\.au-retry[^}]*font-size: 26rpx/.test(audit), '审计重试应为 M 64/26')
 })
+
+test('校区管理新建/编辑/暂停按钮文字居中且尺寸统一', () => {
+  const wxml = read('miniprogram/package-admin/pages/admin-schools/admin-schools.wxml')
+  const wxss = read('miniprogram/package-admin/pages/admin-schools/admin-schools.wxss')
+  assert.equal(wxml.includes('<button class="sc-create"'), false, '新建校区不再使用原生 button')
+  assert.ok(wxml.includes('<view class="sc-create"') && wxml.includes('sc-btn-text'), '新建校区应使用 view 与独立文字节点')
+  assert.ok(wxml.includes("sc-btn {{item.status === 'active' ? 'danger' : 'success'}}"), '暂停/恢复应有状态色')
+  assert.ok(/\.sc-create[^}]*height: 56rpx/.test(wxss), '新建按钮高度应为 56rpx')
+  assert.ok(/\.sc-btn[^}]*height: 56rpx/.test(wxss), '编辑/暂停按钮高度应为 56rpx')
+  assert.ok(/\.sc-btn[^}]*justify-content: center/.test(wxss), '按钮文字应水平居中')
+  assert.ok(/\.sc-btn-text[^}]*line-height: 1/.test(wxss), '文字应垂直居中')
+})
