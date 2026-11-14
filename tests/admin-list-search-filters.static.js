@@ -527,3 +527,12 @@ test('院校首页公告/置顶显示当前卡片，空状态为小灰字，历�
   assert.ok(/\.sh-ann-create[^}]*height: 56rpx/.test(wxss), '发布公告按钮高度应为 56rpx')
   assert.ok(/\.sh-ann-create[^}]*font-size: 25rpx/.test(wxss), '发布公告按钮字号应为 25rpx')
 })
+
+test('发布公告弹窗使用全局半屏样式并包含标题正文表单', () => {
+  const wxml = fs.readFileSync(path.join(__dirname, '../miniprogram/components/admin-announcement-sheet/admin-announcement-sheet.wxml'), 'utf8')
+  const wxss = fs.readFileSync(path.join(__dirname, '../miniprogram/components/admin-announcement-sheet/admin-announcement-sheet.wxss'), 'utf8')
+  assert.ok(wxml.includes('ui-sheet-mask') && wxml.includes('ui-sheet-body'), '应使用全局半屏抽屉样式')
+  assert.ok(wxml.includes('data-field="title"') && wxml.includes('data-field="content"'), '应提供标题与正文输入')
+  assert.ok(wxml.includes('ui-sheet-btn-confirm'), '应提供发布按钮')
+  assert.ok(wxss.includes('.ann-input') && wxss.includes('.ann-textarea'), '组件应自带表单样式')
+})

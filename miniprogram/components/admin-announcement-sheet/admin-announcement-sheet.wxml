@@ -1,47 +1,35 @@
-<view class="sheet-modal-mask" wx:if="{{modal.show}}" bindtap="close">
-  <view class="sheet-modal-container" catchtap="true">
-    <view class="sheet-handle-bar"></view>
-    <view class="sheet-header">
-      <view class="sheet-title-group">
-        <text class="sheet-title">{{modal.mode === 'edit' ? '编辑校园公告' : '发布校园公告'}}</text>
-        <text class="sheet-subtitle">{{modal.mode === 'edit' ? '修改已发布的校园公告内容' : '面向全校同学发布官方通告或活动提醒'}}</text>
+<view class="ui-sheet-mask" wx:if="{{modal.show}}" bindtap="close" catchtouchmove="true">
+  <view class="ui-sheet ann-sheet" catchtap="noop">
+    <view class="ui-sheet-handle"></view>
+    <view class="ui-sheet-header">
+      <view class="ann-title-group">
+        <text class="ui-sheet-title">{{modal.mode === 'edit' ? '编辑校园公告' : '发布校园公告'}}</text>
+        <text class="ann-subtitle">{{modal.mode === 'edit' ? '修改已发布的校园公告内容' : '面向全校同学发布官方通告或活动提醒'}}</text>
       </view>
-      <view class="sheet-close-btn" bindtap="close">✕</view>
+      <view class="ui-sheet-close" bindtap="close">✕</view>
     </view>
 
-    <scroll-view class="sheet-body" scroll-y="true">
-      <!-- 归属学校展示 -->
-      <view class="sheet-field-item">
-        <text class="sheet-field-label">发布范围</text>
-        <view class="school-scope-badge">
-          <text class="school-icon">🏫</text>
-          <text class="school-name">{{currentSchoolName || currentSchoolId}}</text>
-          <text class="school-scope-tip">（仅本校生效）</text>
+    <scroll-view class="ui-sheet-body ann-body" scroll-y="true" enhanced="{{true}}" show-scrollbar="{{false}}">
+      <view class="ann-field">
+        <view class="ann-label-row">
+          <text class="ann-label">公告标题</text>
+          <text class="ann-count">{{modal.form.title.length || 0}}/100</text>
         </view>
+        <input class="ann-input" placeholder="例如：【通知】期末图书馆延时开放安排" placeholder-class="ann-placeholder" maxlength="100" value="{{modal.form.title}}" data-field="title" bindinput="onInput" />
       </view>
 
-      <!-- 公告标题 -->
-      <view class="sheet-field-item">
-        <view class="sheet-label-row">
-          <text class="sheet-field-label">公告标题 <text class="required-star">*</text></text>
-          <text class="char-count {{modal.form.title.length >= 100 ? 'count-limit' : ''}}">{{modal.form.title.length || 0}}/100</text>
+      <view class="ann-field">
+        <view class="ann-label-row">
+          <text class="ann-label">公告正文</text>
+          <text class="ann-count">{{modal.form.content.length || 0}}/2000</text>
         </view>
-        <input class="sheet-input" placeholder="例如：【通知】期末图书馆延时开放安排" placeholder-class="sheet-placeholder" maxlength="100" value="{{modal.form.title}}" data-field="title" bindinput="onInput"/>
-      </view>
-
-      <!-- 公告正文 -->
-      <view class="sheet-field-item">
-        <view class="sheet-label-row">
-          <text class="sheet-field-label">公告正文 <text class="required-star">*</text></text>
-          <text class="char-count {{modal.form.content.length >= 2000 ? 'count-limit' : ''}}">{{modal.form.content.length || 0}}/2000</text>
-        </view>
-        <textarea class="sheet-textarea" placeholder="请输入公告完整正文内容、注意事项及联系方式..." placeholder-class="sheet-placeholder" maxlength="2000" value="{{modal.form.content}}" data-field="content" bindinput="onInput"></textarea>
+        <textarea class="ann-textarea" placeholder="请输入公告完整正文内容、注意事项及联系方式..." placeholder-class="ann-placeholder" maxlength="2000" value="{{modal.form.content}}" data-field="content" bindinput="onInput"></textarea>
       </view>
     </scroll-view>
 
-    <view class="sheet-footer">
-      <button class="sheet-btn-cancel" bindtap="close">取消</button>
-      <button class="sheet-btn-submit" bindtap="submit">{{modal.mode === 'edit' ? '保存修改' : '确认发布'}}</button>
+    <view class="ui-sheet-footer">
+      <button class="ui-sheet-btn-cancel" bindtap="close">取消</button>
+      <button class="ui-sheet-btn-confirm" bindtap="submit">{{modal.mode === 'edit' ? '保存修改' : '确认发布'}}</button>
     </view>
   </view>
 </view>
