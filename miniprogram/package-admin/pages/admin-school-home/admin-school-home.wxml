@@ -37,6 +37,15 @@
           <button class="sh-ann-history" size="mini" bindtap="openAnnouncementHistory">历史公告</button>
         </view>
       </view>
+      <view class="sh-inline-empty" wx:if="{{announcementsLoading}}">公告加载中…</view>
+      <admin-card wx:elif="{{currentAnnouncement}}">
+        <view class="sh-ann-head">
+          <text class="sh-ann-title">{{currentAnnouncement.title}}</text>
+          <text class="sh-ann-status ok">生效中</text>
+        </view>
+        <text class="sh-ann-content">{{currentAnnouncement.content}}</text>
+      </admin-card>
+      <view class="sh-inline-empty" wx:else>暂无公告</view>
     </view>
 
     <view class="sh-pin-section">
@@ -61,7 +70,7 @@
           <button class="sh-pin-btn danger" size="mini" bindtap="cancelPin">结束置顶</button>
         </view>
       </admin-card>
-      <admin-empty-state wx:else icon="📌" title="当前院校暂无置顶" desc="可在帖子详情中选择置顶" />
+      <view class="sh-inline-empty" wx:else>暂无置顶</view>
     </view>
 
 
@@ -73,7 +82,6 @@
       <view class="ui-sheet-handle"></view>
       <view class="sh-history-head">
         <text class="sh-history-title">历史公告</text>
-        <text class="sh-history-close" bindtap="closeAnnouncementHistory">✕</text>
       </view>
       <scroll-view class="sh-history-body" scroll-y="true" bindscrolltolower="loadMoreAnnouncementHistory" lower-threshold="80">
         <view class="sh-history-item" wx:for="{{announcementHistory}}" wx:key="_id">
@@ -100,7 +108,6 @@
       <view class="ui-sheet-handle"></view>
       <view class="sh-history-head">
         <text class="sh-history-title">历史置顶</text>
-        <text class="sh-history-close" bindtap="closePinHistory">✕</text>
       </view>
       <scroll-view class="sh-history-body" scroll-y="true" bindscrolltolower="loadMorePinHistory" lower-threshold="80">
         <view class="sh-history-item" wx:for="{{pinHistory}}" wx:key="_id" wx:if="{{index < pinHistoryVisible}}" data-postid="{{item.postId}}" bindtap="viewPinPost">

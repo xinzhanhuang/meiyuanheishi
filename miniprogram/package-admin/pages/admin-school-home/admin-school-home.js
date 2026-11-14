@@ -10,7 +10,7 @@ Page({
     schoolName: '',
     metrics: { users: 0, posts: 0, reports: 0, appeals: 0 },
     pinQuota: {}, currentPin: null, pinHistory: [], pinLoading: true,
-    announcements: [],
+    currentAnnouncement: null, announcementsLoading: true,
     announcementHistory: [], announcementHistoryShow: false, announcementHistoryLoading: false, announcementHistoryHasMore: false, announcementHistorySkip: 0, announcementHistoryTotal: 0,
     pinHistoryShow: false, pinHistoryVisible: 10,
     announcementModal: { show: false, mode: 'create', form: { title: '', content: '' } },
@@ -43,9 +43,10 @@ Page({
   async loadSummary() {
     this.setData({ loading: true })
     try {
-      const [dash, pinRes] = await Promise.all([
+      const [dash, pinRes, annRes] = await Promise.all([
         adminService.getOperationsDashboard(this.data.schoolId).catch(() => null),
-        adminService.listHostPinHistory(this.data.schoolId).catch(() => null)
+        adminService.listHostPinHistory(this.data.schoolId).catch(() => null),
+        adminService.listSchoolAnnouncementsAdmin(this.data.schoolId, 0, 20).catch(() => null)
       ])
       const selected = (dash && (dash.selectedSchool || dash)) || {}
       const pinData = (pinRes && pinRes.data) || pinRes || {}
@@ -80,11 +81,16 @@ Page({
         pinQuota,
         currentPin,
         pinHistory,
-        pinLoading: false
+        pinLoading: false,
+        currentAnnouncement: (() => {
+          const list = (annRes && annRes.announcements) || []
+          return list.find(item => item && item.status === 'active') || null
+        })(),
+        announcementsLoading: false
       })
       this.applyTitle(this.data.schoolName)
     } catch (_) {
-      this.setData({ loading: false, pinLoading: false })
+      this.setData({ loading: false, pinLoading: false, announcementsLoading: false })
     }
   },
 

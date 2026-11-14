@@ -504,7 +504,7 @@ test('院校首页公告与置顶历史使用可滚动弹窗', () => {
   assert.ok(wxml.includes('bindscrolltolower="loadMorePinHistory"'), '历史置顶应滚动加载')
   assert.ok(js.includes('loadAnnouncementHistory') && js.includes('pinHistoryVisible'), '应维护分页状态')
   assert.ok(/\.sh-ann-create[^}]*justify-content: center/.test(wxss), '发布公告按钮文字应居中')
-  assert.ok(/\.sh-ann-create[^}]*font-size: 20rpx/.test(wxss), '发布公告按钮文字应更小')
+  assert.ok(/\.sh-ann-create[^}]*font-size: 25rpx/.test(wxss), '发布公告按钮字号应为 25rpx')
 })
 
 test('院校运营页去掉页面内顶部栏，仅保留原生导航栏院校名', () => {
@@ -514,4 +514,16 @@ test('院校运营页去掉页面内顶部栏，仅保留原生导航栏院校�
   assert.equal(wxml.includes('backLabel="院校首页"'), false, '不再显示页面内返回院校首页')
   assert.ok(js.includes('setNavigationBarTitle'), '由原生导航栏同步院校名称')
   assert.ok(wxml.includes('op-top-gap'), '隐藏顶部栏后应保留顶部留白')
+})
+
+test('院校首页公告/置顶显示当前卡片，空状态为小灰字，历史弹窗无关闭按钮', () => {
+  const wxml = fs.readFileSync(path.join(__dirname, '../miniprogram/package-admin/pages/admin-school-home/admin-school-home.wxml'), 'utf8')
+  const js = fs.readFileSync(path.join(__dirname, '../miniprogram/package-admin/pages/admin-school-home/admin-school-home.js'), 'utf8')
+  const wxss = fs.readFileSync(path.join(__dirname, '../miniprogram/package-admin/pages/admin-school-home/admin-school-home.wxss'), 'utf8')
+  assert.ok(wxml.includes('currentAnnouncement') && wxml.includes('当前院校暂无置顶') === false, '应显示当前公告/置顶卡片')
+  assert.ok(wxml.includes('暂无公告') && wxml.includes('暂无置顶'), '空状态应显示暂无公告/暂无置顶')
+  assert.ok(js.includes("item.status === 'active'"), '应定位当前生效公告')
+  assert.equal(wxml.includes('sh-history-close'), false, '历史弹窗去掉关闭按钮')
+  assert.ok(/\.sh-ann-create[^}]*height: 56rpx/.test(wxss), '发布公告按钮高度应为 56rpx')
+  assert.ok(/\.sh-ann-create[^}]*font-size: 25rpx/.test(wxss), '发布公告按钮字号应为 25rpx')
 })

@@ -34,7 +34,6 @@
 .sh-pin-history-time { flex-shrink: 0; font-size: 19rpx; color: #94a3b8; }
 
 .sh-ann-section { margin-bottom: 20rpx; }
-.sh-ann-create { margin: 0; height: 52rpx; line-height: 52rpx; padding: 0 20rpx; border-radius: 10rpx; background: #2563eb; color: #fff; font-size: 22rpx; }
 .sh-ann-empty { padding: 28rpx 0; text-align: center; color: #94a3b8; font-size: 22rpx; }
 .sh-ann-head { display: flex; align-items: center; justify-content: space-between; gap: 12rpx; }
 .sh-ann-title { font-size: 25rpx; font-weight: 700; color: #0f172a; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
@@ -44,11 +43,7 @@
 .sh-ann-actions { display: flex; justify-content: flex-end; gap: 12rpx; margin-top: 12rpx; }
 
 .sh-section-actions { display: flex; align-items: center; gap: 10rpx; }
-.sh-ann-create, .sh-ann-history {
-  display: flex; align-items: center; justify-content: center;
-  height: 48rpx; line-height: 48rpx; padding: 0 16rpx; margin: 0;
-  border-radius: 10rpx; font-size: 20rpx; font-weight: 500; box-sizing: border-box;
-}
+.sh-ann-create, .sh-ann-history { border-radius: 10rpx; margin: 0; box-sizing: border-box; }
 .sh-ann-create { background: #2563eb; color: #fff; }
 .sh-ann-history { background: #f1f5f9; color: #475569; }
 .sh-history-sheet { height: 66vh; max-height: 82vh; display: flex; flex-direction: column; }
@@ -60,3 +55,12 @@
 .sh-history-meta { display: flex; justify-content: space-between; gap: 12rpx; margin-top: 6rpx; font-size: 19rpx; color: #94a3b8; }
 .sh-history-time { flex: 1; min-width: 0; font-size: 19rpx; color: #94a3b8; }
 .sh-history-tip { padding: 20rpx 0; text-align: center; color: #94a3b8; font-size: 21rpx; }
+
+.sh-inline-empty { padding: 22rpx 0; text-align: center; color: #94a3b8; font-size: 22rpx; }
+.sh-ann-create, .sh-ann-history {
+  height: 56rpx; line-height: 56rpx;
+  padding: 0 20rpx;
+  font-size: 25rpx;
+  font-weight: 500;
+  display: flex; align-items: center; justify-content: center;
+}
