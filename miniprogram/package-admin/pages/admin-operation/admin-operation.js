@@ -7,6 +7,17 @@ function timeText(value) {
   return new Date(Number(value)).toLocaleDateString()
 }
 
+function decodeName(value) {
+  const raw = String(value || '').trim()
+  if (!raw) return ''
+  if (!/%[0-9A-Fa-f]{2}/.test(raw)) return raw
+  try {
+    return decodeURIComponent(raw)
+  } catch (_) {
+    return raw
+  }
+}
+
 const TABS = [
   { key: 'team', label: '团队', icon: '👥' },
   { key: 'review', label: '申请认证', icon: '📥' }
@@ -29,8 +40,9 @@ Page({
     }
     const allowed = ['team', 'review']
     const initialTab = (this._options && allowed.includes(this._options.tab)) ? this._options.tab : 'team'
-    this.setData({ ready: true, roleInfo, schoolId: resolved.schoolId, schoolName: (this._options && this._options.name) || resolved.name })
-    this.applyTitle(this.data.schoolName)
+    const displayName = decodeName((this._options && this._options.name) || resolved.name) || resolved.schoolId
+    this.setData({ ready: true, roleInfo, schoolId: resolved.schoolId, schoolName: displayName })
+    this.applyTitle(displayName)
     await this.loadTab(initialTab)
   },
   back() { wx.navigateBack() },
@@ -112,8 +124,9 @@ Page({
   },
 
   applyTitle(name) {
-    if (!name || typeof wx.setNavigationBarTitle !== 'function') return
-    wx.setNavigationBarTitle({ title: String(name) })
+    const title = decodeName(name)
+    if (!title || typeof wx.setNavigationBarTitle !== 'function') return
+    wx.setNavigationBarTitle({ title })
   }
 
 })

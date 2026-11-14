@@ -559,3 +559,10 @@ test('院校首页去掉范围提示文字和总部不限次说明', () => {
   assert.ok(wxml.includes('sh-scope-mark'), '保留底部院校图标')
   assert.equal(wxml.includes('总部不限次'), false, '去掉总部不限次文案')
 })
+
+test('院校运营页标题对 URL 编码的院校名做安全解码', () => {
+  const js = fs.readFileSync(path.join(__dirname, '../miniprogram/package-admin/pages/admin-operation/admin-operation.js'), 'utf8')
+  assert.ok(js.includes('decodeURIComponent'), '应解码 URL 编码的院校名')
+  assert.ok(js.includes('const displayName = decodeName'), '应先解码再设置标题')
+  assert.ok(js.includes('this.applyTitle(displayName)'), '应使用解码后的名称设置原生标题')
+})
