@@ -58,10 +58,12 @@
 
 .sh-inline-empty { padding: 22rpx 0; text-align: center; color: #94a3b8; font-size: 22rpx; }
 .sh-ann-create, .sh-ann-history {
-  height: 48rpx; line-height: 48rpx;
-  padding: 0 16rpx;
-  font-size: 22rpx;
+  height: 44rpx; line-height: 1;
+  padding: 0 14rpx;
+  font-size: 20rpx;
   font-weight: 500;
-  display: flex; align-items: center; justify-content: center;
+  display: inline-flex; align-items: center; justify-content: center;
   flex-shrink: 0;
+  vertical-align: middle;
 }
+.sh-ann-btn-text { display: block; font-size: 20rpx; line-height: 1; }

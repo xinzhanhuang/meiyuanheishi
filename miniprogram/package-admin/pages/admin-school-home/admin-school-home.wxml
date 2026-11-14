@@ -33,8 +33,8 @@
       <view class="sh-section-head">
         <text class="sh-section-title">校园公告</text>
         <view class="sh-section-actions">
-          <button class="sh-ann-create" size="mini" bindtap="openCreateAnnouncement">发布公告</button>
-          <button class="sh-ann-history" size="mini" bindtap="openAnnouncementHistory">历史公告</button>
+          <button class="sh-ann-create" size="mini" bindtap="openCreateAnnouncement"><text class="sh-ann-btn-text">发布公告</text></button>
+          <button class="sh-ann-history" size="mini" bindtap="openAnnouncementHistory"><text class="sh-ann-btn-text">历史公告</text></button>
         </view>
       </view>
       <view class="sh-inline-empty" wx:if="{{announcementsLoading}}">公告加载中…</view>
@@ -53,7 +53,7 @@
         <text class="sh-section-title">置顶管理</text>
         <text class="sh-section-sub" wx:if="{{roleInfo.isHq}}">总部不限次</text>
         <text class="sh-section-sub" wx:else>本周剩余 {{pinQuota.remaining === null || pinQuota.remaining === undefined ? '-' : pinQuota.remaining}} 次</text>
-        <button class="sh-ann-history" size="mini" bindtap="openPinHistory">历史置顶</button>
+        <button class="sh-ann-history" size="mini" bindtap="openPinHistory"><text class="sh-ann-btn-text">历史置顶</text></button>
       </view>
       <view class="sh-pin-loading" wx:if="{{pinLoading}}">正在加载置顶…</view>
       <admin-card wx:elif="{{currentPin}}">

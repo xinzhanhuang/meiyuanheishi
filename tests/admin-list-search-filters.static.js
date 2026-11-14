@@ -504,7 +504,7 @@ test('院校首页公告与置顶历史使用可滚动弹窗', () => {
   assert.ok(wxml.includes('bindscrolltolower="loadMorePinHistory"'), '历史置顶应滚动加载')
   assert.ok(js.includes('loadAnnouncementHistory') && js.includes('pinHistoryVisible'), '应维护分页状态')
   assert.ok(/\.sh-ann-create[^}]*justify-content: center/.test(wxss), '发布公告按钮文字应居中')
-  assert.ok(/\.sh-ann-create[^}]*font-size: 22rpx/.test(wxss), '发布公告按钮字号应为 22rpx')
+  assert.ok(/\.sh-ann-create[^}]*font-size: 20rpx/.test(wxss), '发布公告按钮字号应为 20rpx')
 })
 
 test('院校运营页去掉页面内顶部栏，仅保留原生导航栏院校名', () => {
@@ -524,8 +524,8 @@ test('院校首页公告/置顶显示当前卡片，空状态为小灰字，历�
   assert.ok(wxml.includes('暂无公告') && wxml.includes('暂无置顶'), '空状态应显示暂无公告/暂无置顶')
   assert.ok(js.includes("item.status === 'active'"), '应定位当前生效公告')
   assert.equal(wxml.includes('sh-history-close'), false, '历史弹窗去掉关闭按钮')
-  assert.ok(/\.sh-ann-create[^}]*height: 48rpx/.test(wxss), '发布公告按钮高度应为 48rpx')
-  assert.ok(/\.sh-ann-create[^}]*font-size: 22rpx/.test(wxss), '发布公告按钮字号应为 22rpx')
+  assert.ok(/\.sh-ann-create[^}]*height: 44rpx/.test(wxss), '发布公告按钮高度应为 44rpx')
+  assert.ok(/\.sh-ann-create[^}]*font-size: 20rpx/.test(wxss), '发布公告按钮字号应为 20rpx')
 })
 
 test('发布公告弹窗使用全局半屏样式并包含标题正文表单', () => {
