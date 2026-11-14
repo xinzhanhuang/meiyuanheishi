@@ -308,6 +308,10 @@ Page({
         wx.redirectTo({ url: `/package-admin/pages/admin-school-home/admin-school-home?schoolId=${encodeURIComponent(scopeSchoolId)}` })
         return
       }
+      if (isPureSmallHost) {
+        wx.redirectTo({ url: `/package-admin/pages/admin-school-home/admin-school-home?schoolId=${encodeURIComponent(scopeSchoolId || curId)}` })
+        return
+      }
       this.syncNavigationTitle(scopeSchoolName)
       // 下钻/恢复现场、或本校大主持进入时立即预取普通举报
       if ((roleInfo.isHq && isScopeDrilled) || roleInfo.isBigHost) {

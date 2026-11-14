@@ -49,18 +49,23 @@ Page({
       const bigPromise = (this.data.roleInfo && this.data.roleInfo.isBigHost)
         ? adminService.getBigHostMonthlyProgress(this.data.schoolId).catch(() => null)
         : Promise.resolve(null)
-      const smallPromise = (this.data.roleInfo && this.data.roleInfo.isSmallHost && !this.data.roleInfo.isBigHost)
+      const smallHost = Boolean(this.data.roleInfo && this.data.roleInfo.isSmallHost && !this.data.roleInfo.isBigHost)
+      const smallPromise = smallHost
         ? adminService.getSmallHostMonthlyProgress(this.data.schoolId).catch(() => null)
         : Promise.resolve(null)
+      const suggestionsPromise = smallHost
+        ? adminService.listMyHostSuggestions(this.data.schoolId).catch(() => ({ suggestions: [] }))
+        : Promise.resolve({ suggestions: [] })
       const annPromise = isHq
         ? adminService.listSchoolAnnouncementsAdmin(this.data.schoolId, 0, 20).catch(() => null)
         : Promise.resolve(null)
-      const [dash, pinRes, annRes, bigProgress, smallProgress] = await Promise.all([
+      const [dash, pinRes, annRes, bigProgress, smallProgress, suggestionsRes] = await Promise.all([
         adminService.getOperationsDashboard(this.data.schoolId).catch(() => null),
         adminService.listHostPinHistory(this.data.schoolId).catch(() => null),
         annPromise,
         bigPromise,
-        smallPromise
+        smallPromise,
+        suggestionsPromise
       ])
       const selected = (dash && (dash.selectedSchool || dash)) || {}
       const pinData = (pinRes && pinRes.data) || pinRes || {}
@@ -107,6 +112,11 @@ Page({
         pinLoading: false,
         bigHostMonthlyProgress: bigProgress || null,
         smallHostMonthlyProgress: smallProgress || null,
+        myGrowth: (dash && dash.myGrowth) || {},
+        myContributions: (dash && dash.myContributions) || {},
+        mySuggestions: ((suggestionsRes && suggestionsRes.suggestions) || []).map(item => Object.assign({}, item, {
+          createdAtFormatted: item.createdAt ? new Date(Number(item.createdAt)).toLocaleString() : ''
+        })),
         currentAnnouncement: (() => {
           const list = (annRes && annRes.announcements) || []
           return list.find(item => item && item.status === 'active') || null
@@ -183,6 +193,17 @@ Page({
   },
 
   openAssessmentRules() { this.setData({ showAssessmentRules: true }) },
+  viewSuggestionPost(e) {
+    const ds = (e && e.currentTarget && e.currentTarget.dataset) || {}
+    if (!ds.id) return
+    wx.navigateTo({ url: `/pages/plate2/plate2?id=${encodeURIComponent(ds.id)}&schoolId=${encodeURIComponent(ds.schoolid || this.data.schoolId)}` })
+  },
+  previewSuggestionImage(e) {
+    const ds = (e && e.currentTarget && e.currentTarget.dataset) || {}
+    if (ds.urls && ds.urls.length && typeof wx.previewImage === 'function') {
+      wx.previewImage({ current: ds.current || ds.urls[0], urls: ds.urls })
+    }
+  },
   closeAssessmentRules() { this.setData({ showAssessmentRules: false }) },
   openCreateAnnouncement() {
     this.setData({ announcementModal: { show: true, mode: 'create', form: { title: '', content: '' } } })

@@ -32,33 +32,8 @@
         </picker>
       </view>
     </view>
-
-    <!-- 统计概览三列 (小主持显示置顶与吹哨，大主持与超管显示治理大盘) -->
-    <view class="stats-row" wx:if="{{isSmallHost && !isBigHost && !isHq && currentTab !== 5}}">
-      <block wx:if="{{isSmallHost && !isBigHost && !isHq}}">
-        <view class="stat-col">
-          <text class="stat-val">{{currentPin ? '生效中' : '空闲'}}</text>
-          <text class="stat-name">当前置顶</text>
-        </view>
-        <view class="stat-divider"></view>
-        <view class="stat-col" bindtap="switchTab" data-tab="11">
-          <text class="stat-val">{{mySuggestions.length || 0}}</text>
-          <text class="stat-name">我的吹哨</text>
-        </view>
-        <view class="stat-divider"></view>
-        <view class="stat-col" bindtap="switchTab" data-tab="4">
-          <text class="stat-val">{{smallHostMonthlyProgress.posts || 0}}/5</text>
-          <text class="stat-name">本月发帖</text>
-        </view>
-      </block>
-    </view>
   </view>
 
-  <view class="personal-assessment" wx:if="{{personalMonthlyError}}" bindtap="loadPersonalMonthlyProgress">
-    <text>本月考核：{{personalMonthlyError}}</text>
-  </view>
-
-  <!-- 一级主体横向切换栏 (HQ 超管专属：平台总览 + 各院校横滑直达) -->
   <!-- 院校切换：搜索式入口，不再横滑铺满全部院校 -->
   <view class="school-scope-bar" wx:if="{{isHq}}">
     <view class="school-scope-current">
@@ -88,17 +63,6 @@
   <!-- 二级业务横向栏 (选中具体学校时展示，或者单校大主持/小主持展示) -->
   <scroll-view class="nav-tabs-scroll secondary-nav-scroll {{isHq ? 'has-primary-scope' : ''}}" scroll-x="true" enable-flex="true" scroll-with-animation="true" show-scrollbar="false" wx:if="{{!isHq || primaryScope !== 'platform'}}">
     <view class="secondary-nav-inner nav-tabs-inner">
-      <!-- 小主持专属导航：无权板块彻底隐藏，按置顶->吹哨->成长看板排序 -->
-      <block wx:if="{{isSmallHost && !isBigHost && !isHq}}">
-        <view class="sub-tab-chip {{currentTab === 11 ? 'active' : ''}}" data-tab="11" bindtap="switchTab">
-          <text>我的吹哨</text>
-          <view class="badge-dot chip-dot" wx:if="{{mySuggestions.length > 0}}"></view>
-        </view>
-        <view class="sub-tab-chip {{currentTab === 4 ? 'active' : ''}}" data-tab="4" bindtap="switchTab">
-          <text>成长看板</text>
-        </view>
-      </block>
-
       <!-- 单校大主持 / 总部选中具体学校时的专属业务栏 -->
       <block wx:else>
         <view class="sub-tab-chip {{currentTab === 0 ? 'active' : ''}}" data-tab="0" bindtap="switchTab">
@@ -426,50 +390,6 @@
     </view>
 
     <!-- Tab 10: 置顶管理（小主持专用） -->
-    <view class="tab-pane" wx:if="{{currentTab === 11 && isSmallHost && !isBigHost && !isHq}}">
-      <view class="section-title-row">
-        <text class="section-title-text">我建议下架的帖子（高权吹哨）</text>
-        <text class="section-count-badge" wx:if="{{mySuggestions.length > 0}}">{{mySuggestions.length}} 条记录</text>
-      </view>
-
-      <template wx:if="{{mySuggestions.length === 0}}" is="adminEmptyState" data="{{size: 'lg', title: '暂无建议下架记录', desc: '浏览校园帖子时，如遇违规可在详情页右上角提交处理建议'}}" />
-
-      <!-- 吹哨卡片（简约、整齐、高质感） -->
-      <view class="whistle-card" wx:for="{{mySuggestions}}" wx:key="_id">
-        <!-- 1. 顶部：状态药丸徽章 + 提交时间（两端平齐） -->
-        <view class="whistle-header">
-          <view class="whistle-status-pill {{item.status === 'pending' ? 'pill-pending' : ((item.status === 'resolved' || item.status === 'adopted') ? 'pill-adopted' : 'pill-ignored')}}">
-            <text class="status-dot"></text>
-            <text>{{item.status === 'pending' ? '待大主持复核' : ((item.status === 'resolved' || item.status === 'adopted') ? '已采纳下架' : '已驳回忽略')}}</text>
-          </view>
-          <text class="whistle-time">{{item.createdAtFormatted}}</text>
-        </view>
-
-        <!-- 2. 中部：建议理由条（整齐规整框） -->
-        <view class="whistle-reason-row">
-          <text class="reason-tag">吹哨理由</text>
-          <text class="reason-text">{{item.reason || '疑似违规内容'}}</text>
-        </view>
-
-        <!-- 3. 下部：关联原帖引用框（实线浅边、规整对齐、带查看详情引导） -->
-        <view class="whistle-post-quote" data-id="{{item.postId}}" data-schoolid="{{item.schoolId}}" bindtap="viewPostDetail">
-          <view class="quote-header">
-            <view class="quote-jump">
-              <text>查看原帖</text>
-              <text class="arrow">›</text>
-            </view>
-          </view>
-          <view class="quote-body">
-            <text class="quote-text">{{(item.postSummary && item.postSummary.nr) || item.postText || '原帖内容详情 · 点击查看'}}</text>
-            <view class="quote-imgs" wx:if="{{(item.postSummary && item.postSummary.tp && item.postSummary.tp.length > 0) || (item.postImages && item.postImages.length > 0)}}">
-              <image class="quote-img" wx:for="{{(item.postSummary && item.postSummary.tp) || item.postImages}}" wx:for-item="imgUrl" wx:key="*this" src="{{imgUrl}}" mode="aspectFill" catchtap="previewPostImage" data-urls="{{(item.postSummary && item.postSummary.tp) || item.postImages}}" data-current="{{imgUrl}}"></image>
-            </view>
-          </view>
-        </view>
-      </view>
-    </view>
-
-    <!-- Tab 3: 团队与权限管理 (按学校分类下钻 + 全局基建审计) -->
     <view class="tab-pane" wx:if="{{currentTab === 3}}">
       <!-- 单校大主持 / 总部已下钻视角：展示该校专属的人事、考核、申请与校园公告 -->
       <!-- 单校大主持 / 总部已下钻视角：展示该校专属的人事、考核、申请与校园公告 -->

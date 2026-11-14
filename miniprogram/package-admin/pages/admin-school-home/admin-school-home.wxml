@@ -12,7 +12,7 @@
     <admin-host-assessment wx:if="{{smallHostMonthlyProgress}}" progress="{{smallHostMonthlyProgress}}" title="我的小主持考核" tip="自然月内发满5篇校园贴+5条评论即达标；当月任命免考；连续2个月未达标自动撤任。" kind="small" bind:rules="openAssessmentRules" />
     <admin-host-assessment wx:if="{{bigHostMonthlyProgress}}" progress="{{bigHostMonthlyProgress}}" title="我的大主持考核" tip="自然月内发满5篇校园贴+5条评论即达标；当月任命免考；连续2个月未达标进入开放挑战。" kind="big" bind:rules="openAssessmentRules" />
 
-    <admin-card class="sh-entry" bindtap="openGovernance">
+    <admin-card class="sh-entry" wx:if="{{roleInfo.isHq || roleInfo.isBigHost}}" bindtap="openGovernance">
       <view class="sh-entry-row">
         <view class="sh-entry-dot" wx:if="{{governancePending > 0}}"></view>
         <view class="sh-entry-info">
@@ -51,6 +51,41 @@
         <text class="sh-ann-content">{{currentAnnouncement.content}}</text>
       </admin-card>
       <view class="sh-inline-empty" wx:else>暂无公告</view>
+    </view>
+
+    <view class="sh-section" wx:if="{{roleInfo.isSmallHost && !roleInfo.isBigHost}}">
+      <view class="sh-section-head">
+        <text class="sh-section-title">我的吹哨</text>
+        <text class="sh-section-sub">{{mySuggestions.length}} 条记录</text>
+      </view>
+      <view class="sh-inline-empty" wx:if="{{mySuggestions.length === 0}}">暂无可查看的吹哨记录</view>
+      <admin-card wx:for="{{mySuggestions}}" wx:key="_id">
+        <view class="sh-suggestion-head">
+          <text class="sh-suggestion-status {{item.status === 'pending' ? 'pending' : 'done'}}">{{item.status === 'pending' ? '待大主持复核' : (item.status === 'adopted' || item.status === 'resolved' ? '已采纳下架' : '已驳回忽略')}}</text>
+          <text class="sh-suggestion-time">{{item.createdAtFormatted}}</text>
+        </view>
+        <text class="sh-suggestion-reason">理由：{{item.reason || '疑似违规内容'}}</text>
+        <view class="sh-suggestion-post" data-id="{{item.postId}}" data-schoolid="{{item.schoolId}}" bindtap="viewSuggestionPost">
+          <text>{{(item.postSummary && item.postSummary.nr) || item.postText || '查看原帖'}}</text>
+          <text class="sh-suggestion-arrow">›</text>
+        </view>
+        <view class="sh-suggestion-imgs" wx:if="{{(item.postSummary && item.postSummary.tp && item.postSummary.tp.length) || (item.postImages && item.postImages.length)}}">
+          <image class="sh-suggestion-img" wx:for="{{(item.postSummary && item.postSummary.tp) || item.postImages}}" wx:for-item="imgUrl" wx:key="*this" src="{{imgUrl}}" mode="aspectFill" data-urls="{{(item.postSummary && item.postSummary.tp) || item.postImages}}" data-current="{{imgUrl}}" catchtap="previewSuggestionImage"></image>
+        </view>
+      </admin-card>
+    </view>
+
+    <view class="sh-section" wx:if="{{roleInfo.isSmallHost && !roleInfo.isBigHost}}">
+      <view class="sh-section-head"><text class="sh-section-title">成长看板</text></view>
+      <admin-card>
+        <view class="sh-growth-grid">
+          <view class="sh-growth-item"><text class="sh-growth-num">{{myGrowth.totalReferrals || 0}}</text><text class="sh-growth-label">转发拉新</text></view>
+          <view class="sh-growth-item"><text class="sh-growth-num">{{myGrowth.activeReferrals || 0}}</text><text class="sh-growth-label">有效转化</text></view>
+          <view class="sh-growth-item"><text class="sh-growth-num">{{myContributions.posts || 0}}</text><text class="sh-growth-label">本月发帖</text></view>
+          <view class="sh-growth-item"><text class="sh-growth-num">{{myContributions.suggestions || 0}}</text><text class="sh-growth-label">吹哨建议</text></view>
+          <view class="sh-growth-item"><text class="sh-growth-num">{{myContributions.adoptedSuggestions || 0}}</text><text class="sh-growth-label">被采纳</text></view>
+        </view>
+      </admin-card>
     </view>
 
     <view class="sh-pin-section">
