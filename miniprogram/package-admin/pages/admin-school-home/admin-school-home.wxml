@@ -1,4 +1,4 @@
-<admin-page-shell title="{{schoolName || '院校治理'}}" subtitle="院校工作台" back="{{true}}" backLabel="工作台" bind:back="back">
+<admin-page-shell title="{{schoolName || '院校'}}" back="{{true}}" backLabel="返回工作台" bind:back="back">
   <view class="sh-loading" wx:if="{{loading}}">正在加载院校数据…</view>
   <block wx:else>
     <view class="sh-metrics">

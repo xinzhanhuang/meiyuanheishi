@@ -452,3 +452,12 @@ test('工作台底部平台工具保留三列卡片样式', () => {
   assert.ok(/\.wb-tool\s*\{[^}]*border-radius: 18rpx/.test(wxss), '平台工具卡片应有统一圆角')
   assert.ok(/\.wb-tool-name[^}]*font-size: 21rpx/.test(wxss), '平台工具文字应使用统一字号')
 })
+
+test('院校首页顶部只显示返回工作台与学校名称', () => {
+  const wxml = fs.readFileSync(path.join(__dirname, '../miniprogram/package-admin/pages/admin-school-home/admin-school-home.wxml'), 'utf8')
+  const js = fs.readFileSync(path.join(__dirname, '../miniprogram/package-admin/pages/admin-school-home/admin-school-home.js'), 'utf8')
+  assert.ok(wxml.includes('backLabel="返回工作台"'), '返回按钮文案应为返回工作台')
+  assert.ok(wxml.includes("title=\"{{schoolName || '院校'}}\""), '顶部标题应为学校名称')
+  assert.equal(wxml.includes('subtitle="院校工作台"'), false, '去掉院校工作台副标题')
+  assert.ok(js.includes('setNavigationBarTitle'), '原生导航栏标题也应同步学校名称')
+})

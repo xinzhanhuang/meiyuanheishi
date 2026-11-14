@@ -32,6 +32,7 @@ Page({
     }
     scope.rememberSchool(resolved)
     this.setData({ ready: true, roleInfo, schoolId: resolved.schoolId, schoolName: resolved.name })
+    this.applyTitle(resolved.name)
     await this.loadSummary()
   },
   async loadSummary() {
@@ -52,10 +53,18 @@ Page({
           appeals: Number(governance.pendingAppeals || governance.appealCount || 0)
         }
       })
+      this.applyTitle(this.data.schoolName)
     } catch (_) {
       this.setData({ loading: false })
     }
   },
+  applyTitle(name) {
+    if (!name) return
+    if (typeof wx.setNavigationBarTitle === 'function') {
+      wx.setNavigationBarTitle({ title: String(name) })
+    }
+  },
+
   back() { wx.navigateBack() },
   openGovernance() {
     wx.navigateTo({ url: scope.buildUrl('/package-admin/pages/admin-governance/admin-governance', this.data.schoolId) })
