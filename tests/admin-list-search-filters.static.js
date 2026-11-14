@@ -371,3 +371,22 @@ test('院校运营页覆盖团队、申请认证、公告与数据', () => {
   }
   assert.ok(wxml.includes('admin-sub-tabs'), '运营页应使用统一子段组件')
 })
+
+test('工作台待办按类型进入对应院校与分类', () => {
+  const js = fs.readFileSync(path.join(__dirname, '../miniprogram/package-admin/pages/admin-workbench/admin-workbench.js'), 'utf8')
+  const wxml = fs.readFileSync(path.join(__dirname, '../miniprogram/package-admin/pages/admin-workbench/admin-workbench.wxml'), 'utf8')
+  assert.ok(js.includes('openTodo(e)'), '工作台应提供分类待办跳转')
+  assert.ok(wxml.includes('data-type="reports"'), '举报待办应带 reports 类型')
+  assert.ok(js.includes('admin-operation/admin-operation') && js.includes('tab=review'), '申请认证应进入院校运营审核分类')
+  assert.ok(wxml.includes('data-type="bans"') && wxml.includes('data-type="appeals"'), '封禁与申诉待办应带对应类型')
+})
+
+test('7 页管理端旧链接兼容与通知链路不变', () => {
+  const governance = fs.readFileSync(path.join(__dirname, '../miniprogram/package-admin/pages/admin-governance/admin-governance.js'), 'utf8')
+  assert.ok(governance.includes("incoming.tab === '5'"), '旧工作台链接应转到新工作台')
+  assert.ok(governance.includes("String(incoming.tab) === '3'"), '旧团队链接应转到院校运营')
+  assert.ok(governance.includes("String(incoming.tab) === '4'"), '旧运营链接应转到院校运营')
+  const message = fs.readFileSync(path.join(__dirname, '../miniprogram/pages/message/xiaoxi/xiaoxi.js'), 'utf8')
+  assert.ok(message.includes("assessmentStatus === 'revoked'"), '考核通知跳转保护仍保留')
+  assert.ok(message.includes('/pages/my/campus-auth/campus-auth'), '学籍认证通知跳转仍保留')
+})

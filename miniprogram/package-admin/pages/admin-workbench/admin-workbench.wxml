@@ -27,11 +27,11 @@
         <text class="wb-section-sub">按类型汇总</text>
       </view>
       <view class="wb-todo-list">
-        <view class="wb-todo-row" bindtap="openAllTodos"><text class="wb-todo-label">全平台封禁待审</text><text class="wb-todo-count {{todo.bans > 0 ? 'warn' : ''}}">{{todo.bans}} ›</text></view>
-        <view class="wb-todo-row" bindtap="openAllTodos"><text class="wb-todo-label">举报待处理</text><text class="wb-todo-count">{{todo.reports}} ›</text></view>
-        <view class="wb-todo-row" bindtap="openAllTodos"><text class="wb-todo-label">申诉待复议</text><text class="wb-todo-count">{{todo.appeals}} ›</text></view>
-        <view class="wb-todo-row" bindtap="openAllTodos"><text class="wb-todo-label">主持人申请</text><text class="wb-todo-count">{{todo.applications}} ›</text></view>
-        <view class="wb-todo-row" bindtap="openAllTodos"><text class="wb-todo-label">学籍认证待审</text><text class="wb-todo-count">{{todo.campusAuth}} ›</text></view>
+        <view class="wb-todo-row" data-type="bans" bindtap="openTodo"><text class="wb-todo-label">全平台封禁待审</text><text class="wb-todo-count {{todo.bans > 0 ? 'warn' : ''}}">{{todo.bans}} ›</text></view>
+        <view class="wb-todo-row" data-type="reports" bindtap="openTodo"><text class="wb-todo-label">举报待处理</text><text class="wb-todo-count">{{todo.reports}} ›</text></view>
+        <view class="wb-todo-row" data-type="appeals" bindtap="openTodo"><text class="wb-todo-label">申诉待复议</text><text class="wb-todo-count">{{todo.appeals}} ›</text></view>
+        <view class="wb-todo-row" data-type="applications" bindtap="openTodo"><text class="wb-todo-label">主持人申请</text><text class="wb-todo-count">{{todo.applications}} ›</text></view>
+        <view class="wb-todo-row" data-type="campusAuth" bindtap="openTodo"><text class="wb-todo-label">学籍认证待审</text><text class="wb-todo-count">{{todo.campusAuth}} ›</text></view>
       </view>
     </view>
 

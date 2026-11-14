@@ -156,7 +156,17 @@ Page({
     try {
       themeService.applyThemeToPage(this)
     } catch (_) {}
-    this._options = options || {}
+    const incoming = options || {}
+    if (incoming.tab === '5' && !incoming.schoolId) {
+      wx.redirectTo({ url: '/package-admin/pages/admin-workbench/admin-workbench' })
+      return
+    }
+    if (incoming.schoolId && (String(incoming.tab) === '3' || String(incoming.tab) === '4')) {
+      const tab = String(incoming.tab) === '3' ? 'team' : 'data'
+      wx.redirectTo({ url: `/package-admin/pages/admin-operation/admin-operation?schoolId=${encodeURIComponent(incoming.schoolId)}&tab=${tab}` })
+      return
+    }
+    this._options = incoming
     this._skipNextShow = true
     this.checkAccess(true)
   },

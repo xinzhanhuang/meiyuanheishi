@@ -100,9 +100,34 @@ Page({
     wx.navigateTo({ url: `/package-admin/pages/admin-school-home/admin-school-home?schoolId=${encodeURIComponent(ds.schoolid)}` })
   },
 
-  openAllTodos() {
-    const first = this.data.schools[0]
-    if (first) this.openSchool({ currentTarget: { dataset: { schoolid: first.schoolId, name: first.name } } })
+  openTodo(e) {
+    const type = (e.currentTarget.dataset && e.currentTarget.dataset.type) || ''
+    if (!type) return
+    if (type === 'bans') {
+      this.openBanForm()
+      setTimeout(() => { wx.pageScrollTo({ selector: '.wb-ban-form', duration: 200 }) }, 50)
+      return
+    }
+    const pick = (field) => this.data.schools
+      .filter(item => Number(item[field]) > 0)
+      .sort((a, b) => Number(b[field]) - Number(a[field]))[0]
+    let school = null
+    let url = ''
+    if (type === 'reports') {
+      school = pick('pendingReports')
+      if (school) url = `/package-admin/pages/admin-governance/admin-governance?schoolId=${encodeURIComponent(school.schoolId)}&tab=1`
+    } else if (type === 'appeals') {
+      school = pick('pendingAppeals')
+      if (school) url = `/package-admin/pages/admin-governance/admin-governance?schoolId=${encodeURIComponent(school.schoolId)}&tab=2`
+    } else if (type === 'applications') {
+      school = pick('pendingApplications')
+      if (school) url = `/package-admin/pages/admin-operation/admin-operation?schoolId=${encodeURIComponent(school.schoolId)}&tab=review`
+    } else if (type === 'campusAuth') {
+      school = pick('pendingCampusAuth')
+      if (school) url = `/package-admin/pages/admin-operation/admin-operation?schoolId=${encodeURIComponent(school.schoolId)}&tab=review`
+    }
+    if (school) scope.rememberSchool({ schoolId: school.schoolId, name: school.name })
+    if (url) wx.navigateTo({ url })
   },
 
   openAiOperations() {

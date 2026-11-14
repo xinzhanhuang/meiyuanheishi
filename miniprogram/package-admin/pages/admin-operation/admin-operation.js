@@ -30,8 +30,10 @@ Page({
       wx.redirectTo({ url: '/package-admin/pages/admin-workbench/admin-workbench' })
       return
     }
+    const allowed = ['team', 'review', 'announcements', 'data']
+    const initialTab = (this._options && allowed.includes(this._options.tab)) ? this._options.tab : 'team'
     this.setData({ ready: true, roleInfo, schoolId: resolved.schoolId, schoolName: resolved.name })
-    await this.loadTab('team')
+    await this.loadTab(initialTab)
   },
   back() { wx.navigateBack() },
   switchTab(e) {
