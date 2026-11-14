@@ -170,18 +170,63 @@
 | 危险 | `.ui-btn-danger` | 危险红底、白字 |
 | 胶囊 | `.ui-btn-pill` | `999rpx` 圆角 |
 
-尺寸：
+### 6.1 统一尺寸（2026-11 审计定稿）
 
-| 尺寸 | 高度 | 字号 | 用途 |
-|---|---|---|---|
-| 大 | `88rpx` | `32rpx` | 页面底部主操作、全宽 |
-| 中 | `72rpx` | `28rpx` | 弹窗按钮 |
-| 小 | `56rpx` | `24rpx` | 行内操作 |
+| 档位 | 类名 | 高度 | 字号 | 圆角 | 左右 padding | 用途 |
+|---|---|---:|---:|---:|---:|---|
+| XS | `.ui-btn-xs` | `44rpx` | `20rpx` | `8rpx` | `14rpx` | 标题旁、卡片内极紧凑操作 |
+| S | `.ui-btn-sm` | `56rpx` | `24rpx` | `12rpx` | `20rpx` | 卡片内常规操作 |
+| M | `.ui-btn-md` | `64rpx` | `26rpx` | `12rpx` | `24rpx` | 卡片底部主操作、重试 |
+| L | `.ui-sheet-btn-*` | `80rpx` | `28rpx` | `16rpx` | `0`（`flex:1`） | 弹窗 / 抽屉底部 |
+| XL | `.ui-btn-lg` | `88rpx` | `32rpx` | `16rpx` | `36rpx` | 页面底部全宽主操作 |
+
+Token：
+
+```css
+--ui-btn-height-xs: 44rpx;
+--ui-btn-height-sm: 56rpx;
+--ui-btn-height-card: 64rpx;
+--ui-btn-height-md: 80rpx;
+--ui-btn-height-lg: 88rpx;
+```
+
+### 6.2 居中与盒模型（强制）
+
+所有非图标按钮必须同时具备：
+
+```css
+display: inline-flex;
+align-items: center;
+justify-content: center;
+box-sizing: border-box;
+margin: 0;
+padding: 0 <horizontal>;
+line-height: 1;
+white-space: nowrap;
+```
+
+```css
+button::after { border: none; }
+```
+
+禁止再用 `line-height = height` 作为垂直居中方案。原生 `<button>` 只用于 `open-type` / `form-type` 等平台能力；普通点击优先使用 `.ui-btn-*` 基类。
+
+### 6.3 位置与边距
+
+| 位置 | 对齐 / 间距 | 规则 |
+|---|---|---|
+| 页面底部操作栏 | 全宽或右对齐；左右 `24rpx`；底部 `env(safe-area-inset-bottom)` | 取消左、主操作右 |
+| 弹窗 / 抽屉底部 | `flex:1` 等高；组内 `16rpx`；左右 `24~32rpx` | 统一 L 档 `80rpx` |
+| 卡片底部 | 右对齐；组内 `12rpx`；距正文 `12~16rpx` | 统一 M 档 `64rpx`，不做整行 CTA |
+| 卡片内行内操作 | 右对齐；组内 `12rpx` | 统一 S 档 `56rpx`，操作区 `flex-shrink:0` |
+| 标题右侧 | 与标题垂直居中；gap `12rpx` | 只用 XS 档 `44rpx`，最多 1~2 个 |
+| 空状态重试 | 水平居中 | M 档 `64rpx` |
+| 危险文字操作 | 主操作右侧；组内 `12rpx` | 透明底红字，S 或 XS |
 
 规则：
 
-- 按钮内边距：小 `0 20rpx`，中 `0 28rpx`，大 `0 36rpx`。
-- 同一卡片最多 1 个主按钮；次要操作使用 secondary/文字链。
+- 按钮自身 `margin: 0`，间距由父容器 `gap` 或操作栏 padding 控制。
+- 同一卡片最多 1 个主按钮；次要操作使用 secondary / 文字链。
 - 行内危险操作与主操作并排时，主操作在左，危险操作在右（如“采纳下架 / 驳回建议”）。
 - 禁用态：`opacity: 0.5; pointer-events: none;`。
 - 按钮默认 `::after { border: none; }`，避免微信默认边框。
@@ -275,7 +320,7 @@ padding: var(--ui-space-md);
 规则：
 
 - 抽屉头部：标题 + 副标题 + 关闭按钮；标题 `32rpx`，副标题 `24rpx`。
-- 底部按钮：取消在左、主操作在右，等高 `80rpx ~ 88rpx`。
+- 底部按钮：取消在左、主操作在右，统一 L 档 `80rpx`，组内 `16rpx`，底部安全区。
 - 决策类弹窗优先“标签选择”，不要弹自由输入框。
 - 遮罩点击关闭；面板 `catchtap` 阻止冒泡。
 
@@ -374,8 +419,9 @@ padding: var(--ui-space-md);
 | 卡片间距 | `20rpx`（`--admin-card-gap`） |
 | 卡片阴影 | `0 4rpx 14rpx rgba(15,23,42,0.04)` |
 | 卡片描边 | `1rpx solid #eef2f6` |
-| 卡片内小按钮 | 高 `56rpx`，字号 `24rpx`，圆角 `12rpx` |
-| 卡片底部主操作 | 高 `64rpx`，字号 `26rpx` |
+| 卡片内小按钮 | 高 `56rpx`，字号 `24rpx`，圆角 `12rpx`（S 档） |
+| 卡片底部主操作 | 高 `64rpx`，字号 `26rpx`，圆角 `12rpx`（M 档） |
+| 标题旁按钮 | 高 `44rpx`，字号 `20rpx`，圆角 `8rpx`（XS 档） |
 | 搜索框 | 高 `72rpx`，圆角 `16rpx`，底色 `#f1f5f9` |
 | 筛选 chip | 字号 `24rpx`，圆角 `999rpx` |
 
@@ -384,10 +430,12 @@ padding: var(--ui-space-md);
 
 | 类型 | 高度 | 字号 | 颜色 |
 |---|---|---|---|
-| 卡片内小按钮 | `56rpx` | `24rpx` | 次灰/浅色语义 |
-| 卡片底部主操作 | `64rpx` | `26rpx` | 主蓝 / 危险红 / 成功绿 |
-| 创建类按钮 | `56rpx` | `24rpx` | 主蓝渐变 |
-| 文字危险操作 | `56rpx` | `24rpx` | 透明底 + 红字 |
+| 卡片内小按钮 | `56rpx` | `24rpx` | 次灰/浅色语义（S） |
+| 卡片底部主操作 | `64rpx` | `26rpx` | 主蓝 / 危险红 / 成功绿（M） |
+| 创建类按钮 | `56rpx` | `24rpx` | 主蓝渐变（S） |
+| 文字危险操作 | `56rpx` | `24rpx` | 透明底 + 红字（S） |
+| 标题旁按钮 | `44rpx` | `20rpx` | 仅次要操作（XS） |
+| 弹窗底部 | `80rpx` | `28rpx` | 取消左 / 主操作右（L） |
 
 主按钮统一使用管理端强调蓝 `--admin-accent`，不再使用黄色作为主操作。
 

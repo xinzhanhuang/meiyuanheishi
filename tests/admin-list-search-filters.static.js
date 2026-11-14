@@ -413,8 +413,8 @@ test('全平台封禁审核卡片展示用户头像、关联帖子与协调按�
   assert.ok(wxml.includes('item.evidencePosts'), '卡片应展示关联帖子')
   assert.ok(wxml.includes('item.appeal'), '卡片应展示账号申诉')
   assert.ok(wxml.includes('brs-btn-approve') && wxml.includes('brs-btn-reject'), '审核按钮应使用独立样式')
-  assert.ok(/\.brs-btn-approve[^}]*font-size: 22rpx/.test(wxss), '批准按钮字号应缩小到 22rpx')
-  assert.ok(/\.brs-btn-reject[^}]*font-size: 22rpx/.test(wxss), '驳回按钮字号应缩小到 22rpx')
+  assert.ok(/\.brs-btn-approve[^}]*font-size: 24rpx/.test(wxss), '批准按钮字号应为 24rpx')
+  assert.ok(/\.brs-btn-reject[^}]*font-size: 24rpx/.test(wxss), '驳回按钮字号应为 24rpx')
 })
 
 test('全平台封禁审核弹窗使用项目半屏样式与现有卡片结构', () => {

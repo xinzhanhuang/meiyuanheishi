@@ -4373,13 +4373,13 @@ page {
 
 .sheet-btn-cancel {
   flex: 1;
-  height: 76rpx;
+  height: 80rpx;
   display: flex !important;
   align-items: center !important;
   justify-content: center !important;
   background: #f1f5f9 !important;
   color: #64748b !important;
-  font-size: 26rpx !important;
+  font-size: 28rpx !important;
   font-weight: 600 !important;
   border-radius: 16rpx !important;
   border: none !important;
@@ -4394,14 +4394,14 @@ page {
 }
 
 .sheet-btn-confirm {
-  flex: 2;
-  height: 76rpx;
+  flex: 1;
+  height: 80rpx;
   display: flex !important;
   align-items: center !important;
   justify-content: center !important;
   background: linear-gradient(135deg, #f97316 0%, #ea580c 100%) !important;
   color: #ffffff !important;
-  font-size: 26rpx !important;
+  font-size: 28rpx !important;
   font-weight: 700 !important;
   border-radius: 16rpx !important;
   border: none !important;
@@ -4457,8 +4457,11 @@ page {
 .btn-action-offline,
 .btn-action-online,
 .btn-cancel-pin {
+  display: inline-flex !important;
+  align-items: center !important;
+  justify-content: center !important;
   height: 56rpx !important;
-  line-height: 56rpx !important;
+  line-height: 1 !important;
   min-height: 56rpx !important;
   padding: 0 22rpx !important;
   border-radius: 12rpx !important;

@@ -176,3 +176,31 @@ button::after { border: none; }
 3. 弹窗底部是否统一为 L 80rpx（推荐），还是保留 84rpx。
 
 确认后再批量修改，并补充 `tests/button-style-audit.static.js` 与视觉回归。
+
+---
+
+## 6. 执行记录（2026-11-14）
+
+已确认并执行 **P0 + P1**，决策如下：
+
+- 卡片内按钮统一为 **S 档 56rpx / 24rpx / 12rpx**。
+- 卡片底部主操作统一为 **M 档 64rpx / 26rpx / 12rpx**。
+- 弹窗 / 抽屉底部统一为 **L 档 80rpx / 28rpx / 16rpx**，不再使用 76 / 84。
+- 标题旁高密度操作保留 **XS 档 44rpx / 20rpx / 8rpx**。
+- 页面底部主操作 **XL 档 88rpx / 32rpx / 16rpx**。
+
+已改动：
+
+- `miniprogram/styles/tokens.wxss`：新增 `--ui-btn-height-xs / card`。
+- `miniprogram/styles/common.wxss`：统一 `.ui-btn-xs/sm/md/lg`，补齐 flex 居中、`line-height:1`、`box-sizing`；`.ui-sheet-btn-*` 统一 80rpx，底部栏 16rpx 间距与安全区。
+- `admin-reason-sheet`：按钮 80rpx，flex 居中，组内 16rpx。
+- `admin-announcement-sheet`：按钮 80rpx / 28rpx。
+- `admin-ban-review-sheet`：按钮 56rpx / 24rpx / 12rpx。
+- `admin-governance` 的样本库底部与置顶取消按钮：统一到 L / S 档。
+
+规范已写入 `docs/UI_STYLE_GUIDE.md` 第 6 节，后续开发以该节为准。
+
+待后续阶段：
+
+- P2：管理端页面级按钮（院校首页 XS、院校运营 XS/S、工作台 M、校区/审计 M）。
+- P3：用户端页面逐页收敛，不批量改首页/发帖/派单/评论。

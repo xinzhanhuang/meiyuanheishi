@@ -30,26 +30,47 @@
   border: none;
 }
 
-/* 按钮尺寸 */
+/* 按钮尺寸：XS / S / M / L / XL（2026-11 审计定稿） */
+.ui-btn-xs,
+.ui-btn-sm,
+.ui-btn-md,
+.ui-btn-lg {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  box-sizing: border-box;
+  margin: 0;
+  line-height: 1;
+  font-weight: 500;
+  white-space: nowrap;
+}
+
+.ui-btn-xs {
+  height: var(--ui-btn-height-xs, 44rpx);
+  font-size: 20rpx;
+  padding: 0 14rpx;
+  border-radius: var(--ui-btn-radius-xs, 8rpx);
+}
+
 .ui-btn-sm {
-  height: var(--ui-height-sm, 56rpx);
+  height: var(--ui-btn-height-sm, 56rpx);
   font-size: var(--ui-font-sm, 24rpx);
   padding: 0 20rpx;
-  border-radius: var(--ui-radius-sm, 8rpx);
+  border-radius: var(--ui-btn-radius-sm, 12rpx);
 }
 
 .ui-btn-md {
-  height: var(--ui-height-md, 72rpx);
-  font-size: var(--ui-font-base, 28rpx);
-  padding: 0 28rpx;
-  border-radius: var(--ui-radius-md, 16rpx);
+  height: var(--ui-btn-height-card, 64rpx);
+  font-size: 26rpx;
+  padding: 0 24rpx;
+  border-radius: var(--ui-btn-radius-sm, 12rpx);
 }
 
 .ui-btn-lg {
-  height: var(--ui-height-lg, 88rpx);
+  height: var(--ui-btn-height-lg, 88rpx);
   font-size: var(--ui-font-md, 32rpx);
   padding: 0 36rpx;
-  border-radius: var(--ui-radius-md, 16rpx);
+  border-radius: var(--ui-btn-radius-lg, 16rpx);
   width: 100%;
 }
 
@@ -349,16 +370,16 @@ scroll-view.ui-sheet-body {
 
 /* 底部操作区与按钮 (强制 Flex 垂直水平居中，清除微信原生按钮上下内边距导致的不居中) */
 .ui-sheet-footer {
-  padding: 20rpx 32rpx 28rpx;
+  padding: 20rpx 32rpx calc(28rpx + env(safe-area-inset-bottom));
   border-top: 1rpx solid var(--ui-border, #f1f5f9);
   display: flex;
-  gap: 20rpx;
+  gap: 16rpx;
   flex-shrink: 0;
 }
 
 .ui-sheet-btn-confirm {
   flex: 1;
-  height: 84rpx;
+  height: var(--ui-btn-height-md, 80rpx);
   line-height: 1;
   padding: 0 !important;
   margin: 0 !important;
@@ -384,7 +405,7 @@ scroll-view.ui-sheet-body {
 
 .ui-sheet-btn-cancel {
   flex: 1;
-  height: 84rpx;
+  height: var(--ui-btn-height-md, 80rpx);
   line-height: 1;
   padding: 0 !important;
   margin: 0 !important;

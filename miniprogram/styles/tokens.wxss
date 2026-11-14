@@ -95,9 +95,11 @@ page {
   --ui-btn-radius-md: 16rpx;       /* 中号弹窗按钮微圆角 */
   --ui-btn-radius-sm: 12rpx;       /* 小号行内操作按钮微圆角 */
   --ui-btn-radius-xs: 8rpx;        /* 微型操作按钮微圆角 */
-  --ui-btn-height-lg: 88rpx;       /* 大号主按钮高度 */
-  --ui-btn-height-md: 80rpx;       /* 中号弹窗按钮高度 */
-  --ui-btn-height-sm: 56rpx;       /* 小号行内按钮高度 */
+  --ui-btn-height-lg: 88rpx;       /* 大号主按钮高度 (XL) */
+  --ui-btn-height-md: 80rpx;       /* 弹窗底部按钮高度 (L) */
+  --ui-btn-height-card: 64rpx;     /* 卡片底部主操作 (M) */
+  --ui-btn-height-sm: 56rpx;       /* 卡片内按钮 (S) */
+  --ui-btn-height-xs: 44rpx;       /* 标题旁/高密度按钮 (XS) */
 
   /* ========================================================
    * 7. 常用组件高度 (Component Heights)
