@@ -650,3 +650,13 @@ test('举报/申诉原因弹窗底部按钮文字垂直居中', () => {
   assert.ok(/\.ars-btn[^}]*justify-content: center/.test(wxss), '按钮文字应水平居中')
   assert.ok(/\.ars-btn[^}]*line-height: 1/.test(wxss), '不再依赖 height 行高居中')
 })
+
+test('全局审计去掉页内返回栏，加载时只显示加载图标', () => {
+  const wxml = fs.readFileSync(path.join(__dirname, '../miniprogram/package-admin/pages/admin-audit/admin-audit.wxml'), 'utf8')
+  assert.equal(wxml.includes('back="{{true}}"'), false, '不再显示页面内返回栏')
+  assert.ok(wxml.includes('show-header="{{false}}"'), '只保留原生导航栏')
+  assert.ok(wxml.includes('wx:if="{{loading}}"') && wxml.includes('au-page-loading'), '加载层独立显示')
+  assert.ok(wxml.indexOf('au-page-loading') < wxml.indexOf('<admin-page-shell'), '加载层应在页面外壳之前')
+  assert.ok(wxml.includes('<admin-page-shell wx:else'), '加载结束后才挂载页面内容')
+  assert.ok(wxml.includes('暂无操作日志'), '无数据时才显示暂无操作日志')
+})
