@@ -1251,20 +1251,12 @@ page {
   border: none !important;
 }
 
-.btn-action-edit {
-  background: #eff6ff !important;
-  color: #2563eb !important;
-}
 
 .btn-action-offline {
   background: #fff1f2 !important;
   color: #e11d48 !important;
 }
 
-.btn-action-online {
-  background: #ecfdf5 !important;
-  color: #059669 !important;
-}
 
 /* ========================================================
    垃圾样本库卡片（极简风控设计）
@@ -3113,19 +3105,6 @@ page {
   border-top: 1rpx solid #f1f5f9;
   background: #ffffff;
   flex-shrink: 0;
-}
-
-.sheet-btn-cancel {
-  flex: 1;
-  height: 80rpx !important;
-  line-height: 80rpx !important;
-  background: #f1f5f9 !important;
-  color: #64748b !important;
-  font-size: 26rpx !important;
-  font-weight: 600 !important;
-  border-radius: var(--ui-btn-radius-md, 16rpx) !important;
-  border: none !important;
-  margin: 0 !important;
 }
 
 .sheet-btn-cancel:active {
