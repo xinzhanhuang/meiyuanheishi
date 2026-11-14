@@ -244,11 +244,11 @@
           <text>申诉复议</text>
           <text class="chip-count" wx:if="{{appeals.length > 0}}">{{appeals.length}}</text>
         </view>
-        <view class="sub-tab-chip {{currentTab === 3 ? 'active' : ''}}" data-tab="3" bindtap="switchTab">
+        <view class="sub-tab-chip {{currentTab === 3 ? 'active' : ''}}" data-tab="3" bindtap="switchTab" wx:if="{{!schoolStandalone}}">
           <text>团队与公告</text>
           <text class="chip-count" wx:if="{{(hostApplications.length || (schoolSummary && schoolSummary.pendingApplications) || 0) + (campusAuthTodos.length || (schoolSummary && schoolSummary.pendingCampusAuth) || 0) > 0}}">{{(hostApplications.length || (schoolSummary && schoolSummary.pendingApplications) || 0) + (campusAuthTodos.length || (schoolSummary && schoolSummary.pendingCampusAuth) || 0)}}</text>
         </view>
-        <view class="sub-tab-chip {{currentTab === 4 ? 'active' : ''}}" data-tab="4" bindtap="switchTab">
+        <view class="sub-tab-chip {{currentTab === 4 ? 'active' : ''}}" data-tab="4" bindtap="switchTab" wx:if="{{!schoolStandalone}}">
           <text>运营大盘</text>
         </view>
       </block>

@@ -22,6 +22,7 @@ Page({
     isHqDrilled: false,
     isBigHost: false,
     isSmallHost: false,
+    schoolStandalone: false,
     smallHostSchoolIds: [],
     bigHostSchoolIds: [],
 
@@ -289,6 +290,7 @@ Page({
         role: roleInfo.role,
         roleTitle: roleInfo.roleTitle,
         isHq: roleInfo.isHq,
+        schoolStandalone: Boolean(roleInfo.isHq && this._options && this._options.schoolId),
         isBigHost: roleInfo.isBigHost,
         isSmallHost: roleInfo.isSmallHost,
         isHqDrilled: isScopeDrilled,
