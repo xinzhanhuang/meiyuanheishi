@@ -12,7 +12,7 @@ const userJs = fs.readFileSync(path.join(__dirname, '../cloudfunctions/adminActi
 test('内容治理与申诉列表提供搜索和筛选工具栏', () => {
   assert.ok(wxml.includes('<admin-search-bar'), '应存在统一搜索组件')
   assert.ok(wxml.includes('scope="content"'), '内容列表应支持关键词搜索')
-  assert.ok(wxml.includes('selectContentPostType'), '内容列表应支持类型筛选')
+  assert.equal(wxml.includes('selectContentPostType'), false, '内容列表不再提供类型筛选')
   assert.ok(wxml.includes('scope="appeal"'), '申诉列表应支持关键词搜索')
   assert.ok(wxml.includes('filter-chip'), '应提供筛选胶囊')
   const searchWxss = fs.readFileSync(path.join(__dirname, '../miniprogram/components/admin-search-bar/admin-search-bar.wxss'), 'utf8')
@@ -32,7 +32,7 @@ test('搜索走防抖并透传到服务端', () => {
 })
 
 test('筛选结果为空时展示与筛选相关的提示', () => {
-  assert.ok(wxml.includes("contentSearchKeyword || contentPostType !== 'all' ? '没有匹配的内容'"), '内容筛选为空应提示无匹配')
+  assert.ok(wxml.includes("contentSearchKeyword ? '没有匹配的内容'"), '内容搜索为空应提示无匹配')
   assert.ok(wxml.includes("appealSearchKeyword ? '没有匹配的申诉'"), '申诉筛选为空应提示无匹配')
 })
 
@@ -459,4 +459,16 @@ test('院校首页去掉页面内顶部栏，只用原生导航栏显示学校�
   assert.ok(wxml.includes('show-header="{{false}}"'), '页面内顶部栏应隐藏')
   assert.equal(wxml.includes('返回工作台'), false, '不再显示页面内返回工作台')
   assert.ok(js.includes('setNavigationBarTitle'), '由原生导航栏同步学校名称')
+})
+
+test('院校治理页标题、Tab 与内容列表已按规范收敛', () => {
+  const page = fs.readFileSync(path.join(__dirname, '../miniprogram/package-admin/pages/admin-governance/admin-governance.js'), 'utf8')
+  const wxml = fs.readFileSync(path.join(__dirname, '../miniprogram/package-admin/pages/admin-governance/admin-governance.wxml'), 'utf8')
+  const wxss = fs.readFileSync(path.join(__dirname, '../miniprogram/package-admin/pages/admin-governance/admin-governance.wxss'), 'utf8')
+  assert.ok(page.includes('syncNavigationTitle'), '院校治理页应同步原生导航栏学校名称')
+  assert.ok(/\.sub-tab-chip[^}]*height: 64rpx/.test(wxss), '一级 Tab 高度应统一为 64rpx')
+  assert.ok(/\.sub-tab-chip[^}]*border-radius: 32rpx/.test(wxss), '一级 Tab 圆角应统一')
+  assert.equal(wxml.includes('selectContentPostType'), false, '内容列表不再显示普通帖/派单筛选')
+  assert.ok(wxml.includes("contentSearchKeyword ? '没有匹配的内容'"), '空状态只保留搜索提示')
+  assert.ok(page.includes("tab === 'pins' && !this.data.currentSchoolId"), '置顶管理缺少院校时应安全拦截')
 })

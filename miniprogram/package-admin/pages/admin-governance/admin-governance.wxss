@@ -528,27 +528,27 @@ page {
   display: inline-flex;
   align-items: center;
   position: relative;
-  height: 56rpx;
+  height: 64rpx;
   padding: 0 24rpx;
-  background: #e2e8f0;
-  border-radius: 26rpx;
+  background: #f1f5f9;
+  border-radius: 32rpx;
   font-size: 24rpx;
   font-weight: 500;
-  color: #475569;
+  color: #64748b;
   transition: all 0.15s ease;
 }
 
 .sub-tab-chip.active {
-  background: #0f172a;
-  color: #ffffff;
+  background: #ffffff;
+  color: #0f172a;
   font-weight: 700;
-  box-shadow: 0 2rpx 8rpx rgba(15, 23, 42, 0.16);
+  box-shadow: 0 2rpx 8rpx rgba(15, 23, 42, 0.1);
 }
 
 .chip-dot {
   position: absolute;
-  top: 8rpx;
-  right: 8rpx;
+  top: 6rpx;
+  right: 6rpx;
   width: 10rpx;
   height: 10rpx;
   background: #ef4444;

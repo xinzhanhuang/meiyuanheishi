@@ -1,7 +1,7 @@
 Component({
   options: { styleIsolation: 'apply-shared' },
   properties: {
-    quota: { type: Object, value: null },
+    quota: { type: Object, value: {} },
     currentPin: { type: Object, value: null },
     history: { type: Array, value: [] },
     isHq: { type: Boolean, value: false },

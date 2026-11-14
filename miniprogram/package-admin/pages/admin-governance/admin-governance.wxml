@@ -466,7 +466,7 @@
 
     <!-- Tab 0: 内容治理 (违规/隐藏帖子 与 AI 垃圾样本库) -->
     <view class="tab-pane" wx:if="{{currentTab === 0}}">
-      <admin-sub-tabs wx:if="{{isHq || isBigHost}}" items="{{adminContentTabs}}" active="{{contentSubTab}}" bind:change="onContentTabChange" />
+      <admin-sub-tabs wx:if="{{isHq || isBigHost}}" items="{{adminContentTabs || []}}" active="{{contentSubTab}}" bind:change="onContentTabChange" />
 
       <!-- 视图 A：各校违规内容治理 (未下钻看全国大盘，已下钻看本校帖子) -->
       <block wx:if="{{contentSubTab === 'posts'}}">
@@ -483,12 +483,7 @@
             <button class="btn-sub" size="mini" bindtap="browseNormalPosts">浏览帖子</button>
           </view>
           <admin-search-bar value="{{contentSearchKeyword}}" scope="content" placeholder="{{'搜索违规内容关键词'}}" bind:change="handleAdminSearchChange" bind:clear="handleAdminSearchClear" />
-          <view class="list-filter-row">
-            <view class="filter-chip {{contentPostType === 'all' ? 'active' : ''}}" data-type="all" bindtap="selectContentPostType">全部</view>
-            <view class="filter-chip {{contentPostType === 'post' ? 'active' : ''}}" data-type="post" bindtap="selectContentPostType">普通帖</view>
-            <view class="filter-chip {{contentPostType === 'order' ? 'active' : ''}}" data-type="order" bindtap="selectContentPostType">派单</view>
-          </view>
-          <template wx:if="{{posts.length === 0}}" is="adminEmptyState" data="{{size: 'lg', icon: '🛡️', title: contentSearchKeyword || contentPostType !== 'all' ? '没有匹配的内容' : '当前校区暂无违规/被隐藏内容', desc: contentSearchKeyword || contentPostType !== 'all' ? '换个关键词或筛选条件试试' : '校园风清气正，感谢主持人的守护'}}" />
+          <template wx:if="{{posts.length === 0}}" is="adminEmptyState" data="{{size: 'lg', icon: '🛡️', title: contentSearchKeyword ? '没有匹配的内容' : '当前校区暂无违规/被隐藏内容', desc: contentSearchKeyword ? '换个关键词试试' : '校园风清气正，感谢主持人的守护'}}" />
 
           <admin-card wx:for="{{posts}}" wx:key="_id">
             <view class="post-header-v2">
@@ -594,7 +589,7 @@
 
       <!-- 单校大主持视角 / 总部已下钻视角 -->
       <block wx:else>
-        <admin-sub-tabs wx:if="{{isHq || isBigHost}}" variant="segment" items="{{adminReportTabs}}" active="{{reportSubTab}}" bind:change="onReportTabChange" />
+        <admin-sub-tabs wx:if="{{isHq || isBigHost}}" variant="segment" items="{{adminReportTabs || []}}" active="{{reportSubTab}}" bind:change="onReportTabChange" />
 
         <!-- 吹哨举报：小主持建议下架 -->
         <block wx:if="{{!isHq || reportSubTab === 'whistle'}}">
@@ -879,7 +874,7 @@
     <view class="tab-pane" wx:if="{{currentTab === 3}}">
       <!-- 总部超管视角 & 未下钻状态：展示全国院校团队卡片总览 与 平台基建审计 -->
       <block wx:if="{{isHq && !isHqDrilled}}">
-        <admin-sub-tabs items="{{adminTeamPlatformTabs}}" active="{{teamSubTab}}" bind:change="onTeamPlatformTabChange" />
+        <admin-sub-tabs items="{{adminTeamPlatformTabs || []}}" active="{{teamSubTab}}" bind:change="onTeamPlatformTabChange" />
         <admin-search-bar value="{{teamSearchKeyword}}" scope="team" placeholder="{{teamSubTab === 'schools' ? '搜索院校或主持人' : '搜索院校 / 城市 / 简介'}}" bind:change="handleAdminSearchChange" bind:clear="handleAdminSearchClear" />
 
         <!-- 子分段 1：各院校团队总览卡片列表 -->
@@ -1065,7 +1060,7 @@
       <!-- 单校大主持视角 / 总部已下钻视角：展示该校专属的人事、考核、申请与校园公告 -->
       <block wx:else>
         <!-- 团队与公告：三个独立子段，避免人事、审核、公告混在一个长列表 -->
-        <admin-sub-tabs wx:if="{{isHq}}" items="{{adminTeamDrillTabs}}" active="{{teamDrillTab}}" bind:change="onTeamDrillTabChange" />
+        <admin-sub-tabs wx:if="{{isHq}}" items="{{adminTeamDrillTabs || []}}" active="{{teamDrillTab}}" bind:change="onTeamDrillTabChange" />
         <admin-search-bar value="{{teamSearchKeyword}}" scope="team" placeholder="{{teamDrillTab === 'team' ? '搜索主持人 / 考核' : (teamDrillTab === 'review' ? '搜索申请 / 学籍认证' : '搜索校园公告')}}" bind:change="handleAdminSearchChange" bind:clear="handleAdminSearchClear" />
 
         <block wx:if="{{isHq && teamDrillTab === 'team'}}">

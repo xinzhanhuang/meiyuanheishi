@@ -61,7 +61,6 @@ module.exports = ({ adminService }) => ({
       const options = { skip: this.data.postSkip, limit: 20 }
       const keyword = String(this.data.contentSearchKeyword || '').trim()
       if (keyword) options.keyword = keyword
-      if (this.data.contentPostType && this.data.contentPostType !== 'all') options.postType = this.data.contentPostType
       const res = await adminService.listHostPosts(schoolId, options)
       this.setData({
         posts: this.data.posts.concat(res.posts || []),
@@ -84,13 +83,6 @@ module.exports = ({ adminService }) => ({
       this._contentSearchTimer = null
       this.reloadContentList()
     }, 300)
-  },
-
-  selectContentPostType(e) {
-    const type = (e && e.currentTarget && e.currentTarget.dataset && e.currentTarget.dataset.type) || 'all'
-    if (type === this.data.contentPostType) return
-    this.setData({ contentPostType: type })
-    this.reloadContentList()
   },
 
   clearContentSearch() {
@@ -151,7 +143,7 @@ module.exports = ({ adminService }) => ({
       })
     } catch (err) {
       console.error('loadPinHistory error', err)
-      this.setData({ pinHistory: [], currentPin: null })
+      this.setData({ pinHistory: [], currentPin: null, pinQuota: {} })
     } finally {
       this.setData({ loading: false })
     }

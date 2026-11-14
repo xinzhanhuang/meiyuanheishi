@@ -38,7 +38,7 @@ test('pin management displays quota rules and restricts history list to HQ view 
   assert.ok(wxss.includes('.quota-remaining-pill'))
 
   // 4. JS 维护 pinQuota 状态
-  assert.ok(js.includes('pinQuota: null'))
+  assert.ok(js.includes('pinQuota: {}'))
   assert.ok(js.includes('pinQuota = {'))
   assert.ok(js.includes('pinHistory: history'))
   assert.ok(js.includes('pinQuota'))

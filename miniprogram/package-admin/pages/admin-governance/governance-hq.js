@@ -365,6 +365,7 @@ module.exports = ({ adminService }) => ({
       schoolSummary: fromHome,
       reportBadgeCount: (fromHome && fromHome.pendingReports) || 0
     })
+    this.syncNavigationTitle(school.name || school.schoolName || schoolId)
     const teamTab = e.currentTarget.dataset.teamtab
     const reportTab = e.currentTarget.dataset.reporttab
     const contentTab = e.currentTarget.dataset.contenttab

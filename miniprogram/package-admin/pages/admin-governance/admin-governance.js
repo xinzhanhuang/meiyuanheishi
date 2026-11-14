@@ -48,12 +48,11 @@ Page({
     // 置顶管理与吹哨记录
     currentPin: null,
     pinHistory: [],
-    pinQuota: null,
+    pinQuota: {},
     mySuggestions: [],
 
     contentSubTab: 'posts', // 'posts' | 'samples' (HQ 超管在 Tab 0 的子分类)
     contentSearchKeyword: '',
-    contentPostType: 'all', // 'all' | 'post' | 'order'
     reportSearchKeyword: '',
     reports: [],
     reportBadgeCount: 0,
@@ -318,6 +317,7 @@ Page({
         appeals: []
       })
 
+      this.syncNavigationTitle(scopeSchoolName)
       // 下钻/恢复现场、或本校大主持进入时立即预取普通举报
       if ((roleInfo.isHq && isScopeDrilled) || roleInfo.isBigHost) {
         this.loadReportedPosts(scopeSchoolId || curId).catch(() => {})
@@ -370,7 +370,13 @@ Page({
 
   switchContentSubTab(e) {
     const tab = (e && e.currentTarget && e.currentTarget.dataset && e.currentTarget.dataset.tab) || 'posts'
-    this.setData({ contentSubTab: tab, contentSearchKeyword: '', contentPostType: 'all' })
+    const allowed = (this.data.adminContentTabs || []).map(item => item.key)
+    if (allowed.length && !allowed.includes(tab)) return
+    if (tab === 'pins' && !this.data.currentSchoolId) {
+      wx.showToast({ title: '请先选择院校', icon: 'none' })
+      return
+    }
+    this.setData({ contentSubTab: tab, contentSearchKeyword: '' })
     if (tab === 'samples') {
       this.loadSpamSamplesAdmin()
     } else if (tab === 'pins') {
@@ -431,6 +437,12 @@ Page({
   /**
    * 切换校区
    */
+  syncNavigationTitle(name) {
+    const title = String(name || this.data.currentSchoolName || this.data.currentSchoolId || '').trim()
+    if (!title) return
+    if (typeof wx.setNavigationBarTitle === 'function') wx.setNavigationBarTitle({ title })
+  },
+
   onSchoolChange(e) {
     const idx = Number(e.detail.value)
     const school = this.data.schools[idx]
@@ -444,6 +456,7 @@ Page({
       postSkip: 0,
       appeals: []
     })
+    this.syncNavigationTitle(curName)
     this._appealLoadVersion = (this._appealLoadVersion || 0) + 1
     if (this.data.currentTab !== 2 && (this.data.isBigHost || this.data.isHq)) {
       this.loadPendingAppeals(curId).catch(() => {})
@@ -549,7 +562,6 @@ Page({
           const postOptions = { skip: 0, limit: 20 }
           const searchKeyword = String(this.data.contentSearchKeyword || '').trim()
           if (searchKeyword) postOptions.keyword = searchKeyword
-          if (this.data.contentPostType && this.data.contentPostType !== 'all') postOptions.postType = this.data.contentPostType
           const [res] = await Promise.all([
             adminService.listHostPosts(schoolId, postOptions),
             this.data.isHq ? this.loadSpamSamplesAdmin() : Promise.resolve()
