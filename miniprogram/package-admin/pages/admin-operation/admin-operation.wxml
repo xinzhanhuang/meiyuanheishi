@@ -1,4 +1,5 @@
-<admin-page-shell title="{{schoolName || '院校运营'}}" subtitle="" back="{{true}}" backLabel="院校首页" bind:back="back">
+<admin-page-shell show-header="{{false}}">
+  <view class="op-top-gap"></view>
   <admin-sub-tabs items="{{tabs}}" active="{{tab}}" bind:change="switchTab" />
   <view class="op-loading" wx:if="{{loading}}">正在加载…</view>
   <block wx:else>

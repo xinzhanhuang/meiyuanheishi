@@ -506,3 +506,12 @@ test('院校首页公告与置顶历史使用可滚动弹窗', () => {
   assert.ok(/\.sh-ann-create[^}]*justify-content: center/.test(wxss), '发布公告按钮文字应居中')
   assert.ok(/\.sh-ann-create[^}]*font-size: 20rpx/.test(wxss), '发布公告按钮文字应更小')
 })
+
+test('院校运营页去掉页面内顶部栏，仅保留原生导航栏院校名', () => {
+  const wxml = fs.readFileSync(path.join(__dirname, '../miniprogram/package-admin/pages/admin-operation/admin-operation.wxml'), 'utf8')
+  const js = fs.readFileSync(path.join(__dirname, '../miniprogram/package-admin/pages/admin-operation/admin-operation.js'), 'utf8')
+  assert.ok(wxml.includes('show-header="{{false}}"'), '页面内顶部栏应隐藏')
+  assert.equal(wxml.includes('backLabel="院校首页"'), false, '不再显示页面内返回院校首页')
+  assert.ok(js.includes('setNavigationBarTitle'), '由原生导航栏同步院校名称')
+  assert.ok(wxml.includes('op-top-gap'), '隐藏顶部栏后应保留顶部留白')
+})
