@@ -4,6 +4,9 @@
   "navigationBarTextStyle": "black",
   "usingComponents": {
     "admin-page-shell": "/components/admin-page-shell/admin-page-shell",
-    "admin-empty-state": "/components/admin-empty-state/admin-empty-state"
+    "admin-sub-tabs": "/components/admin-sub-tabs/admin-sub-tabs",
+    "admin-card": "/components/admin-card/admin-card",
+    "admin-empty-state": "/components/admin-empty-state/admin-empty-state",
+    "admin-announcement-sheet": "/components/admin-announcement-sheet/admin-announcement-sheet"
   }
 }

@@ -359,3 +359,15 @@ test('工作台进入院校首页，院校首页进入治理与运营', () => {
     }
   }
 })
+
+test('院校运营页覆盖团队、申请认证、公告与数据', () => {
+  const js = fs.readFileSync(path.join(__dirname, '../miniprogram/package-admin/pages/admin-operation/admin-operation.js'), 'utf8')
+  const wxml = fs.readFileSync(path.join(__dirname, '../miniprogram/package-admin/pages/admin-operation/admin-operation.wxml'), 'utf8')
+  for (const token of ['appointHost', 'revokeHost', 'resolveHostApplication', 'reviewCampusAuth', 'createSchoolAnnouncement', 'getOperationsDashboard']) {
+    assert.ok(js.includes(token), `运营页应接入 ${token}`)
+  }
+  for (const label of ['团队', '申请认证', '公告', '运营数据']) {
+    assert.ok(js.includes(label), `运营页应包含 ${label}`)
+  }
+  assert.ok(wxml.includes('admin-sub-tabs'), '运营页应使用统一子段组件')
+})
