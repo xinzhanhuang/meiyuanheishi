@@ -63,7 +63,7 @@ module.exports = ({ adminService }) => ({
       if (keyword) options.keyword = keyword
       const res = await adminService.listHostPosts(schoolId, options)
       this.setData({
-        posts: this.data.posts.concat(res.posts || []),
+        posts: this.data.posts.concat((res.posts || []).map(item => Object.assign({}, item, { timeText: formatTimeStr(item.time) }))),
         postHasMore: res.hasMore,
         postSkip: res.nextSkip || 0
       })

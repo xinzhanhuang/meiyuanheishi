@@ -271,7 +271,7 @@
                 <image class="author-avatar-v2" src="{{item.ss_xx.userphoto || '/images/message/touxiang1.png'}}" mode="aspectFill"></image>
                 <view class="author-meta-v2">
                   <text class="author-name-v2">{{item.ss_xx.username || '校园同学'}}</text>
-                  <text class="post-time-v2">{{item.time || '刚刚'}}</text>
+                  <text class="post-time-v2">{{item.timeText || item.time || '刚刚'}}</text>
                 </view>
               </view>
               <view class="status-pill {{item.status === 'hidden' || item.moderationStatus === 'hidden' ? 'status-pill-hidden' : 'status-pill-normal'}}">

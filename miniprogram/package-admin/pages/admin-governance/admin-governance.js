@@ -548,7 +548,7 @@ Page({
             this.data.isHq ? this.loadSpamSamplesAdmin() : Promise.resolve()
           ])
           this.setData({
-            posts: res.posts || [],
+            posts: (res.posts || []).map(item => Object.assign({}, item, { timeText: formatTimeStr(item.time) })),
             postHasMore: res.hasMore,
             postSkip: res.nextSkip || 0
           })

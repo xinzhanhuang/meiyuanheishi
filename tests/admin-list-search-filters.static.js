@@ -725,3 +725,12 @@ test('普通举报忽略/下架后立即从当前列表移除，不等待缓存�
   const block = js.slice(js.indexOf('handleIgnoreReportedPost'), js.indexOf('handleHideReportedPost'))
   assert.equal(block.includes('loadCurrentTabData(true)'), false, '忽略后不得立即重拉覆盖本地移除')
 })
+
+test('内容治理卡片时间统一格式化，不再直接显示原始字符串', () => {
+  const page = fs.readFileSync(path.join(__dirname, '../miniprogram/package-admin/pages/admin-governance/admin-governance.js'), 'utf8')
+  const moderation = fs.readFileSync(path.join(__dirname, '../miniprogram/package-admin/pages/admin-governance/governance-moderation.js'), 'utf8')
+  const wxml = fs.readFileSync(path.join(__dirname, '../miniprogram/package-admin/pages/admin-governance/admin-governance.wxml'), 'utf8')
+  assert.ok(page.includes('timeText: formatTimeStr(item.time)'), '内容首屏时间应格式化')
+  assert.ok(moderation.includes('timeText: formatTimeStr(item.time)'), '加载更多时间应格式化')
+  assert.ok(wxml.includes('{{item.timeText || item.time || \'刚刚\'}}'), '卡片优先使用格式化时间')
+})
