@@ -55,3 +55,12 @@ test('大主持复用院校首页与院校运营，小主持保留治理页', ()
   assert.ok(operation.includes('roleInfo.isSmallHost'), '小主持不应进入运营页')
   assert.ok(home.includes('const isHq = Boolean(this.data.roleInfo'), '院校首页运营待办红点仅总部显示')
 })
+
+test('大主持举报页只显示当前子段，团队与公告入口下线', () => {
+  const wxml = read('miniprogram/package-admin/pages/admin-governance/admin-governance.wxml')
+  const home = read('miniprogram/package-admin/pages/admin-school-home/admin-school-home.wxml')
+  assert.ok(wxml.includes("(!isHq && !isBigHost) || reportSubTab === 'whistle'"), '大主持普通举报不应同时渲染吹哨列表')
+  assert.ok(wxml.includes("!schoolStandalone && !isHq && !isBigHost"), '大主持不再显示团队与公告 Tab')
+  assert.ok(home.includes('class="sh-ann-create" wx:if="{{roleInfo.isHq}}"'), '发布公告仅总部显示')
+  assert.ok(home.includes('class="sh-history-btn" wx:if="{{roleInfo.isHq}}"'), '历史公告管理仅总部显示')
+})

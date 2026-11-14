@@ -349,6 +349,11 @@ Page({
     if (tab === 5 && this.data.isHq) {
       update.isHqDrilled = false
     }
+    if (tab === 1) {
+      update.reports = []
+      update.reportBadgeCount = 0
+      update.aiSuggestions = []
+    }
     this.setData(update)
     if (typeof this._rememberScope === 'function') this._rememberScope(this.data.primaryScope, tab)
     if (this.data.isHq && !this.data.isHqDrilled && (tab === 0 || tab === 1 || tab === 2 || tab === 3 || tab === 5 || tab === 10)) {
@@ -379,7 +384,7 @@ Page({
   switchReportSubTab(e) {
     const tab = (e && e.currentTarget && e.currentTarget.dataset && e.currentTarget.dataset.tab) === 'ordinary' ? 'ordinary' : 'whistle'
     this._reportSubTabPinned = true
-    this.setData({ reportSubTab: tab, suggestionSearchKeyword: '', reportSearchKeyword: '' })
+    this.setData({ reportSubTab: tab, reports: [], reportBadgeCount: 0, suggestionSearchKeyword: '', reportSearchKeyword: '' })
     if (tab === 'ordinary' && (this.data.isHq || this.data.isBigHost)) {
       this.loadReportedPosts(this.data.isHqDrilled ? this.data.currentSchoolId : '')
     }
@@ -436,6 +441,9 @@ Page({
       currentSchoolId: curId,
       currentSchoolName: curName,
       postSkip: 0,
+      reports: [],
+      reportBadgeCount: 0,
+      aiSuggestions: [],
       appeals: []
     })
     this.syncNavigationTitle(curName)

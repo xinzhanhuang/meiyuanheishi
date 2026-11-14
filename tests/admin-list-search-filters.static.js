@@ -549,7 +549,7 @@ test('公告弹窗样式显式引入使用页面，避免组件样式未加载',
 
 test('院校首页顶部操作按钮使用 view 触发布局，避免原生 button 行高导致文字偏移', () => {
   const wxml = fs.readFileSync(path.join(__dirname, '../miniprogram/package-admin/pages/admin-school-home/admin-school-home.wxml'), 'utf8')
-  assert.ok(wxml.includes('<view class="sh-ann-create" bindtap="openCreateAnnouncement">'), '发布公告应使用 view')
+  assert.ok(/<view class="sh-ann-create"[^>]*bindtap="openCreateAnnouncement"/.test(wxml), '发布公告应使用 view')
   assert.ok(wxml.includes('<view class="sh-ann-history" bindtap="openAnnouncementHistory">'), '历史公告应使用 view')
   assert.ok(wxml.includes('<view class="sh-ann-history" bindtap="openPinHistory">'), '历史置顶应使用 view')
   assert.equal(wxml.includes('<button class="sh-ann-create"'), false, '不再使用原生 button')

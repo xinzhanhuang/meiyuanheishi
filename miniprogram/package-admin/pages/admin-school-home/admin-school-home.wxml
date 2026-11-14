@@ -35,7 +35,7 @@
       <view class="sh-section-head">
         <text class="sh-section-title">校园公告</text>
         <view class="sh-section-actions">
-          <view class="sh-ann-create" bindtap="openCreateAnnouncement"><text class="sh-ann-btn-text">发布公告</text></view>
+          <view class="sh-ann-create" wx:if="{{roleInfo.isHq}}" bindtap="openCreateAnnouncement"><text class="sh-ann-btn-text">发布公告</text></view>
           <view class="sh-ann-history" bindtap="openAnnouncementHistory"><text class="sh-ann-btn-text">历史公告</text></view>
         </view>
       </view>
@@ -92,8 +92,8 @@
           <text class="sh-ann-content">{{item.content}}</text>
           <view class="sh-ann-actions">
             <text class="sh-history-time">{{item.createdAtText}}</text>
-            <view class="sh-history-btn" data-id="{{item._id || item.id}}" bindtap="openEditAnnouncement">编辑</view>
-            <view class="sh-history-btn {{item.status === 'active' ? 'danger' : ''}}" data-id="{{item._id || item.id}}" data-status="{{item.status === 'active' ? 'offline' : 'active'}}" bindtap="toggleAnnouncement">{{item.status === 'active' ? '下线' : '上线'}}</view>
+            <view class="sh-history-btn" wx:if="{{roleInfo.isHq}}" data-id="{{item._id || item.id}}" bindtap="openEditAnnouncement">编辑</view>
+            <view class="sh-history-btn {{item.status === 'active' ? 'danger' : ''}}" wx:if="{{roleInfo.isHq}}" data-id="{{item._id || item.id}}" data-status="{{item.status === 'active' ? 'offline' : 'active'}}" bindtap="toggleAnnouncement">{{item.status === 'active' ? '下线' : '上线'}}</view>
           </view>
         </view>
         <admin-loading wx:if="{{announcementHistoryLoading}}" compact text="加载中…" />

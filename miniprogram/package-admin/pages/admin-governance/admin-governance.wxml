@@ -227,7 +227,7 @@
           <text>申诉复议</text>
           <text class="chip-count" wx:if="{{appeals.length > 0}}">{{appeals.length}}</text>
         </view>
-        <view class="sub-tab-chip {{currentTab === 3 ? 'active' : ''}}" data-tab="3" bindtap="switchTab" wx:if="{{!schoolStandalone && !isHq}}">
+        <view class="sub-tab-chip {{currentTab === 3 ? 'active' : ''}}" data-tab="3" bindtap="switchTab" wx:if="{{!schoolStandalone && !isHq && !isBigHost}}">
           <text>团队与公告</text>
           <text class="chip-count" wx:if="{{(hostApplications.length || (schoolSummary && schoolSummary.pendingApplications) || 0) + (campusAuthTodos.length || (schoolSummary && schoolSummary.pendingCampusAuth) || 0) > 0}}">{{(hostApplications.length || (schoolSummary && schoolSummary.pendingApplications) || 0) + (campusAuthTodos.length || (schoolSummary && schoolSummary.pendingCampusAuth) || 0)}}</text>
         </view>
@@ -368,8 +368,8 @@
       <block wx:else>
         <admin-sub-tabs wx:if="{{isHq || isBigHost}}" variant="segment" items="{{adminReportTabs || []}}" active="{{reportSubTab}}" bind:change="onReportTabChange" />
 
-        <!-- 吹哨举报：小主持建议下架 -->
-        <block wx:if="{{!isHq || reportSubTab === 'whistle'}}">
+        <!-- 吹哨举报：小主持建议下架；总部/大主持按子段切换 -->
+        <block wx:if="{{(!isHq && !isBigHost) || reportSubTab === 'whistle'}}">
           <admin-search-bar value="{{suggestionSearchKeyword}}" scope="suggestion" placeholder="{{'搜索吹哨内容或用户'}}" bind:change="handleAdminSearchChange" bind:clear="handleAdminSearchClear" />
           <template wx:if="{{adminFilter.isEmpty(aiSuggestions, suggestionSearchKeyword, 'postText,reason,postSummary.nr,userName,nickName')}}" is="adminEmptyState" data="{{size: 'lg', title: suggestionSearchKeyword ? '没有匹配的建议' : '当前校区暂无吹哨举报', desc: '小主持提交的下架建议会汇总在这里'}}" />
 
