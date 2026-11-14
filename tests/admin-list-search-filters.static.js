@@ -346,3 +346,16 @@ test('管理端 7 页拆分：工作台、审计、校区页已落地并共用�
   const wd = fs.readFileSync(path.join(__dirname, '../miniprogram/pages/my/wd/wd.wxml'), 'utf8')
   assert.ok(wd.includes('/package-admin/pages/admin-workbench/admin-workbench'), '管理中心入口应指向工作台')
 })
+
+test('工作台进入院校首页，院校首页进入治理与运营', () => {
+  const workbench = fs.readFileSync(path.join(__dirname, '../miniprogram/package-admin/pages/admin-workbench/admin-workbench.js'), 'utf8')
+  const home = fs.readFileSync(path.join(__dirname, '../miniprogram/package-admin/pages/admin-school-home/admin-school-home.js'), 'utf8')
+  assert.ok(workbench.includes('admin-school-home/admin-school-home'), '工作台应进入院校首页')
+  assert.ok(home.includes('admin-governance/admin-governance'), '院校首页应进入院校治理')
+  assert.ok(home.includes('admin-operation/admin-operation'), '院校首页应进入院校运营')
+  for (const page of ['admin-school-home/admin-school-home', 'admin-operation/admin-operation']) {
+    for (const ext of ['js', 'json', 'wxml', 'wxss']) {
+      assert.ok(fs.existsSync(path.join(__dirname, `../miniprogram/package-admin/pages/${page}.${ext}`)), `${page}.${ext} 应存在`)
+    }
+  }
+})

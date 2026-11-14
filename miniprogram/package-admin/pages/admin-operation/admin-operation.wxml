@@ -1,0 +1,5 @@
+<admin-page-shell title="{{schoolName || '院校运营'}}" subtitle="团队 · 申请认证 · 公告 · 数据" back="{{true}}" backLabel="院校首页" bind:back="back">
+  <admin-empty-state icon="🚧" title="院校运营页正在迁移" desc="当前可先进入旧版团队与公告完成操作" />
+  <button class="op-legacy" bindtap="openLegacy">进入旧版团队与公告</button>
+</admin-page-shell>
+<custom-modal id="custom-modal" />

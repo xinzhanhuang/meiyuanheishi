@@ -96,7 +96,7 @@ Page({
     const ds = e.currentTarget.dataset || {}
     if (!ds.schoolid) return
     scope.rememberSchool({ schoolId: ds.schoolid, name: ds.name })
-    wx.navigateTo({ url: `/package-admin/pages/admin-governance/admin-governance?schoolId=${encodeURIComponent(ds.schoolid)}` })
+    wx.navigateTo({ url: `/package-admin/pages/admin-school-home/admin-school-home?schoolId=${encodeURIComponent(ds.schoolid)}` })
   },
 
   openAllTodos() {

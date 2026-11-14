@@ -1,0 +1,2 @@
+@import "../../../styles/tokens.wxss";
+.op-legacy { margin: 24rpx auto 0; width: 360rpx; height: 72rpx; line-height: 72rpx; border-radius: 16rpx; background: #2563eb; color: #fff; font-size: 26rpx; }

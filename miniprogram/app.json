@@ -34,7 +34,9 @@
         "pages/admin-governance/admin-governance",
         "pages/ai-operations/ai-operations",
         "pages/admin-audit/admin-audit",
-        "pages/admin-schools/admin-schools"
+        "pages/admin-schools/admin-schools",
+        "pages/admin-school-home/admin-school-home",
+        "pages/admin-operation/admin-operation"
       ]
     },
     {

@@ -1,0 +1,10 @@
+{
+  "navigationBarTitleText": "院校治理",
+  "navigationBarBackgroundColor": "#ffffff",
+  "navigationBarTextStyle": "black",
+  "usingComponents": {
+    "admin-page-shell": "/components/admin-page-shell/admin-page-shell",
+    "admin-card": "/components/admin-card/admin-card",
+    "admin-empty-state": "/components/admin-empty-state/admin-empty-state"
+  }
+}

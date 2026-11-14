@@ -1,0 +1,12 @@
+@import "../../../styles/tokens.wxss";
+.sh-loading { padding: 100rpx 0; text-align: center; color: #64748b; font-size: 24rpx; }
+.sh-metrics { display: grid; grid-template-columns: repeat(4, 1fr); gap: 12rpx; margin-bottom: 20rpx; }
+.sh-metric { display: flex; flex-direction: column; align-items: center; padding: 22rpx 8rpx; border-radius: 18rpx; background: #fff; border: 1rpx solid #eef2f6; }
+.sh-num { font-size: 32rpx; font-weight: 700; color: #0f172a; }
+.sh-label { margin-top: 6rpx; font-size: 20rpx; color: #64748b; }
+.sh-entry { display: block; }
+.sh-entry-row { display: flex; align-items: center; justify-content: space-between; gap: 16rpx; }
+.sh-entry-info { min-width: 0; }
+.sh-entry-title { display: block; font-size: 30rpx; font-weight: 700; color: #0f172a; }
+.sh-entry-desc { display: block; margin-top: 6rpx; font-size: 22rpx; color: #64748b; }
+.sh-entry-arrow { flex-shrink: 0; font-size: 40rpx; color: #94a3b8; line-height: 1; }

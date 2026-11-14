@@ -1,0 +1,34 @@
+<admin-page-shell title="{{schoolName || '院校治理'}}" subtitle="院校工作台" back="{{true}}" backLabel="工作台" bind:back="back">
+  <view class="sh-loading" wx:if="{{loading}}">正在加载院校数据…</view>
+  <block wx:else>
+    <view class="sh-metrics">
+      <view class="sh-metric"><text class="sh-num">{{metrics.users}}</text><text class="sh-label">本校用户</text></view>
+      <view class="sh-metric"><text class="sh-num">{{metrics.posts}}</text><text class="sh-label">内容量</text></view>
+      <view class="sh-metric"><text class="sh-num">{{metrics.reports}}</text><text class="sh-label">待处理举报</text></view>
+      <view class="sh-metric"><text class="sh-num">{{metrics.appeals}}</text><text class="sh-label">待复议申诉</text></view>
+    </view>
+
+    <admin-card class="sh-entry" bindtap="openGovernance">
+      <view class="sh-entry-row">
+        <view class="sh-entry-info">
+          <text class="sh-entry-title">院校治理</text>
+          <text class="sh-entry-desc">内容治理 · 举报 · 申诉</text>
+        </view>
+        <text class="sh-entry-arrow">›</text>
+      </view>
+    </admin-card>
+
+    <admin-card class="sh-entry" bindtap="openOperation">
+      <view class="sh-entry-row">
+        <view class="sh-entry-info">
+          <text class="sh-entry-title">院校运营</text>
+          <text class="sh-entry-desc">团队 · 申请认证 · 公告 · 数据</text>
+        </view>
+        <text class="sh-entry-arrow">›</text>
+      </view>
+    </admin-card>
+
+    <admin-empty-state icon="🏫" title="院校范围已锁定" desc="本页所有操作只影响当前院校" />
+  </block>
+</admin-page-shell>
+<custom-modal id="custom-modal" />

@@ -1,0 +1,9 @@
+{
+  "navigationBarTitleText": "院校运营",
+  "navigationBarBackgroundColor": "#ffffff",
+  "navigationBarTextStyle": "black",
+  "usingComponents": {
+    "admin-page-shell": "/components/admin-page-shell/admin-page-shell",
+    "admin-empty-state": "/components/admin-empty-state/admin-empty-state"
+  }
+}
