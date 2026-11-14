@@ -472,3 +472,10 @@ test('院校治理页标题、Tab 与内容列表已按规范收敛', () => {
   assert.ok(wxml.includes("contentSearchKeyword ? '没有匹配的内容'"), '空状态只保留搜索提示')
   assert.ok(page.includes("tab === 'pins' && !this.data.currentSchoolId"), '置顶管理缺少院校时应安全拦截')
 })
+
+test('管理端操作栏命名 slot 必须开启 multipleSlots', () => {
+  const js = fs.readFileSync(path.join(__dirname, '../miniprogram/components/admin-action-bar/admin-action-bar.js'), 'utf8')
+  const wxml = fs.readFileSync(path.join(__dirname, '../miniprogram/components/admin-action-bar/admin-action-bar.wxml'), 'utf8')
+  assert.ok(wxml.includes('name="left"') && wxml.includes('name="right"'), '应使用命名 slot')
+  assert.ok(js.includes('multipleSlots: true'), '命名 slot 组件必须开启 multipleSlots')
+})
