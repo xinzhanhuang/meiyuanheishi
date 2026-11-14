@@ -634,3 +634,11 @@ test('工作台加载期间只显示加载图标，不渲染页面内容', () =>
   assert.ok(wxml.includes('<view class="wb-page-loading" wx:if="{{loading}}">'), '加载时只渲染加载层')
   assert.ok(wxml.includes('<admin-page-shell wx:else'), '加载结束后才渲染工作台外壳')
 })
+
+test('管理端 WXSS 花括号成对，避免删除样式后残留语法错误', () => {
+  const pages = ['admin-workbench', 'admin-governance', 'admin-school-home', 'admin-schools', 'admin-audit', 'admin-operation']
+  for (const name of pages) {
+    const wxss = fs.readFileSync(path.join(__dirname, `../miniprogram/package-admin/pages/${name}/${name}.wxss`), 'utf8')
+    assert.equal((wxss.match(/\{/g) || []).length, (wxss.match(/\}/g) || []).length, `${name}.wxss 花括号应成对`)
+  }
+})
