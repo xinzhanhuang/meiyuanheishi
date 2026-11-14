@@ -1,4 +1,5 @@
-<admin-page-shell title="校区管理中心" subtitle="全平台院校配置" back="{{true}}" bind:back="back">
+<admin-page-shell show-header="{{false}}">
+  <view class="sc-top-gap"></view>
   <view class="sc-head"><text class="sc-count">共 {{schools.length}} 所院校</text><button class="sc-create" size="mini" bindtap="openCreate">新建校区</button></view>
   <admin-loading wx:if="{{loading}}" text="正在加载院校…" />
   <admin-empty-state wx:elif="{{schools.length === 0}}" title="暂无院校" desc="点击新建校区开始配置" />

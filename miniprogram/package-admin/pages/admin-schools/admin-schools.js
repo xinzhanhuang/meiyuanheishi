@@ -31,7 +31,6 @@ Page({
       this.setData({ loading: false })
     }
   },
-  back() { wx.navigateBack() },
   openCreate() {
     this.setData({ schoolModal: { show: true, mode: 'create', form: emptyForm() } })
   },

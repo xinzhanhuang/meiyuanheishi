@@ -684,3 +684,11 @@ test('院校首页待处理计数来自真实待办，并给治理/运营入口�
   assert.ok(js.includes('governance.pendingReports') && js.includes('governance.pendingAppeals'), '前端应读取待办字段')
   assert.ok(wxml.includes('wx:if="{{governancePending > 0}}"') && wxml.includes('wx:if="{{operationPending > 0}}"'), '两个入口应按待办显示红点')
 })
+
+test('校区管理中心去掉页内返回栏，仅保留原生导航栏', () => {
+  const wxml = fs.readFileSync(path.join(__dirname, '../miniprogram/package-admin/pages/admin-schools/admin-schools.wxml'), 'utf8')
+  assert.ok(wxml.includes('show-header="{{false}}"'), '页面内顶部栏应隐藏')
+  assert.equal(wxml.includes('back="{{true}}"'), false, '不再显示页面内返回')
+  assert.ok(wxml.includes('sc-top-gap'), '隐藏顶部栏后保留顶部留白')
+  assert.ok(wxml.includes('共 {{schools.length}} 所院校'), '保留院校数量与新建入口')
+})
