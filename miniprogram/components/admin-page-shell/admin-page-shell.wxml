@@ -1,5 +1,5 @@
 <view class="aps-page">
-  <view class="aps-top">
+  <view class="aps-top" wx:if="{{showHeader}}">
     <view class="aps-back" wx:if="{{back}}" bindtap="onBack">‹ {{backLabel}}</view>
     <view class="aps-title-box">
       <text class="aps-title">{{title}}</text>

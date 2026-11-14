@@ -4,6 +4,7 @@ Component({
     title: { type: String, value: '' },
     subtitle: { type: String, value: '' },
     back: { type: Boolean, value: false },
+    showHeader: { type: Boolean, value: true },
     backLabel: { type: String, value: '返回' }
   },
   methods: {
