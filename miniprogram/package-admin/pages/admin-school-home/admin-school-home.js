@@ -74,9 +74,10 @@ Page({
       const governancePending = Number(governance.pendingReports || 0) +
         Number(governance.pendingAppeals || 0) +
         Number(governance.pendingSuggestions || 0)
-      const operationPending = Number(operation.pendingApplications || 0) +
+      const isHq = Boolean(this.data.roleInfo && (this.data.roleInfo.isHq || this.data.roleInfo.role === 'hq_admin'))
+      const operationPending = isHq ? (Number(operation.pendingApplications || 0) +
         Number(operation.pendingCampusAuth || 0) +
-        Number(operation.assessmentErrors || 0)
+        Number(operation.assessmentErrors || 0)) : 0
       this.setData({
         loading: false,
         schoolName: selected.schoolName || selected.name || this.data.schoolName,

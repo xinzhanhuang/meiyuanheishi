@@ -161,9 +161,8 @@ Page({
       wx.redirectTo({ url: '/package-admin/pages/admin-workbench/admin-workbench' })
       return
     }
-    if (incoming.schoolId && (String(incoming.tab) === '3' || String(incoming.tab) === '4')) {
-      const tab = String(incoming.tab) === '3' ? 'team' : 'data'
-      wx.redirectTo({ url: `/package-admin/pages/admin-operation/admin-operation?schoolId=${encodeURIComponent(incoming.schoolId)}&tab=${tab}` })
+    if (incoming.schoolId && String(incoming.tab) === '3') {
+      wx.redirectTo({ url: `/package-admin/pages/admin-operation/admin-operation?schoolId=${encodeURIComponent(incoming.schoolId)}&tab=team` })
       return
     }
     this._options = incoming
@@ -318,6 +317,10 @@ Page({
         appeals: []
       })
 
+      if (roleInfo.isHq && isDrilledFromOptions && String(this._options.tab) === '4') {
+        wx.redirectTo({ url: `/package-admin/pages/admin-school-home/admin-school-home?schoolId=${encodeURIComponent(scopeSchoolId)}` })
+        return
+      }
       this.syncNavigationTitle(scopeSchoolName)
       // 下钻/恢复现场、或本校大主持进入时立即预取普通举报
       if ((roleInfo.isHq && isScopeDrilled) || roleInfo.isBigHost) {

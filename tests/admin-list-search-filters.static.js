@@ -386,7 +386,7 @@ test('7 页管理端旧链接兼容与通知链路不变', () => {
   const governance = fs.readFileSync(path.join(__dirname, '../miniprogram/package-admin/pages/admin-governance/admin-governance.js'), 'utf8')
   assert.ok(governance.includes("incoming.tab === '5'"), '旧工作台链接应转到新工作台')
   assert.ok(governance.includes("String(incoming.tab) === '3'"), '旧团队链接应转到院校运营')
-  assert.ok(governance.includes("String(incoming.tab) === '4'"), '旧运营链接应转到院校运营')
+  assert.ok(governance.includes("this._options.tab) === '4'") && governance.includes("admin-school-home/admin-school-home?schoolId"), '旧 HQ 运营链接应转到院校首页')
   const message = fs.readFileSync(path.join(__dirname, '../miniprogram/pages/message/xiaoxi/xiaoxi.js'), 'utf8')
   assert.ok(message.includes("assessmentStatus === 'revoked'"), '考核通知跳转保护仍保留')
   assert.ok(message.includes('/pages/my/campus-auth/campus-auth'), '学籍认证通知跳转仍保留')

@@ -30,7 +30,17 @@ Page({
   async bootstrap() {
     try {
       const roleInfo = await session.load()
-      if (!roleInfo || roleInfo.role !== 'hq_admin') {
+      if (!roleInfo) {
+        wx.redirectTo({ url: '/package-admin/pages/admin-governance/admin-governance' })
+        return
+      }
+      if (roleInfo.role !== 'hq_admin') {
+        const hostedSchoolId = (roleInfo.schoolIds || [])[0]
+        if (roleInfo.isBigHost && hostedSchoolId) {
+          scope.rememberSchool({ schoolId: hostedSchoolId, name: '' })
+          wx.redirectTo({ url: `/package-admin/pages/admin-school-home/admin-school-home?schoolId=${encodeURIComponent(hostedSchoolId)}` })
+          return
+        }
         wx.redirectTo({ url: '/package-admin/pages/admin-governance/admin-governance' })
         return
       }

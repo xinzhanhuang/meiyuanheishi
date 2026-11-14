@@ -38,10 +38,16 @@ Page({
       wx.redirectTo({ url: '/package-admin/pages/admin-workbench/admin-workbench' })
       return
     }
-    const allowed = ['team', 'review']
+    const isHq = Boolean(roleInfo.isHq || roleInfo.role === 'hq_admin')
+    if (roleInfo.isSmallHost && !roleInfo.isBigHost && !isHq) {
+      wx.redirectTo({ url: '/package-admin/pages/admin-governance/admin-governance' })
+      return
+    }
+    const tabs = isHq ? TABS : TABS.filter(item => item.key === 'team')
+    const allowed = tabs.map(item => item.key)
     const initialTab = (this._options && allowed.includes(this._options.tab)) ? this._options.tab : 'team'
     const displayName = decodeName((this._options && this._options.name) || resolved.name) || resolved.schoolId
-    this.setData({ ready: true, roleInfo, schoolId: resolved.schoolId, schoolName: displayName })
+    this.setData({ ready: true, roleInfo, schoolId: resolved.schoolId, schoolName: displayName, tabs })
     this.applyTitle(displayName)
     await this.loadTab(initialTab)
   },
