@@ -49,6 +49,7 @@ Page({
     currentPin: null,
     pinHistory: [],
     pinQuota: {},
+    pinReady: false,
     mySuggestions: [],
 
     contentSubTab: 'posts', // 'posts' | 'samples' (HQ 超管在 Tab 0 的子分类)
@@ -376,7 +377,7 @@ Page({
       wx.showToast({ title: '请先选择院校', icon: 'none' })
       return
     }
-    this.setData({ contentSubTab: tab, contentSearchKeyword: '' })
+    this.setData({ contentSubTab: tab, contentSearchKeyword: '', pinReady: tab !== 'pins' })
     if (tab === 'samples') {
       this.loadSpamSamplesAdmin()
     } else if (tab === 'pins') {

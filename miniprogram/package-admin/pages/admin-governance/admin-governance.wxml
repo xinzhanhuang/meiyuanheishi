@@ -535,7 +535,7 @@
         </block>
       </block>
 
-      <admin-pin-panel wx:if="{{contentSubTab === 'pins'}}" quota="{{pinQuota}}" current-pin="{{currentPin}}" history="{{pinHistory}}" is-hq="{{isHq}}" is-big-host="{{isBigHost}}" is-small-host="{{isSmallHost}}" bind:cancel="handlePinPanelCancel" bind:viewpost="handlePinPanelView" bind:preview="handlePinPanelPreview" />
+      <admin-pin-panel wx:if="{{contentSubTab === 'pins' && pinReady}}" quota="{{pinQuota}}" current-pin="{{currentPin}}" records="{{pinHistory}}" is-hq="{{isHq}}" is-big-host="{{isBigHost}}" is-small-host="{{isSmallHost}}" bind:cancel="handlePinPanelCancel" bind:viewpost="handlePinPanelView" bind:preview="handlePinPanelPreview" />
 
       <!-- 视图 B：全网 AI 垃圾样本库 (总部专属维护) -->
       <block wx:if="{{isHq && contentSubTab === 'samples'}}">
@@ -821,7 +821,7 @@
 
       <!-- 2. 单校大主持/小主持视角，或总部下钻视角：具体学校置顶治理与历史记录 -->
       <block wx:else>
-        <admin-pin-panel quota="{{pinQuota}}" current-pin="{{currentPin}}" history="{{pinHistory}}" is-hq="{{isHq}}" is-big-host="{{isBigHost}}" is-small-host="{{isSmallHost}}" bind:cancel="handlePinPanelCancel" bind:viewpost="handlePinPanelView" bind:preview="handlePinPanelPreview" />
+        <admin-pin-panel wx:if="{{pinReady}}" quota="{{pinQuota}}" current-pin="{{currentPin}}" records="{{pinHistory}}" is-hq="{{isHq}}" is-big-host="{{isBigHost}}" is-small-host="{{isSmallHost}}" bind:cancel="handlePinPanelCancel" bind:viewpost="handlePinPanelView" bind:preview="handlePinPanelPreview" />
       </block>
     </view>
 

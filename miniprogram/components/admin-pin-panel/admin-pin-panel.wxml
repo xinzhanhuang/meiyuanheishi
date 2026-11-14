@@ -87,16 +87,16 @@
   <view class="pin-history-section" wx:if="{{isHq}}">
     <view class="section-title-row">
       <text class="section-title-text">{{isSmallHost && !isBigHost && !isHq ? '📜 我置顶过的历史记录' : '📜 院校历史置顶记录'}}</text>
-      <text class="section-count-badge" wx:if="{{history.length > 0}}">{{history.length}} 条记录</text>
+      <text class="section-count-badge" wx:if="{{records.length > 0}}">{{records.length}} 条记录</text>
     </view>
 
-    <view class="empty-state" wx:if="{{history.length === 0}}">
+    <view class="empty-state" wx:if="{{records.length === 0}}">
       <text class="empty-icon">📜</text>
       <text class="empty-title">暂无历史置顶记录</text>
       <text class="empty-desc">该院校过往未发起过置顶或暂无记录</text>
     </view>
 
-    <view class="todo-card-v2" wx:for="{{history}}" wx:key="_id">
+    <view class="todo-card-v2" wx:for="{{records}}" wx:key="_id">
       <view class="todo-header-v2">
         <view class="todo-badge-group">
           <text class="badge-tag {{item.status === 'active' ? 'badge-ai' : 'badge-sub'}}">{{item.status === 'active' ? '● 生效中' : (item.status === 'expired' ? '已自然到期' : '已结束/被替换')}}</text>

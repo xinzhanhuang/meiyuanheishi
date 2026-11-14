@@ -2,8 +2,8 @@ Component({
   options: { styleIsolation: 'apply-shared' },
   properties: {
     quota: { type: Object, value: {} },
-    currentPin: { type: Object, value: null },
-    history: { type: Array, value: [] },
+    currentPin: { type: null, value: null },
+    records: { type: Array, value: [] },
     isHq: { type: Boolean, value: false },
     isBigHost: { type: Boolean, value: false },
     isSmallHost: { type: Boolean, value: false }

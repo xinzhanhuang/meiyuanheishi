@@ -139,11 +139,12 @@ module.exports = ({ adminService }) => ({
       this.setData({
         currentPin,
         pinHistory: history,
-        pinQuota
+        pinQuota,
+        pinReady: true
       })
     } catch (err) {
       console.error('loadPinHistory error', err)
-      this.setData({ pinHistory: [], currentPin: null, pinQuota: {} })
+      this.setData({ pinHistory: [], currentPin: null, pinQuota: {}, pinReady: true })
     } finally {
       this.setData({ loading: false })
     }
