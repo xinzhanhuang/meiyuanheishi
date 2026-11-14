@@ -82,7 +82,7 @@
       <view class="sh-history-head">
         <text class="sh-history-title">历史公告</text>
       </view>
-      <scroll-view class="sh-history-body" scroll-y="true" bindscrolltolower="loadMoreAnnouncementHistory" lower-threshold="80">
+      <scroll-view class="sh-history-body" scroll-y="true" enhanced="{{true}}" show-scrollbar="{{false}}" bindscrolltolower="loadMoreAnnouncementHistory" lower-threshold="80">
         <view class="sh-history-item" wx:for="{{announcementHistory}}" wx:key="_id">
           <view class="sh-ann-head">
             <text class="sh-ann-title">{{item.title}}</text>
@@ -108,7 +108,7 @@
       <view class="sh-history-head">
         <text class="sh-history-title">历史置顶</text>
       </view>
-      <scroll-view class="sh-history-body" scroll-y="true" bindscrolltolower="loadMorePinHistory" lower-threshold="80">
+      <scroll-view class="sh-history-body" scroll-y="true" enhanced="{{true}}" show-scrollbar="{{false}}" bindscrolltolower="loadMorePinHistory" lower-threshold="80">
         <view class="sh-history-item" wx:for="{{pinHistory}}" wx:key="_id" wx:if="{{index < pinHistoryVisible}}" data-postid="{{item.postId}}" bindtap="viewPinPost">
           <text class="sh-pin-history-text">{{item.postText || '历史帖子'}}</text>
           <view class="sh-history-meta"><text>{{item.createdAtText}}</text><text>至 {{item.expiresAtText}}</text></view>

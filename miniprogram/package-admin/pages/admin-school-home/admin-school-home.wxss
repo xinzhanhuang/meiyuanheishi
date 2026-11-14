@@ -70,3 +70,11 @@
 .sh-ann-btn-text { display: block; font-size: 20rpx; line-height: 1; }
 
 .sh-scope-mark { padding: 18rpx 0 6rpx; text-align: center; font-size: 30rpx; opacity: .45; }
+
+.sh-history-item .sh-pin-history-text {
+  display: block;
+  max-width: 100%;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}

@@ -595,3 +595,11 @@ test('主持人申请备选后通知用户可联系总部管理员', () => {
   assert.ok(js.includes('主持人申请已通过备选'), '通知标题应明确已通过备选')
   assert.ok(js.includes('可联系总部管理员'), '通知内容应提示联系总部管理员')
 })
+
+test('历史置顶卡片文字省略并隐藏滚动条', () => {
+  const wxml = fs.readFileSync(path.join(__dirname, '../miniprogram/package-admin/pages/admin-school-home/admin-school-home.wxml'), 'utf8')
+  const wxss = fs.readFileSync(path.join(__dirname, '../miniprogram/package-admin/pages/admin-school-home/admin-school-home.wxss'), 'utf8')
+  assert.ok(wxml.includes('show-scrollbar="{{false}}"'), '历史弹窗应隐藏滚动条')
+  assert.ok(/\.sh-history-item \.sh-pin-history-text[^}]*text-overflow: ellipsis/.test(wxss), '历史置顶文字应省略')
+  assert.ok(/\.sh-history-item \.sh-pin-history-text[^}]*white-space: nowrap/.test(wxss), '历史置顶文字应单行')
+})
