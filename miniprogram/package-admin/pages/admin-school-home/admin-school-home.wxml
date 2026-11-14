@@ -73,7 +73,6 @@
     </view>
 
 
-    <view class="sh-scope-mark">🏫</view>
   </block>
 
   <view class="ui-sheet-mask" wx:if="{{announcementHistoryShow}}" bindtap="closeAnnouncementHistory" catchtouchmove="true">

@@ -1,7 +1,7 @@
 <admin-page-shell title="校区管理中心" subtitle="全平台院校配置" back="{{true}}" bind:back="back">
   <view class="sc-head"><text class="sc-count">共 {{schools.length}} 所院校</text><button class="sc-create" size="mini" bindtap="openCreate">新建校区</button></view>
   <view class="sc-loading" wx:if="{{loading}}">正在加载院校…</view>
-  <admin-empty-state wx:elif="{{schools.length === 0}}" icon="🏫" title="暂无院校" desc="点击新建校区开始配置" />
+  <admin-empty-state wx:elif="{{schools.length === 0}}" title="暂无院校" desc="点击新建校区开始配置" />
   <admin-card wx:for="{{schools}}" wx:key="_id">
     <view class="sc-row">
       <view class="sc-info">

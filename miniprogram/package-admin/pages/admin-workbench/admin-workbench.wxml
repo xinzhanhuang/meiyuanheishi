@@ -4,7 +4,7 @@
     <text>正在加载工作台…</text>
   </view>
 
-  <admin-empty-state wx:elif="{{error}}" icon="⚠️" title="工作台加载失败" desc="{{error}}" />
+  <admin-empty-state wx:elif="{{error}}" icon="" title="工作台加载失败" desc="{{error}}" />
   <button class="wb-retry" wx:if="{{error}}" bindtap="retry">重试</button>
 
   <block wx:else>
@@ -40,10 +40,10 @@
         <text class="wb-section-title">各院校健康度</text>
         <text class="wb-section-sub">点击进入院校治理</text>
       </view>
-      <admin-empty-state wx:if="{{schools.length === 0}}" icon="🏫" title="暂无已开放院校" desc="先在校区管理中心开通学校" />
+      <admin-empty-state wx:if="{{schools.length === 0}}" icon="" title="暂无已开放院校" desc="先在校区管理中心开通学校" />
       <admin-card wx:for="{{schools}}" wx:key="schoolId" class="wb-school-card" data-schoolid="{{item.schoolId}}" data-name="{{item.name}}" bindtap="openSchool">
         <view class="wb-school-head">
-          <text class="wb-school-name">🏫 {{item.name}}</text>
+          <text class="wb-school-name">{{item.name}}</text>
           <text class="wb-school-status {{item.bigHostConflict ? 'danger' : (item.bigHostOnDuty ? 'ok' : 'warn')}}">
             {{item.bigHostConflict ? '授权异常' : (item.bigHostOnDuty ? '正常' : '大主持空缺')}}
           </text>
@@ -62,9 +62,9 @@
     <view class="wb-section">
       <view class="wb-section-head"><text class="wb-section-title">平台工具</text></view>
       <view class="wb-tools">
-        <view class="wb-tool" bindtap="openAiOperations"><text class="wb-tool-icon">🚀</text><text class="wb-tool-name">AI 社区自运营</text></view>
-        <view class="wb-tool" bindtap="openAudit"><text class="wb-tool-icon">📋</text><text class="wb-tool-name">全局审计</text></view>
-        <view class="wb-tool" bindtap="openSchools"><text class="wb-tool-icon">🏫</text><text class="wb-tool-name">校区管理中心</text></view>
+        <view class="wb-tool" bindtap="openAiOperations"><text class="wb-tool-name">AI 社区自运营</text></view>
+        <view class="wb-tool" bindtap="openAudit"><text class="wb-tool-name">全局审计</text></view>
+        <view class="wb-tool" bindtap="openSchools"><text class="wb-tool-name">校区管理中心</text></view>
       </view>
     </view>
   </block>

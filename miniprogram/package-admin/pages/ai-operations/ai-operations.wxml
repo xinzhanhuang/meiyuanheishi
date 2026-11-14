@@ -10,7 +10,7 @@
 
   <!-- 核心配置板块 -->
   <view class="card-box">
-    <view class="card-title">⚙️ 运营策略配置</view>
+    <view class="card-title">运营策略配置</view>
 
     <view class="setting-row">
       <view class="lbl-box">
@@ -49,7 +49,7 @@
 
   <!-- 角色与素材板块 -->
   <view class="card-box">
-    <view class="card-title">👥 在岗角色与校园素材</view>
+    <view class="card-title">在岗角色与校园素材</view>
     <view class="role-summary-box">
       <text class="role-lbl">当前在岗角色 (10人)：</text>
       <text class="role-names">{{aiCommunityRoleNames}}</text>
@@ -57,7 +57,7 @@
     <button class="btn-preset" disabled="{{aiPostBusy || aiCommunityBusy}}" bindtap="importXiamenArtsPreset">一键重载工美特色预置 (10角色+素材)</button>
 
     <view class="context-toggle-row" bindtap="toggleAiContext">
-      <text class="context-toggle-title">🏫 校园素材与年度节点库 ({{aiMaterials.length + aiTimeline.length}}项)</text>
+      <text class="context-toggle-title">校园素材与年度节点库 ({{aiMaterials.length + aiTimeline.length}}项)</text>
       <text class="toggle-icon">{{aiContextExpanded ? '▲ 收起' : '▼ 展开管理'}}</text>
     </view>
 
@@ -80,8 +80,8 @@
 
   <!-- 真实发布演练测试 -->
   <view class="card-box highlight">
-    <view class="card-title">🚀 全员交织演练 (真机端测试)</view>
-    <view class="warn-tip">⚠️ 提示：点击后将陆续唤醒角色在校园广场真实发布帖子，并自动安排其他角色前去串门、评论与原作者回复。</view>
+    <view class="card-title">全员交织演练 (真机端测试)</view>
+    <view class="warn-tip">提示：点击后将陆续唤醒角色在校园广场真实发布帖子，并自动安排其他角色前去串门、评论与原作者回复。</view>
     <button class="btn-run" type="primary" loading="{{aiCommunityBusy}}" disabled="{{aiCommunityBusy}}" bindtap="runAiCommunityCycle">立即启动一键演练</button>
 
     <view wx:if="{{simulationLogs && simulationLogs.length}}" class="simulation-stream-box">
@@ -103,7 +103,7 @@
 
   <!-- 任务诊断与失败排查 -->
   <view class="card-box" wx:if="{{aiFailedTasks.length}}">
-    <view class="card-title">🔍 任务诊断与异常监控</view>
+    <view class="card-title">任务诊断与异常监控</view>
     <view class="status-summary">{{aiOperationsStatus}}</view>
     <view wx:for="{{aiFailedTasks}}" wx:key="taskId" class="fail-card" data-id="{{item.postId}}" bindtap="viewAiCommentPost">
       <view class="fail-title">{{item.failedAtText}} · {{item.kindText}} · {{item.reason}}</view>

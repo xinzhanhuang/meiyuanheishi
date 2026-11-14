@@ -2,7 +2,7 @@
   <view class="ui-sheet rules-sheet-dialog" catchtap="true">
     <view class="ui-sheet-handle"></view>
     <view class="ui-sheet-header">
-      <text class="ui-sheet-title">📋 校园主持人月度考核细则</text>
+      <text class="ui-sheet-title">校园主持人月度考核细则</text>
       <view class="ui-sheet-close" bindtap="close">✕</view>
     </view>
     <scroll-view class="ui-sheet-body rules-dialog-body" scroll-y="true" enhanced="{{true}}" show-scrollbar="{{false}}">
@@ -22,14 +22,12 @@
         <text class="rule-item-desc">每个自然月内，主持人在本校区需累计完成：</text>
         <view class="rule-detail-card">
           <view class="rule-sub-row">
-            <text class="sub-icon">📝</text>
             <view class="sub-text-col">
               <text class="sub-title">有效发帖 ≥ 5 篇</text>
               <text class="sub-desc">正常公开的校园日常贴、投票或互助帖；被举报违规下架或自行删除的内容不计入。</text>
             </view>
           </view>
           <view class="rule-sub-row">
-            <text class="sub-icon">💬</text>
             <view class="sub-text-col">
               <text class="sub-title">有效评论 ≥ 5 条</text>
               <text class="sub-desc">公开参与其他同学的讨论与热心互动；5分钟内的重复灌水内容不计入有效评论。</text>

@@ -3,7 +3,7 @@
 
 <template name="adminEmptyState">
   <view class="empty-state">
-    <text class="empty-icon">{{icon}}</text>
+    <text class="empty-icon" wx:if="{{icon}}">{{icon}}</text>
     <text class="empty-title">{{title}}</text>
     <text class="empty-desc" wx:if="{{desc}}">{{desc}}</text>
   </view>
@@ -70,7 +70,6 @@
 
       <!-- 核心状态提示条 -->
       <view class="assessment-status-banner {{smallHostMonthlyProgress.status === 'exempt' ? 'banner-exempt' : (smallHostMonthlyProgress.status === 'passed' ? 'banner-passed' : 'banner-progress')}}">
-        <text class="banner-icon">{{smallHostMonthlyProgress.status === 'exempt' ? '✨' : (smallHostMonthlyProgress.status === 'passed' ? '🎉' : '⏳')}}</text>
         <text class="banner-text" wx:if="{{smallHostMonthlyProgress.status === 'exempt'}}">上任当月免考（下月起正式执行五帖五评）</text>
         <text class="banner-text" wx:elif="{{smallHostMonthlyProgress.status === 'appointment_unknown'}}">任命时间待核实，暂不判定</text>
         <text class="banner-text" wx:elif="{{smallHostMonthlyProgress.status === 'passed'}}">本月五帖五评已达标，继续保持！</text>
@@ -105,7 +104,7 @@
       </view>
 
       <view wx:if="{{smallHostMonthlyProgress.consecutiveFailures > 0}}" class="consecutive-fail-alert">
-        ⚠️ 注意：已连续 {{smallHostMonthlyProgress.consecutiveFailures}} 个月未达标（达标可清零）
+        注意：已连续 {{smallHostMonthlyProgress.consecutiveFailures}} 个月未达标（达标可清零）
       </view>
       <block wx:if="{{smallHostMonthlyProgress.status !== 'exempt' && smallHostMonthlyProgress.history && smallHostMonthlyProgress.history.length > 0}}">
         <view wx:for="{{smallHostMonthlyProgress.history}}" wx:key="month" class="assessment-history">{{item.month}}：{{item.posts}}帖/{{item.comments}}评 · {{item.status === 'passed' ? '达标' : item.status === 'exempt' ? '免考' : item.status === 'warning' ? '提醒' : item.status === 'revoked' ? '已撤权' : '待核实'}}</view>
@@ -126,7 +125,6 @@
       </view>
 
       <view class="assessment-status-banner {{bigHostMonthlyProgress.status === 'exempt' ? 'banner-exempt' : (bigHostMonthlyProgress.status === 'passed' ? 'banner-passed' : 'banner-progress')}}">
-        <text class="banner-icon">{{bigHostMonthlyProgress.status === 'exempt' ? '✨' : (bigHostMonthlyProgress.status === 'passed' ? '🎉' : '⏳')}}</text>
         <text class="banner-text" wx:if="{{bigHostMonthlyProgress.status === 'exempt'}}">上任当月免考（下月起正式执行五帖五评）</text>
         <text class="banner-text" wx:elif="{{bigHostMonthlyProgress.status === 'appointment_unknown'}}">任命时间待核实，暂不判定</text>
         <text class="banner-text" wx:elif="{{bigHostMonthlyProgress.status === 'passed'}}">本月五帖五评已达标，继续保持！</text>
@@ -159,7 +157,7 @@
       </view>
 
       <view wx:if="{{bigHostMonthlyProgress.consecutiveFailures > 0}}" class="consecutive-fail-alert">
-        ⚠️ 注意：已连续 {{bigHostMonthlyProgress.consecutiveFailures}} 个月未达标
+        注意：已连续 {{bigHostMonthlyProgress.consecutiveFailures}} 个月未达标
       </view>
       <view wx:if="{{bigHostMonthlyProgress.challengeOpen}}" class="consecutive-fail-alert">总部待处理：大主持人挑战状态</view>
       <block wx:if="{{bigHostMonthlyProgress.status !== 'exempt' && bigHostMonthlyProgress.history && bigHostMonthlyProgress.history.length > 0}}">
@@ -175,7 +173,6 @@
   <!-- 院校切换：搜索式入口，不再横滑铺满全部院校 -->
   <view class="school-scope-bar" wx:if="{{isHq}}">
     <view class="school-scope-current">
-      <text class="school-scope-icon">{{primaryScope === 'platform' ? '🌟' : '🏫'}}</text>
       <text class="school-scope-name">{{primaryScope === 'platform' ? '工作台' : (currentSchoolName || '未选择院校')}}</text>
       <text class="school-scope-badge" wx:if="{{hqTotalTodos > 0}}">{{hqTotalTodos}}</text>
     </view>
@@ -200,7 +197,7 @@
       </view>
       <scroll-view class="school-picker-list" scroll-y="{{true}}" show-scrollbar="{{false}}">
         <view class="school-picker-item {{primaryScope === 'platform' ? 'active' : ''}}" bindtap="pickSchoolFromPicker" data-schoolid="">
-          <text class="school-picker-item-name">🌟 工作台</text>
+          <text class="school-picker-item-name">工作台</text>
           <text class="school-picker-item-count" wx:if="{{hqTotalTodos > 0}}">{{hqTotalTodos}}</text>
         </view>
         <view class="school-picker-item {{primaryScope === item.schoolId ? 'active' : ''}}" wx:for="{{schoolPickerList}}" wx:key="schoolId" bindtap="pickSchoolFromPicker" data-schoolid="{{item.schoolId}}">
@@ -304,7 +301,6 @@
         <view class="overview-todo-grid">
           <view class="overview-todo-chip" bindtap="openBanRequestsFromHome">
             <view class="chip-main">
-              <text class="chip-icon">🚫</text>
               <text class="chip-title">全平台封禁待审</text>
             </view>
             <view class="chip-badge-group">
@@ -314,7 +310,6 @@
           </view>
           <view class="overview-todo-chip" data-type="suggestions" bindtap="handleTodoCategoryTap">
             <view class="chip-main">
-              <text class="chip-icon">⚠️</text>
               <text class="chip-title">举报</text>
             </view>
             <view class="chip-badge-group">
@@ -324,7 +319,6 @@
           </view>
           <view class="overview-todo-chip" data-type="appeals" bindtap="handleTodoCategoryTap">
             <view class="chip-main">
-              <text class="chip-icon">⚖️</text>
               <text class="chip-title">申诉待复议</text>
             </view>
             <view class="chip-badge-group">
@@ -334,7 +328,6 @@
           </view>
           <view class="overview-todo-chip" data-type="applications" bindtap="handleTodoCategoryTap">
             <view class="chip-main">
-              <text class="chip-icon">📝</text>
               <text class="chip-title">主持招募申请</text>
             </view>
             <view class="chip-badge-group">
@@ -344,7 +337,6 @@
           </view>
           <view class="overview-todo-chip" data-type="campusAuth" bindtap="handleTodoCategoryTap">
             <view class="chip-main">
-              <text class="chip-icon">🎓</text>
               <text class="chip-title">学籍认证待审</text>
             </view>
             <view class="chip-badge-group">
@@ -385,7 +377,6 @@
           <!-- 头部：院校与运营状态两端平齐 -->
           <view class="card-head-row">
             <view class="card-title-group">
-              <text class="card-icon">🏫</text>
               <text class="card-school-name hq-school-title">{{item.name}}</text>
             </view>
             <view class="status-pill {{item.bigHostOnDuty ? 'pill-active' : 'pill-warn'}}">
@@ -430,7 +421,6 @@
         </view>
         <view class="hq-tools-grid">
           <view class="tool-tile-card" bindtap="goToAiOperations">
-            <text class="tool-tile-icon">🚀</text>
             <view class="tool-tile-info">
               <text class="tool-tile-title">AI 社区自运营</text>
               <text class="tool-tile-desc">26板块角色发帖调度</text>
@@ -438,7 +428,6 @@
           </view>
 
           <view class="tool-tile-card" bindtap="openSpamSamplesFromHome">
-            <text class="tool-tile-icon">🛡️</text>
             <view class="tool-tile-info">
               <text class="tool-tile-title">AI 违规样本库</text>
               <text class="tool-tile-desc">全网违规特征词库</text>
@@ -446,7 +435,6 @@
           </view>
 
           <view class="tool-tile-card" bindtap="openSchoolManageFromHome">
-            <text class="tool-tile-icon">🏫</text>
             <view class="tool-tile-info">
               <text class="tool-tile-title">校区管理中心</text>
               <text class="tool-tile-desc">新建校区与群码配置</text>
@@ -454,7 +442,6 @@
           </view>
 
           <view class="tool-tile-card" bindtap="openAuditLogsFromHome">
-            <text class="tool-tile-icon">📜</text>
             <view class="tool-tile-info">
               <text class="tool-tile-title">全局审计流水</text>
               <text class="tool-tile-desc">各校主持履职防作弊</text>
@@ -472,7 +459,7 @@
       <block wx:if="{{contentSubTab === 'posts'}}">
         <!-- 总部宏观大盘：各院校已下架内容统计 -->
         <block wx:if="{{isHq && !isHqDrilled}}">
-          <template is="hqStatCard" data="{{schools: hqSchools, tab: 0, badgeClass: 'badge-warn', unit: '篇已下架', hint: '点击进入该校治理列表（行使大主持全部特权） ›', emptyIcon: '🛡️'}}" />
+          <template is="hqStatCard" data="{{schools: hqSchools, tab: 0, badgeClass: 'badge-warn', unit: '篇已下架', hint: '点击进入该校治理列表（行使大主持全部特权） ›', emptyIcon: ''}}" />
         </block>
 
         <!-- 单校大主持视角 / 总部已下钻视角 -->
@@ -483,7 +470,7 @@
             <button class="btn-sub" size="mini" bindtap="browseNormalPosts">浏览帖子</button>
           </view>
           <admin-search-bar value="{{contentSearchKeyword}}" scope="content" placeholder="{{'搜索违规内容关键词'}}" bind:change="handleAdminSearchChange" bind:clear="handleAdminSearchClear" />
-          <template wx:if="{{posts.length === 0}}" is="adminEmptyState" data="{{size: 'lg', icon: '🛡️', title: contentSearchKeyword ? '没有匹配的内容' : '当前校区暂无违规/被隐藏内容', desc: contentSearchKeyword ? '换个关键词试试' : '校园风清气正，感谢主持人的守护'}}" />
+          <template wx:if="{{posts.length === 0}}" is="adminEmptyState" data="{{size: 'lg', title: contentSearchKeyword ? '没有匹配的内容' : '当前校区暂无违规/被隐藏内容', desc: contentSearchKeyword ? '换个关键词试试' : '校园风清气正，感谢主持人的守护'}}" />
 
           <admin-card wx:for="{{posts}}" wx:key="_id">
             <view class="post-header-v2">
@@ -510,7 +497,6 @@
 
             <!-- 违规隐藏原因条 (极简微通栏) -->
             <view class="reason-strip-v2" wx:if="{{item.moderationReasonPublic}}">
-              <text class="strip-icon">🔒</text>
               <text class="strip-lbl">下架原因：</text>
               <text class="strip-val">{{item.moderationReasonPublic}}</text>
             </view>
@@ -582,7 +568,7 @@
     <view class="tab-pane" wx:if="{{currentTab === 1}}">
       <!-- 总部宏观大盘：各院校举报待办统计 -->
       <block wx:if="{{isHq && !isHqDrilled}}">
-          <template is="hqStatCard" data="{{schools: hqSchools, tab: 1, badgeClass: 'badge-danger', unit: '条举报待办', hint: '点击进入该校举报列表处理 ›', emptyIcon: '✅'}}" />
+          <template is="hqStatCard" data="{{schools: hqSchools, tab: 1, badgeClass: 'badge-danger', unit: '条举报待办', hint: '点击进入该校举报列表处理 ›', emptyIcon: ''}}" />
         </block>
 
       <!-- 单校大主持视角 / 总部已下钻视角 -->
@@ -592,12 +578,11 @@
         <!-- 吹哨举报：小主持建议下架 -->
         <block wx:if="{{!isHq || reportSubTab === 'whistle'}}">
           <admin-search-bar value="{{suggestionSearchKeyword}}" scope="suggestion" placeholder="{{'搜索吹哨内容或用户'}}" bind:change="handleAdminSearchChange" bind:clear="handleAdminSearchClear" />
-          <template wx:if="{{adminFilter.isEmpty(aiSuggestions, suggestionSearchKeyword, 'postText,reason,postSummary.nr,userName,nickName')}}" is="adminEmptyState" data="{{size: 'lg', icon: '✅', title: suggestionSearchKeyword ? '没有匹配的建议' : '当前校区暂无吹哨举报', desc: '小主持提交的下架建议会汇总在这里'}}" />
+          <template wx:if="{{adminFilter.isEmpty(aiSuggestions, suggestionSearchKeyword, 'postText,reason,postSummary.nr,userName,nickName')}}" is="adminEmptyState" data="{{size: 'lg', title: suggestionSearchKeyword ? '没有匹配的建议' : '当前校区暂无吹哨举报', desc: '小主持提交的下架建议会汇总在这里'}}" />
 
           <admin-card wx:for="{{adminFilter.filterList(aiSuggestions, suggestionSearchKeyword, 'postText,reason,postSummary.nr,userName,nickName')}}" wx:key="_id">
             <view class="post-header-v2">
               <view class="author-cell-v2">
-                <view class="admin-card-icon">🎖️</view>
                 <view class="author-meta-v2">
                   <text class="author-name-v2">{{item.suggestedByName || '小主持'}}</text>
                   <text class="post-time-v2">{{item.createdAt || '近期'}} · 吹哨举报</text>
@@ -615,7 +600,6 @@
             </view>
 
             <view class="reason-strip-v2">
-              <text class="strip-icon">🚩</text>
               <text class="strip-lbl">建议理由：</text>
               <text class="strip-val">{{item.reason || '疑似违规内容'}}</text>
             </view>
@@ -636,12 +620,11 @@
         <block wx:if="{{(isHq || isBigHost) && reportSubTab === 'ordinary'}}">
           <admin-search-bar value="{{reportSearchKeyword}}" scope="report" placeholder="{{'搜索普通举报内容 / 理由 / 学校'}}" bind:change="handleAdminSearchChange" bind:clear="handleAdminSearchClear" />
 
-          <template wx:if="{{adminFilter.isEmpty(reports, reportSearchKeyword, 'postText,reason,authorName,schoolId')}}" is="adminEmptyState" data="{{size: 'lg', icon: '🚨', title: '暂无普通举报', desc: '1~9 次举报会保留在这里；满 10 次自动隐藏后转入违规内容'}}" />
+          <template wx:if="{{adminFilter.isEmpty(reports, reportSearchKeyword, 'postText,reason,authorName,schoolId')}}" is="adminEmptyState" data="{{size: 'lg', title: '暂无普通举报', desc: '1~9 次举报会保留在这里；满 10 次自动隐藏后转入违规内容'}}" />
 
           <admin-card wx:for="{{adminFilter.filterList(reports, reportSearchKeyword, 'postText,reason,authorName,schoolId')}}" wx:key="_id">
             <view class="post-header-v2">
               <view class="author-cell-v2">
-                <view class="admin-card-icon warning">🚨</view>
                 <view class="author-meta-v2">
                   <text class="author-name-v2">{{item.authorName || '校园同学'}}</text>
                   <text class="post-time-v2">{{item.schoolId}} · 累计 {{item.reportCount || 1}} 次举报</text>
@@ -659,7 +642,6 @@
             </view>
 
             <view class="reason-strip-v2" wx:if="{{item.reason}}">
-              <text class="strip-icon">🚨</text>
               <text class="strip-lbl">举报理由：</text>
               <text class="strip-val">{{item.reason}}</text>
             </view>
@@ -682,19 +664,19 @@
     <view class="tab-pane" wx:if="{{currentTab === 2 && isHq}}">
       <!-- 总部宏观大盘：各院校申诉待办数量统计 -->
       <block wx:if="{{isHq && !isHqDrilled}}">
-          <template is="hqStatCard" data="{{schools: hqSchools, tab: 2, badgeClass: 'badge-warn', unit: '条申诉待办', hint: '点击进入该校申诉列表复核 ›', emptyIcon: '📝'}}" />
+          <template is="hqStatCard" data="{{schools: hqSchools, tab: 2, badgeClass: 'badge-warn', unit: '条申诉待办', hint: '点击进入该校申诉列表复核 ›', emptyIcon: ''}}" />
         </block>
 
       <!-- 单校大主持视角 / 总部已下钻视角：本校待审申诉列表 -->
       <block wx:else>
         <admin-search-bar value="{{appealSearchKeyword}}" scope="appeal" placeholder="{{'搜索申诉原因 / 帖子内容 / 用户'}}" bind:change="handleAdminSearchChange" bind:clear="handleAdminSearchClear" />
-        <template wx:if="{{appeals.length === 0}}" is="adminEmptyState" data="{{size: 'lg', icon: '📝', title: appealSearchKeyword ? '没有匹配的申诉' : '暂无待办申诉', desc: '被处罚同学暂未提交申诉或已全部审结'}}" />
+        <template wx:if="{{appeals.length === 0}}" is="adminEmptyState" data="{{size: 'lg', title: appealSearchKeyword ? '没有匹配的申诉' : '暂无待办申诉', desc: '被处罚同学暂未提交申诉或已全部审结'}}" />
 
         <view class="appeal-card-v2 {{item.postId ? 'appeal-card-post' : 'appeal-card-account'}}" wx:for="{{appeals}}" wx:key="_id">
           <!-- 头部：申诉序号 + 时间 + 右上角原帖/主页链接 -->
           <view class="appeal-header-v2">
             <view class="appeal-badge-pill {{item.postId ? 'appeal-badge-pill-post' : 'appeal-badge-pill-account'}}">
-              {{item.postId ? '📄 帖子管控申诉' : '🛡️ 账号管控申诉'}} #{{index + 1}}
+              {{item.postId ? '帖子管控申诉' : '账号管控申诉'}} #{{index + 1}}
             </view>
             <text class="appeal-time-v2">{{item.createdAt || '近期'}}</text>
             <!-- 帖子申诉：查看原帖 -->
@@ -711,7 +693,6 @@
 
           <!-- A. 帖子申诉卡片主体（点击进入原帖详情） -->
           <view class="todo-post-clamp" wx:if="{{item.postId}}" data-id="{{item.postId}}" data-collection="{{item.collectionName || 'ss'}}" data-schoolid="{{item.schoolId}}" bindtap="viewPostDetail">
-            <text class="clamp-icon">📄</text>
             <view class="clamp-content">
               <text class="clamp-text">{{item.postText || item.targetContent || (item.postSummary && item.postSummary.nr) || (item.postImages && item.postImages.length > 0 ? '[配图分享 · 共 ' + item.postImages.length + ' 张图片]' : '原帖内容：点击查看被下架帖子完整详情')}}</text>
               <view class="clamp-imgs" wx:if="{{item.postImages && item.postImages.length > 0}}">
@@ -739,7 +720,6 @@
 
           <!-- 同学申辩气泡卡片 -->
           <view class="appeal-speech-bubble">
-            <view class="bubble-title">💬 同学申辩陈述：</view>
             <view class="bubble-content">{{item.reason || '未填写文字说明'}}</view>
           </view>
 
@@ -774,7 +754,6 @@
           <!-- 头部：院校信息与状态药丸徽章（两端对齐） -->
           <view class="pin-card-header">
             <view class="school-title-box">
-              <text class="school-icon">🏫</text>
               <text class="school-name-text">{{item.name}}</text>
             </view>
             <view class="pin-status-pill {{item.currentPinSummary && item.currentPinSummary.active ? 'pill-active' : 'pill-idle'}}">
@@ -814,7 +793,7 @@
             </view>
           </view>
         </view>
-        <template wx:if="{{hqSchools.length === 0}}" is="adminEmptyState" data="{{size: 'lg', icon: '✅', title: '暂无开放院校数据'}}" />
+        <template wx:if="{{hqSchools.length === 0}}" is="adminEmptyState" data="{{size: 'lg', title: '暂无开放院校数据'}}" />
       </block>
 
       <!-- 2. 单校大主持/小主持视角，或总部下钻视角：具体学校置顶治理与历史记录 -->
@@ -826,11 +805,11 @@
     <!-- Tab 11: 我的吹哨 (小主持专属：查看自己建议下架的帖子与处理状态) -->
     <view class="tab-pane" wx:if="{{currentTab === 11 && isSmallHost && !isBigHost && !isHq}}">
       <view class="section-title-row">
-        <text class="section-title-text">🚩 我建议下架的帖子（高权吹哨）</text>
+        <text class="section-title-text">我建议下架的帖子（高权吹哨）</text>
         <text class="section-count-badge" wx:if="{{mySuggestions.length > 0}}">{{mySuggestions.length}} 条记录</text>
       </view>
 
-      <template wx:if="{{mySuggestions.length === 0}}" is="adminEmptyState" data="{{size: 'lg', icon: '🚩', title: '暂无建议下架记录', desc: '浏览校园帖子时，如遇违规可在详情页右上角提交处理建议'}}" />
+      <template wx:if="{{mySuggestions.length === 0}}" is="adminEmptyState" data="{{size: 'lg', title: '暂无建议下架记录', desc: '浏览校园帖子时，如遇违规可在详情页右上角提交处理建议'}}" />
 
       <!-- 吹哨卡片（简约、整齐、高质感） -->
       <view class="whistle-card" wx:for="{{mySuggestions}}" wx:key="_id">
@@ -852,7 +831,6 @@
         <!-- 3. 下部：关联原帖引用框（实线浅边、规整对齐、带查看详情引导） -->
         <view class="whistle-post-quote" data-id="{{item.postId}}" data-schoolid="{{item.schoolId}}" bindtap="viewPostDetail">
           <view class="quote-header">
-            <text class="quote-label">📄 关联原帖内容</text>
             <view class="quote-jump">
               <text>查看原帖</text>
               <text class="arrow">›</text>
@@ -877,12 +855,11 @@
 
         <!-- 子分段 1：各院校团队总览卡片列表 -->
         <block wx:if="{{teamSubTab === 'schools'}}">
-          <template wx:if="{{hqSchools.length === 0}}" is="adminEmptyState" data="{{size: 'lg', icon: '👥', title: '暂无院校团队数据'}}" />
+          <template wx:if="{{hqSchools.length === 0}}" is="adminEmptyState" data="{{size: 'lg', title: '暂无院校团队数据'}}" />
 
           <view class="hq-team-school-card" wx:for="{{hqSchools}}" wx:key="schoolId" data-schoolid="{{item.schoolId}}" data-tab="3" bindtap="openHqSchool">
             <view class="team-card-head">
               <view class="team-school-title-box">
-                <text class="school-icon">🏫</text>
                 <text class="school-name-text">{{item.name}}</text>
               </view>
               <view class="team-status-tag {{item.pendingApplications > 0 ? 'tag-todo' : 'tag-normal'}}">
@@ -894,7 +871,7 @@
               <view class="metric-block">
                 <text class="metric-k">大主持</text>
                 <text class="metric-v {{item.bigHostConflict ? 'text-danger' : (!item.bigHostOnDuty ? 'text-warn' : 'text-primary')}}">
-                  {{item.bigHostConflict ? '⚠️ 授权异常' : (item.bigHostOnDuty ? '已在岗' : '⚠️ 岗位空缺')}}
+                  {{item.bigHostConflict ? '授权异常' : (item.bigHostOnDuty ? '已在岗' : '岗位空缺')}}
                 </text>
               </view>
               <view class="metric-block">
@@ -1256,7 +1233,6 @@
                 <text class="lbl">证件材料：</text>
                 <view class="val auth-photo-trigger" data-photo="{{item.idCardPhoto}}" bindtap="previewStudentAuthPhoto">
                   <image class="auth-card-thumb" src="{{item.idCardPhoto}}" mode="aspectFill"></image>
-                  <text class="preview-hint-text">查看原图 🔍</text>
                 </view>
               </view>
             </view>
@@ -1330,7 +1306,7 @@
 
     <!-- Tab 4: 运营数据与增长归因看板 -->
     <view class="tab-pane" wx:if="{{currentTab === 4}}">
-      <template wx:if="{{!operationsDashboard}}" is="adminEmptyState" data="{{size: 'lg', icon: '📊', title: '暂无运营数据', desc: '请下拉刷新拉取最新数据大盘'}}" />
+      <template wx:if="{{!operationsDashboard}}" is="adminEmptyState" data="{{size: 'lg', title: '暂无运营数据', desc: '请下拉刷新拉取最新数据大盘'}}" />
 
 
 
@@ -1364,7 +1340,6 @@
         <view class="section-container">
           <view class="kpi-status-box">
             <text class="kpi-title">成长数据参考</text>
-            <text class="kpi-desc">拉新、发帖和治理建议仅供参考；正式考核以每月有效五帖五评为准。</text>
           </view>
         </view>
       </view>
@@ -1392,8 +1367,7 @@
             </view>
           </view>
           <view class="kpi-status-box" style="margin-top: 16rpx;">
-            <text class="kpi-desc">💡 您在校园帖子详情页点击右上角转发分享到微信群，新同学点进并完成认证后，将自动计入您的专属拉新成果。</text>
-            <text class="kpi-desc" wx:if="{{operationsDashboard.myGrowth.totalReferrals === 0}}" style="margin-top: 8rpx; color: #94a3b8;">本月暂无有效拉新：需新同学通过您分享的帖子链接进入并完成注册；对方发帖后计为有效转化。</text>
+            <text class="kpi-desc">拉新、发帖和治理建议仅供参考；正式考核以每月有效五帖五评为准。</text>
           </view>
         </view>
 
@@ -1508,7 +1482,6 @@
           </view>
           <view class="school-compare-card" wx:for="{{operationsDashboard.schoolComparison}}" wx:key="schoolId">
             <view class="school-compare-head">
-              <text class="school-title">🏫 校区：{{item.schoolId}}</text>
               <text class="school-status-tag">{{item.status === 'active' ? '正常运营' : '筹备中'}}</text>
             </view>
             <view class="school-compare-grid">

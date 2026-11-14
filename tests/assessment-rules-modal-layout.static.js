@@ -14,7 +14,7 @@ test('assessment rules modal layout and styles are robustly defined', () => {
   assert.ok(pageWxml.includes('<admin-assessment-rules'), '页面应使用考核细则组件')
 
   // 1. WXML 结构具备完整的半屏抽屉与考核细则规范类
-  assert.ok(wxml.includes('📋 校园主持人月度考核细则'))
+  assert.ok(wxml.includes('校园主持人月度考核细则'))
   assert.ok(wxml.includes('ui-sheet-mask'))
   assert.ok(wxml.includes('rules-sheet-dialog'))
   assert.ok(wxml.includes('ui-sheet-handle'))

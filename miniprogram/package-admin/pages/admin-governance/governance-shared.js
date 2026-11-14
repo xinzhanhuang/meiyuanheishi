@@ -143,13 +143,13 @@ const sharedActions = {
       const res = await asyncTask()
       if (loadingTitle && typeof wx.hideLoading === 'function') wx.hideLoading()
       if (successTitle && typeof wx.showToast === 'function') {
-        wx.showToast({ title: successTitle, icon: 'success' })
+        wx.showToast({ title: successTitle })
       }
       return res
     } catch (err) {
       if (loadingTitle && typeof wx.hideLoading === 'function') wx.hideLoading()
       if (typeof wx.showToast === 'function') {
-        wx.showToast({ title: errorText(err), icon: 'none' })
+        wx.showToast({ title: errorText(err) })
       }
       throw err
     } finally {
@@ -176,8 +176,8 @@ const sharedActions = {
   buildAdminTabs() {
     const isHq = this.data.isHq
     const isBigHost = this.data.isBigHost
-    const content = [{ key: 'posts', label: '违规内容', icon: '🏫' }]
-    if (isHq) content.push({ key: 'samples', label: 'AI 样本库', icon: '🛡️' })
+    const content = [{ key: 'posts', label: '违规内容' }]
+    if (isHq) content.push({ key: 'samples', label: 'AI 样本库' })
     this.setData({
       adminContentTabs: content,
       adminReportTabs: [
@@ -185,13 +185,13 @@ const sharedActions = {
         { key: 'ordinary', label: '普通举报' }
       ],
       adminTeamPlatformTabs: [
-        { key: 'schools', label: '各院校团队一览', icon: '🏫' },
-        { key: 'settings', label: '全平台院校与审计', icon: '🏛️' }
+        { key: 'schools', label: '各院校团队一览' },
+        { key: 'settings', label: '全平台院校与审计' }
       ],
       adminTeamDrillTabs: [
-        { key: 'team', label: '团队与考核', icon: '👥' },
-        { key: 'review', label: '申请与认证', icon: '📥' },
-        { key: 'announcements', label: '校园公告', icon: '📢' }
+        { key: 'team', label: '团队与考核' },
+        { key: 'review', label: '申请与认证' },
+        { key: 'announcements', label: '校园公告' }
       ]
     })
     this.refreshAdminTabBadges()
@@ -328,7 +328,7 @@ const sharedActions = {
     try {
       if (typeof actionFn === 'function') await actionFn(labels.join('；'))
     } catch (err) {
-      if (typeof wx.showToast === 'function') wx.showToast({ title: errorText(err), icon: 'none' })
+      if (typeof wx.showToast === 'function') wx.showToast({ title: errorText(err) })
     } finally {
       this.setData({ busy: false })
       if (typeof resolve === 'function') resolve(true)

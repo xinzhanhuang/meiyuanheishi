@@ -11,7 +11,7 @@
         </picker>
         <button class="op-primary" size="mini" bindtap="submitAppoint">任命</button>
       </view>
-      <admin-empty-state wx:if="{{grants.length === 0}}" icon="👥" title="暂无主持人" desc="输入用户 ID 任命小主持或大主持" />
+      <admin-empty-state wx:if="{{grants.length === 0}}" title="暂无主持人" desc="输入用户 ID 任命小主持或大主持" />
       <admin-card wx:for="{{grants}}" wx:key="_id">
         <view class="op-row">
           <view class="op-info">
@@ -25,7 +25,7 @@
 
     <block wx:elif="{{tab === 'review'}}">
       <view class="op-section-title">主持人申请</view>
-      <admin-empty-state wx:if="{{applications.length === 0}}" icon="📥" title="暂无待审申请" />
+      <admin-empty-state wx:if="{{applications.length === 0}}" title="暂无待审申请" />
       <admin-card wx:for="{{applications}}" wx:key="_id">
         <view class="op-row">
           <view class="op-user" data-userid="{{item.userId}}" bindtap="viewApplicant">
@@ -49,7 +49,7 @@
       </admin-card>
 
       <view class="op-section-title">学籍认证</view>
-      <admin-empty-state wx:if="{{authTodos.length === 0}}" icon="🎓" title="暂无待审认证" />
+      <admin-empty-state wx:if="{{authTodos.length === 0}}" title="暂无待审认证" />
       <admin-card wx:for="{{authTodos}}" wx:key="_id">
         <view class="op-row">
           <view class="op-info">

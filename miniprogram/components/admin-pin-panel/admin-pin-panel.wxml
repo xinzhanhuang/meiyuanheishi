@@ -4,7 +4,7 @@
   <view class="pin-quota-card">
     <view class="quota-head-row">
       <view class="quota-title-box">
-        <text class="quota-icon">📌</text>
+        
         <text class="quota-title">置顶权限与本周额度</text>
       </view>
       <view class="quota-role-pill {{isHq ? 'pill-hq' : (isBigHost ? 'pill-bighost' : 'pill-smallhost')}}">
@@ -45,7 +45,7 @@
   <!-- 1. 当前正在生效置顶卡片 -->
   <view class="pin-active-card">
     <view class="pin-section-title">
-      <text class="title-bold">📌 本校当前生效置顶</text>
+      <text class="title-bold">本校当前生效置顶</text>
       <text class="status-tag-active" wx:if="{{currentPin}}">生效中</text>
       <text class="status-tag-idle" wx:else>空闲中</text>
     </view>
@@ -77,7 +77,6 @@
 
     <!-- 空闲中展示 -->
     <view class="empty-pin-box" wx:else>
-      <text class="empty-pin-icon">📭</text>
       <text class="empty-pin-text">当前暂无正在生效的置顶内容</text>
       <text class="empty-pin-sub">主持团队可在校园普通帖子的详情页点击“置顶到首页”进行发布</text>
     </view>
@@ -86,12 +85,11 @@
   <!-- 2. 历史置顶记录列表 (仅总部管理下钻时可见，主持人视角不展示历史) -->
   <view class="pin-history-section" wx:if="{{isHq}}">
     <view class="section-title-row">
-      <text class="section-title-text">{{isSmallHost && !isBigHost && !isHq ? '📜 我置顶过的历史记录' : '📜 院校历史置顶记录'}}</text>
+      <text class="section-title-text">{{isSmallHost && !isBigHost && !isHq ? '我置顶过的历史记录' : '院校历史置顶记录'}}</text>
       <text class="section-count-badge" wx:if="{{records.length > 0}}">{{records.length}} 条记录</text>
     </view>
 
     <view class="empty-state" wx:if="{{records.length === 0}}">
-      <text class="empty-icon">📜</text>
       <text class="empty-title">暂无历史置顶记录</text>
       <text class="empty-desc">该院校过往未发起过置顶或暂无记录</text>
     </view>
@@ -115,7 +113,6 @@
 
       <!-- 帖子内容（3 行截断） -->
       <view class="todo-post-clamp" data-id="{{item.postId}}" bindtap="onViewPost">
-        <text class="clamp-icon">📄</text>
         <view class="clamp-content">
           <text class="clamp-text">{{item.postText || '原帖内容详情'}}</text>
           <view class="clamp-imgs" wx:if="{{item.postImages && item.postImages.length > 0}}">

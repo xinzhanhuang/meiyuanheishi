@@ -3,7 +3,7 @@
     <view class="sheet-drag-handle"></view>
     <view class="sheet-header">
       <view class="sheet-title-box">
-        <text class="sheet-icon">🛡️</text>
+        
         <text class="sheet-title">{{form.fromPost ? '沉淀为违规样本' : '录入新违规样本'}}</text>
       </view>
       <view class="sheet-close-btn" bindtap="close">✕</view>
@@ -53,11 +53,11 @@
         <view class="scope-radio-row">
           <view class="scope-radio-item {{form.scope === '*' ? 'active' : ''}}" data-scope="*" bindtap="onScope">
             <text class="radio-dot"></text>
-            <text>🌐 全网通用 (全平台各校生效)</text>
+            <text>全网通用 (全平台各校生效)</text>
           </view>
           <view class="scope-radio-item {{form.scope === 'school' ? 'active' : ''}}" data-scope="school" bindtap="onScope">
             <text class="radio-dot"></text>
-            <text>🏫 本校专属 (仅当前学校生效)</text>
+            <text>本校专属 (仅当前学校生效)</text>
           </view>
         </view>
       </view>
