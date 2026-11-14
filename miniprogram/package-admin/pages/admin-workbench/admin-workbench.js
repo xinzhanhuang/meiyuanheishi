@@ -155,50 +155,39 @@ Page({
 
   async approveBan(e) {
     const id = (e.detail && e.detail.id) || (e.currentTarget && e.currentTarget.dataset && e.currentTarget.dataset.id)
-    if (!id || this.data.loading) return
-    wx.showModal({
-      title: '批准全平台封禁',
-      editable: true,
-      placeholderText: '填写审批理由',
-      success: async res => {
-        if (!res.confirm) return
-        try {
-          await adminService.approveGlobalBan(id, res.content || '总部审核通过')
-          wx.showToast({ title: '已批准', icon: 'success' })
-          await this.loadAll()
-          if (this.data.pendingBanCount === 0) this.setData({ showBanSheet: false })
-        } catch (err) {
-          wx.showToast({ title: '操作失败', icon: 'none' })
-        }
-      }
-    })
+    if (!id || this._banBusy) return
+    this._banBusy = true
+    wx.showLoading({ title: '处理中', mask: true })
+    try {
+      await adminService.approveGlobalBan(id, '总部审核通过')
+      wx.hideLoading()
+      wx.showToast({ title: '已批准封禁', icon: 'success' })
+      await this.loadAll()
+      if (this.data.pendingBanCount === 0) this.setData({ showBanSheet: false })
+    } catch (_) {
+      wx.hideLoading()
+      wx.showToast({ title: '操作失败', icon: 'none' })
+    } finally {
+      this._banBusy = false
+    }
   },
 
   async rejectBan(e) {
     const id = (e.detail && e.detail.id) || (e.currentTarget && e.currentTarget.dataset && e.currentTarget.dataset.id)
-    if (!id || this.data.loading) return
-    wx.showModal({
-      title: '驳回封禁申请',
-      editable: true,
-      placeholderText: '填写驳回理由',
-      success: async res => {
-        if (!res.confirm) return
-        try {
-          await adminService.rejectGlobalBan(id, res.content || '总部审核驳回')
-          wx.showToast({ title: '已驳回', icon: 'success' })
-          await this.loadAll()
-          if (this.data.pendingBanCount === 0) this.setData({ showBanSheet: false })
-        } catch (err) {
-          wx.showToast({ title: '操作失败', icon: 'none' })
-        }
-      }
-    })
-  },
-
-  previewBanImage(e) {
-    const ds = (e.currentTarget && e.currentTarget.dataset) || {}
-    if (ds.urls && ds.urls.length && typeof wx.previewImage === 'function') {
-      wx.previewImage({ current: ds.current || ds.urls[0], urls: ds.urls })
+    if (!id || this._banBusy) return
+    this._banBusy = true
+    wx.showLoading({ title: '处理中', mask: true })
+    try {
+      await adminService.rejectGlobalBan(id, '总部审核驳回')
+      wx.hideLoading()
+      wx.showToast({ title: '已驳回', icon: 'none' })
+      await this.loadAll()
+      if (this.data.pendingBanCount === 0) this.setData({ showBanSheet: false })
+    } catch (_) {
+      wx.hideLoading()
+      wx.showToast({ title: '操作失败', icon: 'none' })
+    } finally {
+      this._banBusy = false
     }
   },
 

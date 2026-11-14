@@ -423,3 +423,14 @@ test('全平台封禁审核弹窗使用项目半屏样式与现有卡片结构',
   assert.ok(wxml.includes('scroll-view'), '多张卡片应可滚动')
   assert.ok(json.includes('admin-ban-review-sheet'), '工作台应注册审核弹窗')
 })
+
+test('工作台封禁审核点击后直接执行，不再要求填写理由', () => {
+  const js = fs.readFileSync(path.join(__dirname, '../miniprogram/package-admin/pages/admin-workbench/admin-workbench.js'), 'utf8')
+  const start = js.indexOf('async approveBan')
+  const end = js.indexOf('viewUser(e)')
+  const section = js.slice(start, end)
+  assert.ok(section.includes('approveGlobalBan(id'), '批准应直接调用接口')
+  assert.ok(section.includes('rejectGlobalBan(id'), '驳回应直接调用接口')
+  assert.equal(section.includes('showModal'), false, '审批不再弹理由输入框')
+  assert.ok(section.includes('_banBusy'), '审批应有防重复提交')
+})
