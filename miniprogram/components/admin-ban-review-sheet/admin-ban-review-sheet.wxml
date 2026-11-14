@@ -1,13 +1,7 @@
 <view class="ui-sheet-mask" wx:if="{{show}}" bindtap="close" catchtouchmove="true">
   <view class="ui-sheet brs-sheet" catchtap="noop">
     <view class="ui-sheet-handle"></view>
-    <view class="ui-sheet-header">
-      <view class="brs-title-box">
-        <text class="ui-sheet-title">全平台封禁待审</text>
-        <text class="brs-count">{{pendingCount}} 条待处理</text>
-      </view>
-      <view class="ui-sheet-close" bindtap="close">✕</view>
-    </view>
+    <text class="brs-summary">{{pendingCount}} 条待处理</text>
     <scroll-view class="ui-sheet-body brs-body" scroll-y="true" enhanced="{{true}}" show-scrollbar="{{false}}">
       <view class="brs-empty" wx:if="{{requests.length === 0}}">
         <text class="brs-empty-icon">🛡️</text>

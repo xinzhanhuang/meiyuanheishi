@@ -60,6 +60,7 @@ Page({
         applications: schools.reduce((sum, s) => sum + (Number(s.pendingApplications) || 0), 0),
         campusAuth: schools.reduce((sum, s) => sum + (Number(s.pendingCampusAuth) || 0), 0)
       }
+      const pendingBans = (bans || []).filter(item => item && item.status === 'pending')
       this.setData({
         loading: false,
         metrics: {
@@ -72,8 +73,8 @@ Page({
         schools,
         hasMore: Boolean(home && home.hasMore),
         nextSkip: Number(home && home.nextSkip) || schools.length,
-        banRequests: (bans || []).filter(item => item && item.status === 'pending').slice(0, 5),
-        pendingBanCount: (bans || []).filter(item => item && item.status === 'pending').length
+        banRequests: pendingBans,
+        pendingBanCount: pendingBans.length
       })
     } catch (err) {
       this.setData({ loading: false, error: '数据加载失败，请下拉重试' })

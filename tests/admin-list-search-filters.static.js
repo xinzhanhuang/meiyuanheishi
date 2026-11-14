@@ -434,3 +434,13 @@ test('工作台封禁审核点击后直接执行，不再要求填写理由', ()
   assert.equal(section.includes('showModal'), false, '审批不再弹理由输入框')
   assert.ok(section.includes('_banBusy'), '审批应有防重复提交')
 })
+
+test('封禁审核弹窗去掉标题与关闭按钮，保留待处理数量并可滚动', () => {
+  const wxml = fs.readFileSync(path.join(__dirname, '../miniprogram/components/admin-ban-review-sheet/admin-ban-review-sheet.wxml'), 'utf8')
+  const wxss = fs.readFileSync(path.join(__dirname, '../miniprogram/components/admin-ban-review-sheet/admin-ban-review-sheet.wxss'), 'utf8')
+  assert.ok(wxml.includes('brs-summary') && wxml.includes('条待处理'), '保留待处理数量')
+  assert.equal(wxml.includes('ui-sheet-header'), false, '去掉顶部标题栏')
+  assert.equal(wxml.includes('ui-sheet-close'), false, '去掉右侧关闭按钮')
+  assert.ok(wxml.includes('scroll-view'), '多卡片时可滚动')
+  assert.ok(/\.brs-sheet[^}]*max-height: 84vh/.test(wxss), '弹窗高度按内容自适应并限制最大高度')
+})
