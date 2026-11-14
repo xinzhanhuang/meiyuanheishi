@@ -6,7 +6,7 @@
     "admin-page-shell": "/components/admin-page-shell/admin-page-shell",
     "admin-card": "/components/admin-card/admin-card",
     "admin-announcement-sheet": "/components/admin-announcement-sheet/admin-announcement-sheet",
-    "admin-big-host-assessment": "/components/admin-big-host-assessment/admin-big-host-assessment",
-    "admin-assessment-rules": "/components/admin-assessment-rules/admin-assessment-rules"
+    "admin-assessment-rules": "/components/admin-assessment-rules/admin-assessment-rules",
+    "admin-host-assessment": "/components/admin-host-assessment/admin-host-assessment"
   }
 }

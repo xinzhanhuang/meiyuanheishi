@@ -12,7 +12,7 @@ Page({
     governancePending: 0, operationPending: 0,
     pinQuota: {}, currentPin: null, pinHistory: [], pinLoading: true,
     currentAnnouncement: null, announcementsLoading: true,
-    bigHostMonthlyProgress: null, showAssessmentRules: false,
+    smallHostMonthlyProgress: null, bigHostMonthlyProgress: null, showAssessmentRules: false,
     announcementHistory: [], announcementHistoryShow: false, announcementHistoryLoading: false, announcementHistoryHasMore: false, announcementHistorySkip: 0, announcementHistoryTotal: 0,
     pinHistoryShow: false, pinHistoryVisible: 10,
     announcementModal: { show: false, mode: 'create', form: { title: '', content: '' } },
@@ -49,14 +49,18 @@ Page({
       const bigPromise = (this.data.roleInfo && this.data.roleInfo.isBigHost)
         ? adminService.getBigHostMonthlyProgress(this.data.schoolId).catch(() => null)
         : Promise.resolve(null)
+      const smallPromise = (this.data.roleInfo && this.data.roleInfo.isSmallHost && !this.data.roleInfo.isBigHost)
+        ? adminService.getSmallHostMonthlyProgress(this.data.schoolId).catch(() => null)
+        : Promise.resolve(null)
       const annPromise = isHq
         ? adminService.listSchoolAnnouncementsAdmin(this.data.schoolId, 0, 20).catch(() => null)
         : Promise.resolve(null)
-      const [dash, pinRes, annRes, bigProgress] = await Promise.all([
+      const [dash, pinRes, annRes, bigProgress, smallProgress] = await Promise.all([
         adminService.getOperationsDashboard(this.data.schoolId).catch(() => null),
         adminService.listHostPinHistory(this.data.schoolId).catch(() => null),
         annPromise,
-        bigPromise
+        bigPromise,
+        smallPromise
       ])
       const selected = (dash && (dash.selectedSchool || dash)) || {}
       const pinData = (pinRes && pinRes.data) || pinRes || {}
@@ -102,6 +106,7 @@ Page({
         pinHistory,
         pinLoading: false,
         bigHostMonthlyProgress: bigProgress || null,
+        smallHostMonthlyProgress: smallProgress || null,
         currentAnnouncement: (() => {
           const list = (annRes && annRes.announcements) || []
           return list.find(item => item && item.status === 'active') || null

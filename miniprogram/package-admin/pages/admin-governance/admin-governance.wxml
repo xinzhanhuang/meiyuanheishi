@@ -54,65 +54,6 @@
     </view>
   </view>
 
-  <view class="personal-assessment" wx:if="{{smallHostMonthlyProgress}}">
-    <!-- 小主持月度考核卡片（直观、高质感、新手友好） -->
-    <view wx:if="{{smallHostMonthlyProgress}}" class="assessment-card">
-      <view class="assessment-header-bar">
-        <view class="assessment-title-group">
-          <text class="assessment-title">我的小主持考核</text>
-          <text class="assessment-month-pill">{{smallHostMonthlyProgress.month}}</text>
-        </view>
-        <view class="assessment-rules-trigger" bindtap="openAssessmentRulesModal">
-          <text class="rules-q-icon">ℹ️</text>
-          <text>考核说明</text>
-        </view>
-      </view>
-
-      <!-- 核心状态提示条 -->
-      <view class="assessment-status-banner {{smallHostMonthlyProgress.status === 'exempt' ? 'banner-exempt' : (smallHostMonthlyProgress.status === 'passed' ? 'banner-passed' : 'banner-progress')}}">
-        <text class="banner-text" wx:if="{{smallHostMonthlyProgress.status === 'exempt'}}">上任当月免考（下月起正式执行五帖五评）</text>
-        <text class="banner-text" wx:elif="{{smallHostMonthlyProgress.status === 'appointment_unknown'}}">任命时间待核实，暂不判定</text>
-        <text class="banner-text" wx:elif="{{smallHostMonthlyProgress.status === 'passed'}}">本月五帖五评已达标，继续保持！</text>
-        <text class="banner-text" wx:else>考核进行中：还差 {{smallHostMonthlyProgress.remainingPosts}} 帖、{{smallHostMonthlyProgress.remainingComments}} 评达标</text>
-      </view>
-
-      <!-- 双指标进度展示条 -->
-      <view class="assessment-metric-progress-row">
-        <view class="metric-progress-cell">
-          <view class="cell-head">
-            <text class="cell-label">有效发帖</text>
-            <text class="cell-val {{smallHostMonthlyProgress.posts >= 5 ? 'cell-done' : ''}}">{{smallHostMonthlyProgress.posts}} / 5 篇</text>
-          </view>
-          <view class="mini-progress-track">
-            <view class="mini-progress-bar" style="width: {{smallHostMonthlyProgress.posts >= 5 ? 100 : (smallHostMonthlyProgress.posts / 5 * 100)}}%;"></view>
-          </view>
-        </view>
-        <view class="metric-progress-cell">
-          <view class="cell-head">
-            <text class="cell-label">有效评论</text>
-            <text class="cell-val {{smallHostMonthlyProgress.comments >= 5 ? 'cell-done' : ''}}">{{smallHostMonthlyProgress.comments}} / 5 条</text>
-          </view>
-          <view class="mini-progress-track">
-            <view class="mini-progress-bar" style="width: {{smallHostMonthlyProgress.comments >= 5 ? 100 : (smallHostMonthlyProgress.comments / 5 * 100)}}%;"></view>
-          </view>
-        </view>
-      </view>
-
-      <!-- 底部新手速懂大白话小贴士 -->
-      <view class="assessment-rule-tip">
-        <text>自然月内发满5篇校园贴+5条评论即达标；当月任命免考；连续2个月未达标自动撤任。</text>
-      </view>
-
-      <view wx:if="{{smallHostMonthlyProgress.consecutiveFailures > 0}}" class="consecutive-fail-alert">
-        注意：已连续 {{smallHostMonthlyProgress.consecutiveFailures}} 个月未达标（达标可清零）
-      </view>
-      <block wx:if="{{smallHostMonthlyProgress.status !== 'exempt' && smallHostMonthlyProgress.history && smallHostMonthlyProgress.history.length > 0}}">
-        <view wx:for="{{smallHostMonthlyProgress.history}}" wx:key="month" class="assessment-history">{{item.month}}：{{item.posts}}帖/{{item.comments}}评 · {{item.status === 'passed' ? '达标' : item.status === 'exempt' ? '免考' : item.status === 'warning' ? '提醒' : item.status === 'revoked' ? '已撤权' : '待核实'}}</view>
-      </block>
-    </view>
-
-
-  </view>
   <view class="personal-assessment" wx:if="{{personalMonthlyError}}" bindtap="loadPersonalMonthlyProgress">
     <text>本月考核：{{personalMonthlyError}}</text>
   </view>

@@ -9,7 +9,8 @@
       <view class="sh-metric"><text class="sh-num">{{metrics.appeals}}</text><text class="sh-label">待复议申诉</text></view>
     </view>
 
-    <admin-big-host-assessment progress="{{bigHostMonthlyProgress}}" bind:rules="openAssessmentRules" />
+    <admin-host-assessment wx:if="{{smallHostMonthlyProgress}}" progress="{{smallHostMonthlyProgress}}" title="我的小主持考核" tip="自然月内发满5篇校园贴+5条评论即达标；当月任命免考；连续2个月未达标自动撤任。" kind="small" bind:rules="openAssessmentRules" />
+    <admin-host-assessment wx:if="{{bigHostMonthlyProgress}}" progress="{{bigHostMonthlyProgress}}" title="我的大主持考核" tip="自然月内发满5篇校园贴+5条评论即达标；当月任命免考；连续2个月未达标进入开放挑战。" kind="big" bind:rules="openAssessmentRules" />
 
     <admin-card class="sh-entry" bindtap="openGovernance">
       <view class="sh-entry-row">
