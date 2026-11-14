@@ -34,12 +34,13 @@ test('管理后台性能与运营大盘优化验证', async (t) => {
     assert.ok(wxml.includes('myGrowth && !isHq'), '个人转发拉新卡片必须对总部管理员隐藏 (!isHq)')
   })
 
-  await t.test('6. 平台总览具备风格统一、元素对齐的 2x2 待办网格与 4 格底座工具箱', () => {
-    assert.ok(wxml.includes('overview-todo-grid'), '具备 2x2 待办聚合网格')
-    assert.ok(wxml.includes('hq-tools-grid'), '具备 4 格全局控制中枢工具箱')
-    assert.ok(wxml.includes('hq-overview-card-v2'), '具备精细对齐的院校健康卡片')
-    assert.ok(js.includes('handleTodoCategoryTap'), 'JS 具备待办分类直达跳转方法')
-    assert.ok(js.includes('_getTabCache'), 'JS 具备轻量内存缓存 _getTabCache')
+  await t.test('6. 平台总览已迁到工作台，治理页不再渲染旧大盘', () => {
+    assert.equal(wxml.includes('overview-todo-grid'), false, '治理页不再有旧 2x2 待办网格')
+    assert.equal(wxml.includes('hq-tools-grid'), false, '治理页不再有旧工具箱')
+    const workbench = fs.readFileSync(path.resolve(__dirname, '../miniprogram/package-admin/pages/admin-workbench/admin-workbench.wxml'), 'utf8')
+    assert.ok(workbench.includes('wb-metrics'), '工作台承接全平台核心数据')
+    assert.ok(workbench.includes('wb-todo-list'), '工作台承接今日待办')
+    assert.ok(js.includes('_getTabCache'), 'JS 仍保留轻量内存缓存 _getTabCache')
   })
 
   await t.test('7. 存为样本/恢复显示按钮对齐与违规样本半屏抽屉弹窗支持', () => {

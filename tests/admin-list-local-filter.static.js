@@ -10,7 +10,7 @@ test('管理端其余列表支持本地关键词过滤', () => {
   assert.ok(wxs.includes('filterList'), 'WXS 应提供 filterList')
   assert.ok(wxs.includes('isEmpty'), 'WXS 应提供 isEmpty')
   assert.ok(wxml.includes('module="adminFilter"'), '页面应引入 adminFilter WXS')
-  for (const key of ['spamSamples', 'aiSuggestions', 'adminSchools', 'banRequests', 'hostGrants', 'hostApplications', 'campusAuthTodos', 'adminAnnouncements']) {
+  for (const key of ['spamSamples', 'aiSuggestions', 'hostGrants', 'hostApplications', 'campusAuthTodos', 'adminAnnouncements', 'reports']) {
     assert.ok(wxml.includes(`adminFilter.filterList(${key}`), `${key} 应使用本地过滤`)
     assert.ok(wxml.includes(`adminFilter.isEmpty(${key}`), `${key} 的空状态应基于过滤结果`)
   }
@@ -22,7 +22,7 @@ test('管理端其余列表支持本地关键词过滤', () => {
 })
 
 test('管理端搜索统一为同一模板与交互', () => {
-  assert.ok((wxml.match(/<admin-search-bar/g) || []).length >= 7, '所有列表使用统一搜索组件')
+  assert.ok((wxml.match(/<admin-search-bar/g) || []).length >= 6, '所有列表使用统一搜索组件')
   assert.ok(fs.existsSync(path.join(__dirname, '../miniprogram/components/admin-search-bar/admin-search-bar.wxss')), '统一搜索组件样式')
   const picker = fs.readFileSync(path.join(__dirname, '../miniprogram/components/admin-school-picker-sheet/admin-school-picker-sheet.wxml'), 'utf8')
   assert.ok(picker.includes('school-picker-search'), '院校抽屉搜索样式与列表一致')

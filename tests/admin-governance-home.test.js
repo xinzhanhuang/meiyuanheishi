@@ -168,7 +168,7 @@ test('appeal tab badge loads pending appeals on entry and refreshes for the sele
       setData(value) { Object.assign(this.data, value) } }
     await page.checkAccess(true)
     await new Promise(resolve => setImmediate(resolve))
-    assert.equal(page.data.currentTab, 5)
+    assert.equal(page.data.currentTab, 0)
     assert.deepEqual(page.data.appeals.map(item => item._id), ['pending-a'])
     assert.deepEqual(calls[0], { schoolId: 'A', options: { status: 'pending' } })
 

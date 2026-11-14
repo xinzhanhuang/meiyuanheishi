@@ -601,12 +601,13 @@ test('listHostPinHistory returns pin seat and past logs with author and post det
   assert.equal(res.data.history[0].status, 'active')
 })
 
-test('HQ pin overview and horizontal scrollable tabs wxml layout', async () => {
+test('HQ pin overview removed; small host pin stays in governance', async () => {
   const fs = require('fs')
   const path = require('path')
   const wxml = fs.readFileSync(path.join(__dirname, '../miniprogram/package-admin/pages/admin-governance/admin-governance.wxml'), 'utf8')
   assert.match(wxml, /scroll-view class="nav-tabs-scroll/, '工作台导航必须支持横向滑动')
-  assert.match(wxml, /data-tab="0" data-contenttab="pins" bindtap="openHqSchool"/, '总部置顶大盘应进入内容治理的置顶子段')
+  assert.equal(wxml.includes('hq-pin-school-card'), false, '总部置顶大盘已迁到院校首页')
+  assert.match(wxml, /currentTab === 10 && isSmallHost && !isBigHost && !isHq/, '小主持置顶仍保留')
 })
 
 test('listMyHostSuggestions and suggestHostPost graceful fallback when moderation_suggestions table does not exist', async () => {

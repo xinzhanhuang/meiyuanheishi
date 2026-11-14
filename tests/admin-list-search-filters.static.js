@@ -53,7 +53,7 @@ test('管理端样式收敛为统一 token，卡片与状态色不再散落魔�
 test('管理端空状态收敛为统一模板', () => {
   assert.ok(wxml.includes('<template name="adminEmptyState">'), '应定义统一空状态模板')
   const calls = (wxml.match(/is="adminEmptyState"/g) || []).length
-  assert.ok(calls >= 8, '主要空状态应复用统一模板，实际 ' + calls + ' 处')
+  assert.ok(calls >= 5, '主要空状态应复用统一模板，实际 ' + calls + ' 处')
   assert.ok(wxml.indexOf('<template name="adminEmptyState">') < wxml.indexOf('is="adminEmptyState"'), '模板定义应先于使用')
   assert.ok(wxss.includes('.empty-state'), '空状态样式仍由页面样式提供')
 })
@@ -243,7 +243,7 @@ test('管理端搜索与决策弹窗已组件化', () => {
   const json = fs.readFileSync(path.join(__dirname, '../miniprogram/package-admin/pages/admin-governance/admin-governance.json'), 'utf8')
   assert.ok(json.includes('admin-search-bar'), '应注册统一搜索组件')
   assert.ok(json.includes('admin-reason-sheet'), '应注册原因选择组件')
-  assert.ok((wxml.match(/<admin-search-bar/g) || []).length >= 7, '所有列表使用搜索组件')
+  assert.ok((wxml.match(/<admin-search-bar/g) || []).length >= 6, '所有列表使用搜索组件')
   assert.equal(wxml.includes('toggleReasonTag'), false, '页面不再保留原因标签内部逻辑')
   assert.ok(wxml.includes('<admin-reason-sheet'), '页面使用原因选择组件')
 })
@@ -329,9 +329,10 @@ test('全局封禁审核卡片展示账号申诉内容', () => {
   const router = fs.readFileSync(path.join(__dirname, '../cloudfunctions/adminAction/router.js'), 'utf8')
   assert.ok(router.includes("db.collection('appeals')"), '封禁申请应关联申诉集合')
   assert.ok(router.includes('item.appeal = byRestriction || byUser || null'), '应优先按处罚关联、再按用户兜底')
-  assert.ok(wxml.includes('ban-appeal-card'), '审核卡片应展示申诉卡片')
-  assert.ok(wxml.includes('item.appeal.reason'), '审核卡片应展示申诉理由')
-  assert.ok(wxml.includes('该用户暂未提交申诉'), '无申诉时应明确提示')
+  const banWxml = fs.readFileSync(path.join(__dirname, '../miniprogram/components/admin-ban-review-sheet/admin-ban-review-sheet.wxml'), 'utf8')
+  assert.ok(banWxml.includes('brs-appeal'), '审核卡片应展示申诉卡片')
+  assert.ok(banWxml.includes('item.appeal.reason'), '审核卡片应展示申诉理由')
+  assert.ok(banWxml.includes('用户申诉'), '无申诉时应明确提示')
 })
 
 test('管理端 7 页拆分：工作台、审计、校区页已落地并共用外壳', () => {

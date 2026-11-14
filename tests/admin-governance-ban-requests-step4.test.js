@@ -154,94 +154,10 @@ test('listGlobalBanRequests enriches targetUserInfo, sourceSchoolName, and pendi
   }
 })
 
-test('admin-governance sorts pending ban requests first, wires home entry, and renders user clamp', async () => {
-  const originalLoad = Module._load
-  const originalPage = global.Page
-  const originalWx = global.wx
-  const originalGetApp = global.getApp
-  let definition = null
-  let banCalls = 0
-  let logCalls = 0
-  let schoolCalls = 0
-
-  const mockBanList = [
-    {
-      _id: 'req_done',
-      targetUserId: 'u_done',
-      targetUserInfo: { userId: 'u_done', nickName: '已审批同学', avatarUrl: 'https://img/done.png' },
-      sourceSchoolId: 'school_b',
-      sourceSchoolName: '二院',
-      reason: '历史工单',
-      processReason: '已处理',
-      status: 'approved',
-      createdAt: 1700000009000
-    },
-    {
-      _id: 'req_wait',
-      targetUserId: 'u_wait',
-      targetUserInfo: { userId: 'u_wait', nickName: '待审核同学', avatarUrl: 'https://img/wait.png' },
-      sourceSchoolId: 'school_a',
-      sourceSchoolName: '一院',
-      sourceAction: 'emergencyFreeze',
-      reason: '恶意刷屏',
-      status: 'pending',
-      createdAt: 1700000001000
-    }
-  ]
-
-  const serviceStub = {
-    getHqHome: async () => ({ schools: [], hasMore: false, nextSkip: 0 }),
-    listGlobalBanRequests: async () => { banCalls += 1; return mockBanList },
-    listLogs: async () => { logCalls += 1; return [] },
-    listSchoolsAdmin: async () => { schoolCalls += 1; return { schools: [] } }
-  }
-
-  global.Page = (def) => { definition = def }
-  global.wx = { showToast() {}, stopPullDownRefresh() {} }
-  global.getApp = () => ({ userInfo: { userId: 'u_hq' }, getSchools: () => [], getCurrentSchoolId: () => 'school_a' })
-
-  Module._load = function (request, parent, isMain) {
-    if (request.endsWith('admin-service')) return serviceStub
-    return originalLoad.call(this, request, parent, isMain)
-  }
-
-  try {
-    const jsPath = path.resolve(__dirname, '../miniprogram/package-admin/pages/admin-governance/admin-governance.js')
-    delete require.cache[jsPath]
-    require(jsPath)
-    const page = {
-      ...definition,
-      data: { ...definition.data, isHq: true },
-      setData(patch) { Object.assign(this.data, patch) }
-    }
-
-    await page.loadGlobalBanRequests()
-    assert.equal(page.data.hqTotalBanRequests, 1)
-    assert.deepEqual(page.data.banRequests.map(i => i._id), ['req_wait', 'req_done'])
-    assert.ok(page.data.banRequests[0].createdAtFormatted)
-
-    page.openBanRequestsFromHome()
-    await new Promise(resolve => setImmediate(resolve))
-    assert.equal(page.data.currentTab, 3)
-    assert.equal(page.data.teamSubTab, 'settings')
-    assert.equal(page.data.isHqDrilled, false)
-    assert.ok(banCalls >= 2)
-    assert.ok(schoolCalls >= 1)
-    assert.ok(logCalls >= 1)
-
-    const wxml = fs.readFileSync(
-      path.resolve(__dirname, '../miniprogram/package-admin/pages/admin-governance/admin-governance.wxml'),
-      'utf8'
-    )
-    assert.match(wxml, /bindtap="openBanRequestsFromHome"/)
-    assert.match(wxml, /全平台封禁待审/)
-    assert.match(wxml, /<view class="todo-user-clamp" data-userid="\{\{item\.targetUserId\}\}" bindtap="viewUserProfile">/)
-    assert.match(wxml, /item\.targetUserInfo\.nickName/)
-    assert.match(wxml, /class="card-actions" wx:if="\{\{item\.status === 'pending'\}\}"/)
-  } finally {
-    Module._load = originalLoad
-    global.Page = originalPage
-    global.wx = originalWx
-    global.getApp = originalGetApp
-  }
+test('全平台封禁审核已迁到工作台，治理页不再渲染旧 Ban 面板', () => {
+  const wxml = fs.readFileSync(path.resolve(__dirname, '../miniprogram/package-admin/pages/admin-governance/admin-governance.wxml'), 'utf8')
+  const workbench = fs.readFileSync(path.resolve(__dirname, '../miniprogram/package-admin/pages/admin-workbench/admin-workbench.wxml'), 'utf8')
+  assert.equal(wxml.includes('openBanRequestsFromHome'), false, '治理页不再保留旧封禁入口')
+  assert.equal(wxml.includes('全平台封禁待审'), false, '治理页不再保留旧封禁卡片')
+  assert.ok(workbench.includes('<admin-ban-review-sheet'), '工作台负责封禁审核')
 })

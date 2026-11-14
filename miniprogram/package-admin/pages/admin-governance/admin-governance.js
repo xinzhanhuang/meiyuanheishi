@@ -157,7 +157,7 @@ Page({
       themeService.applyThemeToPage(this)
     } catch (_) {}
     const incoming = options || {}
-    if (incoming.tab === '5' && !incoming.schoolId) {
+    if ((incoming.tab === '5' || incoming.tab === '3') && !incoming.schoolId) {
       wx.redirectTo({ url: '/package-admin/pages/admin-workbench/admin-workbench' })
       return
     }
@@ -281,7 +281,7 @@ Page({
       } else if (hasScopeMemory) {
         defaultTab = [0, 1, 2, 3, 4].includes(storedTab) ? storedTab : 0
       } else {
-        defaultTab = 5
+        defaultTab = 0
       }
 
       const restoredSchool = hasScopeMemory
