@@ -120,11 +120,11 @@ page {
 
 /* 顶部主持看板 */
 .dashboard-header {
+  margin: 20rpx 20rpx 0;
   background: linear-gradient(135deg, #1e2430 0%, #11151c 100%);
   color: #fff;
-  padding: 36rpx 32rpx 28rpx;
-  border-bottom-left-radius: 32rpx;
-  border-bottom-right-radius: 32rpx;
+  padding: 32rpx;
+  border-radius: 20rpx;
   box-shadow: 0 8rpx 24rpx rgba(0, 0, 0, 0.08);
 }
 
@@ -532,7 +532,7 @@ page {
   height: 64rpx;
   padding: 0 24rpx;
   background: #f1f5f9;
-  border-radius: 32rpx;
+  border-radius: 10rpx;
   font-size: 24rpx;
   font-weight: 500;
   color: #64748b;
@@ -4704,4 +4704,15 @@ page {
   white-space: nowrap;
   overflow: hidden;
   text-overflow: ellipsis;
+}
+
+/* 统一管理页按钮为轻微圆角，不再使用胶囊/大圆角 */
+.governance-page button,
+.governance-page .btn-primary,
+.governance-page .btn-sub,
+.governance-page .btn-danger,
+.governance-page .btn-todo-danger,
+.governance-page .btn-todo-ignore,
+.governance-page .btn-text-danger {
+  border-radius: 10rpx !important;
 }

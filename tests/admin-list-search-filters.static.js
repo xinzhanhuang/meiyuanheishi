@@ -468,7 +468,7 @@ test('院校治理页标题、Tab 与内容列表已按规范收敛', () => {
   const wxss = fs.readFileSync(path.join(__dirname, '../miniprogram/package-admin/pages/admin-governance/admin-governance.wxss'), 'utf8')
   assert.ok(page.includes('syncNavigationTitle'), '院校治理页应同步原生导航栏学校名称')
   assert.ok(/\.sub-tab-chip[^}]*height: 64rpx/.test(wxss), '一级 Tab 高度应统一为 64rpx')
-  assert.ok(/\.sub-tab-chip[^}]*border-radius: 32rpx/.test(wxss), '一级 Tab 圆角应统一')
+  assert.ok(/\.sub-tab-chip[^}]*border-radius: 10rpx/.test(wxss), '一级 Tab 圆角应统一为轻微圆角')
   assert.equal(wxml.includes('selectContentPostType'), false, '内容列表不再显示普通帖/派单筛选')
   assert.ok(wxml.includes("contentSearchKeyword ? '没有匹配的内容'"), '空状态只保留搜索提示')
   assert.ok(page.includes("tab === 'pins' && !this.data.currentSchoolId"), '置顶管理缺少院校时应安全拦截')
@@ -602,4 +602,14 @@ test('历史置顶卡片文字省略并隐藏滚动条', () => {
   assert.ok(wxml.includes('show-scrollbar="{{false}}"'), '历史弹窗应隐藏滚动条')
   assert.ok(/\.sh-history-item \.sh-pin-history-text[^}]*text-overflow: ellipsis/.test(wxss), '历史置顶文字应省略')
   assert.ok(/\.sh-history-item \.sh-pin-history-text[^}]*white-space: nowrap/.test(wxss), '历史置顶文字应单行')
+})
+
+test('治理页头部四角圆角，Tab 与按钮改为轻微圆角', () => {
+  const wxss = fs.readFileSync(path.join(__dirname, '../miniprogram/package-admin/pages/admin-governance/admin-governance.wxss'), 'utf8')
+  const tabs = fs.readFileSync(path.join(__dirname, '../miniprogram/components/admin-sub-tabs/admin-sub-tabs.wxss'), 'utf8')
+  assert.ok(/\.dashboard-header[^}]*margin: 20rpx 20rpx 0/.test(wxss), '顶部看板应保留上左右边距')
+  assert.ok(/\.dashboard-header[^}]*border-radius: 20rpx/.test(wxss), '顶部看板应四角圆角')
+  assert.equal(/\.dashboard-header[^}]*border-bottom-left-radius/.test(wxss), false, '不再只圆下角')
+  assert.ok(/\.ast\s*\{[^}]*border-radius: 10rpx/.test(tabs), '内容子段应轻微圆角')
+  assert.ok(/\.governance-page button[^}]*border-radius: 10rpx/.test(wxss), '页面按钮应轻微圆角')
 })
