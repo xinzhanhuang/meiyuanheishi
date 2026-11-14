@@ -445,3 +445,10 @@ test('封禁审核弹窗去掉标题、关闭按钮与数量文案，保持约�
   assert.ok(/\.brs-sheet[^}]*height: 66vh/.test(wxss), '弹窗高度约为屏幕三分之二')
   assert.ok(/\.brs-sheet[^}]*max-height: 84vh/.test(wxss), '内容过多时限制最大高度')
 })
+
+test('工作台底部平台工具保留三列卡片样式', () => {
+  const wxss = fs.readFileSync(path.join(__dirname, '../miniprogram/package-admin/pages/admin-workbench/admin-workbench.wxss'), 'utf8')
+  assert.ok(/\.wb-tools[^}]*grid-template-columns: repeat\(3, 1fr\)/.test(wxss), '平台工具应为三列网格')
+  assert.ok(/\.wb-tool\s*\{[^}]*border-radius: 18rpx/.test(wxss), '平台工具卡片应有统一圆角')
+  assert.ok(/\.wb-tool-name[^}]*font-size: 21rpx/.test(wxss), '平台工具文字应使用统一字号')
+})
