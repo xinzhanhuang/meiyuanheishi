@@ -17,3 +17,5 @@
 .sc-btn.danger { background: #fef2f2; color: #b91c1c; }
 .sc-btn.success { background: #ecfdf5; color: #047857; }
 .sc-btn-text { display: block; font-size: 24rpx; line-height: 1; }
+
+.sc-retry { display: flex; align-items: center; justify-content: center; width: 200rpx; height: 64rpx; margin: 8rpx auto 24rpx; border-radius: 12rpx; background: #2563eb; color: #fff; font-size: 26rpx; }

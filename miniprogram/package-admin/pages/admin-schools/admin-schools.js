@@ -9,6 +9,7 @@ Page({
   data: {
     ready: false,
     loading: true,
+    error: '',
     schools: [],
     schoolModal: { show: false, mode: 'create', form: emptyForm() }
   },
@@ -23,14 +24,25 @@ Page({
     await this.loadSchools()
   },
   async loadSchools() {
-    this.setData({ loading: true })
+    this.setData({ loading: true, error: '' })
     try {
       const res = await adminService.listSchoolsAdmin()
-      this.setData({ schools: (res && res.schools) || [], loading: false })
-    } catch (_) {
-      this.setData({ loading: false })
+      const schools = Array.isArray(res)
+        ? res
+        : ((res && (res.schools || (res.data && res.data.schools))) || [])
+      if (schools.length) {
+        this.setData({ schools, loading: false })
+        return
+      }
+      // 兜底：总部首页接口至少能返回已开放院校，避免空白页
+      const home = await adminService.getHqHome(0).catch(() => null)
+      const fallback = (home && home.schools) || []
+      this.setData({ schools: fallback, loading: false, error: fallback.length ? '' : '' })
+    } catch (err) {
+      this.setData({ loading: false, error: (err && (err.message || err.errMsg)) || '院校加载失败，请重试' })
     }
   },
+  retry() { this.loadSchools() },
   openCreate() {
     this.setData({ schoolModal: { show: true, mode: 'create', form: emptyForm() } })
   },

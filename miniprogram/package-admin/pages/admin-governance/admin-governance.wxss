@@ -1460,7 +1460,11 @@ page {
   box-sizing: border-box;
 }
 .assessment-card { background: #fff; border-radius: 18rpx; padding: 22rpx; margin-bottom: 12rpx; color: #344054; font-size: 24rpx; line-height: 1.7; }
-.assessment-title { color: #15243a; font-size: 28rpx; font-weight: 600; margin-bottom: 6rpx; }
+.assessment-title {
+  color: #15243a;
+  font-weight: 600;
+  margin-bottom: 6rpx;
+}
 .assessment-history { color: #667085; font-size: 22rpx; }
 
 
@@ -1991,12 +1995,9 @@ page {
 }
 
 .btn-sample-v2 {
-  background: #fff7ed !important;
-  color: #c2410c !important;
   font-size: 24rpx !important;
   font-weight: 600 !important;
   border-radius: 12rpx !important;
-  border: 1rpx solid #fed7aa !important;
   height: 56rpx !important;
   line-height: 54rpx !important;
   padding: 0 18rpx !important;
@@ -3012,9 +3013,6 @@ page {
 
 
 .sheet-title {
-  font-size: 32rpx;
-  font-weight: 700;
-  color: #0f172a;
   line-height: 1.3;
   display: block;
 }
@@ -3025,7 +3023,6 @@ page {
   width: 52rpx;
   height: 56rpx;
   border-radius: 26rpx;
-  background: #f1f5f9;
   color: #64748b;
   font-size: 24rpx;
   font-weight: 700;

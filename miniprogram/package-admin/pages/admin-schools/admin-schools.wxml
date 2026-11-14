@@ -2,6 +2,8 @@
   <view class="sc-top-gap"></view>
   <view class="sc-head"><text class="sc-count">共 {{schools.length}} 所院校</text><view class="sc-create" bindtap="openCreate"><text class="sc-btn-text">新建校区</text></view></view>
   <admin-loading wx:if="{{loading}}" text="正在加载院校…" />
+  <admin-empty-state wx:elif="{{error}}" title="院校加载失败" desc="{{error}}" />
+  <view class="sc-retry" wx:if="{{error}}" bindtap="retry">重试</view>
   <admin-empty-state wx:elif="{{schools.length === 0}}" title="暂无院校" desc="点击新建校区开始配置" />
   <admin-card wx:for="{{schools}}" wx:key="_id">
     <view class="sc-row">

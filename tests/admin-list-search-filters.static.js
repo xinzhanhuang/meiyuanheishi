@@ -695,3 +695,12 @@ test('校区管理中心去掉页内返回栏，仅保留原生导航栏', () =>
   assert.ok(wxml.includes('sc-top-gap'), '隐藏顶部栏后保留顶部留白')
   assert.ok(wxml.includes('共 {{schools.length}} 所院校'), '保留院校数量与新建入口')
 })
+
+test('校区管理中心加载失败有重试，并兼容不同院校列表返回结构', () => {
+  const js = fs.readFileSync(path.join(__dirname, '../miniprogram/package-admin/pages/admin-schools/admin-schools.js'), 'utf8')
+  const wxml = fs.readFileSync(path.join(__dirname, '../miniprogram/package-admin/pages/admin-schools/admin-schools.wxml'), 'utf8')
+  assert.ok(js.includes('Array.isArray(res)'), '应兼容直接返回数组')
+  assert.ok(js.includes('res.data && res.data.schools'), '应兼容 data.schools 结构')
+  assert.ok(js.includes('getHqHome(0)'), '院校列表为空时应回退总部院校数据')
+  assert.ok(wxml.includes('wx:if="{{error}}"') && wxml.includes('bindtap="retry"'), '加载失败应显示重试')
+})
