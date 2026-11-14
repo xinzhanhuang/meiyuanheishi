@@ -1,0 +1,52 @@
+@import "../../../styles/tokens.wxss";
+
+.wb-section { margin-bottom: 28rpx; }
+.wb-section-head { display: flex; align-items: baseline; justify-content: space-between; padding: 0 4rpx 14rpx; }
+.wb-section-title { font-size: 28rpx; font-weight: 700; color: #0f172a; }
+.wb-section-sub { font-size: 20rpx; color: #94a3b8; }
+
+.wb-loading { display: flex; flex-direction: column; align-items: center; gap: 16rpx; padding: 120rpx 0; color: #64748b; font-size: 24rpx; }
+.wb-spinner { width: 40rpx; height: 40rpx; border: 4rpx solid #e2e8f0; border-top-color: #2563eb; border-radius: 50%; animation: wbSpin .8s linear infinite; }
+@keyframes wbSpin { to { transform: rotate(360deg); } }
+.wb-retry { margin: 8rpx auto 24rpx; width: 200rpx; height: 64rpx; line-height: 64rpx; border-radius: 16rpx; background: #2563eb; color: #fff; font-size: 24rpx; }
+
+.wb-metrics { display: grid; grid-template-columns: repeat(4, 1fr); gap: 12rpx; }
+.wb-metric { display: flex; flex-direction: column; align-items: center; padding: 22rpx 8rpx; border-radius: 18rpx; background: #fff; border: 1rpx solid #eef2f6; box-shadow: 0 4rpx 14rpx rgba(15,23,42,.04); }
+.wb-metric-num { font-size: 32rpx; font-weight: 700; color: #0f172a; line-height: 1.2; }
+.wb-metric-label { margin-top: 6rpx; font-size: 20rpx; color: #64748b; }
+
+.wb-todo-list { border-radius: 18rpx; background: #fff; border: 1rpx solid #eef2f6; overflow: hidden; }
+.wb-todo-row { display: flex; align-items: center; justify-content: space-between; min-height: 80rpx; padding: 0 24rpx; border-bottom: 1rpx solid #f1f5f9; }
+.wb-todo-row:last-child { border-bottom: none; }
+.wb-todo-label { font-size: 26rpx; color: #334155; }
+.wb-todo-count { font-size: 24rpx; color: #94a3b8; font-weight: 600; }
+.wb-todo-count.warn { color: #dc2626; }
+
+.wb-school-card { display: block; }
+.wb-school-head { display: flex; align-items: center; justify-content: space-between; gap: 12rpx; }
+.wb-school-name { font-size: 27rpx; font-weight: 700; color: #0f172a; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.wb-school-status { flex-shrink: 0; font-size: 20rpx; font-weight: 600; }
+.wb-school-status.ok { color: #16a34a; }
+.wb-school-status.warn { color: #b45309; }
+.wb-school-status.danger { color: #dc2626; }
+.wb-school-metrics { display: flex; flex-wrap: wrap; gap: 10rpx 18rpx; margin-top: 12rpx; font-size: 22rpx; color: #64748b; }
+.wb-school-foot { display: flex; justify-content: flex-end; margin-top: 12rpx; }
+.wb-school-enter { font-size: 24rpx; color: #2563eb; font-weight: 600; }
+.wb-more { margin: 8rpx auto 0; height: 56rpx; line-height: 56rpx; padding: 0 28rpx; border-radius: 999rpx; background: #fff; border: 1rpx solid #e2e8f0; color: #475569; font-size: 22rpx; }
+
+.wb-ban-card { margin-bottom: 14rpx; padding: 20rpx; border-radius: 18rpx; background: #fff; border: 1rpx solid #fde68a; }
+.wb-ban-head { display: flex; align-items: center; justify-content: space-between; }
+.wb-ban-user { display: flex; align-items: baseline; gap: 12rpx; min-width: 0; }
+.wb-ban-name { font-size: 26rpx; font-weight: 700; color: #0f172a; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.wb-ban-school { flex-shrink: 0; font-size: 20rpx; color: #94a3b8; }
+.wb-ban-pill { flex-shrink: 0; padding: 4rpx 12rpx; border-radius: 8rpx; background: #fef3c7; color: #92400e; font-size: 20rpx; font-weight: 600; }
+.wb-ban-reason { display: block; margin-top: 10rpx; font-size: 24rpx; line-height: 1.5; color: #475569; }
+.wb-ban-actions { display: flex; justify-content: flex-end; gap: 12rpx; margin-top: 14rpx; }
+.wb-btn-danger, .wb-btn-sub { height: 56rpx; line-height: 56rpx; padding: 0 28rpx; border-radius: 12rpx; font-size: 24rpx; margin: 0; }
+.wb-btn-danger { background: #dc2626; color: #fff; }
+.wb-btn-sub { background: #f1f5f9; color: #475569; }
+
+.wb-tools { display: grid; grid-template-columns: repeat(3, 1fr); gap: 12rpx; }
+.wb-tool { display: flex; flex-direction: column; align-items: center; gap: 8rpx; padding: 22rpx 8rpx; border-radius: 18rpx; background: #fff; border: 1rpx solid #eef2f6; }
+.wb-tool-icon { font-size: 34rpx; }
+.wb-tool-name { font-size: 20rpx; color: #334155; text-align: center; }

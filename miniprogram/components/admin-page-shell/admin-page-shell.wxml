@@ -1,0 +1,12 @@
+<view class="aps-page">
+  <view class="aps-top">
+    <view class="aps-back" wx:if="{{back}}" bindtap="onBack">‹ {{backLabel}}</view>
+    <view class="aps-title-box">
+      <text class="aps-title">{{title}}</text>
+      <text class="aps-subtitle" wx:if="{{subtitle}}">{{subtitle}}</text>
+    </view>
+    <view class="aps-actions"><slot name="actions" /></view>
+  </view>
+  <slot />
+  <slot name="footer" />
+</view>

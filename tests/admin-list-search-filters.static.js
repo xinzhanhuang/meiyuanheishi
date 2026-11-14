@@ -333,3 +333,16 @@ test('全局封禁审核卡片展示账号申诉内容', () => {
   assert.ok(wxml.includes('item.appeal.reason'), '审核卡片应展示申诉理由')
   assert.ok(wxml.includes('该用户暂未提交申诉'), '无申诉时应明确提示')
 })
+
+test('管理端 7 页拆分：工作台、审计、校区页已落地并共用外壳', () => {
+  const app = JSON.parse(fs.readFileSync(path.join(__dirname, '../miniprogram/app.json'), 'utf8'))
+  const admin = (app.subpackages || []).find(item => item.root === 'package-admin') || { pages: [] }
+  for (const page of ['pages/admin-workbench/admin-workbench', 'pages/admin-audit/admin-audit', 'pages/admin-schools/admin-schools']) {
+    assert.ok(admin.pages.includes(page), `${page} 应注册`)
+    for (const ext of ['js', 'json', 'wxml', 'wxss']) {
+      assert.ok(fs.existsSync(path.join(__dirname, `../miniprogram/package-admin/${page}.${ext}`)), `${page}.${ext} 应存在`)
+    }
+  }
+  const wd = fs.readFileSync(path.join(__dirname, '../miniprogram/pages/my/wd/wd.wxml'), 'utf8')
+  assert.ok(wd.includes('/package-admin/pages/admin-workbench/admin-workbench'), '管理中心入口应指向工作台')
+})

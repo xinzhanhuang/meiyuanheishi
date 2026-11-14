@@ -53,7 +53,7 @@
   <!-- 功能设置列表矩阵 -->
   <view class="section-card action-section" wx:if="{{login === true}}">
     <!-- 校园管理中心 (权限动态展现) -->
-    <navigator wx:if="{{isgl}}" url="/package-admin/pages/admin-governance/admin-governance" class="menu-item admin-highlight">
+    <navigator wx:if="{{isgl}}" url="/package-admin/pages/admin-workbench/admin-workbench" class="menu-item admin-highlight">
       <view class="menu-left">
         <image class="menu-icon-img" src="/images/menu/menu_admin.png" mode="aspectFit"></image>
         <text class="menu-label admin-label">校园管理中心</text>

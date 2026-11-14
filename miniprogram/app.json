@@ -1,104 +1,109 @@
 {
-    "usingComponents": {
-        "custom-modal": "/components/custom-modal/custom-modal"
+  "usingComponents": {
+    "custom-modal": "/components/custom-modal/custom-modal"
+  },
+  "pages": [
+    "pages/index/index",
+    "pages/message/index/index",
+    "pages/my/wd/wd",
+    "pages/message/xiaoxi/xiaoxi",
+    "pages/plate1/plate1",
+    "pages/plate2/plate2",
+    "pages/plate3/plate3",
+    "pages/plate4/plate4",
+    "pages/search-result/search-result",
+    "pages/user-home/user-home",
+    "pages/my/about/about",
+    "pages/my/set/set",
+    "pages/school-selector/school-selector",
+    "pages/school-home/school-home",
+    "pages/bannerDetail/bannerDetail",
+    "pages/zuiretiezi/zuiretiezi",
+    "pages/my/appeal/appeal",
+    "pages/my/campus-auth/campus-auth",
+    "pages/school-petition/school-petition",
+    "pages/my/community-guidelines/community-guidelines",
+    "pages/my/settings/settings"
+  ],
+  "subpackages": [
+    {
+      "root": "package-admin",
+      "name": "admin",
+      "pages": [
+        "pages/admin-workbench/admin-workbench",
+        "pages/admin-governance/admin-governance",
+        "pages/ai-operations/ai-operations",
+        "pages/admin-audit/admin-audit",
+        "pages/admin-schools/admin-schools"
+      ]
     },
-    "pages": [
-        "pages/index/index",
-        "pages/message/index/index",
-        "pages/my/wd/wd",
-        "pages/message/xiaoxi/xiaoxi",
-        "pages/plate1/plate1",
-        "pages/plate2/plate2",
-        "pages/plate3/plate3",
-        "pages/plate4/plate4",
-        "pages/search-result/search-result",
-        "pages/user-home/user-home",
-        "pages/my/about/about",
-        "pages/my/set/set",
-        "pages/school-selector/school-selector",
-        "pages/school-home/school-home",
-        "pages/bannerDetail/bannerDetail",
-        "pages/zuiretiezi/zuiretiezi",
-        "pages/my/appeal/appeal",
-        "pages/my/campus-auth/campus-auth",
-        "pages/school-petition/school-petition",
-        "pages/my/community-guidelines/community-guidelines",
-        "pages/my/settings/settings"
-    ],
-    "subpackages": [
-        {
-            "root": "package-admin",
-            "name": "admin",
-            "pages": [
-                "pages/admin-governance/admin-governance",
-                "pages/ai-operations/ai-operations"
-            ]
-        },
-        {
-            "root": "package-post",
-            "name": "post",
-            "pages": [
-                "pages/post/post",
-                "pages/post/select-topic/select-topic",
-                "pages/post/audit-detail/audit-detail"
-            ]
-        }
-    ],
-    "preloadRule": {
-        "pages/index/index": {
-            "network": "all",
-            "packages": ["post"]
-        }
-    },
-    "requiredPrivateInfos": [
-        "chooseLocation",
-        "chooseAddress"
-    ],
-    "window": {
-        "backgroundColor": "#ffffff",
-        "backgroundTextStyle": "dark",
-        "navigationBarBackgroundColor": "#ffffff",
-        "navigationBarTitleText": "天美黑市",
-        "navigationBarTextStyle": "black"
-    },
-    "tabBar": {
-        "color": "#a1a1a1",
-        "selectedColor": "#384f8f",
-        "backgroundColor": "#ffffff",
-        "list": [
-            {
-                "pagePath": "pages/index/index",
-                "text": "首页",
-                "iconPath": "images/tabBar/tab_btn_alumni_no.png",
-                "selectedIconPath": "images/tabBar/tab_btn_alumni_blue.png"
-            },
-            {
-                "pagePath": "pages/message/index/index",
-                "text": "消息",
-                "iconPath": "images/tabBar/tab_btn_message_no.png",
-                "selectedIconPath": "images/tabBar/tab_btn_message_blue.png"
-            },
-            {
-                "pagePath": "pages/my/wd/wd",
-                "text": "我的",
-                "iconPath": "images/tabBar/tab_btn_my_no.png",
-                "selectedIconPath": "images/tabBar/tab_btn_my_blue.png"
-            }
-        ]
-    },
-    "sitemapLocation": "sitemap.json",
-    "__usePrivacyCheck__": true,
-    "style": "v2",
-    "lazyCodeLoading": "requiredComponents",
-    "permission": {
-        "scope.userLocation": {
-            "desc": "用于在发布或编辑周边信息时辅助选择地点与商家位置"
-        },
-        "scope.camera": {
-            "desc": "用于在发帖或投票时拍照上传图片"
-        }
-    },
-    "useExtendedLib": {
-        "weui": true
+    {
+      "root": "package-post",
+      "name": "post",
+      "pages": [
+        "pages/post/post",
+        "pages/post/select-topic/select-topic",
+        "pages/post/audit-detail/audit-detail"
+      ]
     }
+  ],
+  "preloadRule": {
+    "pages/index/index": {
+      "network": "all",
+      "packages": [
+        "post"
+      ]
+    }
+  },
+  "requiredPrivateInfos": [
+    "chooseLocation",
+    "chooseAddress"
+  ],
+  "window": {
+    "backgroundColor": "#ffffff",
+    "backgroundTextStyle": "dark",
+    "navigationBarBackgroundColor": "#ffffff",
+    "navigationBarTitleText": "天美黑市",
+    "navigationBarTextStyle": "black"
+  },
+  "tabBar": {
+    "color": "#a1a1a1",
+    "selectedColor": "#384f8f",
+    "backgroundColor": "#ffffff",
+    "list": [
+      {
+        "pagePath": "pages/index/index",
+        "text": "首页",
+        "iconPath": "images/tabBar/tab_btn_alumni_no.png",
+        "selectedIconPath": "images/tabBar/tab_btn_alumni_blue.png"
+      },
+      {
+        "pagePath": "pages/message/index/index",
+        "text": "消息",
+        "iconPath": "images/tabBar/tab_btn_message_no.png",
+        "selectedIconPath": "images/tabBar/tab_btn_message_blue.png"
+      },
+      {
+        "pagePath": "pages/my/wd/wd",
+        "text": "我的",
+        "iconPath": "images/tabBar/tab_btn_my_no.png",
+        "selectedIconPath": "images/tabBar/tab_btn_my_blue.png"
+      }
+    ]
+  },
+  "sitemapLocation": "sitemap.json",
+  "__usePrivacyCheck__": true,
+  "style": "v2",
+  "lazyCodeLoading": "requiredComponents",
+  "permission": {
+    "scope.userLocation": {
+      "desc": "用于在发布或编辑周边信息时辅助选择地点与商家位置"
+    },
+    "scope.camera": {
+      "desc": "用于在发帖或投票时拍照上传图片"
+    }
+  },
+  "useExtendedLib": {
+    "weui": true
+  }
 }

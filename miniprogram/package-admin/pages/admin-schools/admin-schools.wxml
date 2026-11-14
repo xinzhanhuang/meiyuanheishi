@@ -1,0 +1,21 @@
+<admin-page-shell title="校区管理中心" subtitle="全平台院校配置" back="{{true}}" bind:back="back">
+  <view class="sc-head"><text class="sc-count">共 {{schools.length}} 所院校</text><button class="sc-create" size="mini" bindtap="openCreate">新建校区</button></view>
+  <view class="sc-loading" wx:if="{{loading}}">正在加载院校…</view>
+  <admin-empty-state wx:elif="{{schools.length === 0}}" icon="🏫" title="暂无院校" desc="点击新建校区开始配置" />
+  <admin-card wx:for="{{schools}}" wx:key="_id">
+    <view class="sc-row">
+      <view class="sc-info">
+        <text class="sc-name">{{item.name}}</text>
+        <text class="sc-id">{{item.schoolId || item.id || item._id}} · {{item.city || '未填写城市'}}</text>
+      </view>
+      <text class="sc-status {{item.status}}">{{item.status === 'active' ? '运营中' : (item.status === 'paused' ? '已暂停' : '筹备中')}}</text>
+    </view>
+    <view class="sc-meta"><text>负责人：{{item.contact || '未填写'}}</text><text>简介：{{item.description || '未填写'}}</text></view>
+    <view class="sc-actions">
+      <button class="sc-btn" size="mini" data-schoolid="{{item.schoolId || item.id || item._id}}" bindtap="openEdit">编辑</button>
+      <button class="sc-btn" size="mini" data-schoolid="{{item.schoolId || item.id || item._id}}" data-status="{{item.status}}" bindtap="toggleStatus">{{item.status === 'active' ? '暂停' : '恢复'}}</button>
+    </view>
+  </admin-card>
+  <admin-school-sheet show="{{schoolModal.show}}" modal="{{schoolModal}}" bind:close="closeSchoolModal" bind:input="onSchoolInput" bind:submit="submitSchoolForm" />
+</admin-page-shell>
+<custom-modal id="custom-modal" />

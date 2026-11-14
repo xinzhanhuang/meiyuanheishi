@@ -1,0 +1,5 @@
+<view class="aes-wrap">
+  <text class="aes-icon">{{icon}}</text>
+  <text class="aes-title">{{title}}</text>
+  <text class="aes-desc" wx:if="{{desc}}">{{desc}}</text>
+</view>

@@ -1,0 +1,7 @@
+.aps-page { min-height: 100vh; padding: 0 20rpx calc(32rpx + env(safe-area-inset-bottom)); box-sizing: border-box; background: #f6f8fb; }
+.aps-top { display: flex; align-items: center; gap: 16rpx; padding: 24rpx 4rpx 20rpx; }
+.aps-back { flex-shrink: 0; font-size: 26rpx; color: #2563eb; font-weight: 600; }
+.aps-title-box { flex: 1; min-width: 0; }
+.aps-title { display: block; font-size: 34rpx; font-weight: 700; color: #0f172a; }
+.aps-subtitle { display: block; margin-top: 4rpx; font-size: 22rpx; color: #94a3b8; }
+.aps-actions { flex-shrink: 0; }

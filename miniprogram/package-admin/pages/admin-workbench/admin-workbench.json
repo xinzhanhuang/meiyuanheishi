@@ -1,0 +1,11 @@
+{
+  "navigationBarTitleText": "管理工作台",
+  "navigationBarBackgroundColor": "#ffffff",
+  "navigationBarTextStyle": "black",
+  "enablePullDownRefresh": true,
+  "usingComponents": {
+    "admin-page-shell": "/components/admin-page-shell/admin-page-shell",
+    "admin-card": "/components/admin-card/admin-card",
+    "admin-empty-state": "/components/admin-empty-state/admin-empty-state"
+  }
+}

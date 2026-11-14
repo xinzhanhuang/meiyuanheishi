@@ -1,0 +1,11 @@
+{
+  "navigationBarTitleText": "全局审计",
+  "navigationBarBackgroundColor": "#ffffff",
+  "navigationBarTextStyle": "black",
+  "usingComponents": {
+    "admin-page-shell": "/components/admin-page-shell/admin-page-shell",
+    "admin-search-bar": "/components/admin-search-bar/admin-search-bar",
+    "admin-empty-state": "/components/admin-empty-state/admin-empty-state",
+    "admin-card": "/components/admin-card/admin-card"
+  }
+}

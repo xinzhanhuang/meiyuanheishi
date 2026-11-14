@@ -1,0 +1,94 @@
+<admin-page-shell title="工作台" subtitle="全平台院校概览">
+  <view class="wb-loading" wx:if="{{loading}}">
+    <view class="wb-spinner"></view>
+    <text>正在加载工作台…</text>
+  </view>
+
+  <admin-empty-state wx:elif="{{error}}" icon="⚠️" title="工作台加载失败" desc="{{error}}" />
+  <button class="wb-retry" wx:if="{{error}}" bindtap="retry">重试</button>
+
+  <block wx:else>
+    <view class="wb-section">
+      <view class="wb-section-head">
+        <text class="wb-section-title">全平台核心数据</text>
+        <text class="wb-section-sub">已开放院校汇总</text>
+      </view>
+      <view class="wb-metrics">
+        <view class="wb-metric"><text class="wb-metric-num">{{metrics.totalUsers}}</text><text class="wb-metric-label">全网总用户</text></view>
+        <view class="wb-metric"><text class="wb-metric-num">{{metrics.todayActiveUsers}}</text><text class="wb-metric-label">今日总活跃</text></view>
+        <view class="wb-metric"><text class="wb-metric-num">{{metrics.totalPosts}}</text><text class="wb-metric-label">全网内容量</text></view>
+        <view class="wb-metric"><text class="wb-metric-num">{{metrics.totalSchools}}</text><text class="wb-metric-label">开通学校数</text></view>
+      </view>
+    </view>
+
+    <view class="wb-section">
+      <view class="wb-section-head">
+        <text class="wb-section-title">今日待办</text>
+        <text class="wb-section-sub">按类型汇总</text>
+      </view>
+      <view class="wb-todo-list">
+        <view class="wb-todo-row" bindtap="openAllTodos"><text class="wb-todo-label">全平台封禁待审</text><text class="wb-todo-count {{todo.bans > 0 ? 'warn' : ''}}">{{todo.bans}} ›</text></view>
+        <view class="wb-todo-row" bindtap="openAllTodos"><text class="wb-todo-label">举报待处理</text><text class="wb-todo-count">{{todo.reports}} ›</text></view>
+        <view class="wb-todo-row" bindtap="openAllTodos"><text class="wb-todo-label">申诉待复议</text><text class="wb-todo-count">{{todo.appeals}} ›</text></view>
+        <view class="wb-todo-row" bindtap="openAllTodos"><text class="wb-todo-label">主持人申请</text><text class="wb-todo-count">{{todo.applications}} ›</text></view>
+        <view class="wb-todo-row" bindtap="openAllTodos"><text class="wb-todo-label">学籍认证待审</text><text class="wb-todo-count">{{todo.campusAuth}} ›</text></view>
+      </view>
+    </view>
+
+    <view class="wb-section">
+      <view class="wb-section-head">
+        <text class="wb-section-title">各院校健康度</text>
+        <text class="wb-section-sub">点击进入院校治理</text>
+      </view>
+      <admin-empty-state wx:if="{{schools.length === 0}}" icon="🏫" title="暂无已开放院校" desc="先在校区管理中心开通学校" />
+      <admin-card wx:for="{{schools}}" wx:key="schoolId" class="wb-school-card" data-schoolid="{{item.schoolId}}" data-name="{{item.name}}" bindtap="openSchool">
+        <view class="wb-school-head">
+          <text class="wb-school-name">🏫 {{item.name}}</text>
+          <text class="wb-school-status {{item.bigHostConflict ? 'danger' : (item.bigHostOnDuty ? 'ok' : 'warn')}}">
+            {{item.bigHostConflict ? '授权异常' : (item.bigHostOnDuty ? '正常' : '大主持空缺')}}
+          </text>
+        </view>
+        <view class="wb-school-metrics">
+          <text>用户 {{item.registeredUsers || 0}}</text>
+          <text>内容 {{item.newPosts7d || 0}}</text>
+          <text>待办 {{(item.pendingReports || 0) + (item.pendingAppeals || 0) + (item.pendingSuggestions || 0)}}</text>
+          <text>小主持 {{item.smallHostCount || 0}}</text>
+        </view>
+        <view class="wb-school-foot"><text class="wb-school-enter">进入该校治理 ›</text></view>
+      </admin-card>
+      <button class="wb-more" wx:if="{{hasMore}}" bindtap="loadMoreSchools">加载更多院校</button>
+    </view>
+
+    <view class="wb-section" wx:if="{{banRequests.length > 0}}">
+      <view class="wb-section-head">
+        <text class="wb-section-title">全平台封禁待审</text>
+        <text class="wb-section-sub">{{pendingBanCount}} 条待处理</text>
+      </view>
+      <view class="wb-ban-card" wx:for="{{banRequests}}" wx:key="_id">
+        <view class="wb-ban-head">
+          <view class="wb-ban-user" data-userid="{{item.targetUserId}}" bindtap="viewUser">
+            <text class="wb-ban-name">{{(item.targetUserInfo && (item.targetUserInfo.nickName || item.targetUserInfo.name)) || '待核查用户'}}</text>
+            <text class="wb-ban-school">{{item.sourceSchoolName || item.sourceSchoolId || '全平台'}}</text>
+          </view>
+          <text class="wb-ban-pill">待审核</text>
+        </view>
+        <text class="wb-ban-reason">违规理由：{{item.reason || '未填写'}}</text>
+        <view class="wb-ban-actions">
+          <button class="wb-btn-danger" size="mini" data-id="{{item._id}}" bindtap="approveBan">批准</button>
+          <button class="wb-btn-sub" size="mini" data-id="{{item._id}}" bindtap="rejectBan">驳回</button>
+        </view>
+      </view>
+    </view>
+
+    <view class="wb-section">
+      <view class="wb-section-head"><text class="wb-section-title">平台工具</text></view>
+      <view class="wb-tools">
+        <view class="wb-tool" bindtap="openAiOperations"><text class="wb-tool-icon">🚀</text><text class="wb-tool-name">AI 社区自运营</text></view>
+        <view class="wb-tool" bindtap="openAudit"><text class="wb-tool-icon">📋</text><text class="wb-tool-name">全局审计</text></view>
+        <view class="wb-tool" bindtap="openSchools"><text class="wb-tool-icon">🏫</text><text class="wb-tool-name">校区管理中心</text></view>
+      </view>
+    </view>
+  </block>
+</admin-page-shell>
+
+<custom-modal id="custom-modal" />
