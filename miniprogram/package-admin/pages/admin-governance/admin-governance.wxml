@@ -179,36 +179,22 @@
     <view class="school-scope-switch" bindtap="openSchoolPicker">切换院校 ›</view>
   </view>
 
-  <!-- 院校切换搜索抽屉 -->
-  <view class="school-picker-mask" wx:if="{{schoolPickerOpen}}" bindtap="closeSchoolPicker" catchtouchmove="true">
-    <view class="school-picker-panel" catchtap="true">
-      <view class="school-picker-header">
-        <text class="school-picker-title">切换院校</text>
-        <text class="school-picker-close" bindtap="closeSchoolPicker">✕</text>
-      </view>
-      <view class="school-picker-search">
-        <text class="school-picker-search-icon">🔍</text>
-        <input class="school-picker-input" placeholder="搜索院校名称或 ID" value="{{schoolPickerKeyword}}" bindinput="inputSchoolPicker" confirm-type="search" placeholder-class="school-picker-placeholder" />
-        <text class="school-picker-clear" wx:if="{{schoolPickerKeyword}}" bindtap="clearSchoolPicker">✕</text>
-      </view>
-      <view class="school-picker-filter" bindtap="toggleSchoolPickerOnlyTodo">
-        <text class="school-picker-filter-label">只看有未处理</text>
-        <view class="school-picker-switch {{schoolPickerOnlyTodo ? 'on' : ''}}"></view>
-      </view>
-      <scroll-view class="school-picker-list" scroll-y="{{true}}" show-scrollbar="{{false}}">
-        <view class="school-picker-item {{primaryScope === 'platform' ? 'active' : ''}}" bindtap="pickSchoolFromPicker" data-schoolid="">
-          <text class="school-picker-item-name">工作台</text>
-          <text class="school-picker-item-count" wx:if="{{hqTotalTodos > 0}}">{{hqTotalTodos}}</text>
-        </view>
-        <view class="school-picker-item {{primaryScope === item.schoolId ? 'active' : ''}}" wx:for="{{schoolPickerList}}" wx:key="schoolId" bindtap="pickSchoolFromPicker" data-schoolid="{{item.schoolId}}">
-          <text class="school-picker-item-name">{{item.name}}</text>
-          <text class="school-picker-item-count" wx:if="{{item.unhandledCount > 0}}">{{item.unhandledCount}}</text>
-        </view>
-        <view class="school-picker-empty" wx:if="{{schoolPickerList.length === 0}}">没有匹配的院校</view>
-        <view class="school-picker-more" wx:if="{{hqHomeHasMore}}" bindtap="loadMoreSchoolsInPicker">加载更多院校</view>
-      </scroll-view>
-    </view>
-  </view>
+  <admin-school-picker-sheet
+    show="{{schoolPickerOpen}}"
+    primary-scope="{{primaryScope}}"
+    current-school-name="{{currentSchoolName}}"
+    hq-total-todos="{{hqTotalTodos}}"
+    keyword="{{schoolPickerKeyword}}"
+    only-todo="{{schoolPickerOnlyTodo}}"
+    list="{{schoolPickerList}}"
+    has-more="{{hqHomeHasMore}}"
+    bind:close="closeSchoolPicker"
+    bind:input="inputSchoolPicker"
+    bind:clear="clearSchoolPicker"
+    bind:toggleonly="toggleSchoolPickerOnlyTodo"
+    bind:pick="pickSchoolFromPicker"
+    bind:more="loadMoreSchoolsInPicker"
+  />
 
   <!-- 二级业务横向栏 (选中具体学校时展示，或者单校大主持/小主持展示) -->
   <scroll-view class="nav-tabs-scroll secondary-nav-scroll {{isHq ? 'has-primary-scope' : ''}}" scroll-x="true" enable-flex="true" scroll-with-animation="true" show-scrollbar="false" wx:if="{{!isHq || primaryScope !== 'platform'}}">

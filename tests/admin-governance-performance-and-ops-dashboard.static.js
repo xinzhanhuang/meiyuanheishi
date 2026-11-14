@@ -76,7 +76,8 @@ test('管理后台性能与运营大盘优化验证', async (t) => {
     // 严格未处理待办口径：仅统计真正需要管理员人工处理的未决待办（吹哨建议 + 申诉复议 + 招募申请）
     // 严禁将内容整治(已下架历史帖子 hiddenPostsCount)计入学校红点数字！
     assert.ok(js.includes('s.unhandledCount = pSuggestions + pReports + pAppeals + pApplications + pCampusAuth'), '学校待办总数包含普通举报、吹哨、申诉、申请与学籍')
-    assert.ok(wxml.includes('wx:if="{{item.unhandledCount > 0}}"'), 'WXML 仅当存在未处理工单时才展示 scope-badge 红点')
+    const pickerWxml = fs.readFileSync(path.resolve(__dirname, '../miniprogram/components/admin-school-picker-sheet/admin-school-picker-sheet.wxml'), 'utf8')
+    assert.ok(pickerWxml.includes('wx:if="{{item.unhandledCount > 0}}"'), '抽屉仅当存在未处理工单时才展示红点')
 
     // 二级业务子板块待办红点规则：内容治理不亮红点；待办板块有数据才亮，空数据绝不虚假亮红点
     assert.ok(!wxml.includes('hiddenPostsCount > 0') || !wxml.includes('hiddenPosts.length > 0'), '内容治理已下架历史库不显示待办红点')

@@ -40,7 +40,7 @@ const {
   readAppealedRestriction, createAppeal, getMyRestrictions, listMyAppeals,
   handleAppealsAction, checkRestriction, listUsers
 } = user
-const { dashboard, getHqHome, trackGrowthEvent, getOperationsDashboard } = ops
+const { dashboard, getHqHome, getAdminTodoSummary, trackGrowthEvent, getOperationsDashboard } = ops
 const { getHostApplicationManager, getCampusAuthGovernance, getCommentGovernance } = managers
 
 managers.configure({ activeHostGrants, applyHostGrantInTx })
@@ -96,6 +96,7 @@ async function main(event = {}, context) {
   if (action === 'listCampusAuthTodos') return getCampusAuthGovernance().listCampusAuthTodos(event, actor, roleRecords, requestId)
   if (action === 'reviewCampusAuth') return getCampusAuthGovernance().reviewCampusAuth(event, actor, roleRecords, requestId)
   if (action === 'getHqHome') return getHqHome(event, actor, roleRecords, requestId)
+  if (action === 'getAdminTodoSummary') return getAdminTodoSummary(event, actor, roleRecords, requestId)
   if (action === 'getOperationsDashboard') {
     return getOperationsDashboard(event, actor, roleRecords, requestId)
   }
@@ -973,8 +974,13 @@ async function main(event = {}, context) {
       if (denied) return fail(denied, '无权查看该学校日志', requestId)
     } else if (!permission(role.role, 'listLogs')) return fail('PERMISSION_DENIED', '无权查看日志', requestId)
     const where = role.role === 'hq_admin' && !schoolId ? {} : { schoolId }
-    const result = await db.collection('admin_logs').where(where).orderBy('createdAt', 'desc').limit(Math.min(Math.max(Number(event.limit) || 100, 1), 100)).get()
-    return ok({ logs: (result.data || []).map(safe) }, requestId)
+    const skip = Math.max(Number(event.skip) || 0, 0)
+    const limit = Math.min(Math.max(Number(event.limit) || 20, 1), 100)
+    const result = await db.collection('admin_logs').where(where).orderBy('createdAt', 'desc').skip(skip).limit(limit).get()
+    const totalRes = await db.collection('admin_logs').where(where).count().catch(() => ({ total: 0 }))
+    const total = totalRes.total || 0
+    const logs = (result.data || []).map(safe)
+    return ok({ logs, total, hasMore: total > 0 ? skip + logs.length < total : logs.length >= limit }, requestId)
   }
 
   if (action === 'listGlobalBanRequests') {

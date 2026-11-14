@@ -217,3 +217,36 @@
 - 当前工作区干净，可以直接进入发布验收。
 
 发布操作见 [ADMIN_RELEASE_CHECKLIST.md](ADMIN_RELEASE_CHECKLIST.md)。
+
+---
+
+## 8. 收尾迭代执行记录（2026-11-14 晚）
+
+本轮已处理三项审计问题：
+
+### 8.1 全平台待办聚合
+
+- 新增 `adminAction.getAdminTodoSummary`，总部权限校验。
+- 工作台优先使用全平台汇总，接口不可用时仍回退旧口径。
+- 覆盖：全平台封禁、帖子/评论举报、申诉、主持人申请、学籍认证。
+
+### 8.2 全局审计分页
+
+- `listLogs` 支持 `skip/limit`，返回 `total/hasMore`。
+- 新增 `adminService.listLogsPage`。
+- 审计页支持「加载更多日志」，不再固定最多 100 条。
+
+### 8.3 治理页单体收敛（第一步）
+
+- 将院校搜索抽屉从 `admin-governance.wxml` 抽为 `admin-school-picker-sheet` 组件。
+- 页面 WXML 从 1533 行降至 1519 行。
+- 组件保留原搜索、只看待办、选择院校、加载更多交互。
+- 该页仍偏大，后续继续按 Tab/区块拆分。
+
+### 8.4 仍未做
+
+- `admin-governance` 完整拆分。
+- 228 处 `!important` 与 34 组重复选择器清理。
+- 历史死样式清除（按计划放到最后）。
+
+当前基线：行为 1060 + 静态 215 全过。

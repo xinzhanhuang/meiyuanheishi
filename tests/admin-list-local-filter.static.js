@@ -24,6 +24,7 @@ test('管理端其余列表支持本地关键词过滤', () => {
 test('管理端搜索统一为同一模板与交互', () => {
   assert.ok((wxml.match(/<admin-search-bar/g) || []).length >= 7, '所有列表使用统一搜索组件')
   assert.ok(fs.existsSync(path.join(__dirname, '../miniprogram/components/admin-search-bar/admin-search-bar.wxss')), '统一搜索组件样式')
-  assert.ok(wxml.includes('school-picker-search'), '院校抽屉搜索样式与列表一致')
-  assert.ok(wxml.includes('clearSchoolPicker'), '院校搜索支持一键清空')
+  const picker = fs.readFileSync(path.join(__dirname, '../miniprogram/components/admin-school-picker-sheet/admin-school-picker-sheet.wxml'), 'utf8')
+  assert.ok(picker.includes('school-picker-search'), '院校抽屉搜索样式与列表一致')
+  assert.ok(wxml.includes('bind:clear="clearSchoolPicker"'), '院校搜索支持一键清空')
 })

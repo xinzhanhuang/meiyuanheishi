@@ -6,6 +6,7 @@ const { V2_CONTENT_ACTIONS } = base
 const ROLE_REQUIRED_ACTIONS = [
   'getContext',
   'getHqHome',
+  'getAdminTodoSummary',
   'getOperationsDashboard',
   'listHostGrants',
   'appointHost',

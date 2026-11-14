@@ -48,7 +48,8 @@ module.exports = ({ adminService }) => ({
   },
 
   pickSchoolFromPicker(e) {
-    const schoolId = e && e.currentTarget && e.currentTarget.dataset && e.currentTarget.dataset.schoolid
+    const schoolId = (e && e.detail && e.detail.schoolId) ||
+      (e && e.currentTarget && e.currentTarget.dataset && e.currentTarget.dataset.schoolid)
     this.setData({ schoolPickerOpen: false })
     if (!schoolId) {
       this.selectPrimaryScope({ currentTarget: { dataset: { scope: 'platform' } } })

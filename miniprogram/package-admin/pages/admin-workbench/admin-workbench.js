@@ -44,22 +44,32 @@ Page({
   async loadAll() {
     this.setData({ loading: true, error: '' })
     try {
-      const [home, dash, bans] = await Promise.all([
+      const [home, dash, bans, todoSummary] = await Promise.all([
         adminService.getHqHome(0).catch(() => ({ schools: [] })),
         typeof adminService.getOperationsDashboard === 'function'
           ? adminService.getOperationsDashboard().catch(() => null)
           : Promise.resolve(null),
-        adminService.listGlobalBanRequests().catch(() => [])
+        adminService.listGlobalBanRequests().catch(() => []),
+        typeof adminService.getAdminTodoSummary === 'function'
+          ? adminService.getAdminTodoSummary().catch(() => null)
+          : Promise.resolve(null)
       ])
       const schools = (home && home.schools) || []
       const overview = (dash && dash.overview) || {}
-      const todo = {
+      const fallbackTodo = {
         bans: (bans || []).filter(item => item && item.status === 'pending').length,
         reports: schools.reduce((sum, s) => sum + (Number(s.pendingReports) || 0), 0),
         appeals: schools.reduce((sum, s) => sum + (Number(s.pendingAppeals) || 0), 0),
         applications: schools.reduce((sum, s) => sum + (Number(s.pendingApplications) || 0), 0),
         campusAuth: schools.reduce((sum, s) => sum + (Number(s.pendingCampusAuth) || 0), 0)
       }
+      const todo = todoSummary ? {
+        bans: Number(todoSummary.bans) || 0,
+        reports: Number(todoSummary.reports) || 0,
+        appeals: Number(todoSummary.appeals) || 0,
+        applications: Number(todoSummary.applications) || 0,
+        campusAuth: Number(todoSummary.campusAuth) || 0
+      } : fallbackTodo
       const pendingBans = (bans || []).filter(item => item && item.status === 'pending')
       this.setData({
         loading: false,

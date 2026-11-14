@@ -1,0 +1,151 @@
+/* 院校搜索抽屉 */
+.school-picker-mask {
+  position: fixed;
+  top: 0;
+  right: 0;
+  bottom: 0;
+  left: 0;
+  z-index: 999;
+  display: flex;
+  align-items: flex-end;
+  background: rgba(15, 23, 42, 0.45);
+}
+
+.school-picker-panel {
+  display: flex;
+  flex-direction: column;
+  width: 100%;
+  max-height: 72vh;
+  padding: 24rpx 28rpx calc(24rpx + env(safe-area-inset-bottom));
+  background: #ffffff;
+  border-radius: 28rpx 28rpx 0 0;
+  box-sizing: border-box;
+}
+
+.school-picker-header {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+}
+
+.school-picker-title {
+  font-size: 32rpx;
+  font-weight: 700;
+  color: #0f172a;
+}
+
+.school-picker-close {
+  padding: 8rpx 12rpx;
+  font-size: 32rpx;
+  color: #94a3b8;
+}
+
+.school-picker-input {
+  height: 80rpx;
+  margin-top: 20rpx;
+  padding: 0 24rpx;
+  font-size: 28rpx;
+  background: #f1f5f9;
+  border-radius: 16rpx;
+}
+
+.school-picker-placeholder {
+  color: #94a3b8;
+}
+
+.school-picker-filter {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  height: 76rpx;
+  margin-top: 8rpx;
+}
+
+.school-picker-filter-label {
+  font-size: 26rpx;
+  color: #475569;
+}
+
+.school-picker-switch {
+  position: relative;
+  width: 72rpx;
+  height: 40rpx;
+  background: #e2e8f0;
+  border-radius: 20rpx;
+  transition: background 0.2s ease;
+}
+
+.school-picker-switch::after {
+  content: '';
+  position: absolute;
+  top: 4rpx;
+  left: 4rpx;
+  width: 32rpx;
+  height: 32rpx;
+  background: #ffffff;
+  border-radius: 50%;
+  transition: transform 0.2s ease;
+}
+
+.school-picker-switch.on {
+  background: #2563eb;
+}
+
+.school-picker-switch.on::after {
+  transform: translateX(32rpx);
+}
+
+.school-picker-list {
+  flex: 1;
+  min-height: 200rpx;
+  max-height: 52vh;
+  margin-top: 16rpx;
+}
+
+.school-picker-item {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  height: 96rpx;
+  padding: 0 8rpx;
+  border-bottom: 1rpx solid #f1f5f9;
+}
+
+.school-picker-item.active {
+  background: #eff6ff;
+  border-radius: 12rpx;
+}
+
+.school-picker-item-name {
+  font-size: 30rpx;
+  color: #0f172a;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+.school-picker-item-count {
+  font-size: 24rpx;
+  font-weight: 700;
+  color: #ef4444;
+}
+
+.school-picker-empty {
+  padding: 40rpx 0;
+  font-size: 26rpx;
+  color: #94a3b8;
+  text-align: center;
+}
+
+.school-picker-more {
+  padding: 24rpx 0;
+  font-size: 26rpx;
+  color: #2563eb;
+  text-align: center;
+}
+
+
+.school-picker-search { position: relative; display: flex; align-items: center; margin-top: 20rpx; }
+.school-picker-search .school-picker-input { flex: 1; margin-top: 0; padding-left: 64rpx; padding-right: 56rpx; }
+.school-picker-search-icon { position: absolute; left: 22rpx; font-size: 26rpx; color: #94a3b8; z-index: 1; }
+.school-picker-clear { position: absolute; right: 18rpx; padding: 8rpx; color: #94a3b8; font-size: 24rpx; z-index: 1; }

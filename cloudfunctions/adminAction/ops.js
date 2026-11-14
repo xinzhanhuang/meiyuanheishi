@@ -127,6 +127,44 @@ async function getHqHome(event, actor, roleRecords, requestId) {
   return ok({ schools, hasMore: rows.length > limit, nextSkip: skip + schools.length }, requestId)
 }
 
+async function getAdminTodoSummary(event, actor, roleRecords, requestId) {
+  const context = v2Context(roleRecords || [], actor.userId, '')
+  if (!context.isHqAdmin) return fail('PERMISSION_DENIED', '仅总部可查看全平台待办', requestId)
+  const safeCount = (collectionName, query) => {
+    try {
+      return db.collection(collectionName).where(query).count().catch(() => ({ total: 0 }))
+    } catch (_) {
+      return Promise.resolve({ total: 0 })
+    }
+  }
+  let pendingPostReportsQuery = { 'ss_xx.jubao.1': _.gt(0) }
+  if (typeof _.or === 'function') {
+    pendingPostReportsQuery = _.and([
+      { 'ss_xx.jubao.1': _.gt(0) },
+      _.or([
+        { 'ss_xx.reportStatus': typeof _.exists === 'function' ? _.exists(false) : null },
+        { 'ss_xx.reportStatus': null },
+        { 'ss_xx.reportStatus': 'pending' }
+      ])
+    ])
+  }
+  const [bans, postReports, commentReports, appeals, applications, campusAuth] = await Promise.all([
+    safeCount('moderation_requests', { type: 'global_ban', status: 'pending' }),
+    safeCount('ss', pendingPostReportsQuery),
+    safeCount('comment_reports', { status: 'pending' }),
+    safeCount('appeals', { status: 'pending' }),
+    safeCount('host_applications', { status: 'pending' }),
+    safeCount('campus_auth', { status: 'pending' })
+  ])
+  return ok({
+    bans: bans.total || 0,
+    reports: (postReports.total || 0) + (commentReports.total || 0),
+    appeals: appeals.total || 0,
+    applications: applications.total || 0,
+    campusAuth: campusAuth.total || 0
+  }, requestId)
+}
+
 async function trackGrowthEvent(event, actor, requestId) {
   const schoolId = text(event.schoolId, 64) || (actor && actor.schoolId) || ''
   const source = text(event.source, 64) || 'direct'
@@ -392,4 +430,4 @@ async function getOperationsDashboard(event, actor, roleRecords, requestId) {
   return ok(Object.assign({ view: 'big_host', role: 'big_host' }, schoolDetail), requestId)
 }
 
-module.exports = { dashboard, getHqHome, trackGrowthEvent, getOperationsDashboard }
+module.exports = { dashboard, getHqHome, getAdminTodoSummary, trackGrowthEvent, getOperationsDashboard }

@@ -1,0 +1,29 @@
+<view class="school-picker-mask" wx:if="{{show}}" bindtap="close" catchtouchmove="true">
+  <view class="school-picker-panel" catchtap="noop">
+    <view class="school-picker-header">
+      <text class="school-picker-title">切换院校</text>
+      <text class="school-picker-close" bindtap="close">✕</text>
+    </view>
+    <view class="school-picker-search">
+      <text class="school-picker-search-icon">🔍</text>
+      <input class="school-picker-input" placeholder="搜索院校名称或 ID" value="{{keyword}}" bindinput="onInput" confirm-type="search" placeholder-class="school-picker-placeholder" />
+      <text class="school-picker-clear" wx:if="{{keyword}}" bindtap="clear">✕</text>
+    </view>
+    <view class="school-picker-filter" bindtap="toggleOnly">
+      <text class="school-picker-filter-label">只看有未处理</text>
+      <view class="school-picker-switch {{onlyTodo ? 'on' : ''}}"></view>
+    </view>
+    <scroll-view class="school-picker-list" scroll-y="{{true}}" show-scrollbar="{{false}}">
+      <view class="school-picker-item {{primaryScope === 'platform' ? 'active' : ''}}" bindtap="pick" data-schoolid="">
+        <text class="school-picker-item-name">工作台</text>
+        <text class="school-picker-item-count" wx:if="{{hqTotalTodos > 0}}">{{hqTotalTodos}}</text>
+      </view>
+      <view class="school-picker-item {{primaryScope === item.schoolId ? 'active' : ''}}" wx:for="{{list}}" wx:key="schoolId" bindtap="pick" data-schoolid="{{item.schoolId}}">
+        <text class="school-picker-item-name">{{item.name}}</text>
+        <text class="school-picker-item-count" wx:if="{{item.unhandledCount > 0}}">{{item.unhandledCount}}</text>
+      </view>
+      <view class="school-picker-empty" wx:if="{{list.length === 0}}">没有匹配的院校</view>
+      <view class="school-picker-more" wx:if="{{hasMore}}" bindtap="loadMore">加载更多院校</view>
+    </scroll-view>
+  </view>
+</view>

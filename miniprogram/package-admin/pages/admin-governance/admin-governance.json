@@ -14,6 +14,7 @@
     "admin-assessment-rules": "/components/admin-assessment-rules/admin-assessment-rules",
     "admin-sample-sheet": "/components/admin-sample-sheet/admin-sample-sheet",
     "admin-announcement-sheet": "/components/admin-announcement-sheet/admin-announcement-sheet",
-    "admin-school-sheet": "/components/admin-school-sheet/admin-school-sheet"
+    "admin-school-sheet": "/components/admin-school-sheet/admin-school-sheet",
+    "admin-school-picker-sheet": "/components/admin-school-picker-sheet/admin-school-picker-sheet"
   }
 }

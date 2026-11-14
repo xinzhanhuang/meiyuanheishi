@@ -1,3 +1,4 @@
+@import "../../../components/admin-school-picker-sheet/admin-school-picker-sheet.wxss";
 @import "../../../components/admin-school-sheet/admin-school-sheet.wxss";
 @import "../../../components/admin-announcement-sheet/admin-announcement-sheet.wxss";
 

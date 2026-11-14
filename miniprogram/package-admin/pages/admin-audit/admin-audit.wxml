@@ -22,6 +22,10 @@
         </view>
       </view>
     </admin-card>
+    <view class="au-load-more" wx:if="{{logsHasMore}}" bindtap="loadMoreLogs">
+      <admin-loading wx:if="{{loadingMore}}" compact text="加载中…" />
+      <text wx:else>加载更多日志</text>
+    </view>
   </block>
 </admin-page-shell>
 <custom-modal id="custom-modal" />
