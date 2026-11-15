@@ -578,6 +578,9 @@ async function main(event = {}, context) {
     if (duplicate) return ok(Object.assign({}, duplicate, { duplicate: true }), requestId)
     const before = { reportStatus: found.post.ss_xx && found.post.ss_xx.reportStatus }
     const after = { reportStatus: decision }
+    const postActorRole = (role && role.role === 'hq_admin')
+      ? { role: 'hq_admin' }
+      : (roleForSchool(role, realSchoolId) || { role: 'big_host' })
     const result = { postId: found.post._id, reportStatus: decision, schoolId: realSchoolId }
     const reasonText = text(event.reason, 500)
     const now = Date.now()
@@ -587,7 +590,7 @@ async function main(event = {}, context) {
         updateData.status = 'hidden'
         updateData.moderationStatus = 'hidden'
         updateData.moderationSource = 'host_action'
-        updateData.hostHiddenByRole = actorRole.role
+        updateData.hostHiddenByRole = postActorRole.role
         updateData.hostHiddenByUserId = actor.userId
         updateData.moderationReasonPublic = reasonText
         updateData.moderatedAt = now
