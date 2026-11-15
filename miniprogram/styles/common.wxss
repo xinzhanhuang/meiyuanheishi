@@ -1472,8 +1472,8 @@ scroll-view.ui-sheet-body {
   position: relative;
   z-index: 10;
   width: 84%;
-  min-height: 380rpx;
   max-height: 80vh;
+  overflow-y: auto;
   background: #ffffff !important;
   background-color: #ffffff !important;
   border-radius: 32rpx !important;
@@ -1618,8 +1618,8 @@ scroll-view.ui-sheet-body {
 .create-mask-btn {
   flex: 1;
   width: 47% !important;
-  height: 84rpx;
-  line-height: 84rpx;
+  height: 80rpx;
+  line-height: 1;
   border-radius: 18rpx;
   font-size: 30rpx;
   font-weight: 600;

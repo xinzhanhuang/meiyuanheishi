@@ -33,7 +33,7 @@
 /* 2. 形态 1：居中对话框 (Center Dialog) */
 .custom-dialog-container {
   position: absolute;
-  top: 45%;
+  top: 50%;
   left: 50%;
   transform: translate(-50%, -50%) scale(0.92);
   width: 600rpx;
@@ -52,7 +52,6 @@
 .custom-dialog-card {
   background-color: #ffffff;
   border-radius: 28rpx;
-  min-height: 380rpx;
   max-height: 80vh;
   overflow: hidden;
   box-shadow: 0 16rpx 48rpx rgba(0, 0, 0, 0.16);
@@ -75,6 +74,9 @@
 .custom-dialog-body {
   padding: 16rpx 44rpx 36rpx 44rpx;
   text-align: center;
+  overflow-y: auto;
+  flex: 1;
+  min-height: 0;
 }
 
 .custom-dialog-content {
@@ -105,14 +107,18 @@
 .custom-dialog-footer {
   display: flex;
   border-top: 1rpx solid #e5e7eb;
+  flex-shrink: 0;
 }
 
 .custom-dialog-btn {
   flex: 1;
-  height: 96rpx;
-  line-height: 96rpx;
+  height: 80rpx;
+  line-height: 1;
+  display: flex;
+  align-items: center;
+  justify-content: center;
   text-align: center;
-  font-size: 32rpx;
+  font-size: 28rpx;
   font-weight: 500;
   transition: background-color 0.15s;
 }
