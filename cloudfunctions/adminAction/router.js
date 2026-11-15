@@ -586,6 +586,9 @@ async function main(event = {}, context) {
       if (decision === 'resolved') {
         updateData.status = 'hidden'
         updateData.moderationStatus = 'hidden'
+        updateData.moderationSource = 'host_action'
+        updateData.hostHiddenByRole = actorRole.role
+        updateData.hostHiddenByUserId = actor.userId
         updateData.moderationReasonPublic = reasonText
         updateData.moderatedAt = now
       }

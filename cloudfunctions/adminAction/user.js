@@ -30,6 +30,7 @@ function appealPostDecision(post) {
     moderationSource: post && post.moderationSource || null,
     moderatorUserId: post && (post.hostHiddenByUserId || detail.hostHiddenByUserId) || null,
     moderatedAt: post && post.moderatedAt || null,
+    reportStatus: detail.reportStatus || null,
     reportCount: Number(Array.isArray(detail.jubao) && detail.jubao[1]) || 0
   }
 }
@@ -560,7 +561,10 @@ async function handleAppealsAction(event, actor, role, roleRecords, requestId, a
     const hostSource = (source === 'host_action' || source === 'small_host_suggestion') &&
       ['big_host', 'hq_admin'].includes(postToRestore.hostHiddenByRole)
     const reportSource = currentDecision.reportCount >= 10 && source === 'report_threshold'
-    if (!hostSource && !reportSource)
+    // 兼容修复前的举报下架记录：旧版 resolveReport 没有写 moderationSource，
+    // 但会写 ss_xx.reportStatus='resolved'。总部可凭该处置痕迹人工恢复。
+    const legacyReportSource = isHqAdmin && !source && currentDecision.reportStatus === 'resolved'
+    if (!hostSource && !reportSource && !legacyReportSource)
       return fail('MANUAL_REVIEW_REQUIRED', '隐藏来源不明确，须由总部人工核实', requestId)
     if (!isHqAdmin && postToRestore.hostHiddenByRole === 'hq_admin') {
       return fail('PERMISSION_DENIED', '总部管理员隐藏的帖子须由总部恢复', requestId)
@@ -616,7 +620,8 @@ async function handleAppealsAction(event, actor, role, roleRecords, requestId, a
               status: 'active', moderationStatus: 'active',
               hostHiddenByRole: null, hostHiddenByUserId: null,
               moderationSource: null, moderationReasonPublic: null,
-              restoredAt: now, updatedAt: now
+              restoredAt: now, updatedAt: now,
+              'ss_xx.isModeratedHidden': false, 'ss_xx.moderationNotice': ''
             }
           })
         }

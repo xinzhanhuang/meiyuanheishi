@@ -531,6 +531,25 @@ test('P0-4 帖子处理状态变化及来源不明时不自动恢复', async () 
   assert.equal(appeal.status, 'pending')
 })
 
+test('P0-4 举报下架旧记录缺少 moderationSource 时总部仍可恢复', async () => {
+  posts[0].moderationSource = null
+  posts[0].hostHiddenByRole = null
+  posts[0].hostHiddenByUserId = null
+  posts[0].moderatedAt = 1699999999000
+  posts[0].ss_xx.reportStatus = 'resolved'
+  const appeal = addPendingPostAppeal({ originalModeratorUserId: null, postDecision: {
+    schoolId: 'A', authorId: 'author-user', status: 'hidden', moderationStatus: 'hidden',
+    moderationSource: null, moderatorUserId: null, moderatedAt: 1699999999000,
+    reportStatus: 'resolved', reportCount: 0
+  } })
+  openid = 'hq-openid'
+  const result = await admin.main({ action: 'processAppeal', appealId: appeal._id,
+    status: 'approved', reason: '举报下架复核通过' })
+  assert.equal(result.success, true)
+  assert.equal(appeal.status, 'approved')
+  assert.equal(posts[0].status, 'active')
+})
+
 test('P0-4 两次并发裁决仅一次成功，日志只有一条', async () => {
   const appeal = addPendingPostAppeal()
   openid = 'hq-openid'

@@ -63,3 +63,12 @@ test('首页列表在进入 WXML 前过滤缺失 ss_xx 的脏数据', () => {
   assert.ok(js.includes("item.ss_xx.tp = Array.isArray(item.ss_xx.tp)"), '应兜底图片数组')
   assert.ok(js.includes("item.ss_xx.huifunr = Array.isArray(item.ss_xx.huifunr)"), '应兜底评论数组')
 })
+
+
+test('举报下架写入可追溯的隐藏来源，支持后续申诉恢复', () => {
+  const router = read('cloudfunctions/adminAction/router.js')
+  const user = read('cloudfunctions/adminAction/user.js')
+  assert.ok(router.includes("updateData.moderationSource = 'host_action'"), '举报下架应写隐藏来源')
+  assert.ok(router.includes('updateData.hostHiddenByRole = actorRole.role'), '举报下架应写处理角色')
+  assert.ok(user.includes('legacyReportSource'), '总部应兼容旧举报下架记录恢复')
+})
