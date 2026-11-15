@@ -52,7 +52,7 @@
 .custom-dialog-card {
   background-color: #ffffff;
   border-radius: 28rpx;
-  max-height: 80vh;
+  max-height: var(--ui-dialog-max-height, 80vh);
   overflow: hidden;
   box-shadow: 0 16rpx 48rpx rgba(0, 0, 0, 0.16);
   display: flex;

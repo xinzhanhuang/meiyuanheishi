@@ -31,7 +31,7 @@ test('首页与帖子昵称单行省略', () => {
 test('居中弹窗与创建马甲弹窗高度统一', () => {
   const custom = read('miniprogram/components/custom-modal/custom-modal.wxss')
   const common = read('miniprogram/styles/common.wxss')
-  assert.ok(/\.custom-dialog-card[^}]*max-height: 80vh/.test(custom), '居中弹窗应限制最大高度')
+  assert.ok(/\.custom-dialog-card[^}]*max-height: var\(--ui-dialog-max-height/.test(custom), '居中弹窗应使用统一高度 token')
   assert.equal(/\.custom-dialog-card[^}]*min-height/.test(custom), false, '居中弹窗不应强制最小高度')
   assert.equal(/\.create-mask-modal-dialog[^}]*min-height/.test(common), false, '马甲弹窗不应强制最小高度')
   assert.ok(/\.custom-dialog-btn[^}]*height: 80rpx/.test(custom), '居中弹窗按钮应为 80rpx')

@@ -14,6 +14,9 @@ page {
   /* 弹窗动效统一令牌：所有遮罩/面板的出入场时长与缓动 */
   --ui-popup-duration: 240ms;
   --ui-popup-ease: cubic-bezier(0.22, 1, 0.36, 1);
+  /* 弹窗高度统一入口：非半屏弹窗 / 半屏抽屉 */
+  --ui-dialog-max-height: 80vh;
+  --ui-sheet-max-height: 84vh;
   --ui-primary-hover: #2e4178;     /* 主色按下态/强调态 */
   --ui-primary-light: #eef2fa;     /* 主色浅底色 (Tag/轻量高亮) */
   --color-primary: var(--ui-primary, #384f8f);
