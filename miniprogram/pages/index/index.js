@@ -534,13 +534,20 @@ Page({
       const currentSchoolId = app.getCurrentSchoolId ? app.getCurrentSchoolId() : app.currentSchool && app.currentSchool.id
       if (currentSchoolId !== schoolId) return null
       if (post) {
+        if (!post.ss_xx || typeof post.ss_xx !== 'object') {
+          this.setData({ homePinPost: null })
+          return null
+        }
         post.isFavorite = post.isFavorite !== undefined ? !!post.isFavorite : false
         const isMazhu = post.bookmarked !== undefined ? !!post.bookmarked : !!post.isMazhu
         post.bookmarked = isMazhu
         post.isMazhu = isMazhu
-        if (post.ss_xx && Array.isArray(post.ss_xx.tp) && !Array.isArray(post.ss_xx.tp2)) {
-          post.ss_xx.tp2 = post.ss_xx.tp.map(() => ({ loaded: false }))
-        }
+        post.ss_xx.tp = Array.isArray(post.ss_xx.tp) ? post.ss_xx.tp : []
+        post.ss_xx.huifunr = Array.isArray(post.ss_xx.huifunr) ? post.ss_xx.huifunr : []
+        post.ss_xx.dianzanid = Array.isArray(post.ss_xx.dianzanid) ? post.ss_xx.dianzanid : []
+        post.ss_xx.tp2 = Array.isArray(post.ss_xx.tp2)
+          ? post.ss_xx.tp2
+          : post.ss_xx.tp.map(() => ({ loaded: false }))
       }
       this.setData({ homePinPost: post })
       if (post && Number(post.homePinnedUntil) > Date.now()) {

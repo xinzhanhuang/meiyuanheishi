@@ -7,7 +7,7 @@ Component({
     properties: {
         item: {
             type: Object,
-            value: {},
+            value: { ss_xx: { tp: [], tp2: [], huifunr: [], dianzanid: [] } },
             observer(newVal) {
                 if (newVal && newVal.ss_xx && Array.isArray(newVal.ss_xx.tp) && !Array.isArray(newVal.ss_xx.tp2)) {
                     newVal.ss_xx.tp2 = newVal.ss_xx.tp.map(() => ({ loaded: false }))
@@ -181,9 +181,9 @@ Component({
         // Handle image preview
         previewImg: function (e) {
             var dataset = e.currentTarget.dataset;
-            var tp = dataset.tp; // [index, all_images]
-            var index = tp[0];
-            var images = tp[1];
+            var tp = dataset.tp; // 兼容旧 [index, all_images]
+            var index = Array.isArray(tp) ? tp[0] : (Number(dataset.tpIndex) || 0);
+            var images = Array.isArray(tp) ? tp[1] : (dataset.tpImages || []);
 
             wx.previewImage({
                 current: images[index],

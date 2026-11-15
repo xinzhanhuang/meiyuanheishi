@@ -1,6 +1,6 @@
 <wxs module="tools" src="/utils/filter.wxs" />
 
-<view class="B" bindtap="onItemTap">
+<view class="B" wx:if="{{item && item.ss_xx && item._id}}" bindtap="onItemTap">
   <!-- 非派单帖子活动结束背景水印 -->
   <view wx:if="{{item.ss_xx.isover && !item.ss_xx.orderdetail.openlocationtitle}}" class="activity-over-watermark">活动结束</view>
 
@@ -107,14 +107,14 @@
     <view class="B23" wx:if="{{!item.ss_xx.tuswiper && item.ss_xx.tp && item.ss_xx.tp.length > 0}}">
       <!-- 第一种 -->
       <view wx:if="{{item.ss_xx.tp.length==1}}" class="img1 single-img-container">
-        <image catchtap="previewImg" data-tp="{{[0,item.ss_xx.tp]}}" hidden="{{!item.ss_xx.tp2 || !item.ss_xx.tp2[0] || !item.ss_xx.tp2[0].loaded}}" src="{{item.ss_xx.tp[0]}}" class="single-img" mode="heightFix" bindload="imageOnLoad2" binderror="imageOnLoadError" data-index0="{{index}}" data-index1="{{0}}"></image>
+        <image catchtap="previewImg" data-tp-index="{{0}}" data-tp-images="{{item.ss_xx.tp}}" hidden="{{!item.ss_xx.tp2 || !item.ss_xx.tp2[0] || !item.ss_xx.tp2[0].loaded}}" src="{{item.ss_xx.tp[0]}}" class="single-img" mode="heightFix" bindload="imageOnLoad2" binderror="imageOnLoadError" data-index0="{{index}}" data-index1="{{0}}"></image>
         <image lazy-load="true" src="{{'/images/loading8.gif'}}" wx:if="{{!item.ss_xx.tp2 || !item.ss_xx.tp2[0] || !item.ss_xx.tp2[0].loaded}}" mode="widthFix" class="loading-img-small"></image>
       </view>
 
       <!-- 大于4张 -->
       <view wx:if="{{item.ss_xx.tp.length>1 && item.ss_xx.tp.length!=4}}" class="img2 multi-img-container">
         <view class="xunhuan multi-img-item" wx:for="{{item.ss_xx.tp}}" wx:key="index" wx:for-item="item1" wx:for-index="index1">
-          <image catchtap="previewImg" data-tp="{{[index1,item.ss_xx.tp]}}" hidden="{{!item.ss_xx.tp2 || !item.ss_xx.tp2[0] || !item.ss_xx.tp2[0].loaded}}" src="{{item1}}" class="multi-img" mode="aspectFill" bindload="imageOnLoad2" binderror="imageOnLoadError" data-index0="{{index}}" data-index1="{{index1}}"></image>
+          <image catchtap="previewImg" data-tp-index="{{index1}}" data-tp-images="{{item.ss_xx.tp}}" hidden="{{!item.ss_xx.tp2 || !item.ss_xx.tp2[0] || !item.ss_xx.tp2[0].loaded}}" src="{{item1}}" class="multi-img" mode="aspectFill" bindload="imageOnLoad2" binderror="imageOnLoadError" data-index0="{{index}}" data-index1="{{index1}}"></image>
           <image lazy-load="true" src="{{'/images/loading8.gif'}}" wx:if="{{!item.ss_xx.tp2 || !item.ss_xx.tp2[0] || !item.ss_xx.tp2[0].loaded}}" class="loading-img-multi" mode="aspectFill"></image>
         </view>
       </view>
@@ -122,7 +122,7 @@
       <!-- 图片=4张 -->
       <view wx:if="{{item.ss_xx.tp.length==4}}" class="img2 multi-img-container grid-2x2">
         <view class="xunhuan multi-img-item-4" wx:for="{{item.ss_xx.tp}}" wx:key="index" wx:for-item="item1" wx:for-index="index1">
-          <image catchtap="previewImg" data-tp="{{[index1,item.ss_xx.tp]}}" hidden="{{!item.ss_xx.tp2 || !item.ss_xx.tp2[0] || !item.ss_xx.tp2[0].loaded}}" src="{{item1}}" class="multi-img-4" mode="aspectFill" bindload="imageOnLoad2" binderror="imageOnLoadError" data-index0="{{index}}" data-index1="{{index1}}"></image>
+          <image catchtap="previewImg" data-tp-index="{{index1}}" data-tp-images="{{item.ss_xx.tp}}" hidden="{{!item.ss_xx.tp2 || !item.ss_xx.tp2[0] || !item.ss_xx.tp2[0].loaded}}" src="{{item1}}" class="multi-img-4" mode="aspectFill" bindload="imageOnLoad2" binderror="imageOnLoadError" data-index0="{{index}}" data-index1="{{index1}}"></image>
           <image lazy-load="true" src="{{'/images/loading8.gif'}}" wx:if="{{!item.ss_xx.tp2 || !item.ss_xx.tp2[0] || !item.ss_xx.tp2[0].loaded}}" class="loading-img-multi-4" mode="aspectFill"></image>
         </view>
       </view>
@@ -171,7 +171,7 @@
 
             <!-- 第二行：评论内容 -->
             <view class="comment-body-row">
-              <text wx:if="{{item1.tp && item1.tp[0]}}" catchtap="previewImg" data-tp="{{[0,item1.tp]}}" class="comment-img-tag">图片</text>
+              <text wx:if="{{item1.tp && item1.tp[0]}}" catchtap="previewImg" data-tp-index="{{0}}" data-tp-images="{{item1.tp}}" class="comment-img-tag">图片</text>
               <text class="comment-content">{{item1.wbnr}}</text>
             </view>
           </view>
