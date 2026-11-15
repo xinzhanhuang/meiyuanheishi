@@ -52,6 +52,8 @@ test('3. post-moderation-modal 马甲帖统一处罚主账号，4 个宿主页�
   const modalWxml = fs.readFileSync(path.join(__dirname, '../miniprogram/components/post-moderation-modal/post-moderation-modal.wxml'), 'utf8')
   assert.match(modalWxml, /wx:if="\{\{canRestrict\}\}"/, '第 2 档禁言只校验 canRestrict，不再拦截马甲帖')
   assert.match(modalWxml, /wx:if="\{\{canFreeze\}\}"/, '第 3 档紧急冻结需校验 canFreeze')
+  const feed = fs.readFileSync(path.join(__dirname, '../miniprogram/utils/post-feed-interaction.js'), 'utf8')
+  assert.ok(feed.includes("hasPerm('restrictUser') || canFreezeAuthor"), '有冻结权限时必须同时显示 3/7/30 天禁言档')
 
   for (const rel of [
     'miniprogram/pages/index/index.wxml',

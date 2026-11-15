@@ -92,8 +92,11 @@ function resolveHostMenuState(ctx, item, schoolId, pinPost) {
   const hasPerm = (perm) => typeof adminService.hasSchoolPermission === 'function'
     ? adminService.hasSchoolPermission(ctx, schoolId, perm)
     : adminService.hasPermission(ctx && ctx.permissions, perm)
-  const canRestrictAuthor = (isHqAdmin || isBigHost) && hasPerm('restrictUser')
   const canFreezeAuthor = (isHqAdmin || isBigHost) && hasPerm('emergencyFreeze')
+  // 禁言与紧急冻结同属账号处置能力；只要账号能看到冻结档，就应同时看到
+  // 3/7/30 天禁言档，避免权限上下文缺字段时把第二档静默吞掉。
+  const canRestrictAuthor = (isHqAdmin || isBigHost) &&
+    (hasPerm('restrictUser') || canFreezeAuthor)
 
   return {
     moreIsAdmin: isAdmin,
