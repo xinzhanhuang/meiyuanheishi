@@ -51,7 +51,7 @@
 
     <!-- 档位 2: 下架此帖 + 禁言禁发 -->
     <view 
-      wx:if="{{canRestrict}}"
+      wx:if="{{canRestrict || canFreeze}}"
       class="tier-card {{selectedTier === 'hide_and_restrict' ? 'tier-active' : ''}}"
       bindtap="onSelectTier"
       data-tier="hide_and_restrict"

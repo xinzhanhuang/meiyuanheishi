@@ -140,7 +140,7 @@ Component({
         wx.showToast({ title: '帖子信息丢失', icon: 'none' })
         return
       }
-      if (this.data.selectedTier === 'hide_and_restrict' && !this.data.canRestrict) {
+      if (this.data.selectedTier === 'hide_and_restrict' && !this.data.canRestrict && !this.data.canFreeze) {
         wx.showToast({ title: '无作者禁言权限', icon: 'none' })
         return
       }
