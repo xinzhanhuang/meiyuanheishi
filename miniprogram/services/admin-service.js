@@ -102,7 +102,7 @@ function aiAutoPost(action, data = {}) { return callCloudFunction('aiAutoPost', 
 function deletePost(id, reason) { return adminAction('softDeletePost', { postId: id, reason }) }
 function deleteComment(data) { return adminAction('deleteComment', data) }
 function setUserRestriction(userId, restriction, reason, durationDays, identityId) { const type = restriction && restriction.post ? 'post' : restriction && restriction.comment ? 'comment' : 'both'; const days = Number(durationDays); const payload = identityId ? { identityId } : { userId }; payload.restrictionType = type; payload.reason = reason; if ([3, 7, 30].includes(days)) payload.durationDays = days; return adminAction(restriction && (restriction.post === false || restriction.comment === false) ? 'restoreRestriction' : 'restrictUser', payload) }
-function emergencyFreeze(userId, reason, postId) { return adminAction('emergencyFreeze', { userId, postId, reason }) }
+function emergencyFreeze(userId, reason, postId, identityId) { return adminAction('emergencyFreeze', { userId, ...(identityId ? { identityId } : {}), postId, reason }) }
 function listUserRestrictions(userId, identityId) { return adminAction('listUserRestrictions', identityId ? { identityId } : { userId }).then(r => r.restrictions || r.list || []) }
 function restoreRestriction(restrictionId, reason) { return adminAction('restoreRestriction', { restrictionId, reason }) }
 function listHostGrants(schoolId, skip = 0, limit = 20) { return adminAction('listHostGrants', { schoolId, skip, limit, status: 'active' }).then(r => r.grants || []) }
@@ -155,12 +155,12 @@ function hideHostPost(postId, schoolId, reason) {
   return adminAction('hideHostPost', { postId, schoolId, reason })
 }
 
-async function moderatePostAndAuthor({ postId, schoolId, userId, reason, tier, durationDays }) {
+async function moderatePostAndAuthor({ postId, schoolId, userId, identityId, reason, tier, durationDays }) {
   if (!postId) throw new Error('缺少帖子ID')
   const effectiveReason = reason || '违反校园社区公约'
   const hideRes = await hideHostPost(postId, schoolId, effectiveReason)
 
-  if (tier === 'hide_only' || !userId) {
+  if (tier === 'hide_only' || (!userId && !identityId)) {
     return { success: true, hideRes, restrictionRes: null }
   }
 
@@ -169,13 +169,14 @@ async function moderatePostAndAuthor({ postId, schoolId, userId, reason, tier, d
     const days = Number(durationDays) || 7
     restrictionRes = await adminAction('restrictUser', {
       userId,
+      ...(identityId ? { identityId } : {}),
       ...(schoolId ? { schoolId } : {}),
       restrictionType: 'both',
       durationDays: days,
       reason: effectiveReason
     })
   } else if (tier === 'hide_and_freeze') {
-    restrictionRes = await emergencyFreeze(userId, effectiveReason, postId)
+    restrictionRes = await emergencyFreeze(userId, effectiveReason, postId, identityId)
   }
 
   return { success: true, hideRes, restrictionRes }

@@ -48,9 +48,9 @@ test('2. isMaskPostRecord 统一识别新旧各类马甲字段', () => {
   assert.equal(adminService.isMaskPostRecord({ _id: 'p5', ss_xx: { nr: '普通实名帖' } }), false)
 })
 
-test('3. post-moderation-modal 严格隔离马甲帖与无禁言权限场景，4 个宿主页面均透传 canRestrict', async () => {
+test('3. post-moderation-modal 马甲帖统一处罚主账号，4 个宿主页面均透传 canRestrict', async () => {
   const modalWxml = fs.readFileSync(path.join(__dirname, '../miniprogram/components/post-moderation-modal/post-moderation-modal.wxml'), 'utf8')
-  assert.match(modalWxml, /wx:if="\{\{canRestrict && !isMaskPost\}\}"/, '第 2 档禁言需校验 canRestrict && !isMaskPost')
+  assert.match(modalWxml, /wx:if="\{\{canRestrict\}\}"/, '第 2 档禁言只校验 canRestrict，不再拦截马甲帖')
   assert.match(modalWxml, /wx:if="\{\{canFreeze\}\}"/, '第 3 档紧急冻结需校验 canFreeze')
 
   for (const rel of [
@@ -70,13 +70,15 @@ test('3. post-moderation-modal 严格隔离马甲帖与无禁言权限场景，4
   const origModerate = adminService.moderatePostAndAuthor
   let compCfg = null
   let moderateCalled = false
+  let lastPayload = null
   let lastToast = ''
 
   try {
     global.Component = (cfg) => { compCfg = cfg }
     global.wx = { showToast: (opt) => { lastToast = opt.title } }
-    adminService.moderatePostAndAuthor = async () => {
+    adminService.moderatePostAndAuthor = async (payload) => {
       moderateCalled = true
+      lastPayload = payload
       return { success: true }
     }
 
@@ -100,17 +102,18 @@ test('3. post-moderation-modal 严格隔离马甲帖与无禁言权限场景，4
       return inst
     }
 
-    // 场景 A：马甲帖即使 canRestrict=true，默认也应回退到 hide_only，且拦截 hide_and_restrict 提交
+    // 场景 A：马甲帖同样可以禁言，提交时携带 identityId 由后端反查主账号
     const maskInst = createInstance({ canRestrict: true, canFreeze: true })
-    maskInst.parsePostDetails({ _id: 'post_mask', ss_xx: { isMask: true, nr: '马甲测试' } })
+    maskInst.parsePostDetails({ _id: 'post_mask', ss_xx: { isMask: true, identityId: 'mask_1', nr: '马甲测试' } })
     assert.equal(maskInst.data.isMaskPost, true)
-    assert.equal(maskInst.data.selectedTier, 'hide_only')
+    assert.equal(maskInst.data.selectedTier, 'hide_and_restrict')
 
-    maskInst.data.post = { _id: 'post_mask', ss_xx: { isMask: true } }
+    maskInst.data.post = { _id: 'post_mask', ss_xx: { isMask: true, identityId: 'mask_1' } }
     maskInst.onSelectTier({ currentTarget: { dataset: { tier: 'hide_and_restrict' } } })
     await maskInst.onSubmit()
-    assert.equal(moderateCalled, false, '马甲帖不得提交 hide_and_restrict')
-    assert.equal(lastToast, '马甲帖不支持直接禁言作者')
+    assert.equal(moderateCalled, true, '马甲帖应允许提交禁言')
+    assert.equal(lastPayload.identityId, 'mask_1', '必须携带 identityId 供后端反查主账号')
+    assert.equal(lastToast, '处置成功已生效')
 
     // 场景 B：普通帖且 canRestrict=true，正常默认选中 hide_and_restrict
     const normalInst = createInstance({ canRestrict: true, canFreeze: true })

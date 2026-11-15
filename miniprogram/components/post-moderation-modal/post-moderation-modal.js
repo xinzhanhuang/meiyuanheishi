@@ -46,6 +46,7 @@ Component({
     postSnippet: '',
     isMaskPost: false,
     targetUserId: '',
+    identityId: '',
 
     reasons: [
       '广告兼职引流',
@@ -65,12 +66,12 @@ Component({
     preventBubble() {},
 
     resolveDefaultTier(isMaskPost = this.data.isMaskPost, canRestrict = this.data.canRestrict) {
-      return (canRestrict && !isMaskPost) ? 'hide_and_restrict' : 'hide_only'
+      return canRestrict ? 'hide_and_restrict' : 'hide_only'
     },
 
     syncDefaultTier() {
       const current = this.data.selectedTier
-      if (current === 'hide_and_restrict' && (!this.data.canRestrict || this.data.isMaskPost)) {
+      if (current === 'hide_and_restrict' && !this.data.canRestrict) {
         this.setData({ selectedTier: 'hide_only' })
       } else if (current === 'hide_and_freeze' && !this.data.canFreeze) {
         this.setData({ selectedTier: this.resolveDefaultTier() })
@@ -95,6 +96,7 @@ Component({
       const author = detail.username || post.username || '校园同学'
       const snippet = (detail.nr || detail.content || post.content || '').slice(0, 40)
       const targetUserId = post.userId || post.authorId || detail.lzid || post._openid || ''
+      const identityId = post.identityId || detail.identityId || post.maskId || detail.maskId || ''
       const schoolName = post.schoolName || this.data.schoolId || ''
 
       this.setData({
@@ -103,6 +105,7 @@ Component({
         postSnippet: snippet ? `“${snippet}...”` : '',
         isMaskPost: isMask,
         targetUserId,
+        identityId,
         selectedTier: this.resolveDefaultTier(isMask, this.data.canRestrict)
       })
     },
@@ -137,8 +140,8 @@ Component({
         wx.showToast({ title: '帖子信息丢失', icon: 'none' })
         return
       }
-      if (this.data.selectedTier === 'hide_and_restrict' && (!this.data.canRestrict || this.data.isMaskPost)) {
-        wx.showToast({ title: this.data.isMaskPost ? '马甲帖不支持直接禁言作者' : '无作者禁言权限', icon: 'none' })
+      if (this.data.selectedTier === 'hide_and_restrict' && !this.data.canRestrict) {
+        wx.showToast({ title: '无作者禁言权限', icon: 'none' })
         return
       }
       if (this.data.selectedTier === 'hide_and_freeze' && !this.data.canFreeze) {
@@ -153,6 +156,7 @@ Component({
           postId: post._id,
           schoolId: this.data.schoolId || post.schoolId || '',
           userId: this.data.targetUserId,
+          identityId: this.data.identityId,
           reason: this.data.selectedReason,
           tier: this.data.selectedTier,
           durationDays: this.data.durationDays,

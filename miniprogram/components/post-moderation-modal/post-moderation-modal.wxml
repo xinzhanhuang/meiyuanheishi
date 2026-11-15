@@ -51,7 +51,7 @@
 
     <!-- 档位 2: 下架此帖 + 禁言禁发 -->
     <view 
-      wx:if="{{canRestrict && !isMaskPost}}"
+      wx:if="{{canRestrict}}"
       class="tier-card {{selectedTier === 'hide_and_restrict' ? 'tier-active' : ''}}"
       bindtap="onSelectTier"
       data-tier="hide_and_restrict"
@@ -82,7 +82,7 @@
             >30天</text>
           </view>
         </view>
-        <text class="tier-desc">下架违规内容，绑定的作者账号在处罚期内禁止发帖、派单与评论</text>
+        <text class="tier-desc">{{isMaskPost ? '下架违规内容，并按马甲反查主账号，处罚期内主账号及全部马甲禁止发帖、派单与评论' : '下架违规内容，绑定的作者账号在处罚期内禁止发帖、派单与评论'}}</text>
       </view>
     </view>
 

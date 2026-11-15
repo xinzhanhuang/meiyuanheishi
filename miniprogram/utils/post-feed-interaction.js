@@ -92,7 +92,7 @@ function resolveHostMenuState(ctx, item, schoolId, pinPost) {
   const hasPerm = (perm) => typeof adminService.hasSchoolPermission === 'function'
     ? adminService.hasSchoolPermission(ctx, schoolId, perm)
     : adminService.hasPermission(ctx && ctx.permissions, perm)
-  const canRestrictAuthor = (isHqAdmin || isBigHost) && !isMaskPost && hasPerm('restrictUser')
+  const canRestrictAuthor = (isHqAdmin || isBigHost) && hasPerm('restrictUser')
   const canFreezeAuthor = (isHqAdmin || isBigHost) && hasPerm('emergencyFreeze')
 
   return {
