@@ -200,11 +200,10 @@ test('搜索位置统一且卡片按钮不会被文字挤压', () => {
   assert.ok(wxml.includes('采纳</button>') && wxml.includes('驳回</button>'), '举报按钮应精简文案')
 })
 
-test('运营大盘补充治理与风控数据', () => {
-  assert.ok(wxml.includes('治理与风控'), '运营大盘应展示治理数据')
-  assert.ok(wxml.includes('governanceStats.totalReports'), '应展示累计举报')
-  assert.ok(wxml.includes('governanceStats.aiRiskDetected'), '应展示 AI 风险命中')
-  assert.ok(wxml.includes('governanceStats.hiddenCount'), '应展示已下架内容')
+test('运营大盘已由院校首页/运营端承接，治理页不再残留冗余大盘', () => {
+  const schoolHomeJs = fs.readFileSync(path.join(__dirname, '../miniprogram/package-admin/pages/admin-school-home/admin-school-home.js'), 'utf8')
+  assert.ok(schoolHomeJs.includes('governanceStats'), '院校首页承接治理与风控统计')
+  assert.equal(wxml.includes('ops-view-container'), false, '治理页不再冗余渲染旧大盘')
 })
 
 test('系统通知统一为账号/帖子治理卡片布局', () => {

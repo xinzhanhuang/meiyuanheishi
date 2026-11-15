@@ -20,18 +20,21 @@ test('管理后台性能与运营大盘优化验证', async (t) => {
     assert.strictEqual(wxml.includes('总部特权治理'), false, '已完全删除总部特权治理提示文案')
   })
 
-  await t.test('3. 运营大盘支持单校下钻视角，消除超管查看单校空白或不匹配的问题', () => {
-    assert.ok(wxml.includes('operationsDashboard.schoolOpsReady') || wxml.includes('isHqDrilled'), 'WXML 运营大盘必须支持下钻单校视角')
-    assert.ok(wxml.includes('ops-view-container'), '存在运营大盘容器')
-    assert.ok(js.includes('dash.selectedSchool'), 'JS 中必须有将 selectedSchool 专属单校指标平铺至 operationsDashboard 的逻辑')
+  await t.test('3. 运营大盘已完整迁入 admin-school-home，治理页彻底下线 Tab 4 模板与死代码', () => {
+    assert.strictEqual(wxml.includes('ops-view-container'), false, '治理页必须彻底切除已失效的 ops-view-container 模板')
+    assert.strictEqual(wxml.includes('currentTab === 4'), false, '治理页必须移除 currentTab === 4 废弃视图')
+    assert.ok(js.includes("String(this._options.tab) === '4'"), '治理页保留带 tab=4 参数时的自动重定向兼容')
+    const schoolHomeWxml = fs.readFileSync(path.resolve(__dirname, '../miniprogram/package-admin/pages/admin-school-home/admin-school-home.wxml'), 'utf8')
+    assert.ok(schoolHomeWxml.includes('myGrowth'), '院校首页已承接个人与大盘运营数据')
   })
 
   await t.test('4. 团队与公告板块请求必须并发执行', () => {
     assert.ok(js.includes('Promise.all(tasks)'), 'Tab 3 必须使用 Promise.all 并发拉取人事与公告，消除串行瀑布流耗时')
   })
 
-  await t.test('5. 总部管理员点进院校运营大盘不展示个人专属转发与拉新卡片', () => {
-    assert.ok(wxml.includes('myGrowth && !isHq'), '个人转发拉新卡片必须对总部管理员隐藏 (!isHq)')
+  await t.test('5. 院校首页承接转发与拉新指标', () => {
+    const schoolHomeWxml = fs.readFileSync(path.resolve(__dirname, '../miniprogram/package-admin/pages/admin-school-home/admin-school-home.wxml'), 'utf8')
+    assert.ok(schoolHomeWxml.includes('sh-growth-item'), '院校首页必须包含成长与拉新卡片')
   })
 
   await t.test('6. 平台总览已迁到工作台，治理页不再渲染旧大盘', () => {

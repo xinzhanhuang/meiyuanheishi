@@ -1,0 +1,139 @@
+/* 全屏遮罩层（浅灰背景） */
+.words-splash-mask,
+.words-dictionary {
+  position: fixed;
+  top: 0;
+  left: 0;
+  right: 0;
+  bottom: 0;
+  z-index: 99999;
+  background-color: #f7f8fa;
+  box-sizing: border-box;
+  opacity: 1;
+  transition: opacity 320ms cubic-bezier(0.22, 1, 0.36, 1);
+  display: flex;
+  flex-direction: column;
+}
+
+.words-splash-mask.fade-out,
+.words-dictionary--fading {
+  opacity: 0;
+  pointer-events: none;
+}
+
+/* 内部大白底卡片容器：通过垂直居中弹性布局，彻底解决内容顶格问题 */
+.words-dictionary-card {
+  flex: 1;
+  margin: calc(env(safe-area-inset-top) + 24rpx) 24rpx calc(env(safe-area-inset-bottom) + 36rpx);
+  background-color: #ffffff;
+  border-radius: 28rpx;
+  box-sizing: border-box;
+  padding: 44rpx 48rpx;
+  display: flex;
+  flex-direction: column;
+  justify-content: center; /* 关键：内容在卡片垂直中心居中！ */
+  align-items: stretch;
+}
+
+/* 内容容器：居中偏上微调（留出视觉下沉空间） */
+.words-dictionary-container {
+  width: 100%;
+  display: flex;
+  flex-direction: column;
+  align-items: flex-start;
+  transform: translateY(-40rpx); /* 视心微偏上，优雅自然 */
+}
+
+/* 顶部居中动图：严格与首页 loading-img 大小比例一致 (36rpx * 36rpx) */
+.words-dictionary-loading-wrap {
+  width: 100%;
+  display: flex;
+  justify-content: center;
+  align-items: center;
+  margin-bottom: 48rpx;
+}
+
+.words-dictionary-loading,
+.loading-img {
+  width: 36rpx;
+  height: 36rpx;
+  display: block;
+}
+
+/* 单词主体：大号衬线字体，首字母大写 */
+.words-dictionary-word,
+.word-text {
+  font-family: "SourceHanSerif", "Songti SC", "SimSun", Georgia, serif;
+  font-size: 58rpx;
+  font-weight: 700;
+  color: #1a1a1a;
+  line-height: 1.25;
+  letter-spacing: 0.5rpx;
+  text-transform: capitalize;
+  text-align: left;
+}
+
+/* 美音/英音两行发音胶囊 */
+.words-dictionary-pronounce-group,
+.phonetic-row {
+  display: flex;
+  flex-direction: column;
+  align-items: flex-start;
+  gap: 12rpx;
+  margin-top: 24rpx;
+}
+
+.words-dictionary-pronounce {
+  display: inline-flex;
+  align-items: center;
+  gap: 10rpx;
+  background: #f2f3f5;
+  padding: 6rpx 16rpx;
+  border-radius: 8rpx;
+}
+
+.pronounce-flag {
+  font-size: 24rpx;
+  line-height: 1;
+}
+
+.pronounce-text,
+.phonetic-text {
+  font-size: 24rpx;
+  color: #666666;
+  line-height: 36rpx;
+  font-family: Arial, "Lucida Grande", sans-serif;
+}
+
+/* 释义列表 */
+.words-dictionary-trans-list,
+.trans-list {
+  width: 100%;
+  margin-top: 48rpx;
+  display: flex;
+  flex-direction: column;
+  gap: 16rpx;
+}
+
+.words-dictionary-trans,
+.trans-item {
+  display: flex;
+  align-items: baseline;
+  gap: 12rpx;
+  font-size: 28rpx;
+  line-height: 44rpx;
+  text-align: left;
+}
+
+.words-dictionary-pos,
+.trans-pos {
+  font-weight: 600;
+  color: #333333;
+  font-size: 26rpx;
+}
+
+.words-dictionary-cn,
+.trans-cn {
+  color: #333333;
+  font-weight: 400;
+}

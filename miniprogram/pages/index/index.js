@@ -22,6 +22,7 @@ Page({
    */
   data: {
     showList: true,
+    showWordSplash: true,
     isPostsLoading: true,
     ss_xx: [],
     ss_xx1: [],
@@ -168,6 +169,43 @@ Page({
   },
 
   /**
+   * 初始化冷启动背单词首屏加载遮罩调度器
+   */
+  _initWordSplashSchedule() {
+    this._wordSplashMinTimePassed = false
+    // 最小展示时长：1.4秒，兼顾阅读单词与首屏平滑过渡
+    setTimeout(() => {
+      this._wordSplashMinTimePassed = true
+      this._tryDismissWordSplash()
+    }, 1400)
+
+    // 最大超时兜底保护：3.5秒（防止网络弱网或异常时无限等待）
+    this._wordSplashMaxTimer = setTimeout(() => {
+      if (this.data.showWordSplash) {
+        this.setData({ showWordSplash: false })
+      }
+    }, 3500)
+  },
+
+  /**
+   * 尝试关闭背单词遮罩（需同时满足：最小展示时间已到 且 首屏帖子加载完毕）
+   */
+  _tryDismissWordSplash() {
+    if (!this.data.showWordSplash) return
+    if (this._wordSplashMinTimePassed && !this.data.isPostsLoading) {
+      this.setData({ showWordSplash: false })
+      if (this._wordSplashMaxTimer) {
+        clearTimeout(this._wordSplashMaxTimer)
+        this._wordSplashMaxTimer = null
+      }
+    }
+  },
+
+  onWordSplashDismiss() {
+    // 遮罩淡出卸载回调
+  },
+
+  /**
    * 解析当前用户已绑定的学校 ID（优先取主身份绑定学校）
    */
   resolveUserBoundSchoolId(user) {
@@ -187,6 +225,7 @@ Page({
    * 生命周期函数--监听页面加载
    */
   onLoad: function (options) {
+    this._initWordSplashSchedule()
     options = options || {}
     const isSharedEntry = !!(options && (options.fenxiang === 'true' || options.fenxiang === 'ture' || options.source === 'share'))
     const initialBoundSchoolId = this.resolveUserBoundSchoolId()
@@ -815,6 +854,7 @@ Page({
             jiazaizhong: false,
             isPostsLoading: false
           })
+          this._tryDismissWordSplash()
           wx.stopPullDownRefresh({})
           return
         }
@@ -869,6 +909,7 @@ Page({
           jiazaizhong: false,
           isPostsLoading: false,
         })
+        this._tryDismissWordSplash()
 
         if (shuaxin == true) {
           wx.stopPullDownRefresh({})
@@ -884,6 +925,7 @@ Page({
           jiazaizhong: false,
           isPostsLoading: false
         })
+        this._tryDismissWordSplash()
         wx.stopPullDownRefresh({})
       })
   },

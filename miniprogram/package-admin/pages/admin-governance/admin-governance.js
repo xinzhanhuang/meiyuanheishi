@@ -120,8 +120,6 @@ Page({
     adminAnnouncementsHasMore: false,
     announcementModal: { show: false, mode: 'create', form: { id: '', title: '', content: '' } },
 
-    // Tab 4: 运营数据与增长归因
-    operationsDashboard: null,
     hqSchools: [],
     hqHomeHasMore: false,
     hqHomeNextSkip: 0,
@@ -304,8 +302,8 @@ Page({
         appeals: []
       })
 
-      if (roleInfo.isHq && isDrilledFromOptions && String(this._options.tab) === '4') {
-        wx.redirectTo({ url: `/package-admin/pages/admin-school-home/admin-school-home?schoolId=${encodeURIComponent(scopeSchoolId)}` })
+      if (this._options && String(this._options.tab) === '4') {
+        wx.redirectTo({ url: `/package-admin/pages/admin-school-home/admin-school-home?schoolId=${encodeURIComponent(scopeSchoolId || curId || '')}` })
         return
       }
       if (isPureSmallHost) {
@@ -611,23 +609,6 @@ Page({
       } else if (this.data.currentTab === 3) {
         // 仅保留单校大主持 / 总部下钻的团队、申请认证与公告
         await this.loadTeamDrillTab()
-      } else if (this.data.currentTab === 4) {
-        if (typeof adminService.getOperationsDashboard === 'function') {
-          const dash = await adminService.getOperationsDashboard(schoolId)
-          if (dash && dash.selectedSchool) {
-            Object.assign(dash, {
-              userStats: dash.selectedSchool.userStats || {},
-              contentStats: dash.selectedSchool.contentStats || {},
-              governanceStats: dash.selectedSchool.governanceStats || {},
-              growthStats: dash.selectedSchool.growthStats || {},
-              growthSources: dash.selectedSchool.growthSources || [],
-              hostRankings: dash.selectedSchool.hostRankings || [],
-              myGrowth: dash.selectedSchool.myGrowth || null,
-              schoolOpsReady: true
-            })
-          }
-          this.setData({ operationsDashboard: dash })
-        }
       }
     } catch (err) {
       if (typeof wx.showToast === 'function') {
@@ -649,8 +630,6 @@ Page({
         snapshot.schoolAnnouncements = this.data.schoolAnnouncements
         snapshot.hostApplications = this.data.hostApplications
         snapshot.campusAuthTodos = this.data.campusAuthTodos
-      } else if (this.data.currentTab === 4) {
-        snapshot.operationsDashboard = this.data.operationsDashboard
       } else if (this.data.currentTab === 11) {
         snapshot.mySuggestions = this.data.mySuggestions
       }

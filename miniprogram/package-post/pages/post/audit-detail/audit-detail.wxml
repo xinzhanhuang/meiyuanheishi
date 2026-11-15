@@ -146,9 +146,6 @@
             <text class="label">驳回原因：</text>
             <text class="val">{{appeal.processReason || moderation.reason || '经管理员复核，原内容仍不符合社区规范，维持处置。'}}</text>
           </view>
-          <view class="appeal-btn-row">
-            <button class="re-appeal-btn" bindtap="reAppeal">重新修改申诉理由</button>
-          </view>
         </view>
 
         <!-- 状态 4：未申诉（展示申诉输入框） -->

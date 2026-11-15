@@ -1472,6 +1472,8 @@ scroll-view.ui-sheet-body {
   position: relative;
   z-index: 10;
   width: 84%;
+  min-height: 380rpx;
+  max-height: 80vh;
   background: #ffffff !important;
   background-color: #ffffff !important;
   border-radius: 32rpx !important;

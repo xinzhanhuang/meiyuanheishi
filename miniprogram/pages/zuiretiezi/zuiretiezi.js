@@ -346,7 +346,7 @@ Page({
   // 点击右下角搜索放大镜
   toSearchAndTopic: function () {
     wx.navigateTo({
-      url: '/pages/search-result/search-result'
+      url: '/pages/plate4/plate4'
     })
   },
 

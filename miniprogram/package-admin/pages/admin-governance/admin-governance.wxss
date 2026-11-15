@@ -402,7 +402,7 @@ page {
   right: 14rpx;
   width: 12rpx;
   height: 12rpx;
-  background: #ff4d4f;
+  background: var(--admin-danger);
   border-radius: 50%;
 }
 
@@ -538,15 +538,15 @@ page {
 }
 
 .btn-primary {
-  background: #ffcc00;
-  color: #1a1a1a;
+  background: var(--admin-accent);
+  color: #ffffff;
   border-radius: var(--ui-btn-radius-sm, 12rpx);
   font-size: 24rpx;
   font-weight: 600;
 }
 
 .btn-danger {
-  background: #ff4d4f;
+  background: var(--admin-danger);
   color: #ffffff;
   border-radius: var(--ui-btn-radius-sm, 12rpx);
   font-size: 24rpx;
@@ -556,8 +556,8 @@ page {
 .appeal-badge {
   font-size: 24rpx;
   font-weight: 600;
-  color: #1890ff;
-  background: #e6f7ff;
+  color: var(--admin-accent);
+  background: var(--admin-accent-soft);
   padding: 6rpx 16rpx;
   border-radius: 12rpx;
 }
@@ -801,60 +801,10 @@ page {
   color: #52c41a;
 }
 
-/* Tab 4: 运营数据与增长看板 */
+/* 提示与考核速览说明条 */
 .section-sub-tip {
   font-size: 22rpx;
   color: #8f959e;
-}
-
-.metrics-grid {
-  display: flex;
-  justify-content: space-between;
-  gap: 16rpx;
-}
-
-.metrics-grid-4 {
-  gap: 12rpx;
-}
-
-.metrics-grid-4 .metric-card {
-  padding: 22rpx 6rpx;
-}
-
-.metrics-grid-4 .metric-num {
-  font-size: 32rpx;
-}
-
-.metrics-grid-4 .metric-label {
-  font-size: 20rpx;
-  white-space: nowrap;
-}
-
-.metric-card {
-  flex: 1;
-  background: #f8fafc;
-  border-radius: 16rpx;
-  padding: 24rpx 12rpx;
-  text-align: center;
-  border: 1rpx solid #edf2f7;
-}
-
-.metric-num {
-  font-size: 36rpx;
-  font-weight: 700;
-  color: #1f2329;
-  display: block;
-  margin-bottom: 8rpx;
-}
-
-.highlight-num {
-  color: #ff5722;
-}
-
-.metric-label {
-  font-size: 22rpx;
-  color: #8f959e;
-  display: block;
 }
 
 .kpi-status-box {
@@ -862,7 +812,6 @@ page {
   padding: 24rpx;
   text-align: center;
 }
-
 
 .kpi-title {
   font-size: 28rpx;
@@ -875,96 +824,6 @@ page {
   font-size: 22rpx;
   color: #8c8c8c;
   display: block;
-}
-
-.progress-track {
-  height: 12rpx;
-  background: #f0f2f5;
-  border-radius: 6rpx;
-  overflow: hidden;
-}
-
-.ranking-item {
-  display: flex;
-  align-items: center;
-  padding: 16rpx 0;
-  border-bottom: 1rpx solid #f2f3f5;
-}
-
-.ranking-item:last-child {
-  border-bottom: none;
-}
-
-.rank-index {
-  font-size: 28rpx;
-  font-weight: 700;
-  color: #ff5722;
-  width: 48rpx;
-}
-
-.rank-avatar {
-  width: 64rpx;
-  height: 64rpx;
-  border-radius: 32rpx;
-  margin-right: 16rpx;
-  background: #f2f3f5;
-}
-
-.rank-meta {
-  flex: 1;
-}
-
-.rank-name {
-  font-size: 26rpx;
-  font-weight: 600;
-  color: #1f2329;
-  display: block;
-  margin-bottom: 4rpx;
-}
-
-.rank-sub {
-  font-size: 20rpx;
-  color: #8f959e;
-  display: block;
-}
-
-.school-compare-card {
-  background: #f8fafc;
-  border-radius: 16rpx;
-  padding: 20rpx;
-  margin-bottom: 16rpx;
-  border: 1rpx solid #edf2f7;
-}
-
-.school-compare-head {
-  display: flex;
-  justify-content: space-between;
-  align-items: center;
-  margin-bottom: 12rpx;
-}
-
-
-
-.school-status-tag {
-  font-size: 20rpx;
-  background: #f0f5ff;
-  color: #2f54eb;
-  padding: 2rpx 10rpx;
-  border-radius: 6rpx;
-}
-
-.school-compare-grid {
-  display: flex;
-  flex-wrap: wrap;
-  gap: 12rpx;
-}
-
-.cell-item {
-  font-size: 22rpx;
-  color: #4e5969;
-  background: #ffffff;
-  padding: 6rpx 14rpx;
-  border-radius: 8rpx;
 }
 
 /* ========================================================
@@ -1427,7 +1286,7 @@ page {
 }
 
 .highlight-val {
-  color: #1890ff;
+  color: var(--admin-accent);
   font-weight: 500;
 }
 
@@ -2118,11 +1977,6 @@ page {
 
 
 
-.pin-status-pill.pill-active {
-  background: #fef2f2;
-  color: #dc2626;
-  border: 1rpx solid #fecaca;
-}
 
 
 
@@ -2154,10 +2008,8 @@ page {
 
 
 
-.footer-btn-enter .arrow {
-  font-size: 26rpx;
-  line-height: 1;
-}
+
+
 
 /* --- 5. 置顶管理与吹哨记录卡片 --- */
 /* 置顶配额与规则说明卡片 */
@@ -3179,90 +3031,6 @@ page {
   color: #3b82f6;
   font-weight: 500;
 }
-
-/* ========================================================
-   平台总览轻量化与元素对齐重构样式 (Design System V1)
-   ======================================================== */
-
-/* 1. 全网紧急待办 2x2 网格对齐 */
-
-
-
-
-
-
-.chip-icon {
-  font-size: 32rpx;
-}
-
-
-
-
-
-
-
-.chip-num.text-danger {
-  color: var(--admin-danger);
-}
-
-.chip-num.text-warn {
-  color: var(--admin-warn);
-}
-
-.chip-num.text-gray {
-  color: var(--admin-muted);
-}
-
-
-
-/* 2. 院校专属待办紧凑折叠项 */
-
-
-
-
-/* 3. 各院校运营健康度卡片 (严格元素对齐) */
-
-
-
-
-
-
-.card-icon {
-  font-size: 30rpx;
-}
-
-
-
-
-
-
-
-
-
-.sub-num.highlight {
-  color: #2563eb;
-}
-
-
-
-
-
-
-
-
-
-/* 4. 总部全局控制中枢 (2x2 对齐磁贴卡片) */
-
-
-
-
-
-
-
-
-
-
-
 
 /* ========================================================
    半屏抽屉弹窗样式 (Bottom Sheet / Design System V1)

@@ -254,7 +254,10 @@ module.exports = ({ adminService }) => ({
   },
 
   handleIgnoreReportedPost(e) {
-    const { id, schoolid, reason } = (e && e.currentTarget && e.currentTarget.dataset) || {}
+    const ds = (e && e.currentTarget && e.currentTarget.dataset) || {}
+    const id = ds.id
+    const schoolid = ds.schoolid || this.data.currentSchoolId
+    const reason = ds.reason
     if (!id || !schoolid) {
       if (typeof wx.showToast === 'function') wx.showToast({ title: '帖子信息不完整', icon: 'none' })
       return
@@ -277,7 +280,10 @@ module.exports = ({ adminService }) => ({
    * 普通举报：直接下架处理（原因标签）
    */
   handleHideReportedPost(e) {
-    const { id, schoolid, reason } = (e && e.currentTarget && e.currentTarget.dataset) || {}
+    const ds = (e && e.currentTarget && e.currentTarget.dataset) || {}
+    const id = ds.id
+    const schoolid = ds.schoolid || this.data.currentSchoolId
+    const reason = ds.reason
     if (!id || !schoolid) {
       if (typeof wx.showToast === 'function') wx.showToast({ title: '帖子信息不完整', icon: 'none' })
       return

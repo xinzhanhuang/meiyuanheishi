@@ -204,7 +204,7 @@ test('zuiretiezi.js 逻辑与交互行为全覆盖', async () => {
 
   // 场景 6：点击悬浮胶囊中的放大镜跳转搜索页
   page.toSearchAndTopic()
-  assert.strictEqual(navigatedUrl, '/pages/search-result/search-result', '必须跳转至搜索结果页')
+  assert.strictEqual(navigatedUrl, '/pages/plate4/plate4', '必须跳转至统一搜索页')
 
   // 场景 7：点击回到首页图标跳转首页
   page.goHome()

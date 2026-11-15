@@ -132,10 +132,62 @@ try {
   failures.push(`[wxs] 扫描失败: ${error.message}`)
 }
 
+// WXML 语法完整性：严禁出现孤立的 wx:else / wx:elif（前面缺少 wx:if）
+let wxmlCount = 0
+try {
+  const walkWxml = dir => {
+    for (const entry of fs.readdirSync(dir, { withFileTypes: true })) {
+      const full = path.join(dir, entry.name)
+      if (entry.isDirectory()) {
+        if (!SKIP_DIRS.has(entry.name)) walkWxml(full)
+        continue
+      }
+      if (!entry.name.endsWith('.wxml')) continue
+      wxmlCount++
+      const content = fs.readFileSync(full, 'utf8')
+      const clean = content.replace(/<!--[\s\S]*?-->/g, '')
+      const tagRegex = /<(\/)?([a-zA-Z0-9_\-]+)([^>]*?)(\/)?>/g
+      let match
+      const stack = [{ tag: 'root', siblings: [] }]
+      while ((match = tagRegex.exec(clean)) !== null) {
+        const [, isClosing, tagName, attrs, isSelfClosing] = match
+        const lower = tagName.toLowerCase()
+        const selfClose = isSelfClosing === '/' || ['input'].includes(lower)
+        if (isClosing) {
+          for (let i = stack.length - 1; i > 0; i--) {
+            if (stack[i].tag === tagName) {
+              stack.splice(i)
+              break
+            }
+          }
+        } else {
+          const parent = stack[stack.length - 1]
+          const hasIf = /\bwx:if\s*=/.test(attrs)
+          const hasElif = /\bwx:elif\s*=/.test(attrs)
+          const hasElse = /\bwx:else\b/.test(attrs)
+          if (hasElse || hasElif) {
+            const prev = parent.siblings[parent.siblings.length - 1]
+            if (!prev || (!prev.hasIf && !prev.hasElif)) {
+              failures.push(`[wxml] ${path.relative(ROOT, full)}: <${tagName}${attrs}> 缺少前置匹配的 wx:if/wx:elif`)
+            }
+          }
+          parent.siblings.push({ tagName, hasIf, hasElif, hasElse })
+          if (!selfClose) {
+            stack.push({ tag: tagName, siblings: [] })
+          }
+        }
+      }
+    }
+  }
+  walkWxml(path.join(ROOT, 'miniprogram'))
+} catch (error) {
+  failures.push(`[wxml] 扫描失败: ${error.message}`)
+}
+
 if (failures.length) {
   console.error(`✖ 自检失败（${failures.length} 项）`)
   for (const line of failures) console.error(`  ${line}`)
   process.exit(1)
 }
 
-console.log(`✔ 自检通过：${jsFiles.length} 个 JS 语法正常、${jsonFiles.length} 个 JSON 可解析、${wxsCount} 个 WXS 无正则字面量、${pageCount} 个页面文件齐全`)
+console.log(`✔ 自检通过：${jsFiles.length} 个 JS 语法正常、${jsonFiles.length} 个 JSON 可解析、${wxmlCount} 个 WXML 语法合规、${wxsCount} 个 WXS 无正则字面量、${pageCount} 个页面文件齐全`)

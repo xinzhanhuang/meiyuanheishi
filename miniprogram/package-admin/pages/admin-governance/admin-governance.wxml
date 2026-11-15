@@ -64,7 +64,7 @@
   <scroll-view class="nav-tabs-scroll secondary-nav-scroll {{isHq ? 'has-primary-scope' : ''}}" scroll-x="true" enable-flex="true" scroll-with-animation="true" show-scrollbar="false" wx:if="{{!isHq || primaryScope !== 'platform'}}">
     <view class="secondary-nav-inner nav-tabs-inner">
       <!-- 单校大主持 / 总部选中具体学校时的专属业务栏 -->
-      <block wx:else>
+      <block>
         <view class="sub-tab-chip {{currentTab === 0 ? 'active' : ''}}" data-tab="0" bindtap="switchTab">
           <text>内容治理</text>
           <text class="chip-count" wx:if="{{posts.length > 0}}">{{posts.length}}</text>
@@ -80,9 +80,6 @@
         <view class="sub-tab-chip {{currentTab === 3 ? 'active' : ''}}" data-tab="3" bindtap="switchTab" wx:if="{{!schoolStandalone && !isHq && !isBigHost}}">
           <text>团队与公告</text>
           <text class="chip-count" wx:if="{{(hostApplications.length || (schoolSummary && schoolSummary.pendingApplications) || 0) + (campusAuthTodos.length || (schoolSummary && schoolSummary.pendingCampusAuth) || 0) > 0}}">{{(hostApplications.length || (schoolSummary && schoolSummary.pendingApplications) || 0) + (campusAuthTodos.length || (schoolSummary && schoolSummary.pendingCampusAuth) || 0)}}</text>
-        </view>
-        <view class="sub-tab-chip {{currentTab === 4 ? 'active' : ''}}" data-tab="4" bindtap="switchTab" wx:if="{{!schoolStandalone && !isHq}}">
-          <text>运营大盘</text>
         </view>
       </block>
     </view>
@@ -179,9 +176,7 @@
             </button>
           </view>
 
-          <view class="empty-state-sm" wx:if="{{adminFilter.isEmpty(spamSamples, sampleSearchKeyword, 'content,reason')}}">
-            <text>暂无违规垃圾样本数据，可点击右上角添加或在帖子巡查中一键存入</text>
-          </view>
+          <template wx:if="{{adminFilter.isEmpty(spamSamples, sampleSearchKeyword, 'content,reason')}}" is="adminEmptyState" data="{{title: sampleSearchKeyword ? '没有匹配的样本' : '暂无违规垃圾样本', desc: '可点击右上角添加或在帖子巡查中一键存入'}}" />
 
 
           <view class="sample-item-v2" wx:for="{{adminFilter.filterList(spamSamples, sampleSearchKeyword, 'content,reason')}}" wx:key="_id">
@@ -294,8 +289,8 @@
                 <text class="view-detail-link">原帖详情 ›</text>
               </view>
               <view slot="right" class="action-right">
-                <button class="btn-sub" size="mini" data-id="{{item.postId}}" data-schoolid="{{item.schoolId}}" data-reason="{{item.reason}}" bindtap="handleIgnoreReportedPost">忽略</button>
-                <button class="btn-todo-danger" size="mini" data-id="{{item.postId}}" data-schoolid="{{item.schoolId}}" data-reason="{{item.reason}}" bindtap="handleHideReportedPost">下架</button>
+                <button class="btn-sub" size="mini" data-id="{{item.postId}}" data-schoolid="{{item.schoolId || currentSchoolId}}" data-reason="{{item.reason}}" bindtap="handleIgnoreReportedPost">忽略</button>
+                <button class="btn-todo-danger" size="mini" data-id="{{item.postId}}" data-schoolid="{{item.schoolId || currentSchoolId}}" data-reason="{{item.reason}}" bindtap="handleHideReportedPost">下架</button>
               </view>
             </admin-action-bar>
           </admin-card>
@@ -429,6 +424,10 @@
               <button class="btn-cancel" size="mini" bindtap="toggleAppointHostModal">取消</button>
               <button class="btn-confirm" size="mini" bindtap="submitAppointHost">确认任命</button>
             </view>
+          </view>
+
+          <view class="kpi-status-box" style="margin: 16rpx 0;">
+            <text class="kpi-desc">拉新、发帖和治理建议仅供参考；正式考核以每月有效五帖五评为准。</text>
           </view>
 
           <!-- 主持人团队成员列表 -->
@@ -663,198 +662,6 @@
         </block>
       </block>
     </view>
-
-    <!-- Tab 4: 运营数据与增长归因看板 -->
-    <view class="tab-pane" wx:if="{{currentTab === 4}}">
-      <template wx:if="{{!operationsDashboard}}" is="adminEmptyState" data="{{size: 'lg', title: '暂无运营数据', desc: '请下拉刷新拉取最新数据大盘'}}" />
-
-
-
-      <!-- 小主持个人成长视角（极简4大核心指标：邀请同学数、本月发帖数、提交吹哨数、采纳下架数） -->
-      <view class="ops-view-container" wx:if="{{operationsDashboard && operationsDashboard.view === 'small_host'}}">
-        <view class="section-container">
-          <view class="section-title-bar">
-            <text class="section-heading">我的成长与贡献数据</text>
-            <text class="section-sub-tip">月份：{{operationsDashboard.month}}</text>
-          </view>
-          <view class="metrics-grid metrics-grid-4">
-            <view class="metric-card">
-              <text class="metric-num highlight-num">{{operationsDashboard.myGrowth.totalReferrals || 0}}</text>
-              <text class="metric-label">邀请同学数</text>
-            </view>
-            <view class="metric-card">
-              <text class="metric-num">{{operationsDashboard.myContributions.posts || 0}}</text>
-              <text class="metric-label">本月发帖数</text>
-            </view>
-            <view class="metric-card">
-              <text class="metric-num">{{operationsDashboard.myContributions.suggestions || 0}}</text>
-              <text class="metric-label">提交吹哨数</text>
-            </view>
-            <view class="metric-card">
-              <text class="metric-num highlight-num">{{operationsDashboard.myContributions.adoptedSuggestions || 0}}</text>
-              <text class="metric-label">采纳下架数</text>
-            </view>
-          </view>
-        </view>
-
-        <view class="section-container">
-          <view class="kpi-status-box">
-            <text class="kpi-title">成长数据参考</text>
-          </view>
-        </view>
-      </view>
-
-      <!-- 单校运营视角 (大主持或总部在具体院校视角) -->
-      <view class="ops-view-container" wx:if="{{operationsDashboard && (operationsDashboard.view === 'big_host' || isHqDrilled || operationsDashboard.schoolOpsReady)}}">
-        <!-- 大主持个人专属转发与拉新贡献 (仅属地大主持可见，总部管理员聚焦全校宏观数据) -->
-        <view class="section-container" wx:if="{{operationsDashboard.myGrowth && !isHq}}">
-          <view class="section-title-bar">
-            <text class="section-heading">我的转发与拉新贡献</text>
-            <text class="section-sub-tip">月份：{{operationsDashboard.month}}</text>
-          </view>
-          <view class="metrics-grid">
-            <view class="metric-card">
-              <text class="metric-num highlight-num">{{operationsDashboard.myGrowth.totalReferrals || 0}}</text>
-              <text class="metric-label">转发拉新同学数</text>
-            </view>
-            <view class="metric-card">
-              <text class="metric-num">{{operationsDashboard.myGrowth.activeReferrals || 0}}</text>
-              <text class="metric-label">有效活跃转化</text>
-            </view>
-            <view class="metric-card">
-              <text class="metric-num">{{operationsDashboard.myGrowth.posts || 0}}</text>
-              <text class="metric-label">本月带头发帖</text>
-            </view>
-          </view>
-          <view class="kpi-status-box" style="margin-top: 16rpx;">
-            <text class="kpi-desc">拉新、发帖和治理建议仅供参考；正式考核以每月有效五帖五评为准。</text>
-          </view>
-        </view>
-
-        <view class="section-container">
-          <view class="section-title-bar">
-            <text class="section-heading">校园用户与活跃大盘</text>
-            <text class="section-sub-tip">月份：{{operationsDashboard.month}}</text>
-          </view>
-          <view class="metrics-grid">
-            <view class="metric-card">
-              <text class="metric-num">{{operationsDashboard.userStats.totalUsers || 0}}</text>
-              <text class="metric-label">本校总学生数</text>
-            </view>
-            <view class="metric-card">
-              <text class="metric-num highlight-num">{{operationsDashboard.userStats.todayActiveUsers || 0}}</text>
-              <text class="metric-label">今日活跃用户</text>
-            </view>
-            <view class="metric-card">
-              <text class="metric-num">{{operationsDashboard.userStats.recent7DaysNewUsers || 0}}</text>
-              <text class="metric-label">近7日新增</text>
-            </view>
-          </view>
-        </view>
-
-        <view class="section-container">
-          <view class="section-title-bar">
-            <text class="section-heading">内容与互助运营</text>
-          </view>
-          <view class="metrics-grid">
-            <view class="metric-card">
-              <text class="metric-num">{{operationsDashboard.contentStats.totalPosts || 0}}</text>
-              <text class="metric-label">流通普通帖</text>
-            </view>
-            <view class="metric-card">
-              <text class="metric-num highlight-num">{{operationsDashboard.contentStats.totalOrders || 0}}</text>
-              <text class="metric-label">派单互助帖</text>
-            </view>
-            <view class="metric-card">
-              <text class="metric-num">{{operationsDashboard.contentStats.todayNewPosts || 0}}</text>
-              <text class="metric-label">今日新发布</text>
-            </view>
-          </view>
-        </view>
-
-        <!-- 治理与风控：把后端已返回但此前未展示的治理数据补上 -->
-        <view class="section-container">
-          <view class="section-title-bar">
-            <text class="section-heading">治理与风控</text>
-            <text class="section-sub-tip">本月累计</text>
-          </view>
-          <view class="metrics-grid">
-            <view class="metric-card">
-              <text class="metric-num">{{operationsDashboard.governanceStats.totalReports || 0}}</text>
-              <text class="metric-label">累计举报</text>
-            </view>
-            <view class="metric-card">
-              <text class="metric-num highlight-num">{{operationsDashboard.governanceStats.aiRiskDetected || 0}}</text>
-              <text class="metric-label">AI 风险命中</text>
-            </view>
-            <view class="metric-card">
-              <text class="metric-num">{{operationsDashboard.governanceStats.hiddenCount || 0}}</text>
-              <text class="metric-label">已下架内容</text>
-            </view>
-          </view>
-        </view>
-
-        <view class="section-container" wx:if="{{operationsDashboard.hostRankings.length > 0}}">
-          <view class="section-title-bar">
-            <text class="section-heading">小主持团队贡献榜</text>
-          </view>
-          <view class="ranking-item" wx:for="{{operationsDashboard.hostRankings}}" wx:key="userId">
-            <view class="rank-index">#{{index + 1}}</view>
-            <image class="rank-avatar" src="{{item.userphoto || '/images/message/touxiang1.png'}}" mode="aspectFill"></image>
-            <view class="rank-meta">
-              <text class="rank-name">{{item.username}}</text>
-              <text class="rank-sub">邀请同学: {{item.referrals || item.activeReferrals || 0}}人 | 发帖: {{item.posts}} | 吹哨: {{item.suggestions}}</text>
-            </view>
-          </view>
-        </view>
-      </view>
-
-      <!-- 总部超管视角 (全平台多校横向对比，仅在未下钻单校时展示) -->
-      <view class="ops-view-container" wx:if="{{operationsDashboard && operationsDashboard.view === 'hq_admin' && !isHqDrilled && !operationsDashboard.schoolOpsReady}}">
-        <view class="section-container">
-          <view class="section-title-bar">
-            <text class="section-heading">全平台多校概览</text>
-            <text class="section-sub-tip">月份：{{operationsDashboard.month}}</text>
-          </view>
-          <view class="metrics-grid">
-            <view class="metric-card">
-              <text class="metric-num">{{operationsDashboard.overview.totalUsers || 0}}</text>
-              <text class="metric-label">全网总用户</text>
-            </view>
-            <view class="metric-card">
-              <text class="metric-num highlight-num">{{operationsDashboard.overview.todayActiveUsers || 0}}</text>
-              <text class="metric-label">今日总活跃</text>
-            </view>
-            <view class="metric-card">
-              <text class="metric-num">{{operationsDashboard.overview.totalPosts || 0}}</text>
-              <text class="metric-label">全网内容量</text>
-            </view>
-            <view class="metric-card">
-              <text class="metric-num">{{operationsDashboard.overview.totalSchools || 0}}</text>
-              <text class="metric-label">开通学校数</text>
-            </view>
-          </view>
-        </view>
-
-        <view class="section-container">
-          <view class="section-title-bar">
-            <text class="section-heading">各校横向健康度对比</text>
-          </view>
-          <view class="school-compare-card" wx:for="{{operationsDashboard.schoolComparison}}" wx:key="schoolId">
-            <view class="school-compare-head">
-              <text class="school-status-tag">{{item.status === 'active' ? '正常运营' : '筹备中'}}</text>
-            </view>
-            <view class="school-compare-grid">
-              <text class="cell-item">学生规模: {{item.userCount}}</text>
-              <text class="cell-item">今日活跃: {{item.todayActiveCount}}</text>
-              <text class="cell-item">流通内容: {{item.postCount}}</text>
-              <text class="cell-item">主持队伍: {{item.hostCount}}人</text>
-              <text class="cell-item">累计拉新: {{item.referralTotal}}</text>
-            </view>
-          </view>
-        </view>
-      </view>
-    </view>
     </view>
   </view>
 
@@ -884,10 +691,7 @@
       <text class="stat-card-hint">{{hint}}</text>
     </view>
   </view>
-  <view class="empty-state" wx:if="{{schools.length === 0}}">
-    <text class="empty-icon">{{emptyIcon}}</text>
-    <text class="empty-title">暂无开放院校数据</text>
-  </view>
+  <template wx:if="{{schools.length === 0}}" is="adminEmptyState" data="{{icon: emptyIcon, title: '暂无开放院校数据'}}" />
 </template>
 
 <!-- 管理员决策：原因标签选择弹窗（组件化） -->

@@ -1,4 +1,4 @@
-<page-meta page-style="{{ (istrue || showDialog ? 'overflow: hidden;' : '') + (themeStyle ? ';' + themeStyle : '') }}" data-weui-theme="{{weuiTheme || (isDark ? 'dark' : 'light')}}" />
+<page-meta page-style="{{ (istrue ? 'overflow: hidden;' : '') + (themeStyle ? ';' + themeStyle : '') }}" data-weui-theme="{{weuiTheme || (isDark ? 'dark' : 'light')}}" />
 <wxs module="tools" src="/utils/filter.wxs" />
 
 <!-- 加载动画 -->

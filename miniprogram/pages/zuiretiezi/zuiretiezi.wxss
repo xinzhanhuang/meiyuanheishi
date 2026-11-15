@@ -448,7 +448,7 @@ page {
 }
 
 .fab-btn-icon.home-btn {
-  padding: 24rpx;
+  padding: 0;
 }
 
 /* 底部底线 */

@@ -1,0 +1,37 @@
+<view class="words-splash-mask words-dictionary {{isFading ? 'fade-out words-dictionary--fading' : ''}}" wx:if="{{rendered}}">
+  <view class="words-dictionary-card">
+    <view class="words-dictionary-container">
+      <!-- 居中动图：严格与首页 loading-img 保持 1:1 比例 (36rpx × 36rpx) -->
+      <view class="words-dictionary-loading-wrap">
+        <image
+          class="words-dictionary-loading loading-img"
+          src="/images/loading2.gif"
+          mode="aspectFit"
+        />
+      </view>
+
+      <!-- 单词主体（大号衬线字体，首字母大写，居中视口呈现） -->
+      <view class="words-dictionary-word word-text">{{wordInfo.word}}</view>
+
+      <!-- 美音与英音音标条 -->
+      <view class="words-dictionary-pronounce-group phonetic-row" wx:if="{{wordInfo.phonetic}}">
+        <view class="words-dictionary-pronounce">
+          <text class="pronounce-flag">🇺🇸</text>
+          <text class="pronounce-text phonetic-text">{{wordInfo.usphone || wordInfo.phonetic}}</text>
+        </view>
+        <view class="words-dictionary-pronounce">
+          <text class="pronounce-flag">🇬🇧</text>
+          <text class="pronounce-text phonetic-text">{{wordInfo.ukphone || wordInfo.phonetic}}</text>
+        </view>
+      </view>
+
+      <!-- 释义列表（左对齐自然舒展） -->
+      <view class="words-dictionary-trans-list trans-list">
+        <view class="words-dictionary-trans trans-item" wx:for="{{wordInfo.trans}}" wx:key="cn">
+          <text class="words-dictionary-pos trans-pos" wx:if="{{item.pos}}">{{item.pos}}</text>
+          <text class="words-dictionary-cn trans-cn">{{item.cn}}</text>
+        </view>
+      </view>
+    </view>
+  </view>
+</view>
