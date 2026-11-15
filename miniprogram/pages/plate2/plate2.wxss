@@ -527,6 +527,8 @@ progress {
   font-weight: 600;
   display: flex;
   align-items: center;
+  width: 100%;
+  max-width: 100%;
   min-width: 0;
   flex-shrink: 1;
   overflow: hidden;
@@ -537,7 +539,7 @@ progress {
   text-overflow: ellipsis;
   white-space: nowrap;
   min-width: 0;
-  flex-shrink: 1;
+  flex: 1;
 }
 
 

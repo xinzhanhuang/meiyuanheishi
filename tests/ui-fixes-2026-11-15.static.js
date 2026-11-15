@@ -49,3 +49,10 @@ test('申诉被驳回后不再显示再次申诉按钮', () => {
   const wxml = read('miniprogram/package-post/pages/post/audit-detail/audit-detail.wxml')
   assert.equal(wxml.includes('重新修改申诉理由'), false, '驳回后不再提供再次申诉按钮')
 })
+
+test('帖子详情昵称超长时单行省略', () => {
+  const wxss = read('miniprogram/pages/plate2/plate2.wxss')
+  assert.ok(/\.user-name\s*\{[^}]*width: 100%/.test(wxss), '昵称容器应占满可用宽度')
+  assert.ok(/\.user-name-text\s*\{[^}]*text-overflow: ellipsis/.test(wxss), '昵称文字应省略')
+  assert.ok(/\.user-name-text\s*\{[^}]*white-space: nowrap/.test(wxss), '昵称文字应单行')
+})
