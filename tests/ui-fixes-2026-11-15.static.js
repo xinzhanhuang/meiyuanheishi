@@ -56,3 +56,10 @@ test('帖子详情昵称超长时单行省略', () => {
   assert.ok(/\.user-name-text\s*\{[^}]*text-overflow: ellipsis/.test(wxss), '昵称文字应省略')
   assert.ok(/\.user-name-text\s*\{[^}]*white-space: nowrap/.test(wxss), '昵称文字应单行')
 })
+
+test('首页列表在进入 WXML 前过滤缺失 ss_xx 的脏数据', () => {
+  const js = read('miniprogram/pages/index/index.js')
+  assert.ok(js.includes("filter(item => item && item.ss_xx && typeof item.ss_xx === 'object')"), '应过滤缺失 ss_xx 的帖子')
+  assert.ok(js.includes("item.ss_xx.tp = Array.isArray(item.ss_xx.tp)"), '应兜底图片数组')
+  assert.ok(js.includes("item.ss_xx.huifunr = Array.isArray(item.ss_xx.huifunr)"), '应兜底评论数组')
+})

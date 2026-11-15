@@ -889,6 +889,19 @@ Page({
           }
         }
 
+        // 数据兜底：任何缺 ss_xx / 数组字段异常的帖子都不能进入 WXML，
+        // 否则组件创建时会抛 "Cannot read property '0' of undefined"。
+        ss_xx_new = (ss_xx_new || []).filter(item => item && item.ss_xx && typeof item.ss_xx === 'object')
+          .map(item => {
+            item.ss_xx.tp = Array.isArray(item.ss_xx.tp) ? item.ss_xx.tp : []
+            item.ss_xx.huifunr = Array.isArray(item.ss_xx.huifunr) ? item.ss_xx.huifunr : []
+            item.ss_xx.dianzanid = Array.isArray(item.ss_xx.dianzanid) ? item.ss_xx.dianzanid : []
+            item.ss_xx.tp2 = Array.isArray(item.ss_xx.tp2)
+              ? item.ss_xx.tp2
+              : item.ss_xx.tp.map(() => ({ loaded: false }))
+            return item
+          })
+
         const lastReadPostId = (shuaxin == true)
           ? (this._pendingLastReadId || wx.getStorageSync('last_read_post_id') || '')
           : (this.data.lastReadPostId || '')
@@ -1003,6 +1016,7 @@ Page({
   async love(e) {
     var l = e.length
     for (var i = 0; i < l; i++) {
+      if (!e[i] || !e[i].ss_xx || typeof e[i].ss_xx !== 'object') continue
       var yn = typeof e[i].love === 'boolean' ? (e[i].love ? 0 : -1)
         : (e[i].ss_xx.dianzanid || []).indexOf(app.userInfo.userId)
       if (yn == -1) {
