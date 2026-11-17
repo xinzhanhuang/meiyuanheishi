@@ -1,67 +1,104 @@
 <page-meta page-style="{{themeStyle}}" />
 
 <view class="plate1-root {{isDark ? 'theme-dark' : ''}}">
-<view class="container" style="{{sectionGroupColor ? 'background: ' + sectionGroupColor + ';' : ''}}">
-  <view class="nav-bar-container" style="height:{{navHeight+160}}px;">
-    <view class="custom-bar-wrapper" style="margin-top:{{searchMarginTop}}px; height: {{searchHeight}}px;">
-    </view>
-    <view class="title-container" style="margin-top:{{searchMarginTop+40}}px;">
-      <view class="plate-title-row">
-        <text class="plate-main-title"># {{choosetitle}}</text>
-        <text class="plate-group-badge" wx:if="{{sectionGroupName}}">{{sectionGroupName}}</text>
-      </view>
-      <view class="subtitle-text">{{sectionDesc || '校园互动交流，友善发帖'}}</view>
-    </view>
+<!-- 1. 朵朵 1:1 吸顶沉浸式自定义导航栏 (页面上滑时吸附在屏幕最顶部不消失) -->
+<view 
+  class="custom-navbar {{isNavSticky ? 'navbar-sticky' : ''}}" 
+  style="padding-top: {{menuTop || searchMarginTop}}px; height: {{navHeight}}px; padding-right: {{menuLeftGap ? (menuLeftGap + 8) : 100}}px; background: {{isNavSticky ? (plateMeta.bgColor || plateMeta.bgGradient || (sectionGroupColor ? sectionGroupColor : '#F79A13')) : 'transparent'}};"
+>
+  <!-- 左侧单一返回按钮 (对齐本项目统一标准，纯矢量箭头) -->
+  <view class="nav-back-btn" bindtap="onNavBack" hover-class="capsule-hover">
+    <view class="duo-back-arrow"></view>
   </view>
 
-  <view class="action-bar-container" style="margin-top: {{navHeight-160}}px;">
-    <!-- 按钮 -->
-    <button style="margin-left: 35rpx;"  open-type="share" class="share-button">
-      <image src="/images/icon/icon_share_detail.gif" class="share-icon"></image>
-    </button>
+  <!-- 中间胶囊搜索框 -->
+  <view class="nav-search-capsule" style="height: {{menuHeight || searchHeight}}px;">
+    <image class="nav-search-icon" src="/images/plate/icon_search_1.png" mode="aspectFit" />
+    <input 
+      class="nav-search-input" 
+      type="text" 
+      placeholder="搜索{{choosetitle}}" 
+      placeholder-class="nav-search-placeholder" 
+      value="{{search}}" 
+      confirm-type="search" 
+      bindinput="getValue" 
+      bindconfirm="search" 
+    />
+    <text class="nav-search-clear" wx:if="{{search}}" bindtap="shuaxin">✕</text>
+  </view>
+</view>
 
+<!-- 2. 朵朵 1:1 顶部沉浸式 Header 区域 (彩色纯色背景 + 水印字) -->
+<view class="plate-top-header" style="padding-top: {{navHeight}}px; background: {{plateMeta.bgColor || plateMeta.bgGradient || (sectionGroupColor ? sectionGroupColor : '#F79A13')}};">
+  <!-- 背景右侧超大浅灰色艺术水印大字 (紧邻分界线上方淡雅透出) -->
+  <view class="header-watermark-text">{{choosetitle}}</view>
+</view>
 
-    <!--pages/select/select.wxml-->
-    <view>
-      <!-- 以下style样式均为实现动画效果 -->
-      <view bindtap="show" class="timePicker">
-        <image src="/images/xiahua.png" class="imagexx arrow-icon" style="transform:rotate({{show?'90':'0'}}deg)" />
+<!-- 2. 白色主卡片区域 (圆形头像跨坐在分界线上) -->
+<view class="plate-feed-controls">
+  <!-- 板块英雄信息区 (第一行头像+标题，下方通栏排布帖子数与简介详情，1:1对齐朵朵图2) -->
+  <view class="plate-hero-card">
+    <!-- 第一行: 左侧圆形头像 (跨分界线半出界) + 右侧板块标题 -->
+    <view class="plate-hero-top-row">
+      <view class="plate-hero-avatar">
+        <image wx:if="{{plateMeta.iconSrc}}" class="plate-avatar-img" src="{{plateMeta.iconSrc}}" mode="aspectFill" />
+        <text wx:else class="plate-avatar-emoji">{{plateMeta.emoji || '🏷️'}}</text>
       </view>
-
-      <view class="modal-mask" bindtap="show" wx:if="{{show}}"></view>
-      <view class="box dropdown-box" style="height:{{show?33*3:'0'}}px;">
-        <view>
-          <!-- 下面显示举报，点击可举报 -->
-          <view class="jubao dropdown-item" bindtap="changetitle" data-title='0'>
-            <view class="dropdown-text">🕙 最新</view>
-          </view>
-
-          <!-- 下面显示举报，点击可举报 -->
-          <view class="jubao dropdown-item" bindtap="changetitle" data-title='1'>
-            <view class="dropdown-text">🔥 最热</view>
-          </view>
-        </view>
+      <view class="plate-hero-title-box">
+        <text class="plate-hero-title">{{choosetitle}}</text>
       </view>
+    </view>
+
+    <!-- 第二行: 帖子统计 (通栏排布在头像下方) -->
+    <view class="plate-hero-stat-row">
+      <text class="plate-stat-label">帖子</text>
+      <text class="plate-stat-num">{{postCountDisplay || ss_xx.length || 0}}</text>
+    </view>
+
+    <!-- 第三行: 简介详情与展开/收起 (通栏舒展排布，右侧展开) -->
+    <view class="plate-hero-desc-row">
+      <text class="plate-hero-desc {{isDescExpanded ? 'desc-expanded' : 'desc-collapsed'}}">{{sectionDesc || '买卖、求购和讨论校园闲置与生活动态...'}}</text>
+      <text class="desc-toggle-btn" bindtap="toggleDescExpand">{{isDescExpanded ? '收起' : '展开'}}</text>
     </view>
   </view>
 </view>
 
-<!-- 搜索 -->
-<view class="search-wrap">
-  <input bindinput="getValue" type="text" placeholder="搜索该词条下的关键词，找到自己需要的信息... " value="{{search}}" confirm-type="send" bindconfirm="search" />
-  <image wx:if="{{!search}}" class="fdj" src="/images/fangdajin1.png"></image>
-  <image wx:if="{{search}}" bindtap="shuaxin" class="fdj" src="/images/shanchu.png"></image>
+<!-- 3. 热门/最新 吸顶 Tab 栏 (页面上滑时吸附在顶部导航栏正下方，常驻可见) -->
+<view class="feed-main-tabs-row" style="top: {{navHeight}}px;">
+  <view class="feed-tabs-left">
+    <view class="feed-tab-item {{zuixinorzuire === 1 ? 'tab-active' : ''}}" bindtap="onSelectTab" data-type="hot">
+      <text class="tab-text">热门</text>
+      <view class="tab-indicator" wx:if="{{zuixinorzuire === 1}}"></view>
+    </view>
+    <view class="feed-tab-item {{zuixinorzuire === 0 ? 'tab-active' : ''}}" bindtap="onSelectTab" data-type="latest">
+      <text class="tab-text">最新</text>
+      <view class="tab-indicator" wx:if="{{zuixinorzuire === 0}}"></view>
+    </view>
+  </view>
 </view>
 
-<!-- 发帖 -->
+<!-- 发帖与返回首页悬浮胶囊 (背景色与当前页面板块主题纯色动态绑定) -->
 <movable-area class="movable-area" style="height:{{movehight}}px;">
-  <movable-view class="moveview movable-view" direction="all" x="500" y="{{movehight2-80}}">
-    <image src="/images/add.png" bindtap="addnews" class="goTop" mode="widthFix"></image>
-    <image src="/images/zhuanye333.png" bindtap="blackindex" class="goTop" mode="widthFix"></image>
+  <movable-view 
+    class="moveview movable-view" 
+    direction="all" 
+    x="500" 
+    y="{{movehight2-80}}"
+    hidden="{{!fabReady}}"
+  >
+    <view class="fab-shell" style="background: {{plateMeta.bgColor || plateMeta.bgGradient || (sectionGroupColor ? sectionGroupColor : 'var(--color-primary, #384f8f)')}};">
+      <image src="/images/add.png" bindtap="addnews" class="goTop" mode="widthFix"></image>
+      <image src="/images/zhuanye333.png" bindtap="blackindex" class="goTop" mode="widthFix"></image>
+    </view>
   </movable-view>
 </movable-area>
 
 <view class="A posts-container">
+  <!-- 切换热门/最新时居中加载动图 (复用首页统一动图 /images/loading2.gif) -->
+  <view class="plate-list-loading" wx:if="{{isListLoading && ss_xx.length === 0}}">
+    <image class="loading-img" src="/images/loading2.gif" mode="aspectFit" />
+  </view>
+
   <block wx:for="{{ss_xx}}" wx:key="index0" wx:for-item="item0" wx:for-index="index0">
     <post-item 
       item="{{item0}}" 

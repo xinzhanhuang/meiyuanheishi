@@ -17,22 +17,57 @@ Page({
   data: {
     ...feedInitialData,
     ss_xx: [],
-    _ss_xx: [],
-    yincang: true,
     zuixinorzuire: 0,
     index: -1,
     kong: false,
     isLoadingMore: false,
     sectionGroupName: '',
     sectionGroupColor: '',
-    sectionDesc: ''
+    sectionDesc: '',
+    isDescExpanded: false,
+    plateMeta: {},
+    postCountDisplay: '',
+    isListLoading: false,
+    fabReady: false,
+    isNavSticky: false,
+    menuTop: 0,
+    menuHeight: 32
   },
-  //跳转到详情！！！！！！！！！！！
-  // xiangqing(){
-  //   wx.navigateTo({
-  //     url:"../plate2/plate2"
-  //   })
-  // },
+  // 顶部沉浸式导航栏：返回
+  onNavBack() {
+    if (getCurrentPages().length === 1) {
+      wx.switchTab({
+        url: '/pages/index/index'
+      })
+    } else {
+      wx.navigateBack({
+        fail: () => {
+          wx.switchTab({ url: '/pages/index/index' })
+        }
+      })
+    }
+  },
+
+  // 展开/收起板块简介详情
+  toggleDescExpand() {
+    this.setData({
+      isDescExpanded: !this.data.isDescExpanded
+    })
+  },
+
+  // 切换热门/最新 Tab
+  onSelectTab(e) {
+    const type = e.currentTarget.dataset.type
+    const zuixinorzuire = type === 'hot' ? 1 : 0
+    if (this.data.zuixinorzuire === zuixinorzuire) return
+    this.setData({
+      zuixinorzuire,
+      ss_xx: [],
+      kong: false,
+      isListLoading: true
+    })
+    this.jiazai(true)
+  },
 
 
   // 搜索
@@ -44,8 +79,7 @@ Page({
       var searchcache = this.data.ss_xx
     }
 
-    //查询值
-    //console.log(e.detail.value)
+    // 查询值
     var text = e.detail.value
     this.setData({
       shuaxin: e.detail.value,
@@ -112,38 +146,32 @@ Page({
     var shuaxin = true
     this.jiazai(shuaxin)
   },
-  // 获取滚动条当前位置！！！！！！！！！！！！！！
+  // 获取滚动条当前位置，控制导航栏吸顶
   onPageScroll: function (e) {
-    //console.log(e)
-    if (e.scrollTop > 200) {
-      this.setData({
-        yincang: false
-      });
-    } else {
-      this.setData({
-        yincang: true
-      });
+    const isNavSticky = e.scrollTop > 15
+    if (this.data.isNavSticky !== isNavSticky) {
+      this.setData({ isNavSticky })
     }
   },
-  //生命周期函数--监听页面加载！！！！！！！！！！！！
+  // 生命周期函数--监听页面加载
   onLoad: function (options) {
     let logined = app.userInfo.userinfo.login;
     const isSharedEntry = options.fenxiang === 'true' || options.fenxiang === 'ture';
     const systeminfo = wx.getWindowInfo()
     const menuButtonInfo = wx.getMenuButtonBoundingClientRect()
 
-    this.setData({
-      menuButtonInfo: menuButtonInfo
-    })
+    const { top, width, height, right, left } = menuButtonInfo
+    const { statusBarHeight, windowWidth, screenWidth } = systeminfo
+    const actualScreenWidth = screenWidth || windowWidth || 375
+    const menuLeftGap = actualScreenWidth - (left || (right - width))
 
-    const { top, width, height, right } = menuButtonInfo
-    const { statusBarHeight } = systeminfo
-    const margin = top - statusBarHeight
     this.setData({
-      navHeight: (height + statusBarHeight + (margin * 2)),
-      searchMarginTop: statusBarHeight + margin, // 状态栏 + 胶囊按钮边距
-      searchHeight: height,  // 与胶囊按钮同高
-      searchWidth: right - width - 20// 胶囊按钮右边坐标 - 胶囊按钮宽度 = 按钮左边可使用宽度
+      navHeight: height + statusBarHeight + ((top - statusBarHeight) * 2),
+      searchMarginTop: top, // 状态栏与胶囊顶部精确对齐
+      searchHeight: height,  // 与胶囊按钮严格同高
+      menuTop: top,
+      menuHeight: height,
+      menuLeftGap: menuLeftGap > 0 ? menuLeftGap : (width + 20)
     })
 
 
@@ -207,15 +235,69 @@ Page({
       sectionDesc = matchedMeta.desc || ''
     }
 
+    // 板块专属图标与纯色主题色彩系统 (1:1 对齐朵朵 7 大核心纯色调色板：暖金橙黄、珊瑚粉红、科技湖蓝、薄荷青碧、翡翠青绿、梦幻罗兰、极简石墨)
+    const plateHeroMetaMap = {
+      // 1. 暖金橙黄 (#F79A13)
+      '运动健身': { emoji: '🏋️‍♂️', iconSrc: '/images/plate/icon_plate_fitness.png', bgColor: '#F79A13', bgGradient: '#F79A13', badge: '运动' },
+      '生活百货': { emoji: '🧴', bgColor: '#F79A13', bgGradient: '#F79A13', badge: '百货' },
+      '吐槽爆料': { emoji: '📢', bgColor: '#F79A13', bgGradient: '#F79A13', badge: '爆料' },
+      '食品饮料': { emoji: '🥤', bgColor: '#F79A13', bgGradient: '#F79A13', badge: '食品' },
+      '短期兼职': { emoji: '⏱️', bgColor: '#F79A13', bgGradient: '#F79A13', badge: '兼职' },
+
+      // 2. 珊瑚粉红 (#FF7978)
+      '身边趣事': { emoji: '🎉', bgColor: '#FF7978', bgGradient: '#FF7978', badge: '趣事' },
+      '创作分享': { emoji: '🎨', bgColor: '#FF7978', bgGradient: '#FF7978', badge: '创作' },
+      '情感': { emoji: '💌', bgColor: '#FF7978', bgGradient: '#FF7978', badge: '情感' },
+      '免费赠送': { emoji: '🎁', bgColor: '#FF7978', bgGradient: '#FF7978', badge: '赠送' },
+      '美妆护肤': { emoji: '💄', bgColor: '#FF7978', bgGradient: '#FF7978', badge: '美妆' },
+      '鞋服包饰': { emoji: '👕', bgColor: '#FF7978', bgGradient: '#FF7978', badge: '服饰' },
+
+      // 3. 科技湖蓝 (#2875EE)
+      '时事新闻': { emoji: '📰', bgColor: '#2875EE', bgGradient: '#2875EE', badge: '新闻' },
+      '电子数码': { emoji: '💻', bgColor: '#2875EE', bgGradient: '#2875EE', badge: '数码' },
+      '全职': { emoji: '💼', bgColor: '#2875EE', bgGradient: '#2875EE', badge: '全职' },
+      '家教': { emoji: '👨‍🏫', bgColor: '#2875EE', bgGradient: '#2875EE', badge: '家教' },
+      '电子游戏': { emoji: '🎮', bgColor: '#2875EE', bgGradient: '#2875EE', badge: '游戏' },
+
+      // 4. 薄荷青碧 (#24C2B9)
+      '日常生活': { emoji: '💡', bgColor: '#24C2B9', bgGradient: '#24C2B9', badge: '生活' },
+      '寻物招领': { emoji: '🔍', bgColor: '#24C2B9', bgGradient: '#24C2B9', badge: '寻物' },
+
+      // 5. 翡翠青绿 (#00B25F)
+      '学业疑难': { emoji: '📚', bgColor: '#00B25F', bgGradient: '#00B25F', badge: '学业' },
+      '新生答疑': { emoji: '🎓', bgColor: '#00B25F', bgGradient: '#00B25F', badge: '新生' },
+      '租房合租': { emoji: '🏠', bgColor: '#00B25F', bgGradient: '#00B25F', badge: '租房' },
+      '实习': { emoji: '🌱', bgColor: '#00B25F', bgGradient: '#00B25F', badge: '实习' },
+
+      // 6. 梦幻罗兰 (#CC6AFF)
+      '校园随想': { emoji: '☕', bgColor: '#CC6AFF', bgGradient: '#CC6AFF', badge: '随想' },
+      '票卡服务': { emoji: '🎟️', bgColor: '#CC6AFF', bgGradient: '#CC6AFF', badge: '票卡' },
+
+      // 7. 极简石墨 (#31363F)
+      '书籍资料': { emoji: '📖', bgColor: '#31363F', bgGradient: '#31363F', badge: '书籍' },
+      '电器家具': { emoji: '🛋️', bgColor: '#31363F', bgGradient: '#31363F', badge: '家具' }
+    }
+    const defaultMeta = {
+      emoji: '🏷️',
+      bgColor: sectionGroupColor || '#F79A13',
+      bgGradient: sectionGroupColor || '#F79A13',
+      badge: sectionGroupName || '话题'
+    }
+    const plateMeta = plateHeroMetaMap[choosetitle] || defaultMeta
+
     this.setData({
       choosetitle: String(choosetitle),
       choosetitle1,
       sectionGroupName,
       sectionGroupColor,
       sectionDesc,
+      subPills: [],
+      plateMeta,
+      postCountDisplay: '',
       choosetitlezhuanfa: options.choosetitle1,
       movehight: systeminfo.windowHeight,
-      movehight2: systeminfo.windowHeight - 100
+      movehight2: systeminfo.windowHeight - 100,
+      fabReady: true
     })
 
     this.jiazai()
@@ -223,44 +305,37 @@ Page({
 
 
 
-  //加载数据(刷新状态下，data内ss_xx数组重新赋值)！！！！！！！！！！！！
+  // 加载列表数据
   jiazai(shuaxin) {
-    //console.log(shuaxin)
     var zuixinorzuire = this.data.zuixinorzuire
-    if (shuaxin) {
-      // wx.showLoading({
-      //   title: '正在刷新',
-      //   mask:true
-      // })
-      var head = 0
-      //console.log("toushi0")
-    } else {
-      // wx.showLoading({
-      //   title: '正在加载',
-      //   mask:true
-      // })
-      var head = this.data.ss_xx.length
-    }
+    var head = shuaxin ? 0 : this.data.ss_xx.length
 
-    /////////////////////
     if (zuixinorzuire == 0) {
-      //按照时间排取消时间限制，
+      // 按照时间排
       zuixinorzuire = "time"
       var yizhou = 0
     } else {
-      //按照热度排行
+      // 按照热度排行
       zuixinorzuire = "ss_xx.dianzannb"
       var yizhou = this.data.yizhou
     }
     /////////////////
 
-    contentListService.queryPosts({ scope: 'board', board: this.data.choosetitle,
-      sort: zuixinorzuire === 'time' ? 'time' : 'likes', since: yizhou,
-      skip: head, limit: 20 }).then(async (res) => {
+    const queryOptions = {
+      scope: 'board',
+      board: this.data.choosetitle,
+      sort: zuixinorzuire === 'time' ? 'time' : 'likes',
+      since: yizhou,
+      skip: head,
+      limit: 20
+    }
+
+    contentListService.queryPosts(queryOptions).then(async (res) => {
       if (res.data == "") {
         this.setData({
           kong: true,
-          isLoadingMore: false
+          isLoadingMore: false,
+          isListLoading: false
         })
         wx.stopPullDownRefresh({})
         // wx.hideLoading({})
@@ -291,9 +366,12 @@ Page({
       }
 
 
+      const countVal = (res && typeof res.total === 'number') ? res.total : (ss_xx.length > 0 ? ss_xx.length : 0)
       this.setData({
         ss_xx: ss_xx,
-        isLoadingMore: false
+        isLoadingMore: false,
+        isListLoading: false,
+        postCountDisplay: countVal > 0 ? String(countVal) : (this.data.postCountDisplay || '0')
       })
       if (shuaxin) {
         wx.stopPullDownRefresh({})
@@ -305,7 +383,7 @@ Page({
       } else {
       }
     }).catch(() => {
-      this.setData({ isLoadingMore: false })
+      this.setData({ isLoadingMore: false, isListLoading: false })
       wx.stopPullDownRefresh({})
     })
   },
@@ -350,10 +428,8 @@ Page({
     this.jiazai()
   },
 
-  //点击跳到详情！！！！！！！！！！！！！！！！
+  // 点击跳到详情
   xiangqing(e) {
-
-    //console.log(id.currentTarget.dataset.id)
     var id = e.currentTarget.dataset.id
     var love = e.currentTarget.dataset.love
     var index = e.currentTarget.dataset.index
@@ -397,56 +473,9 @@ Page({
   },
 
 
-  //返回组件Tabs的监听
-  changetitle(e) {
-    var title = e.currentTarget.dataset.title;
-    var zuixinorzuire = this.data.zuixinorzuire
-    if (title != zuixinorzuire) {
-      //暂存待机位
-      var zhongjian = this.data._ss_xx
-      //赋值待机位
-      var _ss_xx = this.data.ss_xx
-      var ss_xx = zhongjian
-      this.setData({
-        zuixinorzuire: e.detail,
-        ss_xx: ss_xx,
-        _ss_xx: _ss_xx
-      })
-      if (ss_xx.length == 0) {
-        this.setData({
-          kong: false
-        })
-        this.jiazai()
-      }
-    } else {
-      this.shuaxin()
-    }
-    this.setData({
-      show: false
-    })
-  },
-
-
-  /////////////////右上角弹窗
-  show: function () {
-
-    //如果show值为true，则更改为false  反之设置true
-    if (this.data.show) {
-      this.setData({
-        show: false
-      })
-    } else {
-      this.setData({
-        show: true
-      })
-    }
-  },
-
-
-  //下拉动作-刷新
+  // 下拉动作-刷新
   onPullDownRefresh: function () {
     this.shuaxin()
-    //setTimeout(function (){wx.stopPullDownRefresh({})},'2000')
   },
   //处理点赞数据
   async love(e) {
@@ -464,12 +493,10 @@ Page({
   },
 
 
-  //图片预加载zhi ss图预加载
+  // 图片预加载
   imageOnLoad2(e) {
-    //console.log("一次")
     var index0 = e.currentTarget.dataset.index0;
     var index1 = e.currentTarget.dataset.index1;
-    //console.log("打印id",id)
     var xx = 'ss_xx[' + index0 + '].ss_xx.tp2[' + index1 + '].loaded'
     this.setData({
       [xx]: true
@@ -543,17 +570,8 @@ Page({
 
   onPostAvatarLongPress(e) {
     const { item } = e.detail;
-    const dataset = {
-      id: item._id,
-      tp: item.ss_xx.tp ? item.ss_xx.tp.length : 0,
-      nr: item.ss_xx.nr
-    };
-    if (this.guanlifengtiezi) {
-      this.guanlifengtiezi({
-        currentTarget: { dataset }
-      });
-    } else {
-      console.warn("guanlifengtiezi not defined in plate1.js");
+    if (this.openModerationDrawer && typeof this.openModerationDrawer === 'function') {
+      this.openModerationDrawer(item)
     }
   },
 

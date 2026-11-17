@@ -1,0 +1,26 @@
+const test = require('node:test')
+const assert = require('node:assert/strict')
+const fs = require('node:fs')
+const path = require('node:path')
+const root = path.join(__dirname, '..')
+const read = p => fs.readFileSync(path.join(root, p), 'utf8')
+
+test('plate1 悬浮胶囊从右侧滑入且首帧不上下跳动', () => {
+  const js = read('miniprogram/pages/plate1/plate1.js')
+  const wxml = read('miniprogram/pages/plate1/plate1.wxml')
+  const wxss = read('miniprogram/pages/plate1/plate1.wxss')
+  assert.ok(js.includes('fabReady: false'), '首帧应等待位置计算')
+  assert.ok(js.includes('fabReady: true'), '位置计算完成后再显示胶囊')
+  assert.ok(wxml.includes('hidden="{{!fabReady}}"'), '胶囊首帧隐藏')
+  assert.ok(wxml.includes('class="fab-shell"'), '胶囊外壳独立承载背景')
+  assert.ok(wxss.includes('@keyframes fabShellSlideIn'), '应有右侧滑入动画')
+  assert.ok(/from\s*\{[^}]*translateX\(120rpx\)/.test(wxss), '动画应从右侧进入')
+})
+
+test('plate1 列表与底部加载图标与首页同为 36rpx', () => {
+  const wxss = read('miniprogram/pages/plate1/plate1.wxss')
+  const homepage = read('miniprogram/pages/index/index.wxss')
+  assert.ok(/\.plate-list-loading \.loading-img\s*\{[^}]*width: 36rpx;[^}]*height: 36rpx;/.test(wxss), '列表加载图为 36rpx')
+  assert.ok(/\.bottom-loading-img\s*\{[^}]*width: 36rpx;[^}]*height: 36rpx;/.test(wxss), '底部加载图为 36rpx')
+  assert.ok(/\.loading-img\s*\{[^}]*width: 36rpx;[^}]*height: 36rpx;/.test(homepage), '首页加载图基准为 36rpx')
+})

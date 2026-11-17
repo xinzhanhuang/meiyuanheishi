@@ -1,198 +1,354 @@
 @import "/styles/posts.wxss";
+@import "/styles/tokens.wxss";
+@import "/styles/common.wxss";
 
-.container {
-
+/* ========================================================
+ * 朵朵 1:1 顶部沉浸式 Header 区域 (精准对齐朵朵背景色块高度 100rpx)
+ * ======================================================== */
+.plate-top-header {
+  position: relative;
   width: 100%;
-  display: flex;
-  flex-direction: column;
   box-sizing: border-box;
-  top: 0px;
-  background: linear-gradient(#2651ae, #4687d4);
+  overflow: hidden;
+  padding-bottom: 100rpx; /* 像素级对齐朵朵：搜索框底边到分界线距离恰为 100rpx (约50px) */
+  transition: background 0.3s ease;
 }
 
-/* pages/select/select.wxss */
-/* 遮罩 */
-.modal-mask {
-
-  width: 100%;
-  height: 100%;
+/* 1. 沉浸式吸顶自定义导航栏 (页面上滑时吸附在屏幕最顶部，搜索框与返回按钮不消失) */
+.custom-navbar {
   position: fixed;
   top: 0;
   left: 0;
-  background: rgb(0, 0, 0);
-  opacity: 0.1;
-  overflow: hidden;
-  z-index: 151;
-  color: #fff;
-}
-
-
-.timePicker {
-
-  height: 20px;
-  padding: 5px 10px;
+  right: 0;
   display: flex;
-  margin-left: 160rpx;
-  margin-top: 10rpx;
+  align-items: flex-start;
+  box-sizing: border-box;
+  padding-left: 12rpx;
+  z-index: 999;
+  width: 100%;
+  transition: background 0.25s ease, box-shadow 0.25s ease;
 }
 
-.box {
-  position: absolute;
-  z-index: 152;
-  background-color: #5e5e5e;
-  border-radius: 5rpx;
-  box-shadow: 1px 1px 1px rgb(100, 100, 100);
-  width: 215rpx;
-  overflow: hidden;
+.custom-navbar.navbar-sticky {
+  box-shadow: 0 4rpx 16rpx rgba(0, 0, 0, 0.08);
 }
 
-
-.imagexx {
-  width: 35rpx;
-  height: 35rpx;
-  margin-right: -20rpx;
-}
-
-
-.moveview {
-  border-radius: 50rpx;
-  position: relative;
-  pointer-events: auto;
-  background-color: rgb(0, 38, 255);
-  box-shadow: 0 4rpx 8rpx 0 rgba(0, 47, 255, 0.411);
-
-}
-
-.goTop {
-  height: 100rpx;
-  width: 100rpx;
-  border-radius: 50%;
-  opacity: 0.6;
-}
-
-/* 搜索 放大镜 */
-
-.fdj {
-  width: 40rpx;
-  height: 40rpx;
-
-}
-
-.search {
-  justify-content: space-between;
-  display: flex;
-
-
-}
-
-.search-wrap {
-  display: flex;
-  flex-direction: row;
-  border: 1px solid#aaa;
-  border-radius: 10px;
-  height: 30px;
-  align-items: center;
-  margin: 10px;
-  justify-content: space-between;
-}
-
-
-input {
-  margin-left: 12px;
-  width: 85%;
-  font-size: 12px;
-}
-
-.custom-bar-wrapper {
-  margin-left: 30rpx;
-  position: absolute;
-  color: rgb(218, 218, 218);
-}
-
-.title-container {
-  color: rgb(255, 255, 255);
-  width: 95%;
-  margin-left: 20rpx;
-}
-
-.plate-title-row {
+/* 左侧单一返回按钮 (对齐本项目 plate4/search-result 统一样式与尺寸标准) */
+.nav-back-btn {
+  width: 64rpx;
+  height: 32px;
   display: flex;
   align-items: center;
-  flex-wrap: wrap;
-  gap: 16rpx;
-}
-
-.plate-main-title {
-  font-size: 38rpx;
-  font-weight: 700;
-  color: #ffffff;
-  letter-spacing: 1rpx;
-}
-
-.plate-group-badge {
-  font-size: 22rpx;
-  padding: 4rpx 16rpx;
-  background: rgba(255, 255, 255, 0.22);
-  border-radius: 20rpx;
-  color: #ffffff;
-  font-weight: 500;
-  letter-spacing: 1rpx;
-}
-
-.subtitle-text {
-  font-weight: 400;
-  font-size: 26rpx;
-  color: rgba(255, 255, 255, 0.85);
-  margin-top: 10rpx;
-  line-height: 38rpx;
-}
-
-.action-bar-container {
-  display: flex;
-  justify-content: space-between;
-  width: 96%;
-}
-
-.share-button {
-  background-color: transparent;
+  justify-content: center;
+  background: transparent;
   padding: 0;
+  margin: 0;
+  border: none;
+  flex-shrink: 0;
+}
+
+/* 统一纯矢量箭头规范 (与 plate4、search-result 1:1 严格一致) */
+.duo-back-arrow {
+  width: 18rpx;
+  height: 18rpx;
+  border-left: 4rpx solid #ffffff;
+  border-bottom: 4rpx solid #ffffff;
+  transform: rotate(45deg);
+}
+
+.capsule-hover {
+  opacity: 0.65;
+}
+
+/* 中间胶囊搜索框 */
+.nav-search-capsule {
   display: flex;
   align-items: center;
+  box-sizing: border-box;
+  background-color: rgba(1, 1, 1, 0.2);
+  border: 1px solid hsla(0, 0%, 100%, 0.4);
+  border-radius: 32rpx;
+  height: 32px;
+  margin-left: 8rpx;
+  padding: 0 16rpx;
+  flex: 1;
+  min-width: 0;
 }
 
-.share-icon {
-  height: 45rpx;
-  width: 45rpx;
+.nav-search-icon {
+  width: 26rpx;
+  height: 26rpx;
+  margin-right: 10rpx;
+  flex-shrink: 0;
 }
 
-.arrow-icon {
-  transition: transform 0.3s;
-}
-
-.dropdown-box {
-  transition: height 0.1s;
-}
-
-.dropdown-item {
-  display: flex;
-  margin-top: 20rpx;
-}
-
-.dropdown-text {
-  margin-left: 25rpx;
-  width: 200rpx;
+.nav-search-input {
+  flex: 1;
+  height: 100%;
+  font-size: 24rpx;
   color: #ffffff;
-  font-weight: 500;
-  border-bottom: 1px solid gray;
 }
 
+.nav-search-placeholder {
+  color: rgba(255, 255, 255, 0.7);
+  font-size: 24rpx;
+}
+
+.nav-search-clear {
+  color: rgba(255, 255, 255, 0.8);
+  font-size: 24rpx;
+  padding: 0 4rpx;
+}
+
+/* 背景右侧超大浅灰色艺术水印大字 (紧贴分界线上方右侧透出，下边缘底切在分界线，对齐图2朵朵) */
+.header-watermark-text {
+  position: absolute;
+  right: -8rpx;
+  bottom: -6rpx;
+  font-size: 108rpx;
+  font-weight: 900;
+  color: rgba(255, 255, 255, 0.16);
+  line-height: 1;
+  letter-spacing: -2rpx;
+  white-space: nowrap;
+  pointer-events: none;
+  user-select: none;
+  z-index: 1;
+}
+
+/* ========================================================
+ * 2. 白色主卡片区域 (分界线交界，圆形头像跨界半出界)
+ * ======================================================== */
+.plate-feed-controls {
+  background-color: #ffffff;
+  border-radius: 36rpx 36rpx 0 0;
+  margin-top: 0;
+  position: relative;
+  z-index: 3;
+  padding: 0 32rpx 16rpx;
+  box-shadow: 0 -4rpx 16rpx rgba(0, 0, 0, 0.04);
+  box-sizing: border-box;
+}
+
+/* 板块英雄信息区 (纵向 column 排布：第一行头像+标题，第二行帖子数，第三行简介+展开) */
+.plate-hero-card {
+  position: relative;
+  z-index: 4;
+  display: flex;
+  flex-direction: column;
+  padding: 0 0 16rpx;
+  box-sizing: border-box;
+}
+
+/* 第一行：左侧圆形头像 (跨分界线半出界) + 右侧板块标题 (带下划线) */
+.plate-hero-top-row {
+  display: flex;
+  align-items: flex-start;
+  width: 100%;
+}
+
+/* 左侧圆形头像 (1:1对齐朵朵像素测量：直径 140rpx，上浮 60rpx 骑在分界线上) */
+.plate-hero-avatar {
+  width: 140rpx;
+  height: 140rpx;
+  border-radius: 50%;
+  border: 6rpx solid #ffffff;
+  box-shadow: 0 4rpx 16rpx rgba(0, 0, 0, 0.08);
+  background-color: #ffffff;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  flex-shrink: 0;
+  overflow: hidden;
+  margin-top: -60rpx; /* 上浮跨入彩色区 60rpx，在白色区占 80rpx，与朵朵 1:1 */
+  position: relative;
+  z-index: 5;
+}
+
+.plate-avatar-img {
+  width: 100%;
+  height: 100%;
+  border-radius: 50%;
+}
+
+.plate-avatar-emoji {
+  font-size: 64rpx;
+  line-height: 1;
+}
+
+/* 标题容器 (在头像右侧，完全位于白色区域，垂直居中对齐头像下半身) */
+.plate-hero-title-box {
+  margin-left: 20rpx;
+  padding-top: 22rpx;
+  flex: 1;
+  min-width: 0;
+}
+
+.plate-hero-title {
+  font-size: 36rpx;
+  font-weight: 700;
+  color: #111827;
+  line-height: 44rpx;
+  text-decoration: underline;
+  text-underline-offset: 6rpx;
+}
+
+/* 第二行：帖子统计 (居左整行通栏，位于头像正下方，对齐朵朵图2) */
+.plate-hero-stat-row {
+  display: flex;
+  align-items: baseline;
+  margin-top: 18rpx;
+  gap: 10rpx;
+}
+
+.plate-stat-label {
+  font-size: 26rpx;
+  color: #6b7280;
+  font-weight: 400;
+}
+
+.plate-stat-num {
+  font-size: 30rpx;
+  font-weight: 700;
+  color: #111827;
+  font-family: -apple-system, "DIN Alternate", "Helvetica Neue", sans-serif;
+}
+
+/* 第三行：简介详情与展开/收起 (居左整行通栏，右侧展开/收起，对齐朵朵图2) */
+.plate-hero-desc-row {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  margin-top: 12rpx;
+  gap: 16rpx;
+  width: 100%;
+}
+
+.plate-hero-desc {
+  flex: 1;
+  font-size: 26rpx;
+  color: #8c939d;
+  line-height: 36rpx;
+}
+
+.plate-hero-desc.desc-collapsed {
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+.plate-hero-desc.desc-expanded {
+  white-space: normal;
+}
+
+.desc-toggle-btn {
+  font-size: 26rpx;
+  color: #5076E8;
+  font-weight: 500;
+  flex-shrink: 0;
+  padding: 0 4rpx;
+}
+
+/* ========================================================
+ * 3. 热门/最新 Tab (吸附在顶部导航栏正下方，二级吸顶常驻)
+ * ======================================================== */
+.feed-main-tabs-row {
+  position: -webkit-sticky;
+  position: sticky;
+  top: 0;
+  z-index: 99;
+  background-color: #ffffff;
+  display: flex;
+  align-items: center;
+  justify-content: flex-start;
+  border-top: 1rpx solid #f0f0f2;
+  margin-top: 0;
+  padding: 18rpx 32rpx 10rpx;
+  box-sizing: border-box;
+  width: 100%;
+}
+
+.theme-dark .feed-main-tabs-row,
+.plate1-root.theme-dark .feed-main-tabs-row {
+  background-color: #1e1f24;
+  border-top-color: rgba(255, 255, 255, 0.08);
+}
+
+.feed-tabs-left {
+  display: flex;
+  align-items: center;
+  gap: 36rpx;
+}
+
+.feed-tab-item {
+  position: relative;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  padding-bottom: 12rpx;
+  cursor: pointer;
+}
+
+.feed-tab-item .tab-text {
+  font-size: 28rpx;
+  color: #6b7280;
+  font-weight: 500;
+  transition: all 0.2s ease;
+}
+
+.feed-tab-item.tab-active .tab-text {
+  font-size: 34rpx;
+  color: #111827;
+  font-weight: 700;
+}
+
+.tab-indicator {
+  position: absolute;
+  bottom: 0;
+  width: 36rpx;
+  height: 6rpx;
+  border-radius: 4rpx;
+  background-color: #111827;
+}
+
+/* ========================================================
+ * 帖子列表容器 (紧贴控制栏，消除任何非预期空隙)
+ * ======================================================== */
+.posts-container {
+  width: 100%;
+  box-sizing: border-box;
+  margin-top: 0;
+  padding-top: 8rpx;
+  padding-bottom: 60rpx;
+  position: relative;
+  z-index: 2;
+}
+
+/* 切换热门/最新或列表加载中状态 (复用首页 loading2.gif) */
+.plate-list-loading {
+  display: flex;
+  justify-content: center;
+  align-items: center;
+  padding: 80rpx 0 120rpx;
+  width: 100%;
+  box-sizing: border-box;
+}
+
+.plate-list-loading .loading-img {
+  width: 36rpx;
+  height: 36rpx;
+}
+
+/* ========================================================
+ * 悬浮发帖与返回首页胶囊药丸 (恢复经典深蓝胶囊样式)
+ * ======================================================== */
 .movable-area {
   width: 710rpx;
   position: fixed;
   top: 15rpx;
   left: 15rpx;
   pointer-events: none;
-  z-index: 101;
+  z-index: 1000;
 }
 
 .movable-view {
@@ -200,6 +356,46 @@ input {
   width: 100rpx;
 }
 
-.posts-container {
-  margin-top: 30rpx;
+.moveview {
+  position: relative;
+  pointer-events: auto;
+  overflow: visible;
+}
+
+/* 胶囊整体从右侧滑入，只有外壳参与动画，避免 movable-view 位置抖动 */
+.fab-shell {
+  width: 100%;
+  height: 100%;
+  border-radius: 50rpx;
+  box-shadow: 0 6rpx 20rpx rgba(0, 0, 0, 0.18);
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  justify-content: space-around;
+  padding: 10rpx 0;
+  box-sizing: border-box;
+  animation: fabShellSlideIn 0.28s cubic-bezier(0.22, 1, 0.36, 1) both;
+}
+
+@keyframes fabShellSlideIn {
+  from { opacity: 0; transform: translateX(120rpx); }
+  to { opacity: 1; transform: translateX(0); }
+}
+
+.goTop {
+  height: 100rpx;
+  width: 100rpx;
+  border-radius: 50%;
+  opacity: 0.9;
+}
+
+.bottom-loading {
+  display: flex;
+  justify-content: center;
+  padding: 24rpx 0 40rpx;
+}
+
+.bottom-loading-img {
+  width: 36rpx;
+  height: 36rpx;
 }
