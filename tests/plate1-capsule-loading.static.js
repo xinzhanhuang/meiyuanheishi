@@ -5,7 +5,7 @@ const path = require('node:path')
 const root = path.join(__dirname, '..')
 const read = p => fs.readFileSync(path.join(root, p), 'utf8')
 
-test('plate1 悬浮胶囊从右侧滑入且首帧不上下跳动', () => {
+test('plate1 悬浮胶囊从下往上滑入且首帧不上下跳动', () => {
   const js = read('miniprogram/pages/plate1/plate1.js')
   const wxml = read('miniprogram/pages/plate1/plate1.wxml')
   const wxss = read('miniprogram/pages/plate1/plate1.wxss')
@@ -13,8 +13,8 @@ test('plate1 悬浮胶囊从右侧滑入且首帧不上下跳动', () => {
   assert.ok(js.includes('fabReady: true'), '位置计算完成后再显示胶囊')
   assert.ok(wxml.includes('hidden="{{!fabReady}}"'), '胶囊首帧隐藏')
   assert.ok(wxml.includes('class="fab-shell"'), '胶囊外壳独立承载背景')
-  assert.ok(wxss.includes('@keyframes fabShellSlideIn'), '应有右侧滑入动画')
-  assert.ok(/from\s*\{[^}]*translateX\(120rpx\)/.test(wxss), '动画应从右侧进入')
+  assert.ok(wxss.includes('@keyframes fabShellSlideIn'), '应有上滑入场动画')
+  assert.ok(/from\s*\{[^}]*translateY\(120rpx\)/.test(wxss), '动画应从下往上进入')
 })
 
 test('plate1 列表与底部加载图标与首页同为 36rpx', () => {
