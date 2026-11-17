@@ -82,7 +82,7 @@
   <movable-view 
     class="moveview movable-view" 
     direction="all" 
-    x="500" 
+    x="{{fabX}}" 
     y="{{movehight2-80}}"
     hidden="{{!fabReady}}"
   >

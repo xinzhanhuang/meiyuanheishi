@@ -29,6 +29,7 @@ Page({
     postCountDisplay: '',
     isListLoading: false,
     fabReady: false,
+    fabX: 0,
     isNavSticky: false,
     menuTop: 0,
     menuHeight: 32
@@ -297,6 +298,8 @@ Page({
       choosetitlezhuanfa: options.choosetitle1,
       movehight: systeminfo.windowHeight,
       movehight2: systeminfo.windowHeight - 100,
+      fabX: Math.max(0, Math.round(systeminfo.windowWidth * 620 / 750)),
+      isListLoading: true,
       fabReady: true
     })
 

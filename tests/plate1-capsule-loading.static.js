@@ -24,3 +24,19 @@ test('plate1 列表与底部加载图标与首页同为 36rpx', () => {
   assert.ok(/\.bottom-loading-img\s*\{[^}]*width: 36rpx;[^}]*height: 36rpx;/.test(wxss), '底部加载图为 36rpx')
   assert.ok(/\.loading-img\s*\{[^}]*width: 36rpx;[^}]*height: 36rpx;/.test(homepage), '首页加载图基准为 36rpx')
 })
+
+test('plate1 首次进入展示加载图，胶囊按屏幕宽度定位不溢出', () => {
+  const js = read('miniprogram/pages/plate1/plate1.js')
+  const wxml = read('miniprogram/pages/plate1/plate1.wxml')
+  assert.ok(js.includes('isListLoading: true'), '首次加载应打开列表 loading')
+  assert.ok(js.includes('fabX: Math.max(0, Math.round(systeminfo.windowWidth * 620 / 750))'), '胶囊 x 应按屏幕宽度计算')
+  assert.ok(wxml.includes('x="{{fabX}}"'), '胶囊应绑定动态 x')
+  assert.equal(wxml.includes('x="500"'), false, '不再使用会导致右侧溢出的固定 x=500')
+})
+
+test('首页胶囊同样按屏幕宽度定位', () => {
+  const js = read('miniprogram/pages/index/index.js')
+  const wxml = read('miniprogram/pages/index/index.wxml')
+  assert.ok(js.includes('fabX: Math.max(0, Math.round(systeminfo.windowWidth * 620 / 750))'), '首页胶囊 x 应按屏幕宽度计算')
+  assert.ok(wxml.includes('x="{{fabX}}"'), '首页胶囊应绑定动态 x')
+})
