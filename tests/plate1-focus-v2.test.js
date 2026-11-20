@@ -3,29 +3,29 @@ const assert = require('node:assert/strict')
 const sectionService = require('../miniprogram/services/section-service')
 
 test('Plate1 2.0 (方案A): 依据当前子板块动态推导沉浸大组主题色与大类', () => {
-  // 1. 投稿组子板块
+  // 1. 投稿组子板块 (对齐朵朵珊瑚粉红)
   const tougao = sectionService.findSectionByName('身边趣事', 'school_demo')
   assert.ok(tougao)
   assert.equal(tougao.groupName, '投稿')
-  assert.equal(tougao.groupColor, '#ED6A6A')
+  assert.equal(tougao.groupColor, '#FF7978')
 
-  // 2. 求助组子板块
+  // 2. 求助组子板块 (对齐朵朵薄荷青碧)
   const qiuzhu = sectionService.findSectionByName('学业疑难', 'school_demo')
   assert.ok(qiuzhu)
   assert.equal(qiuzhu.groupName, '求助')
-  assert.equal(qiuzhu.groupColor, '#38B8A6')
+  assert.equal(qiuzhu.groupColor, '#24C2B9')
 
-  // 3. 闲置组子板块
+  // 3. 闲置组子板块 (对齐朵朵暖金橙黄)
   const xianzhi = sectionService.findSectionByName('书籍资料', 'school_demo')
   assert.ok(xianzhi)
   assert.equal(xianzhi.groupName, '闲置讨论求购')
-  assert.equal(xianzhi.groupColor, '#5B5064')
+  assert.equal(xianzhi.groupColor, '#F79A13')
 
-  // 4. 招聘组子板块
+  // 4. 招聘组子板块 (对齐朵朵科技湖蓝)
   const zhaopin = sectionService.findSectionByName('家教', 'school_demo')
   assert.ok(zhaopin)
   assert.equal(zhaopin.groupName, '招聘')
-  assert.equal(zhaopin.groupColor, '#5076E8')
+  assert.equal(zhaopin.groupColor, '#2875EE')
 })
 
 test('Plate1 2.0 (方案A): 外部分享链接直接打开时的健壮兜底', () => {
@@ -35,7 +35,7 @@ test('Plate1 2.0 (方案A): 外部分享链接直接打开时的健壮兜底', (
   assert.ok(resolved, '能成功解析板块元数据')
   assert.equal(resolved.name, '寻物招领')
   assert.equal(resolved.groupName, '求助')
-  assert.equal(resolved.groupColor, '#38B8A6')
+  assert.equal(resolved.groupColor, '#24C2B9')
   assert.ok(resolved.desc.includes('失物招领'), '正确获取规则与说明')
 })
 
@@ -63,6 +63,6 @@ test('Plate1 2.0: 接收 URL 编码参数 (如 %E5%AE%B6%E6%95%99) 正确解码�
   assert.ok(meta, '必须能正确匹配到板块元数据')
   assert.equal(meta.name, '家教')
   assert.equal(meta.groupName, '招聘')
-  assert.equal(meta.groupColor, '#5076E8')
+  assert.equal(meta.groupColor, '#2875EE')
 })
 

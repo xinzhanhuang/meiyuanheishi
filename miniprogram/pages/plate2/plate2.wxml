@@ -149,7 +149,7 @@
             </view>
 
             <!-- 正文与可选板块标签紧邻，避免无标签时输出模板前置空白。 -->
-            <view class="B22233 post-content-text" wx:if="{{!ss_xx.ss_xx.orderdetail.openlocationtitle}}"><text user-select="auto"><text catchtap="tiaozhuan" data-choosetitle="{{ss_xx.ss_xx.choosetitle}}" wx:if="{{ss_xx.ss_xx.choosetitle}}" class="topic-tag"><text class="topic-hash">#</text>{{ss_xx.ss_xx.choosetitle}}<text class="topic-hash"> #</text></text>{{ss_xx.ss_xx.choosetitle ? ' ' : ''}}{{ss_xx.ss_xx.nr}}</text></view>
+            <view class="B22233 post-content-text" wx:if="{{!ss_xx.ss_xx.orderdetail.openlocationtitle}}"><text user-select="auto"><text catchtap="tiaozhuan" data-choosetitle="{{ss_xx.ss_xx.choosetitle}}" wx:if="{{ss_xx.ss_xx.choosetitle}}" class="topic-tag"><text class="topic-hash">#</text>{{ss_xx.ss_xx.choosetitle}}<text wx:if="{{ss_xx.ss_xx.subTopic}}" class="topic-sub-badge">·{{ss_xx.ss_xx.subTopic}}</text><text class="topic-hash"> #</text></text>{{ss_xx.ss_xx.choosetitle ? ' ' : ''}}{{ss_xx.ss_xx.nr}}</text></view>
 
             <!-- 细分子标签展示 -->
             <view class="post-tags-row" wx:if="{{ss_xx.ss_xx.tags && ss_xx.ss_xx.tags.length > 0}}">
@@ -185,6 +185,29 @@
           <vote-box sns-id="{{id || ss_xx._id}}" school-id="{{schoolId || ss_xx.schoolId || ''}}" vote-detail="{{ss_xx.vote}}" vote-result="{{ss_xx.voteResult || []}}" vote-expired="{{(ss_xx.isModeratedHidden || ss_xx.ss_xx.isModeratedHidden || isModeratedHidden) ? true : (ss_xx.voteExpired || false)}}" create-time="{{ss_xx.time || (ss_xx.ss_xx && ss_xx.ss_xx.firsttime) || 0}}" detail-mode="{{true}}" bind:voted="onDetailVoteSuccess" />
         </view>
 
+        <!-- 朵朵 1:1 评论抽奖卡片 -->
+        <view class="lottery-section" wx:if="{{ss_xx.lottery || (ss_xx.ss_xx && ss_xx.ss_xx.lottery)}}">
+          <lottery-box
+            id="lottery-box"
+            lottery="{{ss_xx.lottery || ss_xx.ss_xx.lottery}}"
+            post-id="{{id || ss_xx._id}}"
+            author-id="{{ss_xx.authorId || (ss_xx.ss_xx && ss_xx.ss_xx.authorId) || ss_xx._openid || ''}}"
+            author-name="{{(ss_xx.ss_xx && ss_xx.ss_xx.username) || (ss_xx.ss_xx && ss_xx.ss_xx.name) || (ss_xx.userinfo && ss_xx.userinfo.username) || '发帖人'}}"
+            is-author="{{ss_xx.isOwner || ss_xx.isAuthor || false}}"
+          />
+        </view>
+
+        <!-- 朵朵 1:1 发帖定位胶囊展示 (点击唤起微信内置地图预览与导航) -->
+        <view 
+          class="plate2-location-badge" 
+          wx:if="{{(ss_xx.ss_xx && ss_xx.ss_xx.location && ss_xx.ss_xx.location.name) || (ss_xx.location && ss_xx.location.name) || (ss_xx.ss_xx && ss_xx.ss_xx.locationName)}}"
+          catchtap="onLocationTap"
+          hover-class="post-location-hover"
+        >
+          <image class="plate2-loc-icon" src="/images/post/icon_position.png" mode="aspectFit"></image>
+          <text class="plate2-loc-text">{{(ss_xx.ss_xx && ss_xx.ss_xx.location && ss_xx.ss_xx.location.name) || (ss_xx.location && ss_xx.location.name) || (ss_xx.ss_xx && ss_xx.ss_xx.locationName)}}</text>
+        </view>
+
         <!-- 5个组件 -->
         <view class="grid-container">
           <view class="grid-item grid-item-look">
@@ -208,10 +231,10 @@
 
           <!-- 马住按钮（保留现有 Mazhu 及后续通知） -->
           <view class="grid-item">
-            <view class="grid-item-center {{(ss_xx.isModeratedHidden || ss_xx.ss_xx.isModeratedHidden || isModeratedHidden) ? 'action-disabled' : ''}}" catchtap="mazhu" data-id="{{ss_xx._id}}" data-dianzanid="{{ss_xx.ss_xx.dianzanid}}">
-              <image class="tp action-icon {{(ss_xx.isModeratedHidden || ss_xx.ss_xx.isModeratedHidden || isModeratedHidden) ? 'action-icon-disabled' : ''}}" wx:if="{{PDMazhu}}" src="/images/icon/mazhu1.png"></image>
-              <image class="tp action-icon {{(ss_xx.isModeratedHidden || ss_xx.ss_xx.isModeratedHidden || isModeratedHidden) ? 'action-icon-disabled' : ''}}" wx:if="{{!PDMazhu}}" src="/images/icon/mazhu.png"></image>
-              <view class="wz {{PDMazhu ? 'action-text-active' : 'action-text'}} {{(ss_xx.isModeratedHidden || ss_xx.ss_xx.isModeratedHidden || isModeratedHidden) ? 'action-text-disabled' : ''}}"> {{PDMazhu ? '弃坑' : '马住'}}</view>
+            <view class="grid-item-center {{(ss_xx.isModeratedHidden || ss_xx.ss_xx.isModeratedHidden || isModeratedHidden) ? 'action-disabled' : ''}}" catchtap="mazhu" data-id="{{ss_xx._id}}">
+              <image class="tp action-icon {{(ss_xx.isModeratedHidden || ss_xx.ss_xx.isModeratedHidden || isModeratedHidden) ? 'action-icon-disabled' : ''}}" wx:if="{{bookmarked !== undefined ? bookmarked : PDMazhu}}" src="/images/icon/mazhu1.png"></image>
+              <image class="tp action-icon {{(ss_xx.isModeratedHidden || ss_xx.ss_xx.isModeratedHidden || isModeratedHidden) ? 'action-icon-disabled' : ''}}" wx:if="{{!(bookmarked !== undefined ? bookmarked : PDMazhu)}}" src="/images/icon/mazhu.png"></image>
+              <view class="wz {{(bookmarked !== undefined ? bookmarked : PDMazhu) ? 'action-text-active' : 'action-text'}} {{(ss_xx.isModeratedHidden || ss_xx.ss_xx.isModeratedHidden || isModeratedHidden) ? 'action-text-disabled' : ''}}"> {{(bookmarked !== undefined ? bookmarked : PDMazhu) ? '弃坑' : '马住'}}</view>
             </view>
           </view>
 
@@ -226,7 +249,7 @@
 
           <!-- 点赞按钮 -->
           <view class="grid-item">
-            <view class="grid-item-center {{(ss_xx.isModeratedHidden || ss_xx.ss_xx.isModeratedHidden || isModeratedHidden) ? 'action-disabled' : ''}}" catchtap="dianzan" data-id="{{ss_xx._id}}" data-dianzanid="{{ss_xx.ss_xx.dianzanid}}">
+            <view class="grid-item-center {{(ss_xx.isModeratedHidden || ss_xx.ss_xx.isModeratedHidden || isModeratedHidden) ? 'action-disabled' : ''}}" catchtap="dianzan" data-id="{{ss_xx._id}}">
               <image class="tp action-icon {{(ss_xx.isModeratedHidden || ss_xx.ss_xx.isModeratedHidden || isModeratedHidden) ? 'action-icon-disabled' : ''}} {{likeAnim ? 'like-bounce-anim' : ''}}" wx:if="{{dianzan}}" src="/images/icon/icon_like_on.png"></image>
               <image class="tp action-icon {{(ss_xx.isModeratedHidden || ss_xx.ss_xx.isModeratedHidden || isModeratedHidden) ? 'action-icon-disabled' : ''}}" wx:if="{{!dianzan}}" src="/images/icon/icon_like_no.png"></image>
               <view class="wz {{dianzan ? 'action-text-red' : 'action-text'}} {{(ss_xx.isModeratedHidden || ss_xx.ss_xx.isModeratedHidden || isModeratedHidden) ? 'action-text-disabled' : ''}}" wx:if="{{dianzan}}"> {{ss_xx.ss_xx.dianzannb}}</view>
@@ -320,7 +343,7 @@
         <swiper hidden="{{search}}" class="swiper_wrapper" duration="400" indicator-dots autoplay circular indicator-color="{{isDark ? 'rgba(255, 255, 255, 0.32)' : 'rgba(0, 0, 0, 0.22)'}}" indicator-active-color="{{isDark ? '#6b9aff' : '#3875f6'}}">
           <block wx:for="{{bannerList2}}" wx:key="index" wx:for-item="item">
             <swiper-item>
-              <image class="slide-image1" src="{{item.cover}}" bindtap="toBannerDetail" data-Appid="{{item.Appid}}" data-type="{{item.type}}" data-title="{{item.title}}" />
+              <image class="slide-image1" src="{{item.cover}}" bindtap="toBannerDetail" data-Appid="{{item.Appid || item.appId}}" data-type="{{item.type}}" data-title="{{item.targetUrl || item.url || item.title}}" data-targeturl="{{item.targetUrl || item.url || item.title}}" />
             </swiper-item>
           </block>
         </swiper>
@@ -427,17 +450,6 @@
 
 
 
-  <!-- 黑市微信弹窗 -->
-  <view style="color: rgb(0, 0, 0);font-weight: 500;" catchtouchmove="preventTouchMove">
-
-    <modal title="💡" hidden="{{modalHidden111}}" confirm-text="知道了" bindconfirm="modalConfirm" no-cancel="{{cancelanniu}}">
-
-      <image hidden="{{modalHidden111}}" class="imagetc" show-menu-by-longpress="true" src="{{heishiweixin}}"></image>
-
-    </modal>
-  </view>
-
-
   <!-- 下面是用于图片压缩的画布 -->
   <scroll-view enable-flex="true" scroll-y>
     <view style="left: 0;overflow-x:0"><canvas type="2d" id="huabu" class="canvas-style" style="width: {{Cwidth}}px; height: {{Cheight}}px; position: absolute; left: -9999px; top: 0;"></canvas></view>
@@ -454,7 +466,7 @@
 <view wx:if="{{ss_xx.isModeratedHidden || ss_xx.ss_xx.isModeratedHidden || isModeratedHidden}}" class="input-panel-disabled-bar">
   <text class="input-panel-disabled-text">🔒 该内容已被处理隐藏，暂不支持发表评论与互动</text>
 </view>
-<view wx:else hidden="{{istrue}}" class="input-panel {{(keyboardHeight > 0 || focus || showEmojiPanel || showKeyboardMask) ? 'input-panel-expanded' : ''}} {{(show || showReportDialog) ? 'input-panel-obscured' : ''}} {{isDark ? 'theme-dark' : ''}}">
+<view wx:else hidden="{{istrue}}" class="input-panel {{isInputExpanded ? 'input-panel-expanded' : ''}} {{(show || showReportDialog) ? 'input-panel-obscured' : ''}} {{isDark ? 'theme-dark' : ''}}">
 
   <!-- 第一行：主输入行 (常驻单DOM输入框，防键盘失焦闪退与震荡死循环) -->
   <view class="input-main-row">
@@ -467,19 +479,19 @@
     </view>
 
     <!-- 一体化单行胶囊 / 展开纯白输入卡片 (单DOM容器) -->
-    <view class="input-field-wrapper {{(keyboardHeight > 0 || focus || showEmojiPanel || showKeyboardMask) ? 'input-field-expanded' : ''}}">
+    <view class="input-field-wrapper {{isInputExpanded ? 'input-field-expanded' : ''}}">
       <view class="input-field-inner-row">
         <!-- 键盘与表情未弹起时且有已选图片缩略图 -->
-        <view class="pill-preview-box" wx:if="{{!keyboardHeight && !focus && !showEmojiPanel && !showKeyboardMask && imgs.length > 0}}">
+        <view class="pill-preview-box" wx:if="{{!isInputExpanded && imgs.length > 0}}">
           <image src="{{imgs[0]}}" mode="aspectFill" class="pill-preview-img" catchtap="previewSelectedCommentImg"></image>
           <view class="pill-preview-del" catchtap="deleteImg">✕</view>
         </view>
 
-        <!-- 核心唯一常驻单DOM输入控件，焦点不随键盘/表情状态改变而销毁 -->
-        <input class="comment-real-input" adjust-position="{{false}}" always-embed="{{true}}" hold-keyboard="{{true}}" bindinput="wbnr" bindfocus="onCommentInputFocus" bindblur="onCommentInputBlur" bindselectionchange="onCommentSelectionChange" cursor="{{currentCursor}}" value="{{wbnr}}" type="text" placeholder="{{input}}" focus="{{focus}}" placeholder-style="color:#94a3b8;" maxlength="150" confirm-type="send" bindconfirm="fasong" />
+        <!-- 核心唯一常驻单DOM输入控件，对齐朵朵支持换行与自适应撑高 (最大4行) -->
+        <textarea class="comment-real-input" auto-height="{{true}}" show-confirm-bar="{{false}}" disable-default-padding="{{true}}" adjust-position="{{false}}" always-embed="{{true}}" hold-keyboard="{{true}}" bindinput="wbnr" bindfocus="onCommentInputFocus" bindblur="onCommentInputBlur" bindlinechange="onCommentLineChange" bindselectionchange="onCommentSelectionChange" cursor="{{currentCursor}}" value="{{wbnr}}" placeholder="{{input}}" focus="{{focus}}" placeholder-style="color:#94a3b8;" maxlength="300"></textarea>
 
-        <!-- 键盘与表情未弹起时：输入框内右侧并排显示表情与图片按钮 (1:1 朵朵未抬起态) -->
-        <view class="pill-inline-actions" wx:if="{{!keyboardHeight && !focus && !showEmojiPanel && !showKeyboardMask}}">
+        <!-- 键盘与表情未弹起时：输入框内右侧并排显示表情与图片按钮 (1:1 朵朵常驻平滑折叠，杜绝微信原生 textarea 容器重绘失焦) -->
+        <view class="pill-inline-actions {{isInputExpanded ? 'pill-actions-hidden' : ''}}">
           <view class="pill-action-img" bindtap="toggleEmojiPanel" hover-class="btn-hover">
             <image src="/images/icon/duo_icon_face.png" class="pill-action-icon"></image>
           </view>
@@ -490,7 +502,7 @@
       </view>
 
       <!-- 展开态输入框内部下方已选图片缩略图 (1:1 朵朵 .duo-input-media 90x90rpx) -->
-      <view class="duo-input-media-box" wx:if="{{(keyboardHeight > 0 || focus || showEmojiPanel || showKeyboardMask) && imgs.length > 0}}">
+      <view class="duo-input-media-box" wx:if="{{isInputExpanded && imgs.length > 0}}">
         <view class="duo-input-media-item">
           <image src="{{imgs[0]}}" mode="aspectFill" class="duo-input-media-img" catchtap="previewSelectedCommentImg"></image>
           <view class="duo-input-media-del" catchtap="deleteImg">✕</view>
@@ -498,14 +510,16 @@
       </view>
     </view>
 
-    <!-- 展开时：右侧显示深炭黑发送按钮 (1:1 朵朵 .send-wrap) -->
-    <view class="console-send-btn {{(wbnr.length > 0 || imgs.length > 0) ? 'active' : 'disabled'}}" wx:if="{{keyboardHeight > 0 || focus || showEmojiPanel || showKeyboardMask}}" bindtap="fasong">
-      <text class="console-send-text">发送</text>
+    <!-- 展开时：右侧显示深炭黑发送按钮 (1:1 朵朵 .send-container 常驻宽度过渡架构，杜绝撑破与死循环) -->
+    <view class="send-container {{isInputExpanded ? 'send-container-visible' : ''}}">
+      <view class="console-send-btn {{(wbnr.length > 0 || imgs.length > 0) ? 'active' : 'disabled'}}" bindtap="fasong">
+        <text class="console-send-text">发送</text>
+      </view>
     </view>
   </view>
 
   <!-- 第二行：左侧功能按钮（表情/键盘 3D翻转 + 相册图片）+ 右侧常用表情横滑栏（2页×4个 + next-margin 52rpx 露出第5个半边，左右滑切换表情板/键盘） -->
-  <view class="console-toolbar-row" wx:if="{{keyboardHeight > 0 || focus || showEmojiPanel || showKeyboardMask}}">
+  <view class="console-toolbar-row" wx:if="{{isInputExpanded}}">
     <view class="console-tools-left">
       <view class="console-tool-item {{showEmojiPanel ? 'active' : ''}}" bindtap="toggleEmojiPanel" hover-class="btn-hover">
         <view class="duo-flip-wrap {{showEmojiPanel ? 'flip-active' : ''}}">
@@ -647,7 +661,7 @@
 
     <!-- 昵称输入 -->
     <view class="create-mask-input-box">
-      <input class="create-mask-input" maxlength="20" placeholder="请输入马甲昵称" value="{{newMaskNickname}}" bindinput="onMaskNicknameInput" />
+      <input class="create-mask-input" maxlength="10" placeholder="请输入马甲昵称" value="{{newMaskNickname}}" bindinput="onMaskNicknameInput" />
     </view>
 
     <!-- 操作按钮 -->
@@ -658,134 +672,100 @@
   </view>
 </view>
 
-<!-- 朵朵原版一级弹窗：帖子操作 -->
-<view class="more-operate-mask" wx:if="{{show}}" bindtap="closeAllPopups" catchtouchmove="preventTouchMove"></view>
-<view class="more-operate-panel {{show ? 'panel-show' : ''}}" catchtap="preventBubble" catchtouchmove="preventTouchMove">
-  <view class="more-operate-header"></view>
+<!-- 帖子操作半屏弹窗（全站统一组件，与首页/板块页/主页/搜索页一致） -->
+<post-more-modal
+  show="{{show}}"
+  post="{{ss_xx}}"
+  is-owner="{{ss_xx.isOwner || isOwner || ss_xx.isMine}}"
+  is-admin="{{isAdmin}}"
+  host-menu-action="{{hostMenuAction}}"
+  host-moderation-role="{{hostModerationRole}}"
+  host-can-pin="{{hostCanPin}}"
+  host-pin-menu-mode="{{hostPinMenuMode}}"
+  show-report="{{showReportDialog && reportDialogMode !== 'moderate_delete_comment'}}"
+  report-dialog-subtitle="{{reportDialogSubtitle}}"
+  report-submit-btn-text="{{reportSubmitBtnText}}"
+  report-reasons="{{reportReasons}}"
+  checked-report-map="{{checkedReportMap}}"
+  checked-report-index="{{checkedReportIndex}}"
+  is-submitting-report="{{isSubmittingReport}}"
+  bind:close="closeAllPopups"
+  bind:sharefriend="handleMenuShareFriend"
+  bind:sharetimeline="handleMenuShareTimeline"
+  bind:edit="handleMenuEdit"
+  bind:status="handleMenuStatus"
+  bind:hostaction="handleMenuHostAction"
+  bind:hostpin="handleHostPinAction"
+  bind:openreport="openReportPopup"
+  bind:closereport="closeReportDialog"
+  bind:togglereport="toggleReportReason"
+  bind:submitreport="submitReport"
+/>
 
-  <!-- 操作卡片网格（两列布局） -->
-  <view class="more-operate-grid">
-    <!-- 转发给好友 -->
-    <button open-type="share" class="more-operate-card btn-reset" bindtap="handleMenuShareFriend">
-      <image class="more-operate-card-icon" src="/images/icon/icon_share.png" mode="aspectFit" />
-      <text class="more-operate-card-text">转发给好友</text>
-    </button>
-
-    <!-- 转发到朋友圈 -->
-    <view class="more-operate-card" bindtap="handleMenuShareTimeline">
-      <text class="more-operate-card-emoji">🌐</text>
-      <text class="more-operate-card-text">转发到朋友圈</text>
-    </view>
-
-    <!-- 内容修改（仅发帖人本人可见） -->
-    <view wx:if="{{ss_xx.isOwner || isOwner || ss_xx.isMine}}" class="more-operate-card" bindtap="handleMenuEdit">
-      <text class="more-operate-card-emoji">🔧</text>
-      <text class="more-operate-card-text">内容修改</text>
-    </view>
-
-    <!-- 状态修改（仅发帖人本人可见） -->
-    <view wx:if="{{ss_xx.isOwner || isOwner || ss_xx.isMine}}" class="more-operate-card" bindtap="handleMenuStatus">
-      <text class="more-operate-card-emoji">🚫</text>
-      <text class="more-operate-card-text">状态修改</text>
-    </view>
-
-    <!-- 动态治理按钮（用户看“举报”，小主持看“举报 + 吹哨建议”，大主持/总部看“违规处置”；已隐藏显示“恢复帖子”） -->
-    <block wx:if="{{hostMenuAction === 'restoreHostPost'}}">
-      <view class="more-operate-card host-card" bindtap="handleMenuHostAction">
-        <text class="more-operate-card-emoji">🔓</text>
-        <text class="more-operate-card-text">恢复帖子</text>
+<!-- 管理员删评联动禁言专用弹窗 (仅在 moderate_delete_comment 模式下启用) -->
+<block wx:if="{{showReportDialog && reportDialogMode === 'moderate_delete_comment'}}">
+  <view class="report-dialog-mask" bindtap="closeReportDialog" catchtouchmove="preventTouchMove"></view>
+  <view class="report-dialog-panel panel-show" catchtap="preventBubble" catchtouchmove="preventTouchMove">
+    <view class="report-dialog-header">
+      <view class="report-dialog-title-box">
+        <text class="report-dialog-subtitle">{{reportDialogSubtitle || '请选择违规原因（可多选）'}}</text>
       </view>
-    </block>
-    <block wx:elif="{{hostMenuAction === 'hideHostPost'}}">
-      <view class="more-operate-card danger-card" bindtap="openPostModerationModal">
-        <text class="more-operate-card-emoji">🛡️</text>
-        <text class="more-operate-card-text danger-text">违规处置</text>
+      <!-- 标题栏右上角文字提交按钮 -->
+      <view class="report-header-submit-btn {{(selectedReportIndices.length === 0 && checkedReportIndex === -1) || isSubmittingReport ? 'disabled' : ''}}" bindtap="submitReport">
+        {{isSubmittingReport ? '提交中' : (reportSubmitBtnText || '提交')}}
       </view>
-    </block>
-    <block wx:elif="{{hostMenuAction === 'suggestionHostPost'}}">
-      <view class="more-operate-card danger-card" bindtap="handleMenuHostAction">
-        <text class="more-operate-card-emoji">🚩</text>
-        <text class="more-operate-card-text danger-text">吹哨建议</text>
-      </view>
-    </block>
-
-    <!-- 举报：所有用户（含各级管理员）都能看到，与治理动作并存 -->
-    <view class="more-operate-card danger-card" bindtap="openReportPopup">
-      <image class="more-operate-card-icon" src="/images/icon/icon_report.png" mode="aspectFit" />
-      <text class="more-operate-card-text danger-text">举报</text>
     </view>
-    <view wx:if="{{hostCanPin}}" class="more-operate-card host-card" bindtap="handleHostPinAction">
-      <text class="more-operate-card-emoji">📌</text>
-      <text wx:if="{{hostPinMenuMode === 'cancel'}}" class="more-operate-card-text">取消置顶</text>
-      <text wx:elif="{{hostPinMenuMode === 'occupied'}}" class="more-operate-card-text">本校已有置顶</text>
-      <text wx:elif="{{hostPinMenuMode === 'unknown'}}" class="more-operate-card-text">置顶管理</text>
-      <text wx:else class="more-operate-card-text">置顶帖子</text>
-    </view>
-  </view>
-  <view class="modal-safe-area"></view>
-</view>
 
-<!-- 朵朵原版二级弹窗：举报/建议封禁/封禁原因（统一支持多选勾选） -->
-<view class="report-dialog-mask" wx:if="{{showReportDialog}}" bindtap="closeReportDialog" catchtouchmove="preventTouchMove"></view>
-<view class="report-dialog-panel {{showReportDialog ? 'panel-show' : ''}}" catchtap="preventBubble" catchtouchmove="preventTouchMove">
-  <view class="report-dialog-header">
-    <view class="report-dialog-title-box">
-      <text class="report-dialog-subtitle">{{reportDialogSubtitle || '请选择举报原因（可多选），共同维护校园真实友善氛围'}}</text>
-    </view>
-    <!-- 标题栏右上角文字提交按钮 -->
-    <view class="report-header-submit-btn {{(selectedReportIndices.length === 0 && checkedReportIndex === -1) || isSubmittingReport ? 'disabled' : ''}}" bindtap="submitReport">
-      {{isSubmittingReport ? '提交中' : (reportSubmitBtnText || '提交')}}
-    </view>
-  </view>
-
-  <!-- 管理员删评联动：可选同时禁言禁发（放在原因之前，避免被忽略） -->
-  <view class="moderate-restrict-box" wx:if="{{reportDialogMode === 'moderate_delete_comment'}}">
-    <block wx:if="{{commentDeleteRestrictVisible}}">
-      <text class="moderate-restrict-label">同时限制该评论作者发帖与评论（可选）</text>
-      <view class="moderate-restrict-pills">
-        <view
-          class="moderate-restrict-pill {{!commentDeleteRestrictDays ? 'active' : ''}}"
-          bindtap="selectCommentDeleteRestrictDays"
-          data-days="0"
-        >仅删评</view>
-        <view
-          class="moderate-restrict-pill {{commentDeleteRestrictDays === 3 ? 'active' : ''}}"
-          bindtap="selectCommentDeleteRestrictDays"
-          data-days="3"
-        >禁言禁发 3天</view>
-        <view
-          class="moderate-restrict-pill {{commentDeleteRestrictDays === 7 ? 'active' : ''}}"
-          bindtap="selectCommentDeleteRestrictDays"
-          data-days="7"
-        >禁言禁发 7天</view>
-        <view
-          class="moderate-restrict-pill {{commentDeleteRestrictDays === 30 ? 'active' : ''}}"
-          bindtap="selectCommentDeleteRestrictDays"
-          data-days="30"
-        >禁言禁发 30天</view>
-      </view>
-    </block>
-    <text class="moderate-restrict-hint" wx:elif="{{commentDeleteRestrictAi}}">AI 账号内容不支持账号处罚，仅支持删除评论</text>
-    <text class="moderate-restrict-hint" wx:elif="{{commentDeleteRestrictMasked}}">该评论为马甲或匿名身份，不联动账号处罚</text>
-  </view>
-
-  <!-- 5 项多选原因列表 -->
-  <view class="report-reasons-list">
-    <block wx:for="{{reportReasons}}" wx:key="index">
-      <view class="report-reason-item" bindtap="toggleReportReason" data-index="{{index}}">
-        <text class="report-reason-text {{checkedReportMap[index] || checkedReportIndex === index ? 'selected' : ''}}">{{item}}</text>
-        <view class="report-check-box {{checkedReportMap[index] || checkedReportIndex === index ? 'checked' : ''}}">
-          <text wx:if="{{checkedReportMap[index] || checkedReportIndex === index}}" class="check-icon">✓</text>
+    <!-- 管理员删评联动：可选同时禁言禁发（放在原因之前，避免被忽略） -->
+    <view class="moderate-restrict-box">
+      <block wx:if="{{commentDeleteRestrictVisible}}">
+        <text class="moderate-restrict-label">同时限制该评论作者发帖与评论（可选）</text>
+        <view class="moderate-restrict-pills">
+          <view
+            class="moderate-restrict-pill {{!commentDeleteRestrictDays ? 'active' : ''}}"
+            bindtap="selectCommentDeleteRestrictDays"
+            data-days="0"
+          >仅删评</view>
+          <view
+            class="moderate-restrict-pill {{commentDeleteRestrictDays === 3 ? 'active' : ''}}"
+            bindtap="selectCommentDeleteRestrictDays"
+            data-days="3"
+          >禁言禁发 3天</view>
+          <view
+            class="moderate-restrict-pill {{commentDeleteRestrictDays === 7 ? 'active' : ''}}"
+            bindtap="selectCommentDeleteRestrictDays"
+            data-days="7"
+          >禁言禁发 7天</view>
+          <view
+            class="moderate-restrict-pill {{commentDeleteRestrictDays === 30 ? 'active' : ''}}"
+            bindtap="selectCommentDeleteRestrictDays"
+            data-days="30"
+          >禁言禁发 30天</view>
         </view>
-      </view>
-    </block>
-  </view>
+      </block>
+      <text class="moderate-restrict-hint" wx:elif="{{commentDeleteRestrictAi}}">AI 账号内容不支持账号处罚，仅支持删除评论</text>
+      <text class="moderate-restrict-hint" wx:elif="{{commentDeleteRestrictMasked}}">该评论为马甲或匿名身份，不联动账号处罚</text>
+    </view>
 
-  <view class="modal-safe-area"></view>
-</view>
+    <!-- 5 项多选原因列表 -->
+    <view class="report-reasons-list">
+      <block wx:for="{{reportReasons}}" wx:key="index">
+        <view class="report-reason-item" bindtap="toggleReportReason" data-index="{{index}}">
+          <text class="report-reason-text {{checkedReportMap[index] || checkedReportIndex === index ? 'selected' : ''}}">{{item}}</text>
+          <view class="report-check-box {{checkedReportMap[index] || checkedReportIndex === index ? 'checked' : ''}}">
+            <text wx:if="{{checkedReportMap[index] || checkedReportIndex === index}}" class="check-icon">✓</text>
+          </view>
+        </view>
+      </block>
+    </view>
+
+    <view class="modal-safe-area"></view>
+  </view>
+</block>
 
 <!-- 全局统一自定义弹窗组件 -->
 <custom-modal id="custom-modal" />
+<subscribe-back id="subscribe_back" />
 
 <!-- 违规处罚/禁言轻量化半屏抽屉 (用于评论长按处置) -->
 <user-restriction-modal
@@ -798,10 +778,13 @@
   bind:success="onRestrictionSuccess"
 />
 
-<!-- 一体化自由裁量治理抽屉 (用于帖子更多菜单：违规处置) -->
+<!-- 一体化自由裁量治理抽屉 (用于帖子更多菜单：违规处置，以及评论长按：违规处置) -->
 <post-moderation-modal
   show="{{showPostModerationModal}}"
+  targetType="{{moderationTargetType || 'post'}}"
   post="{{ss_xx}}"
+  comment="{{moderationTargetComment}}"
+  postId="{{id}}"
   schoolId="{{schoolId}}"
   canRestrict="{{canRestrictAuthor}}"
   canFreeze="{{canFreezeAuthor}}"
@@ -821,24 +804,25 @@
           <view class="sub-reply-header-row">
             <text class="sub-reply-user" catchtap="checkuser" data-isai="{{item1.isAiComment}}" data-id="{{item1.isMask ? (item1.identityId || item1.maskId) : item1.plrid}}" data-maskid="{{item1.identityId || item1.maskId}}" data-ismask="{{item1.isMask}}" data-niming="{{item1.niming || item1.niming1}}" data-name="{{tools.processSubReplyName(item1.name, 'from', ss_xx)}}" data-photo="{{item1.photo || '/images/message/touxiang1.png'}}">{{tools.processSubReplyName(item1.name, 'from', ss_xx)}}</text>
             <text wx:if="{{item1.isAiComment}}" class="author-school-tag">AI</text>
-            <text class="gender-text-female sub-reply-gender-text" wx:if="{{tools.getCommentGender(item1, ss_xx)=='女生⚢'}}">⚢</text>
-            <text class="gender-text-male sub-reply-gender-text" wx:if="{{tools.getCommentGender(item1, ss_xx)=='男生⚣'}}">⚣</text>
-            <image wx:if="{{tools.getCommentGender(item1, ss_xx)=='女生♀'}}" lazy-load="true" src="/images/icon/women.png" class="gender-icon-small sub-reply-gender-icon" />
-            <image wx:if="{{tools.getCommentGender(item1, ss_xx)=='男生♂'}}" lazy-load="true" src="/images/icon/man.png" class="gender-icon-small sub-reply-gender-icon" />
-            <text class="sub-reply-author-tag" wx:if="{{tools.isLouzhu(item1, ss_xx)}}">楼主</text>
-            <text class="sub-reply-school-tag" wx:if="{{item1.authorSchoolVisible}}">来自{{item1.authorSchoolLabel}}</text>
+            <text class="gender-text-female sub-reply-gender-text" wx:if="{{!item1.isPlaceholder && tools.getCommentGender(item1, ss_xx)=='女生⚢'}}">⚢</text>
+            <text class="gender-text-male sub-reply-gender-text" wx:if="{{!item1.isPlaceholder && tools.getCommentGender(item1, ss_xx)=='男生⚣'}}">⚣</text>
+            <image wx:if="{{!item1.isPlaceholder && tools.getCommentGender(item1, ss_xx)=='女生♀'}}" lazy-load="true" src="/images/icon/women.png" class="gender-icon-small sub-reply-gender-icon" />
+            <image wx:if="{{!item1.isPlaceholder && tools.getCommentGender(item1, ss_xx)=='男生♂'}}" lazy-load="true" src="/images/icon/man.png" class="gender-icon-small sub-reply-gender-icon" />
+            <text class="sub-reply-author-tag" wx:if="{{!item1.isPlaceholder && tools.isLouzhu(item1, ss_xx)}}">楼主</text>
+            <text class="sub-reply-school-tag" wx:if="{{!item1.isPlaceholder && item1.authorSchoolVisible}}">来自{{item1.authorSchoolLabel}}</text>
+            <text class="sub-reply-time-inline" wx:if="{{!item1.isPlaceholder && (item1.riqi || item1.time)}}">· {{tools.timeChn.when(item1.riqi || item1.time)}}</text>
           </view>
           <view class="sub-reply-content-row">
-            <block wx:if="{{tools.shouldShowSubReplyTarget(item1, item0, ss_xx)}}">
+            <block wx:if="{{!item1.isPlaceholder && tools.shouldShowSubReplyTarget(item1, item0, ss_xx)}}">
               <text class="sub-reply-relation">回复 </text>
               <text class="sub-reply-target-user" catchtap="checkuser" data-isai="{{item1.bhfid && item1.bhfid.indexOf('ai:') === 0}}" data-id="{{item1.bhfid}}" data-name="{{tools.processSubReplyName(item1.name, 'to', ss_xx)}}" data-ismask="{{item1.bhfid && item1.bhfid.indexOf('mask') !== -1}}">{{tools.processSubReplyName(item1.name, 'to', ss_xx)}}</text>
               <text class="sub-reply-colon">: </text>
             </block>
-            <text catchtap="previewImg" wx:if="{{item1.tp[0]}}" data-tp="{{[index,item1.tp]}}" class="sub-reply-img-tag" data-index0="{{dataIndex}}" data-index1="{{index1}}">图片</text>
-            <text class="sub-reply-text">{{item1.wbnr}}</text>
-          </view>
-          <view class="sub-reply-time-row">
-            <text class="sub-reply-time">{{tools.timeChn.when(item1.riqi || item1.time)}}</text>
+            <text catchtap="previewImg" wx:if="{{!item1.isPlaceholder && item1.tp[0]}}" data-tp="{{[index,item1.tp]}}" class="sub-reply-img-tag" data-index0="{{dataIndex}}" data-index1="{{index1}}">图片</text>
+            <view class="comment-deleted-box sub-reply-deleted-box" wx:if="{{item1.isPlaceholder}}">
+              <text class="comment-deleted-text">{{item1.wbnr}}</text>
+            </view>
+            <text class="sub-reply-text" wx:else>{{item1.wbnr}}</text>
           </view>
         </view>
       </view>
@@ -860,14 +844,14 @@
           <view class="comment-user-box" bindtap="checkuser" data-isai="{{item.isAiComment}}" data-id="{{item.isMask ? (item.identityId || item.maskId) : item.plrid}}" data-maskid="{{item.identityId || item.maskId}}" data-ismask="{{item.isMask}}" data-niming="{{item.niming || item.niming1}}" data-name="{{tools.getCommentDisplayName(item.name, ss_xx)}}" data-photo="{{item.photo || '/images/message/touxiang1.png'}}">
             <text class="comment-user-name">{{tools.getCommentDisplayName(item.name, ss_xx)}}</text>
             <text wx:if="{{item.isAiComment}}" class="author-school-tag">AI</text>
-            <text class="gender-text-female" wx:if="{{item.gender=='女生⚢'}}">⚢</text>
-            <text class="gender-text-male" wx:if="{{item.gender=='男生⚣'}}">⚣</text>
-            <image wx:if="{{item.gender=='女生♀'}}" lazy-load="true" src="/images/icon/women.png" class="gender-icon-small" />
-            <image wx:if="{{item.gender=='男生♂'}}" lazy-load="true" src="/images/icon/man.png" class="gender-icon-small" />
+            <text class="gender-text-female" wx:if="{{!item.isPlaceholder && item.gender=='女生⚢'}}">⚢</text>
+            <text class="gender-text-male" wx:if="{{!item.isPlaceholder && item.gender=='男生⚣'}}">⚣</text>
+            <image wx:if="{{!item.isPlaceholder && item.gender=='女生♀'}}" lazy-load="true" src="/images/icon/women.png" class="gender-icon-small" />
+            <image wx:if="{{!item.isPlaceholder && item.gender=='男生♂'}}" lazy-load="true" src="/images/icon/man.png" class="gender-icon-small" />
           </view>
-          <text class="comment-pinned-tag" wx:if="{{isPinned}}">楼主置顶</text>
-          <text class="comment-author-tag" wx:if="{{tools.isLouzhu(item, ss_xx)}}">楼主</text>
-          <text class="author-school-tag comment-school-tag" wx:if="{{item.authorSchoolVisible}}">来自{{item.authorSchoolLabel}}</text>
+          <text class="comment-author-tag" wx:if="{{!item.isPlaceholder && tools.isLouzhu(item, ss_xx)}}">楼主</text>
+          <text class="author-school-tag comment-school-tag" wx:if="{{!item.isPlaceholder && item.authorSchoolVisible}}">来自{{item.authorSchoolLabel}}</text>
+          <text class="comment-time-inline" wx:if="{{!item.isPlaceholder && (item.riqi || item.time)}}">· {{tools.timeChn.when(item.riqi || item.time)}}</text>
         </view>
       </view>
 
@@ -898,10 +882,13 @@
       </block>
     </view>
 
-    <view catchtap="{{item.isPlaceholder ? '' : 'huifu'}}" data-xx="{{item}}" data-index="{{dataIndex}}" class="comment-text-container {{activeReplyId == 'c_' + item.commentId || activeReplyId == 'comment-content-' + indexKey || (isPinned && activeReplyId == 'comment-pinned') ? 'comment-highlight' : ''}}" hover-class="{{item.isPlaceholder ? '' : 'comment-hover'}}" id="{{isPinned ? 'comment-content-pinned' : (item.commentId ? 'c_' + item.commentId : 'comment-content-' + indexKey)}}">
-      <text class="comment-text {{item.isPlaceholder ? 'comment-text-deleted' : ''}}" wx:if="{{item.wbnr}}">{{item.wbnr}}</text>
-      <view class="wai reply-row" wx:if="{{!item.isPlaceholder}}">
-        <view class="C223"><text>{{tools.timeChn.when(item.time)}}</text></view>
+    <view catchtap="{{item.isPlaceholder ? '' : 'huifu'}}" data-xx="{{item}}" data-index="{{dataIndex}}" class="comment-text-container {{item.isPlaceholder ? 'comment-text-container-deleted' : ''}} {{activeReplyId == 'c_' + item.commentId || activeReplyId == 'comment-content-' + indexKey || (isPinned && activeReplyId == 'comment-pinned') ? 'comment-highlight' : ''}}" hover-class="{{item.isPlaceholder ? '' : 'comment-hover'}}" id="{{isPinned ? 'comment-content-pinned' : (item.commentId ? 'c_' + item.commentId : 'comment-content-' + indexKey)}}">
+      <view class="comment-deleted-box" wx:if="{{item.isPlaceholder}}">
+        <text class="comment-deleted-text">{{item.wbnr}}</text>
+      </view>
+      <text class="comment-text" wx:elif="{{item.wbnr}}"><text class="comment-top-tag" wx:if="{{!item.isPlaceholder && isPinned}}">置顶</text>{{item.wbnr}}</text>
+      <view wx:elif="{{!item.isPlaceholder && isPinned}}" class="comment-text">
+        <text class="comment-top-tag">置顶</text>
       </view>
     </view>
 

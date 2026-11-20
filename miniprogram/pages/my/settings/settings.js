@@ -168,15 +168,22 @@ Page({
 
         wx.showLoading({ title: '清理中...' });
         try {
-          // 白名单保护项 (身份、会话、核心外观)
+          // 白名单保护项 (身份、会话、核心外观与系统配置)
           const protectedKeys = [
             'openId',
             'userInfo',
+            'cached_user_profile',
+            'userHomeSchoolId',
+            'activeIdentityId',
             'adminRole',
             'settingThemeType',
             'app_theme_id',
             'messageVibrate',
-            'currentSchoolId'
+            'currentSchoolId',
+            'sysInfo',
+            'subscriptionsSetting',
+            'showPersonalInfo',
+            'showIdOnProfile'
           ];
           const backup = {};
           protectedKeys.forEach(k => {
@@ -274,6 +281,12 @@ Page({
             app.userInfo = null;
           }
           wx.removeStorageSync('userInfo');
+          wx.removeStorageSync('cached_user_profile');
+          wx.removeStorageSync('user_profile');
+          wx.removeStorageSync('userHomeSchoolId');
+          wx.removeStorageSync('activeIdentityId');
+          wx.removeStorageSync('badgeCount');
+          wx.removeStorageSync('local_audit_fail_notices');
           wx.removeStorageSync('adminRole');
         } catch (_) {}
 
@@ -321,6 +334,12 @@ Page({
               }
               wx.removeStorageSync('userInfo');
               wx.removeStorageSync('openId');
+              wx.removeStorageSync('cached_user_profile');
+              wx.removeStorageSync('user_profile');
+              wx.removeStorageSync('userHomeSchoolId');
+              wx.removeStorageSync('activeIdentityId');
+              wx.removeStorageSync('badgeCount');
+              wx.removeStorageSync('local_audit_fail_notices');
               wx.removeStorageSync('adminRole');
             } catch (_) {}
 

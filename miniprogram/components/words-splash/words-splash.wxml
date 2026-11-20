@@ -1,11 +1,19 @@
 <view class="words-splash-mask words-dictionary {{isFading ? 'fade-out words-dictionary--fading' : ''}}" wx:if="{{rendered}}">
+  <!-- 顶部状态栏占位 -->
+  <view class="words-splash-status-bar" style="height: {{statusBarHeight}}px;"></view>
+
+  <!-- 顶部导航栏位置居中小程序名称：复刻朵朵，内容为“集美Hi市” -->
+  <view class="words-splash-nav-bar" style="height: {{navBarHeight}}px;">
+    <text class="words-splash-title">集美Hi市</text>
+  </view>
+
   <view class="words-dictionary-card">
     <view class="words-dictionary-container">
-      <!-- 居中动图：严格与首页 loading-img 保持 1:1 比例 (36rpx × 36rpx) -->
-      <view class="words-dictionary-loading-wrap">
+      <!-- 居中动图：严格与首页 loading-img 保持 1:1 比例 (36rpx × 36rpx)，极端情况切换为静态定格帧 -->
+      <view class="words-dictionary-loading-wrap" bindtap="onLoadingTap">
         <image
-          class="words-dictionary-loading loading-img"
-          src="/images/loading2.gif"
+          class="words-dictionary-loading loading-img {{loadingPaused ? 'loading-paused' : ''}}"
+          src="{{loadingPaused ? '/images/loading2_static.png' : '/images/loading2.gif'}}"
           mode="aspectFit"
         />
       </view>

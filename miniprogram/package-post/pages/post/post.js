@@ -9,6 +9,20 @@ const sectionService = require('../../../services/section-service')
 const themeService = require('../../../utils/theme')
 const postSubmit = require('../../utils/post-submit-flow')
 const postImage = require('../../utils/post-image-flow')
+const emojiData = require('../../../utils/emoji-data.js') || {}
+const EMOJI_LIST = emojiData.EMOJI_LIST || []
+const getUsedEmojiGroups = typeof emojiData.getUsedEmojiGroups === 'function'
+  ? emojiData.getUsedEmojiGroups
+  : () => [['😂', '🥺', '😭', '🤣', '😍'], ['👍', '🔥', '❤️', '🙏', '🥳']]
+const recordUsedEmoji = typeof emojiData.recordUsedEmoji === 'function'
+  ? emojiData.recordUsedEmoji
+  : () => []
+const deleteAtCursor = typeof emojiData.deleteAtCursor === 'function'
+  ? emojiData.deleteAtCursor
+  : (text) => {
+      const next = (text || '').slice(0, -1);
+      return { text: next, cursor: next.length };
+    }
 
 const app = getApp()
 
@@ -44,8 +58,19 @@ Page({
     selectedEmoji: '😄',
     emojiPickerList: identityService.EMOJI_LIST || [],
     createMaskLoading: false,
+    showEmojiPanel: false,
+    appleEmojiList: EMOJI_LIST,
+    usedEmojiGroups: getUsedEmojiGroups(),
+    usedEmojiCurrent: 0,
     topicGroupList: [],
     selectedSection: null,
+    showTopicIntroModal: false,
+    topicIntroCountdown: 0,
+    topicIntroTimingText: '',
+    topicIntroModalData: null,
+    subCategories: [],
+    activeSubCategoryName: '',
+    postPlaceholder: '在此处输入正文',
     selectedTags: [],
     availableTags: [],
     imgs: [], // 图片路径数组
@@ -57,6 +82,7 @@ Page({
     Cheight: 800, // 画布高度
     Cwidth: 800, // 画布宽度
     openlocationtitle: "", // 位置标题
+    location: null, // 发帖选中的完整位置对象 { name, address, latitude, longitude }
     locationName: "", // 发帖选中的位置名称
     receiver_address: "", // 地址
 
@@ -77,6 +103,12 @@ Page({
     maxVoteLength: 10,
     publishState: 'idle',
     votebutton: false, // 投票按钮状态
+    lotteryButton: false, // 评论抽奖按钮状态
+    lottery: {
+      prizeName: '',
+      prizeCount: 1,
+      durationHours: 24
+    },
   },
 
   /**
@@ -109,19 +141,16 @@ Page({
    * 实时获取文本输入
    */
   wbnr(e) {
-    var s = e.detail.value.length
-    var y = s + "/" + 599
-    // console.log(y) 
+    const s = (e && e.detail && e.detail.value) ? e.detail.value.length : 0
+    const y = s + "/599"
     this.setData({
       wbnr: e.detail.value,
       sy: y
     })
   },
+
   /**
    * 选择图片
-   */
-  /**
-    * 选择图片
    */
   chooseImg(e) {
     return postImage.chooseImg.call(this, { postService, userService, createIdentityMaskMethods }, e)
@@ -220,6 +249,9 @@ Page({
       const hasExplicitTopic = Boolean(choosetitle111 && choosetitle111 !== '请选择话题')
       let selectedSection = null
       let availableTags = []
+      let subCategories = []
+      let activeSubCategoryName = ''
+      let postPlaceholder = ''
       if (hasExplicitTopic) {
         selectedSection = sectionService.findSectionByName(choosetitle111, schoolId, rawChoosetitle)
         if (selectedSection) {
@@ -227,6 +259,13 @@ Page({
           availableTags = Array.isArray(selectedSection.subList)
             ? selectedSection.subList.slice()
             : (Array.isArray(selectedSection.tags) ? selectedSection.tags.slice() : [])
+          subCategories = Array.isArray(selectedSection.subCategories) ? selectedSection.subCategories.slice() : []
+          if (subCategories.length > 0) {
+            activeSubCategoryName = subCategories[0].name
+            postPlaceholder = subCategories[0].hint || ''
+          } else if (selectedSection.hint) {
+            postPlaceholder = selectedSection.hint
+          }
         }
       }
 
@@ -244,6 +283,9 @@ Page({
         choosetitle,
         topicGroupList,
         selectedSection,
+        subCategories,
+        activeSubCategoryName,
+        postPlaceholder,
         availableTags,
         selectedTags: selectedSection ? [selectedSection.name] : [],
         isOrderMode: false
@@ -273,28 +315,6 @@ Page({
         }
       }
     }
-
-    // 订阅通知
-    var _this = this
-    wx.showModal({
-      title: '🤖️',
-      content: '建立一个友善、信任的校内互助平台，共同遵守社区规范',
-
-      confirmText: 'ok',
-      confirmColor: '#FF4D49',
-      showCancel: false,
-      success(res) {
-        if (res.confirm) {
-          //console.log('用户点击确定')
-          _this.allowup()
-          return true
-        } else if (res.cancel) {
-          //console.log('用户点击取消')
-          return false
-        }
-      }
-    })
-
   },
 
 
@@ -462,6 +482,42 @@ Page({
     }
   },
 
+  onToggleLottery() {
+    const nextState = !this.data.lotteryButton
+    this.setData({
+      lotteryButton: nextState,
+      lottery: nextState ? (this.data.lottery && this.data.lottery.prizeName ? this.data.lottery : { prizeName: '', prizeCount: 1, durationHours: 24 }) : { prizeName: '', prizeCount: 1, durationHours: 24 }
+    })
+  },
+
+  onLotteryPrizeInput(e) {
+    const val = (e && e.detail && e.detail.value) || ''
+    this.setData({
+      'lottery.prizeName': val
+    })
+  },
+
+  onLotteryCountMinus() {
+    const cur = Number(this.data.lottery && this.data.lottery.prizeCount) || 1
+    if (cur > 1) {
+      this.setData({ 'lottery.prizeCount': cur - 1 })
+    }
+  },
+
+  onLotteryCountPlus() {
+    const cur = Number(this.data.lottery && this.data.lottery.prizeCount) || 1
+    if (cur < 10) {
+      this.setData({ 'lottery.prizeCount': cur + 1 })
+    }
+  },
+
+  onSelectLotteryDuration(e) {
+    const hours = Number(e && e.currentTarget && e.currentTarget.dataset && e.currentTarget.dataset.hours) || 24
+    this.setData({
+      'lottery.durationHours': hours
+    })
+  },
+
 
 
   /**
@@ -535,11 +591,19 @@ Page({
     if (app.selectedTopicItemRelease) {
       const t = app.selectedTopicItemRelease
       const subList = Array.isArray(t.subList) ? t.subList : []
+      const subCategories = Array.isArray(t.subCategories) ? t.subCategories : []
+      const activeSubCategory = subCategories.length > 0 ? subCategories[0] : null
+      const rawHint = activeSubCategory ? (activeSubCategory.hint || '') : (t.hint || '')
+      const postPlaceholder = (rawHint === '在此处输入正文' || rawHint === '在此处输入正文...') ? '' : rawHint
+
       this.setData({
         selectedSection: t,
         choosetitle111: t.name,
         availableTags: subList,
-        selectedTags: [t.name]
+        selectedTags: [t.name],
+        subCategories: subCategories,
+        activeSubCategoryName: activeSubCategory ? activeSubCategory.name : '',
+        postPlaceholder: postPlaceholder
       })
       app.selectedTopicItemRelease = null
 
@@ -549,10 +613,69 @@ Page({
   },
 
   /**
+   * 切换二级分类单选胶囊 (朵朵同款：闲置/讨论/求购)
+   */
+  onSwitchSubCategory(e) {
+    const item = e.currentTarget.dataset.item
+    if (!item) return
+    const subCategories = this.data.subCategories || []
+    const target = subCategories.find(c => c.name === item.name) || item
+    const rawHint = target.hint || ''
+    const placeholder = (rawHint === '在此处输入正文' || rawHint === '在此处输入正文...') ? '' : rawHint
+    this.setData({
+      activeSubCategoryName: target.name,
+      postPlaceholder: placeholder
+    })
+    if (typeof wx.vibrateShort === 'function') {
+      try {
+        wx.vibrateShort({ type: 'light' })
+      } catch (_) {}
+    }
+  },
+
+  /**
+   * 关闭朵朵同款板块介绍弹窗 (带 3s 倒计时完读保护)
+   */
+  closeTopicIntroModal() {
+    if (this.data.topicIntroCountdown > 0) return
+    if (this._topicIntroTimer) {
+      clearInterval(this._topicIntroTimer)
+      this._topicIntroTimer = null
+    }
+    this.setData({
+      showTopicIntroModal: false,
+      topicIntroCountdown: 0,
+      topicIntroTimingText: ''
+    })
+  },
+
+  /**
+   * 取消自查要求弹窗（放弃发帖返回或前往搜索）
+   */
+  cancelTopicIntroModal() {
+    if (this.data.topicIntroCountdown > 0) return
+    if (this._topicIntroTimer) {
+      clearInterval(this._topicIntroTimer)
+      this._topicIntroTimer = null
+    }
+    const data = this.data.topicIntroModalData || {}
+    this.setData({
+      showTopicIntroModal: false,
+      topicIntroCountdown: 0,
+      topicIntroTimingText: ''
+    })
+    if (data.cancelAction === 'back') {
+      wx.navigateBack({ delta: 1 })
+    } else if (data.cancelAction === 'search') {
+      wx.navigateTo({ url: '/pages/plate4/plate4' })
+    }
+  },
+
+  /**
    * 检查并弹出版块介绍或发帖自查要求提示弹窗 (朵朵同款)
    */
   checkTipModal(topic) {
-    return postImage.checkTipModal.call(this, { postService, userService, createIdentityMaskMethods }, topic)
+    return postImage.checkTipModal.call(this, { postService, userService, createIdentityMaskMethods, themeService }, topic)
   },
 
   /**
@@ -566,26 +689,97 @@ Page({
   },
 
   /**
-   * 点击定位图标，选择位置 (朵朵 1:1)
+   * 点击定位图标，选择位置 (朵朵 1:1，含 scope.userLocation 授权检测与引导)
    */
   onChooseLocationTap() {
     const that = this
-    wx.chooseLocation({
-      success(res) {
-        if (res && res.name) {
-          that.setData({
-            locationName: res.name,
-            receiver_address: res.name,
-            latitude: res.latitude,
-            longitude: res.longitude
-          })
-          wx.showToast({ title: '已定位：' + res.name, icon: 'none' })
+
+    // 朵朵 1:1 交互：已定位时再次点击定位图标直接取消定位并变回默认灰色，未定位时唤起地图选点
+    if (this.data.locationName) {
+      this.removeLocation()
+      wx.showToast({ title: '已取消定位', icon: 'none' })
+      return
+    }
+
+    const promptOpenSetting = () => {
+      wx.showModal({
+        title: '需要位置权限',
+        content: '开启位置权限后，可在发帖时选择您所在的校区、建筑或周边地点',
+        confirmText: '去开启',
+        confirmColor: '#384f8f',
+        showCancel: true,
+        success(modalRes) {
+          if (modalRes.confirm && typeof wx.openSetting === 'function') {
+            wx.openSetting({
+              success(setRes) {
+                if (setRes && setRes.authSetting && setRes.authSetting['scope.userLocation']) {
+                  doChooseLocation()
+                }
+              }
+            })
+          }
         }
-      },
-      fail(err) {
-        console.log('用户取消或未授权定位', err)
-      }
-    })
+      })
+    }
+
+    const doChooseLocation = () => {
+      wx.chooseLocation({
+        success(res) {
+          if (res && res.name) {
+            const locObj = {
+              name: res.name,
+              address: res.address || res.name,
+              latitude: Number(res.latitude) || 0,
+              longitude: Number(res.longitude) || 0
+            }
+            that.setData({
+              location: locObj,
+              locationName: res.name,
+              receiver_address: res.address || res.name,
+              latitude: locObj.latitude,
+              longitude: locObj.longitude
+            })
+            wx.showToast({ title: '已定位：' + res.name, icon: 'none' })
+          }
+        },
+        fail(err) {
+          const errMsg = (err && err.errMsg) ? err.errMsg : ''
+          // 用户在微信地图界面主动关闭或点击取消
+          if (errMsg.includes('cancel')) {
+            return
+          }
+          // 用户未授权或拒绝了位置权限
+          if (errMsg.includes('auth deny') || errMsg.includes('authorize:fail')) {
+            promptOpenSetting()
+            return
+          }
+          // 其他异常：给出明确轻量提示，避免前端静默无反馈
+          wx.showToast({
+            title: errMsg ? '定位异常: ' + errMsg : '无法打开地图选点',
+            icon: 'none',
+            duration: 2500
+          })
+        }
+      })
+    }
+
+    if (typeof wx.getSetting === 'function') {
+      wx.getSetting({
+        success(res) {
+          const auth = (res && res.authSetting) ? res.authSetting['scope.userLocation'] : undefined
+          if (auth === false) {
+            promptOpenSetting()
+          } else {
+            doChooseLocation()
+          }
+        },
+        fail() {
+          doChooseLocation()
+        }
+      })
+    } else {
+      doChooseLocation()
+    }
   },
 
   /**
@@ -593,32 +787,60 @@ Page({
    */
   removeLocation() {
     this.setData({
+      location: null,
       locationName: '',
-      receiver_address: ''
+      receiver_address: '',
+      latitude: 0,
+      longitude: 0
     })
   },
 
   /**
-   * 点击表情图标
+   * 表情面板显隐切换（对齐评论区表情面板组件）
    */
+  toggleEmojiPanel() {
+    this.setData({
+      showEmojiPanel: !this.data.showEmojiPanel
+    })
+  },
+
+  closeEmojiPanel() {
+    if (this.data.showEmojiPanel) {
+      this.setData({ showEmojiPanel: false })
+    }
+  },
+
   onFaceTap() {
-    const emojis = ['😄', '😂', '🤣', '👍', '❤️', '🎉', '🔥', '👀', '💯', '✨']
-    const randomEmoji = emojis[Math.floor(Math.random() * emojis.length)]
-    const newText = (this.data.wbnr || '') + randomEmoji
+    this.toggleEmojiPanel()
+  },
+
+  onSelectEmoji(e) {
+    const emoji = e && e.currentTarget && e.currentTarget.dataset && e.currentTarget.dataset.emoji
+    if (!emoji) return
+    const curText = this.data.wbnr || ''
+    const newText = curText + emoji
     this.setData({
       wbnr: newText,
       sy: newText.length + '/599'
     })
-    wx.showToast({ title: '已插入 ' + randomEmoji, icon: 'none', duration: 800 })
+    if (typeof recordUsedEmoji === 'function') {
+      recordUsedEmoji(emoji)
+      this.setData({
+        usedEmojiGroups: getUsedEmojiGroups()
+      })
+    }
   },
 
   /**
-   * 点击录音图标
+   * 表情面板退格删除键 (1:1 复用评论区退格逻辑)
    */
-  onRecordTap() {
-    wx.showToast({
-      title: '语音录入功能即将上线',
-      icon: 'none'
+  onDeleteEmoji() {
+    const currentText = this.data.wbnr || ''
+    if (!currentText) return
+    const { text: updatedText } = deleteAtCursor(currentText, currentText.length)
+    this.setData({
+      wbnr: updatedText,
+      sy: updatedText.length + '/599'
     })
   },
 

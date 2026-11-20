@@ -11,14 +11,31 @@ Component({
         }
       }
     },
+    targetType: {
+      type: String,
+      value: 'post' // 'post' | 'comment'
+    },
     post: {
       type: Object,
       value: null,
       observer(newVal) {
-        if (newVal) {
+        if (newVal && this.data.targetType !== 'comment') {
           this.parsePostDetails(newVal)
         }
       }
+    },
+    comment: {
+      type: Object,
+      value: null,
+      observer(newVal) {
+        if (newVal && this.data.targetType === 'comment') {
+          this.parseCommentDetails(newVal)
+        }
+      }
+    },
+    postId: {
+      type: String,
+      value: ''
     },
     schoolId: {
       type: String,
@@ -85,6 +102,33 @@ Component({
         durationDays: 7,
         isSubmitting: false
       })
+      if (this.data.targetType === 'comment' && this.data.comment) {
+        this.parseCommentDetails(this.data.comment)
+      } else if (this.data.post) {
+        this.parsePostDetails(this.data.post)
+      }
+    },
+
+    parseCommentDetails(comment) {
+      if (!comment) return
+      const isMask = Boolean(comment.isMask || comment.maskId || comment.identityId)
+      const author = comment.authorName || comment.username || comment.name || '校园同学'
+      const snippet = (comment.commentText || comment.wbnr || comment.content || comment.text || '').slice(0, 40)
+      const targetUserId = comment.authorUserId || comment.userId || comment.plrid || ''
+      const identityId = comment.identityId || comment.maskId || ''
+      const schoolName = comment.schoolName || this.data.schoolId || ''
+      const commentId = comment.commentId || comment._id || ''
+
+      this.setData({
+        authorName: author,
+        schoolName,
+        postSnippet: snippet ? `“${snippet}...”` : '',
+        isMaskPost: isMask,
+        targetUserId,
+        identityId,
+        targetCommentId: commentId,
+        selectedTier: this.resolveDefaultTier(isMask, this.data.canRestrict)
+      })
     },
 
     parsePostDetails(post) {
@@ -135,6 +179,67 @@ Component({
 
     async onSubmit() {
       if (this.data.isSubmitting) return
+
+      // 分支一：评论处置
+      if (this.data.targetType === 'comment') {
+        const commentId = this.data.targetCommentId || (this.data.comment && (this.data.comment.commentId || this.data.comment._id))
+        const effectivePostId = this.data.postId || (this.data.post && this.data.post._id) || (this.data.comment && this.data.comment.postId) || ''
+        if (!commentId) {
+          wx.showToast({ title: '评论信息丢失', icon: 'none' })
+          return
+        }
+        if (this.data.selectedTier === 'hide_and_restrict' && !this.data.canRestrict && !this.data.canFreeze) {
+          wx.showToast({ title: '无作者禁言权限', icon: 'none' })
+          return
+        }
+        if (this.data.selectedTier === 'hide_and_freeze' && !this.data.canFreeze) {
+          wx.showToast({ title: '无紧急冻结权限', icon: 'none' })
+          return
+        }
+
+        this.setData({ isSubmitting: true })
+
+        try {
+          const payload = {
+            postId: effectivePostId,
+            commentId,
+            schoolId: this.data.schoolId || '',
+            userId: this.data.targetUserId,
+            identityId: this.data.identityId,
+            reason: this.data.selectedReason,
+            tier: this.data.selectedTier,
+            durationDays: this.data.durationDays,
+            isMask: this.data.isMaskPost
+          }
+
+          const res = await adminService.moderateCommentAndAuthor(payload)
+
+          wx.showToast({
+            title: this.data.selectedTier === 'hide_only' ? '评论已下架' : '处置成功已生效',
+            icon: 'success'
+          })
+
+          this.triggerEvent('success', {
+            targetType: 'comment',
+            commentId,
+            postId: effectivePostId,
+            comment: this.data.comment,
+            payload,
+            result: res
+          })
+          this.onClose()
+        } catch (err) {
+          console.error('[post-moderation-modal] 评论处置失败:', err)
+          wx.showToast({
+            title: (err && err.message) || '处置操作失败',
+            icon: 'none'
+          })
+          this.setData({ isSubmitting: false })
+        }
+        return
+      }
+
+      // 分支二：帖子处置（原有逻辑）
       const post = this.data.post
       if (!post || !post._id) {
         wx.showToast({ title: '帖子信息丢失', icon: 'none' })

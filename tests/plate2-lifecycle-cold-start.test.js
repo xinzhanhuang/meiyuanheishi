@@ -46,7 +46,9 @@ function loadPageWithAdminIds(glids) {
       if (name === './util') return { getPostTarget: () => ({ postId: 'post-a', schoolId: 'school-a', source: 'internal' }) }
       if (name === '../services/post-service') return { incrementView: () => Promise.resolve() }
       if (name === '../services/referral-service') return { capture: () => false }
+      if (name === '../services/slot-service') return { getSlots: () => Promise.resolve([]) }
       if (name === '../services/user-service') return {}
+      if (name === './plate2-comment-placeholder') return require('../miniprogram/utils/plate2-comment-placeholder')
       throw new Error(`Unexpected dependency: ${name}`)
     }
   })

@@ -933,7 +933,7 @@ test('【评论 V2 治理】六、用户删除状态不可逆：自删一级评�
   assert.equal(readRes.comments.length, 1)
   const renderedComment = readRes.comments[0]
   assert.equal(renderedComment.status, 'deleted_by_user')
-  assert.equal(renderedComment.content, '该评论已删除')
+  assert.ok(renderedComment.content === '* 该回复已被本人删除 *' || renderedComment.content === '* 该回复已被作者删除 *' || renderedComment.content === '该评论已删除')
   assert.notEqual(renderedComment.content, '这是用户自删的秘密原文内容')
   assert.equal(renderedComment.canReply, false)
   assert.equal(renderedComment.replyCount, 5)

@@ -113,8 +113,22 @@ function listGlobalBanRequests() { return adminAction('listGlobalBanRequests').t
 function approveGlobalBan(moderationRequestId, reason) { return adminAction('approveGlobalBan', { moderationRequestId, reason }) }
 function rejectGlobalBan(moderationRequestId, reason) { return adminAction('rejectGlobalBan', { moderationRequestId, reason }) }
 function resolveReport(payload) { return adminAction('resolveReport', payload || {}) }
-function listReports(schoolId) { return adminAction('listReports', schoolId ? { schoolId } : {}).then(r => r.reports || []) }
-function listAppeals(schoolId, options = {}) { const payload = {}; if (schoolId) payload.schoolId = schoolId; if (options.status === 'pending') payload.status = 'pending'; if (options.keyword) payload.keyword = options.keyword; return adminAction('listAppeals', payload).then(r => r.appeals || r.list || []) }
+function listReports(schoolId, options = {}) {
+  const payload = {}
+  if (schoolId) payload.schoolId = schoolId
+  if (options.limit != null) payload.limit = options.limit
+  if (options.skip != null) payload.skip = options.skip
+  return adminAction('listReports', payload).then(r => r.reports || [])
+}
+function listAppeals(schoolId, options = {}) {
+  const payload = {}
+  if (schoolId) payload.schoolId = schoolId
+  if (options.status === 'pending') payload.status = 'pending'
+  if (options.keyword) payload.keyword = options.keyword
+  if (options.limit != null) payload.limit = options.limit
+  if (options.skip != null) payload.skip = options.skip
+  return adminAction('listAppeals', payload).then(r => r.appeals || r.list || [])
+}
 function processAppeal(appealId, status, reason) { return adminAction('processAppeal', { appealId, status, reason }) }
 function listLogsPage(limit = 20, skip = 0) {
   return adminAction('listLogs', { limit, skip }).then(r => ({
@@ -180,6 +194,39 @@ async function moderatePostAndAuthor({ postId, schoolId, userId, identityId, rea
   }
 
   return { success: true, hideRes, restrictionRes }
+}
+
+async function moderateCommentAndAuthor({ postId, commentId, schoolId, userId, identityId, reason, tier, durationDays }) {
+  if (!commentId) throw new Error('缺少评论ID')
+  const effectiveReason = reason || '违反校园社区公约'
+  const deleteRes = await deleteComment({
+    postId,
+    commentId,
+    reason: effectiveReason,
+    schoolId
+  })
+
+  if (tier === 'hide_only' || (!userId && !identityId)) {
+    return { success: true, deleteRes, restrictionRes: null }
+  }
+
+  let restrictionRes = null
+  if (tier === 'hide_and_restrict') {
+    const days = Number(durationDays) || 7
+    restrictionRes = await adminAction('restrictUser', {
+      userId,
+      ...(identityId ? { identityId } : {}),
+      ...(schoolId ? { schoolId } : {}),
+      restrictionType: 'both',
+      durationDays: days,
+      reason: effectiveReason,
+      postId
+    })
+  } else if (tier === 'hide_and_freeze') {
+    restrictionRes = await emergencyFreeze(userId, effectiveReason, postId, identityId)
+  }
+
+  return { success: true, deleteRes, restrictionRes }
 }
 function restoreHostPost(postId, schoolId, reason) {
   return adminAction('restoreHostPost', { postId, schoolId, reason })
@@ -340,4 +387,5 @@ module.exports = { adminAction, getContext, getAdminContext, getContextCached, g
 module.exports.getHqHome = getHqHome
 module.exports.aiAutoPost = aiAutoPost
 module.exports.moderatePostAndAuthor = moderatePostAndAuthor
+module.exports.moderateCommentAndAuthor = moderateCommentAndAuthor
 

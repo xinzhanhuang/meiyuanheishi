@@ -1,0 +1,33 @@
+.back-transparent {
+  background-color: rgba(0, 0, 0, .8);
+  height: 100vh;
+  left: 0;
+  position: fixed;
+  top: 0;
+  width: 100vw;
+  z-index: 999999;
+}
+
+.back-wrapper {
+  padding: 0 30rpx;
+}
+
+.tip-1 {
+  color: var(--ui-text-inverse, #fff);
+  font-size: 34rpx;
+  font-weight: 700;
+  line-height: 50rpx;
+}
+
+.tip-2 {
+  color: hsla(0, 0%, 100%, .7);
+  font-size: var(--ui-font-base, 28rpx);
+  line-height: 42rpx;
+  margin-top: var(--ui-space-xs, 8rpx);
+}
+
+.back-image {
+  height: 633rpx;
+  margin: 100rpx auto auto;
+  width: 690rpx;
+}

@@ -184,7 +184,9 @@ test('11. double-tap home tab scrolls to top, and floating button shows only + w
   page.onPageScroll({ scrollTop: 360 })
   assert.equal(page.data.showSearchFab, false, '再次往下滑时变成单个加号')
 
-  // 双击首页图标回到顶部验证（回顶后同时恢复展开）
+  // 双击首页图标回到顶部验证（回顶后同时恢复展开，且无新帖红点时不触发刷新）
+  let shuaxinCalled = false
+  page.shuaxin = () => { shuaxinCalled = true }
   global.wx = Object.assign({}, origWx, {
     vibrateShort: () => {},
     pageScrollTo: ({ scrollTop }) => { if (scrollTop === 0) scrolledToTopCount++ }
@@ -194,6 +196,7 @@ test('11. double-tap home tab scrolls to top, and floating button shows only + w
     assert.equal(scrolledToTopCount, 0, '单击首页图标不触发回到顶部')
     page.onTabItemTap({})
     assert.equal(scrolledToTopCount, 1, '双击首页图标立即回到页面顶部')
+    assert.equal(shuaxinCalled, false, '无红点时双击只回到顶部，不触发刷新')
     assert.equal(page.data.showSearchFab, true, '回到顶部后恢复展开状态')
   } finally {
     global.wx = origWx

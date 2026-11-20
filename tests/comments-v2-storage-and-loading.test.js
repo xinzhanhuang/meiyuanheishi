@@ -579,7 +579,7 @@ test('4. getComments: db.command.or/and 合法语法与占位评论筛选', asyn
   assert.ok(res.list.find(c => c.commentId === 'c_normal'), '正常评论必须返回')
   assert.ok(res.list.find(c => c.commentId === 'c_deleted_with_replies'), '有二级回复的占位评论必须返回')
 
-  // 4. 验证无回复的已删除评论和违规评论严格被过滤
-  assert.equal(res.list.some(c => c.commentId === 'c_deleted_no_replies'), false, '无回复的已删除评论必须被过滤')
+  // 4. 验证对齐朵朵全量软删除：自删评论均保留占位；违规下架评论严格被过滤
+  assert.ok(res.list.find(c => c.commentId === 'c_deleted_no_replies'), '对齐朵朵全量软删除：无回复的自删评论亦保留占位')
   assert.equal(res.list.some(c => c.commentId === 'c_banned'), false, '违规下架评论必须被过滤')
 })

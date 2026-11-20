@@ -379,6 +379,8 @@ switch.duo-switch[checked] .wx-switch-input,
   display: flex;
   align-items: center;
   justify-content: center;
+  padding-bottom: 20vh; /* 居中弹窗整体中心对齐屏幕 40% 高度 */
+  box-sizing: border-box;
   z-index: 1500;
   animation: duoFadeIn 0.2s ease;
 }

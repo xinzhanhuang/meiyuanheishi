@@ -258,7 +258,7 @@ test('3. 批量多帖子列表无 N+1 查询，严格按 postId 分组，评论�
                   const filtered = postCommentsData.filter(c =>
                     postIds.includes(c.postId) &&
                     (level === undefined || c.level === level) &&
-                    (status === undefined || c.status === status)
+                    (status === undefined || (status && Array.isArray(status.$in) ? status.$in.includes(c.status) : c.status === status))
                   )
                   return { data: JSON.parse(JSON.stringify(filtered)) }
                 }
@@ -303,8 +303,11 @@ test('3. 批量多帖子列表无 N+1 查询，严格按 postId 分组，评论�
     const itemB = res.list.find(i => i._id === 'post_B')
     assert.ok(itemB)
     assert.equal(itemB.ss_xx.huifunb, 2)
-    assert.equal(itemB.ss_xx.huifunr.length, 1, '已删除的评论被过滤，仅展示1条有效评论')
+    assert.equal(itemB.ss_xx.huifunr.length, 2, '包含 1 条有效评论与 1 条自删占位评论')
     assert.equal(itemB.ss_xx.huifunr[0].commentId, 'c_b_1')
+    assert.equal(itemB.ss_xx.huifunr[1].commentId, 'c_b_deleted')
+    assert.equal(itemB.ss_xx.huifunr[1].wbnr, '* 该回复已被本人删除 *')
+    assert.equal(itemB.ss_xx.huifunr[1].isPlaceholder, true)
 
     // post_C 断言（无评论）
     const itemC = res.list.find(i => i._id === 'post_C')
@@ -759,11 +762,17 @@ test('7. 已迁移帖子无有效评论：已删除或违规评论严禁从旧�
         return {
           where(crit) {
             const pids = (crit.postId && crit.postId.$in) || []
+            const level = crit.level
+            const status = crit.status
             const queryObj = {
               orderBy: () => queryObj,
               limit: () => ({
                 get: async () => {
-                  const filtered = postCommentsData.filter(c => pids.includes(c.postId))
+                  const filtered = postCommentsData.filter(c =>
+                    pids.includes(c.postId) &&
+                    (level === undefined || c.level === level) &&
+                    (status === undefined || (status && Array.isArray(status.$in) ? status.$in.includes(c.status) : c.status === status))
+                  )
                   return { data: JSON.parse(JSON.stringify(filtered)) }
                 }
               })
@@ -791,10 +800,13 @@ test('7. 已迁移帖子无有效评论：已删除或违规评论严禁从旧�
     assert.equal(res.success, true)
     assert.equal(res.list.length, 2)
 
-    // 验证帖子 A：huifunr 必须严格为空数组，绝不能出现 '已被删除的内容'
+    // 验证帖子 A：huifunr 必须呈现安全占位，绝不能出现旧版残留中的真实内容
     const postA = res.list.find(i => i._id === 'post_migrated_all_deleted')
     assert.ok(postA)
-    assert.equal(postA.ss_xx.huifunr.length, 0, '已删除评论的帖子不能 fallback 到旧版残留')
+    assert.equal(postA.ss_xx.huifunr.length, 1, '展示 1 条自删占位评论')
+    assert.equal(postA.ss_xx.huifunr[0].wbnr, '* 该回复已被本人删除 *')
+    assert.equal(postA.ss_xx.huifunr[0].isPlaceholder, true)
+    assert.ok(!postA.ss_xx.huifunr.some(c => c.wbnr === '已被删除的内容' || c.wbnr === '我已删除'), '绝不能出现原始已删除文本')
 
     // 验证帖子 B：虽有 huifunb=1 (二级回复)，但无有效一级评论，huifunr 必须严格为空数组，绝不能出现 '违规色情言论'
     const postB = res.list.find(i => i._id === 'post_migrated_banned_with_sub')

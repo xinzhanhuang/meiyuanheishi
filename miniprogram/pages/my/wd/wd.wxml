@@ -30,20 +30,38 @@
       </view>
     </view>
 
-    <!-- 朵朵同款：数据资产统计横栏 (发帖 / 派单 / 收藏) -->
+    <!-- 朵朵同款：数据资产统计横栏 (发帖 / 派单 / 收藏) 带数字滚轮翻滚动效 -->
     <view class="assets-stat-bar" wx:if="{{login === true}}">
       <navigator class="stat-item" url="../../plate3/plate3?canshu=fabude&ISorder=1">
-        <text class="stat-num">{{postCount || 0}}</text>
+        <view class="stat-num-row">
+          <view class="scroll-num-wrap" wx:for="{{postCountArr}}" wx:for-item="digit" wx:key="index">
+            <view class="scroll-num-list" style="transform: translateY(-{{digit * 40}}rpx);">
+              <view class="scroll-num-digit" wx:for="{{allNum}}" wx:for-item="n" wx:key="*this">{{n}}</view>
+            </view>
+          </view>
+        </view>
         <text class="stat-label">我的帖子</text>
       </navigator>
       <view class="stat-divider"></view>
       <navigator class="stat-item" url="../../plate3/plate3?canshu=fabude&ISorder=2">
-        <text class="stat-num">{{orderCount || 0}}</text>
+        <view class="stat-num-row">
+          <view class="scroll-num-wrap" wx:for="{{orderCountArr}}" wx:for-item="digit" wx:key="index">
+            <view class="scroll-num-list" style="transform: translateY(-{{digit * 40}}rpx);">
+              <view class="scroll-num-digit" wx:for="{{allNum}}" wx:for-item="n" wx:key="*this">{{n}}</view>
+            </view>
+          </view>
+        </view>
         <text class="stat-label">我的派单</text>
       </navigator>
       <view class="stat-divider"></view>
       <navigator class="stat-item" url="../../plate3/plate3?canshu=shoucang">
-        <text class="stat-num">{{favCount || 0}}</text>
+        <view class="stat-num-row">
+          <view class="scroll-num-wrap" wx:for="{{favCountArr}}" wx:for-item="digit" wx:key="index">
+            <view class="scroll-num-list" style="transform: translateY(-{{digit * 40}}rpx);">
+              <view class="scroll-num-digit" wx:for="{{allNum}}" wx:for-item="n" wx:key="*this">{{n}}</view>
+            </view>
+          </view>
+        </view>
         <text class="stat-label">我的收藏</text>
       </navigator>
     </view>
@@ -80,14 +98,14 @@
       <image class="menu-arrow" src="/images/icon/you.png" mode="widthFix"></image>
     </navigator>
 
-    <!-- 关于平台 -->
-    <navigator url="../about/about" class="menu-item">
+    <!-- 联系我们 -->
+    <button open-type="contact" class="menu-item menu-btn-item">
       <view class="menu-left">
-        <image class="menu-icon-img" src="/images/menu/menu_about.png" mode="aspectFit"></image>
-        <text class="menu-label">关于梅院黑市</text>
+        <image class="menu-icon-img" src="/images/menu/menu_contact.png" mode="aspectFit"></image>
+        <text class="menu-label">联系我们</text>
       </view>
       <image class="menu-arrow" src="/images/icon/you.png" mode="widthFix"></image>
-    </navigator>
+    </button>
   </view>
 
   <!-- 官方公众号入口 -->

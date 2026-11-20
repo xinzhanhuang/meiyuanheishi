@@ -34,15 +34,29 @@ Page({
         this.setData({ loading: false, error: '当前学校不存在或未开放' })
         return
       }
+      let rawCommunityQr = result.communityQrCode || (result.school && (result.school.imageUrl || result.school.image || result.school.communityQrCode)) || ''
       this.setData({
         loading: false,
         school: result.school,
         announcements: result.announcements,
-        communityQrCode: result.communityQrCode,
+        communityQrCode: rawCommunityQr,
         hosts: result.hosts || [],
         hostsKnown: result.hostsKnown !== false,
         hasBigHost: (result.hosts || []).some(item => item.role === 'big_host')
       })
+      // 容错：若本地目录暂无二维码，异步向云端检索实时学校记录兜底
+      if (!rawCommunityQr && result.school && result.school.id) {
+        try {
+          const schoolService = require('../../services/school-service')
+          if (typeof schoolService.getSchoolById === 'function') {
+            schoolService.getSchoolById(result.school.id).then(fresh => {
+              if (fresh && (fresh.communityQrCode || fresh.imageUrl) && loadId === this._loadId) {
+                this.setData({ communityQrCode: fresh.communityQrCode || fresh.imageUrl })
+              }
+            }).catch(() => {})
+          }
+        } catch (_) {}
+      }
       if (result.school && result.school.name && typeof wx !== 'undefined' && typeof wx.setNavigationBarTitle === 'function') {
         try { wx.setNavigationBarTitle({ title: result.school.name }).catch(() => {}) } catch (_) {}
       }
@@ -204,8 +218,9 @@ Page({
   chooseSchool() {
     wx.navigateTo({ url: '/pages/school-selector/school-selector?returnUrl=pages/school-home/school-home' })
   },
-  previewCommunity() {
-    if (this.data.communityQrCode) wx.previewImage({ urls: [this.data.communityQrCode] })
+  previewAnnouncementImage() {
+    const url = this.data.activeAnnouncement && this.data.activeAnnouncement.imageUrl
+    if (url) wx.previewImage({ urls: [url] })
   },
   copySchoolContact() {
     const contact = this.data.school && this.data.school.status === 'preparing'
@@ -224,7 +239,8 @@ Page({
       title: isObj ? (item.title || '学校公告') : item,
       content: isObj ? (item.content || item.title || '') : item,
       dateStr: isObj ? (item.dateStr || '') : '',
-      publisher: isObj ? (item.publisherRoleTitle || '') : ''
+      publisher: isObj ? (item.publisherRoleTitle || '') : '',
+      imageUrl: isObj ? (item.imageUrl || item.img || '') : ''
     }
     this.setData({
       activeAnnouncement: detail,

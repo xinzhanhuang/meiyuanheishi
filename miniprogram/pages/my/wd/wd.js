@@ -24,6 +24,10 @@ Page({
     postCount: 0,
     orderCount: 0,
     favCount: 0,
+    postCountArr: [0],
+    orderCountArr: [0],
+    favCountArr: [0],
+    allNum: [0, 1, 2, 3, 4, 5, 6, 7, 8, 9],
     schoolLabel: ''
   },
 
@@ -199,10 +203,12 @@ Page({
   },
 
   /**
-   * 点击 tab 时触发
+   * 点击 tab 时触发震动反馈
    */
   onTabItemTap(item) {
-    wx.vibrateShort();
+    if (wx.vibrateShort) {
+      wx.vibrateShort();
+    }
   },
 
   /**
@@ -220,7 +226,15 @@ Page({
   },
 
   /**
-   * 加载发帖、派单与收藏数据资产统计
+   * 格式化数字为每一位独立数组（用于老虎机数字滚轮翻滚动效）
+   */
+  formatNumberArr(val) {
+    const n = Math.max(0, Number(val) || 0)
+    return String(n).split('').map(d => parseInt(d, 10))
+  },
+
+  /**
+   * 加载发帖、派单与收藏数据资产统计（朵朵同款：纯数据驱动 1:1 自然翻滚）
    */
   loadUserAssets() {
     userService.getUserAssetsCount().then(stats => {
@@ -232,11 +246,22 @@ Page({
       const schoolLabel = (homeSchool && (homeSchool.shortName || homeSchool.name)) ||
         (browseSchool && (browseSchool.shortName || browseSchool.name)) || '梅院'
 
+      const postCount = stats.postCount || 0
+      const orderCount = stats.orderCount || 0
+      const favCount = stats.favCount || 0
+
+      const targetPostArr = this.formatNumberArr(postCount)
+      const targetOrderArr = this.formatNumberArr(orderCount)
+      const targetFavArr = this.formatNumberArr(favCount)
+
       this.setData({
-        postCount: stats.postCount || 0,
-        orderCount: stats.orderCount || 0,
-        favCount: stats.favCount || 0,
-        schoolLabel
+        postCount,
+        orderCount,
+        favCount,
+        schoolLabel,
+        postCountArr: targetPostArr,
+        orderCountArr: targetOrderArr,
+        favCountArr: targetFavArr
       })
     }).catch(e => {})
   },

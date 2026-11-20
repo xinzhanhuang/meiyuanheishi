@@ -14,7 +14,6 @@
     "pages/plate4/plate4",
     "pages/search-result/search-result",
     "pages/user-home/user-home",
-    "pages/my/about/about",
     "pages/my/set/set",
     "pages/school-selector/school-selector",
     "pages/school-home/school-home",
@@ -60,6 +59,7 @@
   },
   "requiredPrivateInfos": [
     "chooseLocation",
+    "getLocation",
     "chooseAddress"
   ],
   "window": {

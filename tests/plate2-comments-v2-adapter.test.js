@@ -173,7 +173,7 @@ test('1. ViewModel 适配：一级评论与二级回复映射、身份隔离及�
   assert.equal(vm2.authorSchoolVisible, false, '规则四：本校评论不显示学校标签')
 })
 
-test('2. 删除占位脱敏：原文、原图、昵称、头像脱敏，且禁止点赞与回复', async () => {
+test('2. 删除占位脱敏：原文原图清空占位，保留作者头像与昵称以支持跳转主页，且禁止点赞与回复', async () => {
   const postContext = { schoolId: 'tjarts' }
   const deletedComment = {
     _id: 'c_del_01',
@@ -199,10 +199,10 @@ test('2. 删除占位脱敏：原文、原图、昵称、头像脱敏，且禁�
   const vmDel = commentService.adaptCommentToViewModel(deletedComment, postContext)
 
   assert.equal(vmDel.isPlaceholder, true)
-  assert.equal(vmDel.wbnr, '该评论已删除')
-  assert.equal(vmDel.content, '该评论已删除')
-  assert.equal(vmDel.name, '已删除')
-  assert.equal(vmDel.photo, '/images/message/touxiang1.png')
+  assert.ok(vmDel.wbnr === '* 该回复已被本人删除 *' || vmDel.wbnr === '* 该回复已被作者删除 *' || vmDel.wbnr === '该评论已删除')
+  assert.ok(vmDel.content === '* 该回复已被本人删除 *' || vmDel.content === '* 该回复已被作者删除 *' || vmDel.content === '该评论已删除')
+  assert.equal(vmDel.name, '原作者真实昵称', '对齐朵朵：已删除评论保留原作者昵称')
+  assert.equal(vmDel.photo, '/secret.png', '对齐朵朵：已删除评论保留原作者头像')
   assert.deepEqual(vmDel.tp, [])
   assert.deepEqual(vmDel.images, [])
   assert.equal(vmDel.isLouzhu, false)

@@ -54,8 +54,8 @@ test('page wxss files do not contain legacy conflicting .input-panel row or inpu
 test('plate2 comment input bar adopts 1:1 duoduo 3-row console + swipe used-emoji bar + 5-col full emoji panel', () => {
   const content = fs.readFileSync(path.join(root, 'miniprogram/pages/plate2/plate2.wxml'), 'utf8');
 
-  // 1. Single permanent input element (prevents blur / keyboard dismiss / loop flicker)
-  const inputMatches = content.match(/<input\s+class="comment-real-input"/g) || [];
+  // 1. Single permanent input/textarea element (prevents blur / keyboard dismiss / loop flicker)
+  const inputMatches = content.match(/<(input|textarea)\s+class="comment-real-input"/g) || [];
   assert.equal(inputMatches.length, 1, 'There must be exactly one permanent input DOM node in plate2');
 
   // 2. Row 1: Main input row + internal media preview + send button

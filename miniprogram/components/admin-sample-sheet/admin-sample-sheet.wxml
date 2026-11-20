@@ -6,7 +6,6 @@
         
         <text class="sheet-title">{{form.fromPost ? '沉淀为违规样本' : '录入新违规样本'}}</text>
       </view>
-      <view class="sheet-close-btn" bindtap="close">✕</view>
     </view>
 
     <scroll-view class="sheet-body-scroll" scroll-y="true">

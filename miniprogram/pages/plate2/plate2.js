@@ -15,8 +15,17 @@ const commentService = require('../../services/comment-service');
 const postService = require('../../services/post-service');
 const userService = require('../../services/user-service');
 const identityService = require('../../services/identity-service');
+const subscribeService = require('../../services/subscribe-service');
 const { createIdentityMaskMethods = () => ({}) } = require('../../utils/identity-mask-sheet') || {};
 const adminService = require('../../services/admin-service');
+const uiModal = require('../../utils/ui-modal');
+const placeholderModule = require('../../utils/plate2-comment-placeholder') || {};
+const getRandomCommentPlaceholder = typeof placeholderModule.getRandomCommentPlaceholder === 'function'
+  ? placeholderModule.getRandomCommentPlaceholder
+  : () => '留下你的评论吧';
+const isDefaultCommentPlaceholder = typeof placeholderModule.isDefaultCommentPlaceholder === 'function'
+  ? placeholderModule.isDefaultCommentPlaceholder
+  : (txt) => !txt || txt === '留下你的评论吧';
 const emojiData = require('../../utils/emoji-data.js') || {};
 const EMOJI_LIST = emojiData.EMOJI_LIST || [];
 const getUsedEmojis = typeof emojiData.getUsedEmojis === 'function' ? emojiData.getUsedEmojis : () => ['😂', '🥺', '😭', '🤣', '😍', '👍', '🔥', '❤️', '🙏', '🥳'];
@@ -70,8 +79,9 @@ Page({
     _id: "9999999",
     fenxiang: "false",
     dianzan: false,
-    input: "留下你的评论吧",
+    input: getRandomCommentPlaceholder(),
     focus: false,
+    isInputExpanded: false,
     xx: "",
     ku: 'ss',
     reping: "",
@@ -105,8 +115,6 @@ Page({
     hostPostPreview: null,
     hostEntry: false,
     index: [0, 0],
-    modalHidden111: true,
-    cancelanniu: true, // 弹窗
     sortMethod: true,
 
     // 键盘与表情面板
@@ -165,11 +173,19 @@ Page({
       const draftImgs = this.data.imgs || [];
       if (ss_xxid && (draftText || (draftImgs && draftImgs.length > 0))) {
         try {
-          wx.setStorageSync('comment_draft_' + ss_xxid, {
-            text: draftText,
-            imgs: draftImgs,
-            time: Date.now()
-          });
+          if (postService && typeof postService.saveCommentDraft === 'function') {
+            postService.saveCommentDraft(ss_xxid, {
+              text: draftText,
+              imgs: draftImgs,
+              time: Date.now()
+            });
+          } else {
+            wx.setStorageSync('comment_draft_' + ss_xxid, {
+              text: draftText,
+              imgs: draftImgs,
+              time: Date.now()
+            });
+          }
         } catch (_) {}
       }
 
@@ -505,7 +521,13 @@ Page({
   _handleOptimisticCommentSuccess(pendingId, publishResult, isReply, targetPinned, parentIdx) {
     try {
       const postId = (this.data.ss_xx && this.data.ss_xx._id) || this.data.id || '';
-      if (postId) wx.removeStorageSync('comment_draft_' + postId);
+      if (postId) {
+        if (postService && typeof postService.clearCommentDraft === 'function') {
+          postService.clearCommentDraft(postId);
+        } else {
+          wx.removeStorageSync('comment_draft_' + postId);
+        }
+      }
     } catch (_) {}
     const serverCommentId = (publishResult && (publishResult.commentId || (publishResult.comment && publishResult.comment.commentId) || publishResult._id)) || ('c_' + Date.now());
     const currentList = (this.data.ss_xx && this.data.ss_xx.ss_xx && Array.isArray(this.data.ss_xx.ss_xx.huifunr))
@@ -553,50 +575,16 @@ Page({
   },
 
   /**
-   * 增加授权
+   * 增加授权（1:1 复刻朵朵 promiseRequestSubscribe 订阅机制）
    */
   allowup(e) {
-    var dier = 'hs60e8rl8z2e_dMIRqBgT5izdt7qw_e9O3Y8xWFh9pY';
-    var tmplIds = this.data.tmplIds;
-
-    var that = this;
-    wx.requestSubscribeMessage({
-      tmplIds: tmplIds,
-      success(res) {
-        console.log("订阅消息API调⽤成功：", res, "up");
-
-        var msgnb = that.data.msgnb;
-        console.log(res[dier]);
-
-        if (res[dier] == 'accept') {
-          // 第二个模板,回复
-          msgnb[1]++;
-        } else if (res[dier] == 'reject') {
-          wx.showToast({
-            title: '您拒绝回复通知',
-            icon: 'none',
-            duration: 1000
-          });
-        }
-
-        userService.runUserAction('setMessageBadge', { msgnb }).catch(err => {
-          console.error('保存订阅消息状态失败', err)
-        });
-        console.log('增加了所有授权');
-      },
-
-      fail(res) {
-        console.log("订阅消息API调⽤失败：", res);
-        var errCode = res.errCode;
-        if (errCode == 20004) {
-          wx.showToast({
-            title: '您拒绝接收消息',
-            icon: 'none'
-          });
-          this.turrenoff();
-        }
-      }
-    });
+    const tmplIds = (this.data && Array.isArray(this.data.tmplIds) && this.data.tmplIds.length > 0)
+      ? this.data.tmplIds
+      : [subscribeService.SUBSCRIBE_MESSAGE];
+    const subscribeBack = (typeof this.selectComponent === 'function')
+      ? this.selectComponent('#subscribe_back')
+      : null;
+    return subscribeService.promiseRequestSubscribe(tmplIds, subscribeBack, {}, this);
   },
 
   /**
@@ -616,8 +604,9 @@ Page({
 
     if (!xx) return;
 
-    // 占位评论禁止回复 (规则二第 5 条)
-    if (xx && (xx.isPlaceholder || xx.status === 'deleted_by_user')) {
+    // 占位评论禁止回复；但若一级评论已删，别人回复存活的二级评论 (xx1 存在且未删) 则不受影响
+    const isReplyingToLiveSub = Boolean(xx1 && !xx1.isPlaceholder && xx1.status !== 'deleted_by_user');
+    if (!isReplyingToLiveSub && xx && (xx.isPlaceholder || xx.status === 'deleted_by_user')) {
       wx.showToast({ title: '已删除评论不可回复', icon: 'none' });
       return;
     }
@@ -697,11 +686,14 @@ Page({
       activeReplyId = (xx1.commentId ? 'r_' + xx1.commentId : '') || 'sub-comment-' + index0 + '-' + index1;
     }
 
-    // 保存待滚动定位的回复目标 ID
+    // 保存待滚动定位的回复目标 ID 与触发时间戳（真机冷启动防抖锁）
     this._pendingScrollReplyId = activeReplyId;
+    this._replyTriggerTs = Date.now();
 
     // 拉起键盘进行回复
     this.setData({
+      isInputExpanded: true,
+      showKeyboardMask: true,
       input: "回复 " + targetName,
       focus: true, // 拉起键盘
       xx: replySnapshot,
@@ -770,52 +762,124 @@ Page({
     }
   },
 
-  /**
-   * 点击确认
-   */
-  modalConfirm: function () {
-    this.setData({
-      modalHidden111: true
+  // 提示关注校内群聊二维码
+  async noticet() {
+    let imageUrl = this.data.heishiweixin || (app && app.heishiweixin) || '';
+    const schoolId = (this.data.ss_xx && (this.data.ss_xx.schoolId || (this.data.ss_xx.ss_xx && this.data.ss_xx.ss_xx.schoolId)))
+      || (app && typeof app.getCurrentSchoolId === 'function' ? app.getCurrentSchoolId() : '')
+      || 'tjarts';
+
+    // 1. 内存已有直接弹出
+    if (imageUrl) {
+      return this._openGroupChatModal(imageUrl);
+    }
+
+    // 2. 内存暂无时同步尝试一次
+    if (schoolId) {
+      try {
+        const { getSchool } = require('../../config/schools');
+        const school = getSchool(schoolId);
+        if (school && school.communityQrCode) {
+          imageUrl = school.communityQrCode;
+          this.setData({ heishiweixin: imageUrl });
+          return this._openGroupChatModal(imageUrl);
+        }
+      } catch (_) {}
+    }
+
+    // 3. 冷启动或内存未命中：展示轻量加载动画，异步向云端检索
+    if (schoolId) {
+      if (typeof wx.showLoading === 'function') {
+        wx.showLoading({ title: '加载中…' });
+      }
+      try {
+        const schoolService = require('../../services/school-service');
+        const school = typeof schoolService.getSchoolById === 'function'
+          ? await schoolService.getSchoolById(schoolId)
+          : null;
+        if (typeof wx.hideLoading === 'function') wx.hideLoading();
+        if (school && school.communityQrCode) {
+          imageUrl = school.communityQrCode;
+          this.setData({ heishiweixin: imageUrl });
+          return this._openGroupChatModal(imageUrl);
+        }
+      } catch (_) {
+        if (typeof wx.hideLoading === 'function') wx.hideLoading();
+      }
+    }
+
+    // 4. 彻底未配置时友好提示
+    wx.showToast({
+      title: '暂未配置校内群聊二维码',
+      icon: 'none'
     });
   },
 
-  // 提示关注公众号
-  noticet() {
-    this.setData({
-      modalHidden111: false
-    });
+  _openGroupChatModal(imageUrl) {
+    const modalComp = this.selectComponent('#custom-modal');
+    if (modalComp && typeof modalComp.openImageDrawer === 'function') {
+      return modalComp.openImageDrawer(imageUrl).catch(() => {});
+    }
+    if (modalComp && typeof modalComp.openDrawer === 'function') {
+      return modalComp.openDrawer({
+        title: '',
+        content: '',
+        imageUrl: imageUrl,
+        showClose: false,
+        showFooter: false
+      }).catch(() => {});
+    }
+    if (modalComp && typeof modalComp.openModal === 'function') {
+      return modalComp.openModal({
+        title: '',
+        content: '',
+        imageUrl: imageUrl,
+        showCancel: false,
+        confirmText: '关闭'
+      }).catch(() => {});
+    }
+    return uiModal.showModal({
+      title: '',
+      content: '',
+      imageUrl: imageUrl,
+      showCancel: false,
+      confirmText: '关闭'
+    }).catch(() => {});
   },
 
-  // 去轮播图详情页
+  // 去轮播图详情页（兼容小程序跳转与 web-view）
   toBannerDetail(e) {
-    var type = e.currentTarget.dataset.type;
-    var Appid1 = e.currentTarget.dataset.appid;
-    var Appid = encodeURIComponent(Appid1);
-    var title1 = e.currentTarget.dataset.title;
+    const dataset = (e && e.currentTarget && e.currentTarget.dataset) || {};
+    const rawType = dataset.type;
+    const rawAppId = dataset.appid || dataset.appId || dataset.Appid || '';
+    const rawTarget = dataset.targeturl || dataset.url || dataset.title || '';
+    const target = String(rawTarget).trim();
 
-    // console.log('sssssss',title)
+    const isMiniProgram = rawType === 0 || rawType === '0' || rawType === 'miniprogram';
 
-    if (type == 0) {
+    if (isMiniProgram) {
+      if (!rawAppId || rawAppId === '1') {
+        console.warn('跳转小程序缺少有效 appId');
+        return;
+      }
       wx.navigateToMiniProgram({
-        appId: Appid,
-        path: title1,
+        appId: rawAppId,
+        path: target,
         extraData: {
-          envVersion: 'release', // 设置为体验版
-          targetOptions: {
-            halfScreen: false // 设置为半屏展示
-          }
+          envVersion: 'release',
+          targetOptions: { halfScreen: false }
         },
-        success(res) {
-          // 跳转成功的逻辑
-        },
-        fail(err) {
-          // 跳转失败的逻辑
+        fail: (err) => {
+          console.error('跳转小程序失败', err);
         }
       });
     } else {
-      var title = encodeURIComponent(title1);
+      if (!target || !target.startsWith('http')) {
+        console.warn('跳转链接无效:', target);
+        return;
+      }
       wx.navigateTo({
-        url: '/pages/bannerDetail/bannerDetail?title=' + title + "&type=" + type,
+        url: '/pages/bannerDetail/bannerDetail?title=' + encodeURIComponent(target) + '&type=1',
       });
     }
   },
@@ -860,6 +924,7 @@ Page({
   // 点击键盘遮罩，收起键盘与表情面板
   hideKeyboard() {
     this._pendingScrollReplyId = null;
+    this._commentInputLineCount = 1;
     if (typeof wx !== 'undefined' && typeof wx.hideKeyboard === 'function') {
       try { wx.hideKeyboard(); } catch (_) {}
     }
@@ -871,6 +936,7 @@ Page({
     // 如果输入框没有内容，且处于回复状态（placeholder包含"回复"），清空回复相关内容
     if (!hasContent && this.data.input && this.data.input.includes('回复')) {
       this.setData({
+        isInputExpanded: false,
         focus: false,  // 移除输入框焦点，收起键盘
         keyboardHeight: 0,
         showEmojiPanel: false, // 收起表情面板
@@ -878,7 +944,7 @@ Page({
         usedEmojiList: list,
         usedEmojiGroups: groups,
         showKeyboardMask: false,
-        input: '留下你的评论吧',  // 恢复默认placeholder
+        input: getRandomCommentPlaceholder(),  // 恢复默认随机placeholder
         xx: null,  // 清空回复对象
         huifub: null,  // 清空V2回复上下文
         index: null,  // 清空回复索引
@@ -887,6 +953,7 @@ Page({
     } else {
       // 只收起键盘和表情面板，不清空回复状态（保留草稿内容与当前回复目标）
       this.setData({
+        isInputExpanded: false,
         focus: false,  // 移除输入框焦点，收起键盘
         keyboardHeight: 0,
         showEmojiPanel: false,
@@ -903,11 +970,16 @@ Page({
     this._switchingToKeyboardTs = Date.now();
     const kbH = Number(e && e.detail && e.detail.height) || 0;
     const isAlreadyExpanded = this.data.focus && this.data.showKeyboardMask && !this.data.showEmojiPanel;
+    const needsHighlightSelfHeal = Boolean(this._pendingScrollReplyId && !this.data.activeReplyId);
     if (isAlreadyExpanded && (kbH === 0 || this.data.keyboardHeight === kbH)) {
+      if (needsHighlightSelfHeal) {
+        this.setData({ activeReplyId: this._pendingScrollReplyId });
+      }
       return;
     }
     const wasClosed = !this.data.showKeyboardMask && !this.data.showEmojiPanel && !(this.data.keyboardHeight > 0);
     const nextState = {
+      isInputExpanded: true,
       focus: true,
       showEmojiPanel: false,
       usedEmojiCurrent: 0,
@@ -916,6 +988,10 @@ Page({
     if (kbH > 0) {
       nextState.keyboardHeight = kbH;
       nextState.lastKeyboardHeight = kbH;
+    }
+    // 状态自愈：真机键盘升起时，若存在待回复目标且 activeReplyId 异常丢失，自动恢复高亮
+    if (this._pendingScrollReplyId && !this.data.activeReplyId) {
+      nextState.activeReplyId = this._pendingScrollReplyId;
     }
     if (wasClosed && (!this.data.usedEmojiList || this.data.usedEmojiList.length === 0)) {
       const list = getUsedEmojis();
@@ -943,6 +1019,12 @@ Page({
     this.setData(update);
   },
 
+  // 监听输入框行数变化（对齐朵朵：记录行数，最多自适应撑高 4 行）
+  onCommentLineChange(e) {
+    const lineCount = (e && e.detail && typeof e.detail.lineCount === 'number') ? e.detail.lineCount : 1;
+    this._commentInputLineCount = Math.min(lineCount, 4);
+  },
+
   // 实时捕获用户点击文字中间移动光标或选区事件，彻底杜绝表情包插在末尾的问题
   onCommentSelectionChange(e) {
     if (e && e.detail && typeof e.detail.selectionStart === 'number') {
@@ -968,6 +1050,7 @@ Page({
     if (this.data.showEmojiPanel) {
       this._switchingToKeyboardTs = Date.now();
       this.setData({
+        isInputExpanded: true,
         showEmojiPanel: false,
         usedEmojiCurrent: 0,
         focus: true,
@@ -980,6 +1063,7 @@ Page({
       }
       const wasClosed = !this.data.showKeyboardMask && !this.data.focus && !(this.data.keyboardHeight > 0);
       const nextState = {
+        isInputExpanded: true,
         focus: false,
         keyboardHeight: 0,
         showEmojiPanel: true,
@@ -1149,6 +1233,31 @@ Page({
     if (idx0 !== undefined && idx1 !== undefined && this.data.ss_xx && this.data.ss_xx.ss_xx && this.data.ss_xx.ss_xx.huifunr) {
       const key = `ss_xx.ss_xx.huifunr[${idx0}].huifu[${idx1}].photo`;
       this.setData({ [key]: '/images/message/touxiang1.png' });
+    }
+  },
+
+  // 朵朵 1:1 点击发帖定位胶囊，唤起微信内置地图预览与导航
+  onLocationTap(e) {
+    const detail = this.data.ss_xx || {};
+    const loc = (detail.ss_xx && detail.ss_xx.location) || detail.location || {};
+    const lat = Number(loc.latitude) || 0;
+    const lng = Number(loc.longitude) || 0;
+    const name = loc.name || (detail.ss_xx && detail.ss_xx.locationName) || '标记位置';
+    const address = loc.address || name;
+
+    if (lat && lng && typeof wx.openLocation === 'function') {
+      wx.openLocation({
+        latitude: lat,
+        longitude: lng,
+        name: name,
+        address: address,
+        scale: 18
+      });
+    } else {
+      wx.showToast({
+        title: name,
+        icon: 'none'
+      });
     }
   }
 

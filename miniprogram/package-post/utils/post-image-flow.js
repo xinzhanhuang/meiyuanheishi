@@ -1,7 +1,14 @@
 function checkTipModal(deps, topic) {
-  const app = getApp()
-  const {  } = deps || {}
-    if (!topic || !topic.name) return
+  if (!topic || !topic.name) return
+
+    let themeService = deps && deps.themeService
+    if (!themeService) {
+      try {
+        themeService = require('../../../utils/theme')
+      } catch (_) {}
+    }
+    const currentTheme = themeService && typeof themeService.getCurrentTheme === 'function' ? themeService.getCurrentTheme() : null
+    const sysColor = (currentTheme && currentTheme.primary) ? currentTheme.primary : '#384f8f'
 
     const storageKey = 'hasReadTopicReleaseInfo'
     let hasRead = {}
@@ -15,72 +22,172 @@ function checkTipModal(deps, topic) {
     }
 
     const topicKey = String(topic.id || topic.name)
+    const isFreeGift = topic.name === '免费赠送' || topic.id === 'xz_mfzs' || topic.id === 24
+    const isIdleGroup = topic.groupId === 4 || topic.groupId === 'xianzhi' || (topic.groupName && topic.groupName.includes('闲置'))
+    const isAppealGroup = topic.groupId === 2 || topic.groupId === 'qiuzhu' || (topic.groupName && topic.groupName.includes('求助'))
 
     // 1. 若此前已读过该板块的介绍
     if (hasRead[topicKey]) {
-      // 闲置讨论求购大组自查要求 (朵朵同款 saleTips 原文)
-      if (topic.groupId === 4 || (topic.groupName && topic.groupName.includes('闲置'))) {
-        const saleContent = [
-          '为了维护良好的市场秩序,请在发帖前知悉:',
-          '1. 请务必填写真实完整商品信息',
-          '2. 请务必主动填写价格',
-          '3. 禁止标价高于商品原购入价以牟利',
-          '4. 禁止标价高于你在其他平台的标价',
-          '5. 禁止重复以及变相重复发闲置',
-          '6. 违反规则将受到不同程度的封禁'
-        ].join('\n')
+      // 闲置讨论求购大组自查要求 (朵朵同款：4 === a.belong_group && 24 !== a.id，排除免费赠送)
+      if (isIdleGroup && !isFreeGift) {
+        const saleTips = [
+          '如实描述物品成色与瑕疵，不玩文字游戏',
+          '请务必主动标明真实价格，拒绝“私聊询价”',
+          '禁止标价高于商品原购入价以牟利（黄牛勿扰）',
+          '转让价格不得高于你在其他二手平台的挂牌价',
+          '同一件闲置请勿短期内重复发帖刷屏',
+          '虚假交易或欺诈行为一经核实直接封号'
+        ]
 
-        wx.showModal({
-          title: '闲置类发帖的自查要求',
-          content: saleContent,
-          confirmText: '我同意并继续',
-          cancelText: '放弃发帖',
-          confirmColor: '#384F8F',
-          success: (res) => {
-            if (res.cancel) {
-              wx.navigateBack({ delta: 1 })
-            }
+        if (this && typeof this.setData === 'function') {
+          if (this._topicIntroTimer) {
+            clearInterval(this._topicIntroTimer)
+            this._topicIntroTimer = null
           }
-        })
-      } else if (topic.groupId === 2 || (topic.groupName && topic.groupName.includes('求助'))) {
+          this.setData({
+            showTopicIntroModal: true,
+            topicIntroCountdown: 0,
+            topicIntroTimingText: '',
+            topicIntroModalData: {
+              title: '闲置类发帖的自查要求',
+              subTitle: '为了维护良好的市场秩序,请在发帖前知悉:',
+              listItems: saleTips,
+              content: saleTips.join('\n\n'),
+              color: sysColor,
+              showCancel: true,
+              cancelText: '放弃发帖',
+              confirmText: '我同意并继续',
+              cancelAction: 'back'
+            }
+          })
+        } else {
+          wx.showModal({
+            title: '闲置类发帖的自查要求',
+            content: '为了维护良好的市场秩序,请在发帖前知悉:\n' + saleTips.join('\n'),
+            confirmText: '我同意并继续',
+            cancelText: '放弃发帖',
+            confirmColor: sysColor,
+            success: (res) => {
+              if (res.cancel) wx.navigateBack({ delta: 1 })
+            }
+          })
+        }
+      } else if (isAppealGroup) {
         // 求助大组自查要求 (朵朵同款 appealTips 原文)
-        const appealContent = [
-          '为了维护良好的社区氛围,请在发帖前确认:',
-          '1. 是否在公开网络上自行搜索过',
-          '2. 是否搜索过历史贴文',
-          '3. 是否尝试过不同的关键词组合'
-        ].join('\n')
+        const appealTips = [
+          '是否在公开网络上自行搜索过基础信息',
+          '是否在社区内搜索过往期类似历史贴文',
+          '是否尝试过换个关键词组合搜搜看'
+        ]
 
-        wx.showModal({
-          title: '求助类发帖的自查要求',
-          content: appealContent,
-          confirmText: '都做了,继续发帖',
-          cancelText: '前往搜索',
-          confirmColor: '#384F8F',
-          success: (res) => {
-            if (res.cancel) {
-              wx.navigateTo({
-                url: '/pages/plate4/plate4'
-              })
-            }
+        if (this && typeof this.setData === 'function') {
+          if (this._topicIntroTimer) {
+            clearInterval(this._topicIntroTimer)
+            this._topicIntroTimer = null
           }
-        })
+          this.setData({
+            showTopicIntroModal: true,
+            topicIntroCountdown: 0,
+            topicIntroTimingText: '',
+            topicIntroModalData: {
+              title: '求助类发帖的自查要求',
+              subTitle: '为了维护良好的社区氛围,请在发帖前确认:',
+              listItems: appealTips,
+              content: appealTips.join('\n\n'),
+              color: sysColor,
+              showCancel: true,
+              cancelText: '前往搜索',
+              confirmText: '都做了,继续发帖',
+              cancelAction: 'search'
+            }
+          })
+        } else {
+          wx.showModal({
+            title: '求助类发帖的自查要求',
+            content: '为了维护良好的社区氛围,请在发帖前确认:\n' + appealTips.join('\n'),
+            confirmText: '都做了,继续发帖',
+            cancelText: '前往搜索',
+            confirmColor: sysColor,
+            success: (res) => {
+              if (res.cancel) wx.navigateTo({ url: '/pages/plate4/plate4' })
+            }
+          })
+        }
       }
     } else {
-      // 2. 首次选择该板块：弹出板块介绍与规则弹窗
+      // 2. 首次选择该板块：弹出板块介绍与规则卡片弹窗
       hasRead[topicKey] = 1
       try {
         wx.setStorageSync(storageKey, hasRead)
       } catch (e) {}
 
-      const desc = topic.desc || '遵守校园社区规范，友善交流，禁止发布违规有害与虚假信息。'
-      wx.showModal({
-        title: `${topic.name} · 版块介绍`,
-        content: desc,
-        confirmText: '确定',
-        showCancel: false,
-        confirmColor: '#384F8F'
-      })
+      let subTitle = topic.subTitle || ''
+      let content = topic.introduction || topic.desc || '遵守校园社区规范，友善交流，禁止发布违规有害与虚假信息。'
+      
+      // 若 introduction 首段为概括小标题，将其独立展示在浅灰框顶部
+      if (topic.introduction && topic.introduction.includes('\n')) {
+        const parts = topic.introduction.split('\n')
+        const firstLine = (parts[0] || '').trim()
+        if (firstLine && parts.length > 1) {
+          subTitle = firstLine
+          content = parts.slice(1).join('\n').trim()
+        }
+      } else if (!subTitle && topic.desc) {
+        subTitle = topic.desc
+      }
+
+      // 弹窗确定按钮统一跟随系统品牌主色 (根据 themeService 动态获取)
+      const color = sysColor
+
+      if (this && typeof this.setData === 'function') {
+        if (this._topicIntroTimer) {
+          clearInterval(this._topicIntroTimer)
+          this._topicIntroTimer = null
+        }
+        // 板块介绍 3s 倒计时完读保护
+        let remain = 3
+        this.setData({
+          showTopicIntroModal: true,
+          topicIntroCountdown: remain,
+          topicIntroTimingText: `请确保完整阅读上述内容 (${remain}s)`,
+          topicIntroModalData: {
+            title: `${topic.name} · 版块介绍`,
+            name: topic.name,
+            subTitle: subTitle,
+            content: content,
+            color: color,
+            showCancel: false,
+            confirmText: '确定'
+          }
+        })
+        this._topicIntroTimer = setInterval(() => {
+          if (remain > 1) {
+            remain -= 1
+            this.setData({
+              topicIntroCountdown: remain,
+              topicIntroTimingText: `请确保完整阅读上述内容 (${remain}s)`
+            })
+          } else {
+            clearInterval(this._topicIntroTimer)
+            this._topicIntroTimer = null
+            this.setData({
+              topicIntroCountdown: 0,
+              topicIntroTimingText: ''
+            })
+          }
+        }, 1000)
+        if (this._topicIntroTimer && typeof this._topicIntroTimer.unref === 'function') {
+          this._topicIntroTimer.unref()
+        }
+      } else {
+        wx.showModal({
+          title: `${topic.name} · 版块介绍`,
+          content: content,
+          confirmText: '确定',
+          showCancel: false,
+          confirmColor: sysColor
+        })
+      }
     }
 }
 

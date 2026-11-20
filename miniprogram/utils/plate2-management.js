@@ -324,11 +324,27 @@ module.exports = {
   },
 
   closePostModerationModal() {
-    this.setData({ showPostModerationModal: false });
+    this.setData({
+      showPostModerationModal: false,
+      moderationTargetType: 'post',
+      moderationTargetComment: null
+    });
   },
 
   onPostModerationSuccess(e) {
     this.closePostModerationModal();
+    const detail = (e && e.detail) || {};
+    if (detail.targetType === 'comment') {
+      const commentManage = require('./plate2-comment-manage');
+      const targetComment = this.data.moderationTargetComment || detail.comment || {};
+      const dataset = targetComment.dataset || {};
+      const removedCount = (detail.result && detail.result.deleteRes && detail.result.deleteRes.removedCount) || 1;
+      if (typeof commentManage.removeCommentLocally === 'function') {
+        commentManage.removeCommentLocally.call(this, dataset, removedCount);
+      }
+      this.setData({ moderationTargetComment: null, moderationTargetType: 'post' });
+      return;
+    }
     const postId = this.data.id;
     const schoolId = this.data.schoolId;
     this._onHostHideSuccess(postId, schoolId);
@@ -493,9 +509,12 @@ module.exports = {
     this.setData({ commentDeleteRestrictDays: [0, 3, 7, 30].includes(days) ? days : 0 });
   },
 
-  // 多选切换举报原因
+  // 多选切换举报原因 (同时兼容 post-more-modal 组件 e.detail 与内联 e.currentTarget)
   toggleReportReason(e) {
-    const index = Number(e.currentTarget.dataset.index);
+    const rawIdx = (e && e.detail && e.detail.index !== undefined)
+      ? e.detail.index
+      : (e && e.currentTarget && e.currentTarget.dataset && e.currentTarget.dataset.index);
+    const index = Number(rawIdx);
     if (isNaN(index)) return;
     const map = Object.assign({}, this.data.checkedReportMap || {});
     if (map[index]) {

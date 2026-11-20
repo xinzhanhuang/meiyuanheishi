@@ -86,12 +86,6 @@
   flex-shrink: 0;
 }
 
-.more-operate-card-emoji {
-  font-size: 34rpx;
-  margin-right: 16rpx;
-  line-height: 1;
-}
-
 .more-operate-card-text {
   font-size: 28rpx;
   font-weight: 500;

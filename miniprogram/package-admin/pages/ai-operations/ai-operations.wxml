@@ -1,22 +1,42 @@
 <admin-loading wx:if="{{loading}}" text="正在加载 AI 运营数据…" />
-<view class="ai-page" wx:if="{{!loading && isHq}}">
-  <!-- 顶部状态看板 -->
+<view class="ai-page governance-page" wx:if="{{!loading && isHq}}">
+  <!-- 顶部状态看板与多院校切换器 -->
   <view class="ai-header-card">
     <view class="badge-title">
       <text class="pill">HQ 总部控制台</text>
-      <text class="school-name">全平台 · AI 自运营引擎</text>
+      <text class="school-name">{{selectedSchoolName || '全平台'}} · AI 自运营引擎</text>
     </view>
-    <view class="ai-desc">角色自主在官方 26 个二级板块均衡发帖、浏览与互评，严格遵守高校真实社交风格。</view>
+    <view class="ai-desc">支持多院校独立运营策略；AI 用户可像广告系统一样设为「全平台通用」或「指定学校专属」。</view>
+
+    <!-- 多院校快捷切换栏 -->
+    <view class="school-switcher-bar" wx:if="{{schoolList && schoolList.length > 0}}">
+      <text class="switcher-label">当前管理院校：</text>
+      <scroll-view scroll-x="true" class="school-pills-scroll" enable-flex="true">
+        <view class="school-pills-row">
+          <view
+            wx:for="{{schoolList}}"
+            wx:key="schoolId"
+            class="school-switch-pill {{selectedSchoolId === item.schoolId ? 'active' : ''}}"
+            data-school-id="{{item.schoolId}}"
+            data-school-name="{{item.name}}"
+            bindtap="onSelectSchool"
+          >
+            <text>{{item.shortName || item.name}}</text>
+            <text wx:if="{{item.aiEnabled}}" class="school-on-dot">●</text>
+          </view>
+        </view>
+      </scroll-view>
+    </view>
   </view>
 
   <!-- 核心配置板块 -->
   <view class="card-box">
-    <view class="card-title">运营策略配置</view>
+    <view class="card-title">运营策略配置（{{selectedSchoolName || selectedSchoolId}}）</view>
 
     <view class="setting-row">
       <view class="lbl-box">
-        <text class="main-lbl">自动发帖总开关</text>
-        <text class="sub-lbl">关闭后所有角色暂停发帖与自运营</text>
+        <text class="main-lbl">本校自动发帖总开关</text>
+        <text class="sub-lbl">关闭后该校暂停自动发帖与自运营互动</text>
       </view>
       <switch checked="{{aiPostEnabled}}" bindchange="onAiPostEnabledChange" color="#2458a6" />
     </view>
@@ -41,29 +61,161 @@
     </view>
 
     <view class="field-item">
-      <text class="field-lbl">校园话题倾向（可选）</text>
-      <input class="text-input" value="{{aiTopicBias}}" maxlength="800" bindinput="onAiTopicBiasInput" placeholder="例如：多聊期末周、毕业设计、食堂打卡" />
+      <text class="field-lbl">本校校园话题倾向（可选，注入本校地标/食堂/气候特征）</text>
+      <input class="text-input" value="{{aiTopicBias}}" maxlength="800" bindinput="onAiTopicBiasInput" placeholder="例如：多聊期末周、图书馆靠窗座、食堂窗口打卡" />
     </view>
 
-    <button class="btn-save" loading="{{aiPostBusy}}" disabled="{{aiPostBusy}}" bindtap="saveAiPostConfig">保存运营策略</button>
+    <button class="btn-save" loading="{{aiPostBusy}}" disabled="{{aiPostBusy}}" bindtap="saveAiPostConfig">保存本校运营策略</button>
   </view>
 
-  <!-- 角色与素材板块 -->
+  <!-- AI 用户管理（像广告系统一样支持：全平台通用 / 指定学校专属） -->
   <view class="card-box">
-    <view class="card-title">在岗角色与校园素材</view>
+    <view class="card-header-flex">
+      <view class="card-title mb-0">AI 用户管理（在岗 {{activeRoleCount}} / 共 {{aiRoles.length}} 人）</view>
+      <view class="btn-new-role" bindtap="openNewRoleForm">+ 新增 AI 用户</view>
+    </view>
+
     <view class="role-summary-box">
-      <text class="role-lbl">当前在岗角色 (10人)：</text>
+      <text class="role-lbl">当前在岗角色：</text>
       <text class="role-names">{{aiCommunityRoleNames}}</text>
     </view>
-    <button class="btn-preset" disabled="{{aiPostBusy || aiCommunityBusy}}" bindtap="importXiamenArtsPreset">一键重载工美特色预置 (10角色+素材)</button>
+
+    <!-- 新增 / 编辑 AI 用户表单面板 -->
+    <view wx:if="{{showRoleForm}}" class="role-form-panel">
+      <view class="sub-section-title">{{isEditingRole ? '编辑 AI 用户' : '新增 AI 用户'}}</view>
+
+      <!-- 适用范围选择（对标广告系统：全平台通用 vs 指定院校专属） -->
+      <view class="scope-selector-row">
+        <text class="field-lbl">适用范围（像广告位一样可选通用或本校专属）：</text>
+        <view class="scope-pills">
+          <view
+            class="scope-pill {{roleForm.scope === 'global' ? 'active-global' : ''}}"
+            data-scope="global"
+            bindtap="onRoleScopeSelect"
+          >🌐 全平台通用（所有学校共享）</view>
+          <view
+            class="scope-pill {{roleForm.scope === 'school' ? 'active-school' : ''}}"
+            data-scope="school"
+            bindtap="onRoleScopeSelect"
+          >🏫 仅当前学校（{{selectedSchoolName || selectedSchoolId}}）</view>
+        </view>
+      </view>
+
+      <view class="form-two-col">
+        <view class="col-item">
+          <text class="grid-lbl">角色英文ID (必填，如 akai)</text>
+          <input class="text-input sm" data-key="id" value="{{roleForm.id}}" disabled="{{isEditingRole}}" bindinput="onRoleFormInput" placeholder="小写英文/数字" maxlength="24" />
+        </view>
+        <view class="col-item">
+          <text class="grid-lbl">角色昵称 (必填，如 阿凯)</text>
+          <input class="text-input sm" data-key="name" value="{{roleForm.name}}" bindinput="onRoleFormInput" placeholder="前台展示昵称" maxlength="12" />
+        </view>
+      </view>
+
+      <view class="form-three-col">
+        <view class="col-item">
+          <text class="grid-lbl">性别</text>
+          <input class="text-input sm" data-key="gender" value="{{roleForm.gender}}" bindinput="onRoleFormInput" placeholder="男 / 女" maxlength="12" />
+        </view>
+        <view class="col-item">
+          <text class="grid-lbl">年级</text>
+          <input class="text-input sm" data-key="grade" value="{{roleForm.grade}}" bindinput="onRoleFormInput" placeholder="如：大二 / 研一" maxlength="20" />
+        </view>
+        <view class="col-item">
+          <text class="grid-lbl">专业方向</text>
+          <input class="text-input sm" data-key="major" value="{{roleForm.major}}" bindinput="onRoleFormInput" placeholder="如：视觉设计" maxlength="40" />
+        </view>
+      </view>
+
+      <text class="grid-lbl">个人主页签名 (bio)</text>
+      <input class="text-input sm" data-key="bio" value="{{roleForm.bio}}" bindinput="onRoleFormInput" placeholder="点击头像进入个人主页时展示的个性签名" maxlength="200" />
+
+      <text class="grid-lbl">核心性格人设 (personality)</text>
+      <input class="text-input sm" data-key="personality" value="{{roleForm.personality}}" bindinput="onRoleFormInput" placeholder="如：毒舌实用派、反内卷干饭人、温和答疑学姐" maxlength="100" />
+
+      <text class="grid-lbl">说话语气与腔调 (voice)</text>
+      <input class="text-input sm" data-key="voice" value="{{roleForm.voice}}" bindinput="onRoleFormInput" placeholder="如：短句开轰，极少废话，直奔要害" maxlength="160" />
+
+      <text class="grid-lbl">价值立场与痛点 (values，可选)</text>
+      <input class="text-input sm" data-key="values" value="{{roleForm.values}}" bindinput="onRoleFormInput" placeholder="决定遇到争议话题时的态度立场" maxlength="300" />
+
+      <text class="grid-lbl">语言习惯 (speechHabits，可选)</text>
+      <input class="text-input sm" data-key="speechHabits" value="{{roleForm.speechHabits}}" bindinput="onRoleFormInput" placeholder="口吻特征或常用表达方式" maxlength="300" />
+
+      <view class="form-two-col">
+        <view class="col-item">
+          <text class="grid-lbl">思维方式 (thinkingStyle)</text>
+          <input class="text-input sm" data-key="thinkingStyle" value="{{roleForm.thinkingStyle}}" bindinput="onRoleFormInput" placeholder="如：效率优先" maxlength="100" />
+        </view>
+        <view class="col-item">
+          <text class="grid-lbl">情绪风格 (emotionStyle)</text>
+          <input class="text-input sm" data-key="emotionStyle" value="{{roleForm.emotionStyle}}" bindinput="onRoleFormInput" placeholder="如：冷峻直接" maxlength="100" />
+        </view>
+      </view>
+
+      <text class="grid-lbl">兴趣领域标签 (interests，用于智能匹配发帖板块)</text>
+      <input class="text-input sm" data-key="interests" value="{{roleForm.interests}}" bindinput="onRoleFormInput" placeholder="如：数码硬件、摄影、二手交易、美食干饭" maxlength="100" />
+
+      <view class="form-two-col">
+        <view class="col-item">
+          <text class="grid-lbl">发帖权重 (0.1～10)</text>
+          <input class="text-input sm" type="digit" data-key="postWeight" value="{{roleForm.postWeight}}" bindinput="onRoleFormInput" placeholder="默认 1" />
+        </view>
+        <view class="col-item">
+          <text class="grid-lbl">评论权重 (0.1～10)</text>
+          <input class="text-input sm" type="digit" data-key="commentWeight" value="{{roleForm.commentWeight}}" bindinput="onRoleFormInput" placeholder="默认 1" />
+        </view>
+      </view>
+
+      <text class="grid-lbl">典型语料范例 (examples，每行 1 条，最多 3 条)</text>
+      <textarea class="text-textarea" data-key="examplesText" value="{{roleForm.examplesText}}" bindinput="onRoleFormInput" placeholder="输入1～3条符合该角色口吻的范例句子（每行一条）" maxlength="380" />
+
+      <view class="role-form-actions">
+        <button class="btn-cancel-role" bindtap="closeRoleForm">取消</button>
+        <button class="btn-submit-role" loading="{{aiPostBusy}}" disabled="{{aiPostBusy}}" bindtap="submitRoleForm">保存 AI 用户</button>
+      </view>
+    </view>
+
+    <!-- AI 角色列表展示与管理 -->
+    <view class="context-toggle-row" bindtap="toggleRoleList">
+      <text class="context-toggle-title">查看与管理全部 AI 用户 ({{aiRoles.length}}人)</text>
+      <text class="toggle-icon">{{roleListExpanded ? '▲ 收起' : '▼ 展开列表'}}</text>
+    </view>
+
+    <view wx:if="{{roleListExpanded}}" class="role-cards-list">
+      <view wx:for="{{aiRoles}}" wx:key="id" class="role-item-card {{item.enabled ? '' : 'is-disabled'}}">
+        <view class="role-item-top">
+          <view class="role-title-group">
+            <text class="role-item-name">{{item.name}}</text>
+            <text class="role-item-id">({{item.id}})</text>
+            <text class="role-scope-badge {{item.scope === 'global' ? 'badge-global' : 'badge-school'}}">
+              {{item.scope === 'global' ? '全校通用' : '本校专属'}}
+            </text>
+            <text wx:if="{{!item.enabled}}" class="role-off-badge">已停用</text>
+          </view>
+          <view class="role-item-ops">
+            <text class="op-link" data-id="{{item.id}}" bindtap="openEditRoleForm">编辑</text>
+            <text class="op-link" data-id="{{item.id}}" data-scope="{{item.scope}}" data-enabled="{{item.enabled}}" bindtap="handleToggleRole">{{item.enabled ? '停用' : '启用'}}</text>
+            <text class="op-link del" data-id="{{item.id}}" data-scope="{{item.scope}}" bindtap="handleDeleteRole">删除</text>
+          </view>
+        </view>
+        <view class="role-item-meta" wx:if="{{item.gender || item.grade || item.major}}">
+          {{item.gender || '保密'}} · {{item.grade || '在读'}} · {{item.major || '通用专业'}}
+        </view>
+        <view class="role-item-desc">{{item.bio || item.personality}}</view>
+        <view class="role-item-interests" wx:if="{{item.interests}}">兴趣：{{item.interests}}</view>
+      </view>
+    </view>
+
+    <button class="btn-preset" disabled="{{aiPostBusy || aiCommunityBusy}}" bindtap="importXiamenArtsPreset">一键导入 10 个预置 AI 角色与校园素材</button>
 
     <view class="context-toggle-row" bindtap="toggleAiContext">
-      <text class="context-toggle-title">校园素材与年度节点库 ({{aiMaterials.length + aiTimeline.length}}项)</text>
+      <text class="context-toggle-title">本校校园素材与年度节点库 ({{aiMaterials.length + aiTimeline.length}}项)</text>
       <text class="toggle-icon">{{aiContextExpanded ? '▲ 收起' : '▼ 展开管理'}}</text>
     </view>
 
     <view wx:if="{{aiContextExpanded}}" class="context-expand-box">
-      <view class="sub-section-title">添加校园素材</view>
+      <view class="sub-section-title">添加本校校园素材</view>
       <input class="text-input sm" data-key="title" value="{{aiMaterialForm.title}}" bindinput="onAiMaterialInput" placeholder="标题（如：图书馆开放时间）" maxlength="60" />
       <input class="text-input sm" data-key="summary" value="{{aiMaterialForm.summary}}" bindinput="onAiMaterialInput" placeholder="具体信息（简明真实）" maxlength="180" />
       <input class="text-input sm" data-key="source" value="{{aiMaterialForm.source}}" bindinput="onAiMaterialInput" placeholder="来源（如：校学生会通知）" maxlength="80" />
@@ -81,8 +233,8 @@
 
   <!-- 真实发布演练测试 -->
   <view class="card-box highlight">
-    <view class="card-title">全员交织演练 (真机端测试)</view>
-    <view class="warn-tip">提示：点击后将陆续唤醒角色在校园广场真实发布帖子，并自动安排其他角色前去串门、评论与原作者回复。</view>
+    <view class="card-title">全员交织演练 ({{selectedSchoolName || selectedSchoolId}} · 真机端测试)</view>
+    <view class="warn-tip">提示：点击后将陆续唤醒角色在当前选中院校广场真实发布帖子，并自动安排其他角色前去串门、评论与原作者回复。</view>
     <button class="btn-run" type="primary" loading="{{aiCommunityBusy}}" disabled="{{aiCommunityBusy}}" bindtap="runAiCommunityCycle">立即启动一键演练</button>
 
     <view wx:if="{{simulationLogs && simulationLogs.length}}" class="simulation-stream-box">

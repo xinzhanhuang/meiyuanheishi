@@ -105,38 +105,8 @@ function formatComment(comment, postInfo, likedSet, schoolNameMap) {
   const isDeleted = comment.status === 'deleted_by_user'
   const isBanned = comment.status === 'banned_by_admin' || comment.status === 'hidden'
 
+  // 违规下架评论对公域读取端严格隔离抹除，不予返回
   if (isBanned) return null
-
-  // 已删除的一级评论，必须有可见有效二级回复才输出安全占位；若没有存活回复则完全不返回
-  if (isDeleted) {
-    const effectiveReplyCount = Number(comment.replyCount || 0)
-    if (effectiveReplyCount <= 0) return null
-    return {
-      commentId: comment._id,
-      postId: comment.postId,
-      level: 1,
-      content: '该评论已删除',
-      images: [],
-      authorSnapshot: {
-        nickname: '已删除',
-        avatar: '/images/message/touxiang1.png',
-        gender: ''
-      },
-      authorSchoolId: '',
-      authorSchoolLabel: '',
-      authorSchoolVisible: false,
-      isLouzhu: false,
-      isMask: false,
-      publicAuthorId: '',
-      likeCount: 0,
-      replyCount: effectiveReplyCount,
-      pllove: false,
-      canReply: false,
-      status: 'deleted_by_user',
-      createdAt: Number(comment.createdAt || 0),
-      previewReplies: []
-    }
-  }
 
   const isMask = comment.isMask === true
   const publicAuthorId = isMask
@@ -157,6 +127,63 @@ function formatComment(comment, postInfo, likedSet, schoolNameMap) {
   const authorSchoolVisible = Boolean(
     comment.level === 1 && authorSchoolId && authorSchoolId !== postSchoolId
   )
+
+  const authorSnapshot = comment.authorSnapshot || {}
+
+  // 1:1 完全对齐朵朵软删除占位：头像、昵称、个人主页信息保留，内容按删除原因精确占位
+  if (isDeleted) {
+    const effectiveReplyCount = Number(comment.replyCount || 0)
+    const delType = comment.deleteType || comment.deletedBy || ''
+    let placeholderContent = '* 该回复已被本人删除 *'
+    if (comment.status === 'banned_by_admin' || comment.status === 'hidden' || comment.status === 'deleted_by_governance' || delType === 'report' || delType === 'admin') {
+      placeholderContent = '* 该回复已被围观群众嘘爆 *'
+    } else if (delType === 'louzhu') {
+      placeholderContent = '* 该回复已被楼主删除 *'
+    } else {
+      placeholderContent = '* 该回复已被本人删除 *'
+    }
+
+    const delRes = {
+      commentId: comment._id,
+      postId: comment.postId,
+      level: Number(comment.level || 1),
+      content: placeholderContent,
+      deleteType: delType || 'self',
+      images: [],
+      authorSnapshot: {
+        nickname: authorSnapshot.nickname || (isMask ? '匿名学友' : '校园用户'),
+        avatar: authorSnapshot.avatar || '/images/message/touxiang1.png',
+        gender: authorSnapshot.gender || ''
+      },
+      authorSchoolId,
+      authorSchoolLabel,
+      authorSchoolVisible,
+      isLouzhu,
+      isMask,
+      publicAuthorId,
+      likeCount: 0,
+      pllove: false,
+      canReply: false,
+      status: 'deleted_by_user',
+      createdAt: Number(comment.createdAt || 0)
+    }
+
+    if (delRes.level === 1) {
+      delRes.replyCount = effectiveReplyCount
+      delRes.previewReplies = []
+    } else if (delRes.level === 2) {
+      delRes.rootCommentId = comment.rootCommentId || ''
+      delRes.replyToCommentId = comment.replyToCommentId || ''
+      if (comment.replyToTarget) {
+        delRes.replyToTarget = {
+          nickname: String(comment.replyToTarget.nickname || ''),
+          publicAuthorId: String(comment.replyToTarget.publicAuthorId || '')
+        }
+      }
+    }
+
+    return delRes
+  }
 
   const result = {
     commentId: comment._id,
@@ -318,7 +345,9 @@ exports.main = async (event = {}, context) => {
     let queryCond = {
       rootCommentId,
       level: 2,
-      status: 'normal'
+      status: (typeof _.in === 'function')
+        ? _.in(['normal', 'deleted_by_user'])
+        : _.or([{ status: 'normal' }, { status: 'deleted_by_user' }])
     }
 
     if (lastCreatedAt !== null && lastCommentId) {
@@ -498,9 +527,9 @@ exports.main = async (event = {}, context) => {
     const isTargetLevel1 = Number(targetDoc.level || 1) === 1
     const rawPinnedId = typeof post.pinnedCommentId === 'string' && post.pinnedCommentId.trim() ? post.pinnedCommentId.trim() : null
 
-    // 如果是一级已删除评论，仅当其有回复时允许作为占位定位；否则直接视为删除不可定位
+    // 如果是一级已删除评论，在全量软删除模型下允许作为占位定位展示；二级已删除评论不可定位
     if (targetDoc.status === 'deleted_by_user') {
-      if (!isTargetLevel1 || Number(targetDoc.replyCount || 0) <= 0) {
+      if (!isTargetLevel1) {
         return { success: false, errCode: 'COMMENT_DELETED', errMsg: '该评论已被删除' }
       }
     }
@@ -622,10 +651,10 @@ exports.main = async (event = {}, context) => {
     }
   }
 
-  // 2. 构造普通列表分页查询
+  // 2. 构造普通列表分页查询（1:1 对齐朵朵自删软删除占位留痕）
   const statusCondition = _.or([
     { status: 'normal' },
-    { status: 'deleted_by_user', replyCount: _.gt(0) }
+    { status: 'deleted_by_user' }
   ])
 
   const baseFilter = {
@@ -717,22 +746,20 @@ exports.main = async (event = {}, context) => {
   if (pinnedDoc) allRootComments.push(pinnedDoc)
   allRootComments.push(...rawComments)
 
-  const rootCommentsWithReplies = allRootComments.filter(c => {
-    return (c.replyCount || 0) > 0 && (c.status === 'normal' || c.status === 'deleted_by_user')
-  })
-  const rootIds = [...new Set(rootCommentsWithReplies.map(c => c._id))]
+  // 对齐朵朵：所有一级根评论统一拉取 previewReplies，不论其 replyCount 计数是否为 0，确保已删除占位回复刷新不消失
+  const rootIds = [...new Set(allRootComments.map(c => c && c._id).filter(Boolean))]
 
   const previewRepliesMap = new Map()
   if (rootIds.length > 0) {
     // 一次批量取回所有根评论的前 N 条回复，避免「每条一级评论一次查询」的 N+1。
     // 按 createdAt/_id 全局升序后分组，组内顺序与原逐条查询完全一致。
     if (typeof _.in === 'function') {
-      const batchLimit = Math.min(100, rootIds.length * PREVIEW_REPLY_LIMIT)
+      const batchLimit = Math.min(100, Math.max(20, rootIds.length * PREVIEW_REPLY_LIMIT))
       try {
         const res = await db.collection('post_comments').where({
           rootCommentId: _.in(rootIds),
           level: 2,
-          status: 'normal'
+          status: _.in(['normal', 'deleted_by_user'])
         }).orderBy('createdAt', 'asc').orderBy('_id', 'asc').limit(batchLimit).get()
         const grouped = new Map()
         for (const row of (res.data || [])) {
@@ -741,7 +768,7 @@ exports.main = async (event = {}, context) => {
           const list = grouped.get(key)
           if (list.length < PREVIEW_REPLY_LIMIT) list.push(row)
         }
-        const rootById = new Map(rootCommentsWithReplies.map(c => [c._id, c]))
+        const rootById = new Map(allRootComments.map(c => [c._id, c]))
         const starved = []
         for (const rid of rootIds) {
           const list = grouped.get(rid) || []
@@ -758,7 +785,7 @@ exports.main = async (event = {}, context) => {
               const res2 = await db.collection('post_comments').where({
                 rootCommentId: rid,
                 level: 2,
-                status: 'normal'
+                status: _.in(['normal', 'deleted_by_user'])
               }).orderBy('createdAt', 'asc').orderBy('_id', 'asc').limit(PREVIEW_REPLY_LIMIT).get()
               return { rid, list: res2.data || [] }
             } catch (err) {
@@ -779,7 +806,9 @@ exports.main = async (event = {}, context) => {
           const res = await db.collection('post_comments').where({
             rootCommentId: rid,
             level: 2,
-            status: 'normal'
+            status: (typeof _.in === 'function')
+              ? _.in(['normal', 'deleted_by_user'])
+              : _.or([{ status: 'normal' }, { status: 'deleted_by_user' }])
           }).orderBy('createdAt', 'asc').orderBy('_id', 'asc').limit(PREVIEW_REPLY_LIMIT).get()
           return { rid, list: res.data || [] }
         } catch (err) {
@@ -812,9 +841,6 @@ exports.main = async (event = {}, context) => {
 
   function formatCommentItem(c) {
     const rawReplies = previewRepliesMap.get(c._id) || []
-    if (c.status === 'deleted_by_user' && rawReplies.length === 0) {
-      return null
-    }
     const formatted = formatComment(c, postInfo, likedSet, schoolNameMap)
     if (!formatted) return null
     if (formatted.level === 1) {
@@ -822,10 +848,11 @@ exports.main = async (event = {}, context) => {
         .map(r => formatComment(r, postInfo, likedSet, schoolNameMap))
         .filter(Boolean)
       if (c.status === 'deleted_by_user') {
-        if (formatted.previewReplies.length === 0) return null
         formatted.replyCount = formatted.previewReplies.length < PREVIEW_REPLY_LIMIT
           ? formatted.previewReplies.length
           : Math.max(formatted.previewReplies.length, Number(c.replyCount || 0))
+      } else if (formatted.previewReplies.length > 0) {
+        formatted.replyCount = Math.max(Number(formatted.replyCount || 0), formatted.previewReplies.length)
       }
     }
     return formatted

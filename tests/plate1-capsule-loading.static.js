@@ -11,10 +11,12 @@ test('plate1 悬浮胶囊从下往上滑入且首帧不上下跳动', () => {
   const wxss = read('miniprogram/pages/plate1/plate1.wxss')
   assert.ok(js.includes('fabReady: false'), '首帧应等待位置计算')
   assert.ok(js.includes('fabReady: true'), '位置计算完成后再显示胶囊')
+  assert.ok(wxml.includes('wx:if="{{fabReady}}"'), '胶囊仅在右下角坐标就绪后挂载，避免从左上角漂移')
+  assert.ok(wxml.includes('animation="{{false}}"'), '关闭 movable-view 坐标变更过渡动画，彻底消除左上角漂移')
   assert.ok(wxml.includes('hidden="{{!fabReady}}"'), '胶囊首帧隐藏')
   assert.ok(wxml.includes('class="fab-shell"'), '胶囊外壳独立承载背景')
   assert.ok(wxss.includes('@keyframes fabShellSlideIn'), '应有上滑入场动画')
-  assert.ok(/from\s*\{[^}]*translateY\(120rpx\)/.test(wxss), '动画应从下往上进入')
+  assert.ok(/from\s*\{[^}]*translateY\(28rpx\)/.test(wxss), '动画应在右下角原地短距 (28rpx) 轻柔上浮')
 })
 
 test('plate1 列表与底部加载图标与首页同为 36rpx', () => {

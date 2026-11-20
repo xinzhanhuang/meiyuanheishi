@@ -35,13 +35,13 @@ function currentApp() {
 }
 
 function queryPosts(options = {}) {
-  const { scope, sort = 'time', skip = 0, limit = 20, since = 0, board, tag, keyword, contentType, minComments } = options
+  const { scope, sort = 'time', skip = 0, limit = 20, since = 0, board, subTopic, tag, keyword, contentType, minComments } = options
   if (!['board', 'boardSearch', 'tag', 'discover', 'globalSearch', 'hot', 'pinned'].includes(scope)) {
     return Promise.reject(new Error('INVALID_LIST_SCOPE'))
   }
   return list(scope, {
     sort, skip, limit, since: Number(since) || 0,
-    board, tag, keyword, contentType, minComments
+    board, subTopic, tag, keyword, contentType, minComments
   }).then(data => ({ data }))
 }
 

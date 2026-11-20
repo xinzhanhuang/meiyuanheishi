@@ -147,11 +147,12 @@ module.exports = {
         app.ssinfo.tp = ss_xx.ss_xx.tp;
       }
 
-      var PDMazhu = (post.isMazhu !== undefined ? post.isMazhu : post.bookmarked) === true;
+      var PDMazhu = (post.bookmarked !== undefined ? post.bookmarked : post.isMazhu) === true;
       var isFavorite = post.isFavorite === true;
 
       updates.ss_xx = ss_xx;
       updates.isOwner = post.isOwner === true;
+      updates.bookmarked = PDMazhu;
       updates.PDMazhu = PDMazhu;
       updates.isFavorite = isFavorite;
       updates.loadingHidden = true;

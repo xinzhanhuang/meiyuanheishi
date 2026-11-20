@@ -149,6 +149,15 @@ Page({
     this.updateMessageData()
   },
 
+  /**
+   * 点击 tab 时触发震动反馈
+   */
+  onTabItemTap(item) {
+    if (wx.vibrateShort) {
+      wx.vibrateShort();
+    }
+  },
+
   onShow() {
     try {
       const currentTheme = themeService.getCurrentTheme()

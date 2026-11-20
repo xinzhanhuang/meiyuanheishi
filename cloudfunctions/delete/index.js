@@ -204,6 +204,7 @@ async function handleDeleteCommentV2(event, actor) {
       const postLzid = post && post.ss_xx && post.ss_xx.lzid
       const isPostAuthor = identity.isActor(actor, postLzid)
       if (!isCommentAuthor && !isPostAuthor) throw new Error('PERMISSION_DENIED')
+      const deleteType = isCommentAuthor ? 'self' : 'louzhu'
 
       // 5. 重复删除幂等退出，绝不重复扣减计数
       if (comment.status === 'deleted_by_user') {
@@ -213,7 +214,8 @@ async function handleDeleteCommentV2(event, actor) {
           level: comment.level,
           deleted: 'comment',
           idempotent: true,
-          status: 'deleted_by_user'
+          status: 'deleted_by_user',
+          deleteType: comment.deleteType || deleteType
         }
       }
 
@@ -231,6 +233,8 @@ async function handleDeleteCommentV2(event, actor) {
           data: {
             status: 'deleted_by_user',
             userDeleted: true,
+            deleteType,
+            deletedBy: deleteType,
             updatedAt: now
           }
         }).catch(async (upErr) => {
@@ -239,6 +243,8 @@ async function handleDeleteCommentV2(event, actor) {
               data: Object.assign({}, comment, {
                 status: 'deleted_by_user',
                 userDeleted: true,
+                deleteType,
+                deletedBy: deleteType,
                 updatedAt: now
               })
             })
@@ -301,6 +307,8 @@ async function handleDeleteCommentV2(event, actor) {
           data: {
             status: 'deleted_by_user',
             userDeleted: true,
+            deleteType,
+            deletedBy: deleteType,
             updatedAt: now
           }
         })

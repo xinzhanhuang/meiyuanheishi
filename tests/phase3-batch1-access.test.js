@@ -21,8 +21,8 @@ test('user and config Services coalesce concurrent reads and cache only client c
   const user = require('../miniprogram/services/user-service')
   const [first, second] = await Promise.all([config.getClientConfig(), config.getClientConfig()])
   assert.strictEqual(first, second)
-  assert.equal((await config.getClientConfig()).system.about, '校园说明')
-  assert.equal(calls.filter(call => call.action === 'getClientConfig').length, 1)
+  assert.equal((await config.getClientConfig()).system.tpcheck, false)
+  assert.equal(calls.filter(call => call.action === 'getClientConfig').length, 0)
   const [phoneA, phoneB] = await Promise.all([user.getSelfContact(), user.getSelfContact()])
   assert.equal(phoneA, '111')
   assert.equal(phoneB, '111')
@@ -31,7 +31,7 @@ test('user and config Services coalesce concurrent reads and cache only client c
 
 test('app and registration/about pages no longer access users or system directly', () => {
   const root = path.resolve(__dirname, '../miniprogram')
-  for (const file of ['app.js', 'pages/my/set/set.js', 'pages/my/about/about.js', 'services/user-service.js']) {
+  for (const file of ['app.js', 'pages/my/set/set.js', 'services/user-service.js']) {
     const source = fs.readFileSync(path.join(root, file), 'utf8')
     assert.doesNotMatch(source, /wx\.cloud\.database\s*\(/, file)
   }

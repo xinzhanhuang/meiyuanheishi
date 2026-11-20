@@ -120,7 +120,7 @@
     </view>
 
     <!-- 朵朵同款：时光机横条 -->
-    <view class="time-machine-bar" bindtap="onTapTimeMachine">
+    <view class="time-machine-bar" bindtap="onTapTimeMachine" hover-class="item-hover">
       <image class="time-machine-icon" src="/images/home/icon_time_machine.png" mode="aspectFit" />
       <text class="time-machine-text">搭乘时光机，带你回到过去 ></text>
     </view>
@@ -171,8 +171,8 @@
   </view>
 </view>
 
-<!-- 首页同款：右下角伸缩胶囊（搜索放大镜 + 回到首页） -->
-<view class="fab-container {{showSearchFab ? 'fab-expanded' : 'fab-collapsed'}}">
+<!-- 首页同款：右下角伸缩胶囊（搜索放大镜 + 回到首页，纯色跟随系统主题色） -->
+<view class="fab-container {{showSearchFab ? 'fab-expanded' : 'fab-collapsed'}}" style="{{themeStyle}}">
   <image src="/images/search_fab.png" bindtap="toSearchAndTopic" class="fab-btn-icon" mode="widthFix" />
   <image src="/images/home_fab.png" bindtap="goHome" class="fab-btn-icon home-btn" mode="aspectFit" hidden="{{!showSearchFab}}" />
 </view>

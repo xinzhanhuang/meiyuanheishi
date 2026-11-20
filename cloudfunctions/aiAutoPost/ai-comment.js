@@ -23,30 +23,37 @@ async function document(ref) {
   }
 }
 
-function virtualId(roleId) { return `ai:${SCHOOL_ID}:${roleId}` }
+function virtualId(roleId, schoolId = SCHOOL_ID) {
+  const sid = autoPost.resolveSchoolId(schoolId, SCHOOL_ID)
+  return `ai:${sid}:${roleId}`
+}
 
-function hasBasicEligibility(post, roles = autoPost.DEFAULT_ROLES) {
-  if (!post || post.authorType !== 'ai' || post.schoolId !== SCHOOL_ID ||
+function hasBasicEligibility(post, roles = autoPost.DEFAULT_ROLES, targetSchoolId = '') {
+  const expectedSchoolId = targetSchoolId
+    ? autoPost.resolveSchoolId(targetSchoolId, SCHOOL_ID)
+    : (post && post.schoolId && !autoPost.INVALID_TEST_SCHOOL_IDS.has(post.schoolId) ? post.schoolId : SCHOOL_ID)
+  if (!post || post.authorType !== 'ai' || post.schoolId !== expectedSchoolId ||
       post.postType !== 'post' || post.status !== 'active' || post.moderationStatus !== 'active' ||
       !roles.some(role => role.id === post.aiRoleId)) return false
   const detail = post.ss_xx || {}
-  return detail.schoolId === SCHOOL_ID && typeof detail.nr === 'string' &&
+  return detail.schoolId === expectedSchoolId && typeof detail.nr === 'string' &&
     Boolean(autoPost.cleanText(detail.nr)) && detail.checked !== 2 && !post.deletedAt &&
     !(Array.isArray(detail.jubao) && Number(detail.jubao[1]) >= 10)
 }
 
-function eligiblePost(post, roles = autoPost.DEFAULT_ROLES) {
-  if (!hasBasicEligibility(post, roles)) return false
+function eligiblePost(post, roles = autoPost.DEFAULT_ROLES, targetSchoolId = '') {
+  if (!hasBasicEligibility(post, roles, targetSchoolId)) return false
   // 原则上只有审核完成且允许展示的 AI 帖子才可接受 AI 评论。历史数据缺少审核字段时不得默认放行。
   return Boolean(post.aiReview && post.aiReview.status === 'done')
 }
 
-async function listTargets(db, school) {
-  const res = await db.collection('ss').where({ schoolId: SCHOOL_ID, authorType: 'ai' })
+async function listTargets(db, school, globalRoles = null) {
+  const targetSchoolId = autoPost.resolveSchoolId(school, SCHOOL_ID)
+  const res = await db.collection('ss').where({ schoolId: targetSchoolId, authorType: 'ai' })
     .limit(30).get()
-  const roles = school ? autoPost.configuredRoles(school.aiAutoPost) : autoPost.DEFAULT_ROLES
+  const roles = school ? autoPost.configuredRoles(school.aiAutoPost, targetSchoolId, globalRoles) : autoPost.DEFAULT_ROLES
   const sorted = (res.data || []).sort((a, b) => (Number(b.createdAt) || 0) - (Number(a.createdAt) || 0))
-  return sorted.filter(post => eligiblePost(post, roles)).slice(0, 12).map(post => ({
+  return sorted.filter(post => eligiblePost(post, roles, targetSchoolId)).slice(0, 12).map(post => ({
     postId: post._id, roleId: post.aiRoleId,
     roleName: String(post.ss_xx && post.ss_xx.username || '').slice(0, 12),
     excerpt: autoPost.cleanText(post.ss_xx && post.ss_xx.nr).slice(0, 56),
@@ -122,30 +129,31 @@ function selectBatchTasks(targets, commentsByPost, random = Math.random, roles =
   return tasks
 }
 
-async function prepareBatch({ db, school, batchId, actorId, random = Math.random }) {
+async function prepareBatch({ db, school, batchId, actorId, random = Math.random, globalRoles = null }) {
   if (!validBatchId(batchId)) return response('failed', 'INVALID_REQUEST')
-  if (!school || (school.id || school.schoolId || school._id) !== SCHOOL_ID || school.status !== 'active')
+  if (!autoPost.isSupportedAiSchool(school))
     return response('failed', 'SCHOOL_UNAVAILABLE')
-  if (!autoPost.publicConfig(school).enabled) return response('skipped', 'DISABLED')
-  const batchRef = db.collection(STATE_COLLECTION).doc(hashId('ai_comment_batch', [SCHOOL_ID, batchId]))
+  const targetSchoolId = autoPost.resolveSchoolId(school, SCHOOL_ID)
+  if (!autoPost.publicConfig(school, globalRoles).enabled) return response('skipped', 'DISABLED')
+  const batchRef = db.collection(STATE_COLLECTION).doc(hashId('ai_comment_batch', [targetSchoolId, batchId]))
   const existing = await document(batchRef)
   if (existing) return existing.actorId === actorId
     ? response('ready', 'BATCH_REUSED', { batchId, tasks: existing.tasks || [] })
     : response('failed', 'REQUEST_CONFLICT')
 
-  const targets = await listTargets(db, school)
+  const targets = await listTargets(db, school, globalRoles)
   const commentPages = await Promise.all(targets.map(item => db.collection('post_comments')
     .where({ postId: item.postId, level: 1, status: 'normal', authorType: 'ai' })
     .limit(4).get()))
   const commentsByPost = Object.fromEntries(targets.map((item, index) =>
     [item.postId, commentPages[index].data || []]))
-  const tasks = selectBatchTasks(targets, commentsByPost, random, autoPost.activeRoles(school.aiAutoPost))
+  const tasks = selectBatchTasks(targets, commentsByPost, random, autoPost.activeRoles(school.aiAutoPost, targetSchoolId, globalRoles))
     .map((item, index) => ({ ...item, requestId: hashId('ai_batch_step', [batchId, index]) }))
   const record = await db.runTransaction(async tx => {
-    const ref = tx.collection(STATE_COLLECTION).doc(hashId('ai_comment_batch', [SCHOOL_ID, batchId]))
+    const ref = tx.collection(STATE_COLLECTION).doc(hashId('ai_comment_batch', [targetSchoolId, batchId]))
     const current = await document(ref)
     if (current) return current
-    const created = { recordType: 'comment_batch', schoolId: SCHOOL_ID, actorId,
+    const created = { recordType: 'comment_batch', schoolId: targetSchoolId, actorId,
       batchId, tasks, createdAt: Date.now() }
     await ref.set({ data: created })
     return created
@@ -155,39 +163,50 @@ async function prepareBatch({ db, school, batchId, actorId, random = Math.random
     : response('failed', 'REQUEST_CONFLICT')
 }
 
-async function runBatchStep({ db, school, batchId, step, actorId, generate, checkText }) {
+async function runBatchStep({ db, school, batchId, step, actorId, generate, checkText, globalRoles = null }) {
   if (!validBatchId(batchId) || !Number.isInteger(step) || step < 0 || step >= 5)
     return response('failed', 'INVALID_REQUEST')
+  const targetSchoolId = autoPost.resolveSchoolId(school, SCHOOL_ID)
   const plan = await document(db.collection(STATE_COLLECTION)
-    .doc(hashId('ai_comment_batch', [SCHOOL_ID, batchId])))
-  if (!plan || plan.actorId !== actorId || plan.schoolId !== SCHOOL_ID || !Array.isArray(plan.tasks))
+    .doc(hashId('ai_comment_batch', [targetSchoolId, batchId])))
+  if (!plan || plan.actorId !== actorId || plan.schoolId !== targetSchoolId || !Array.isArray(plan.tasks))
     return response('failed', 'BATCH_NOT_FOUND')
   const task = plan.tasks[step]
   if (!task || task.requestId !== hashId('ai_batch_step', [batchId, step]))
     return response('failed', 'INVALID_STEP')
   return run({ db, school, postId: task.postId, roleId: task.roleId,
-    requestId: task.requestId, actorId, generate, checkText, enforceLiveSwitch: true })
+    requestId: task.requestId, actorId, generate, checkText, enforceLiveSwitch: true, globalRoles })
 }
 
 async function run({ db, school, postId, roleId = '', requestId, actorId = '', generate, checkText,
-  random = Math.random, enforceLiveSwitch = false }) {
-  if (!school || (school.id || school.schoolId || school._id) !== SCHOOL_ID || school.status !== 'active')
+  random = Math.random, enforceLiveSwitch = false, globalRoles = null }) {
+  if (!autoPost.isSupportedAiSchool(school))
     return response('failed', 'SCHOOL_UNAVAILABLE')
-  if (!autoPost.publicConfig(school).enabled) return response('skipped', 'DISABLED')
+  const targetSchoolId = autoPost.resolveSchoolId(school, SCHOOL_ID)
+  let effectiveGlobalRoles = globalRoles
+  if (!effectiveGlobalRoles && db) {
+    try {
+      const globalDoc = await document(db.collection(STATE_COLLECTION).doc(autoPost.GLOBAL_ROLES_DOC_ID))
+      if (globalDoc && globalDoc.roles && typeof globalDoc.roles === 'object') {
+        effectiveGlobalRoles = globalDoc.roles
+      }
+    } catch (_) {}
+  }
+  if (!autoPost.publicConfig(school, effectiveGlobalRoles).enabled) return response('skipped', 'DISABLED')
   if (typeof postId !== 'string' || !postId || postId.length > 100 ||
       typeof requestId !== 'string' || !/^[a-zA-Z0-9_-]{1,100}$/.test(requestId))
     return response('failed', 'INVALID_REQUEST')
 
   const post = await document(db.collection('ss').doc(postId))
-  const knownRoles = autoPost.configuredRoles(school.aiAutoPost)
-  if (!eligiblePost(post, knownRoles)) return response('failed', 'POST_UNAVAILABLE')
+  const knownRoles = autoPost.configuredRoles(school.aiAutoPost, targetSchoolId, effectiveGlobalRoles)
+  if (!eligiblePost(post, knownRoles, targetSchoolId)) return response('failed', 'POST_UNAVAILABLE')
   const roles = knownRoles.filter(item => item.enabled)
   const choices = roles.filter(role => role.id !== post.aiRoleId)
   const role = roleId ? choices.find(item => item.id === roleId) : choices[Math.floor(random() * choices.length)]
   if (!role) return response('failed', roleId === post.aiRoleId ? 'SELF_COMMENT_DENIED' : 'INVALID_ROLE')
-  const authorUserId = virtualId(role.id)
-  const commentId = hashId('ai_comment', [SCHOOL_ID, postId, role.id])
-  const runId = hashId('ai_comment_run', [SCHOOL_ID, requestId])
+  const authorUserId = virtualId(role.id, targetSchoolId)
+  const commentId = hashId('ai_comment', [targetSchoolId, postId, role.id])
+  const runId = hashId('ai_comment_run', [targetSchoolId, requestId])
   const leaseToken = crypto.randomBytes(12).toString('hex')
   const already = await document(db.collection('post_comments').doc(commentId))
   if (already) return response('skipped', 'ALREADY_COMMENTED', { roleId: role.id, postId, commentId })
@@ -196,7 +215,7 @@ async function run({ db, school, postId, roleId = '', requestId, actorId = '', g
     const ref = tx.collection(STATE_COLLECTION).doc(runId)
     const old = await document(ref)
     if (old && !(old.status === 'processing' && Date.now() - Number(old.startedAt) >= 120000)) return old
-    await ref.set({ data: { recordType: 'comment_run', schoolId: SCHOOL_ID, postId,
+    await ref.set({ data: { recordType: 'comment_run', schoolId: targetSchoolId, postId,
       roleId: role.id, leaseToken, status: 'processing', startedAt: Date.now() } })
     return null
   })
@@ -246,7 +265,8 @@ async function run({ db, school, postId, roleId = '', requestId, actorId = '', g
     let finalStatus = status
     let finalReason = reason
     if (status === 'published') {
-      const liveSchool = school && school._id ? await document(tx.collection('schools').doc(school._id)) : null
+      const liveSchoolDocId = school && (school._id || school.schoolId || school.id)
+      const liveSchool = liveSchoolDocId ? await document(tx.collection('schools').doc(liveSchoolDocId)) : null
       const currentSchool = liveSchool || school
       if (!currentSchool || currentSchool.status !== 'active' || currentSchool.aiAutoPost?.enabled !== true) {
         finalStatus = 'skipped'; finalReason = 'DISABLED'
@@ -256,7 +276,7 @@ async function run({ db, school, postId, roleId = '', requestId, actorId = '', g
       const latest = await document(tx.collection('ss').doc(postId))
       const sameContent = latest && latest.updatedAt === post.updatedAt &&
         latest.ss_xx && latest.ss_xx.nr === post.ss_xx.nr
-      if (!eligiblePost(latest, knownRoles) || !sameContent) {
+      if (!eligiblePost(latest, knownRoles, targetSchoolId) || !sameContent) {
         finalStatus = 'skipped'; finalReason = 'POST_CHANGED'
       } else if (await document(tx.collection('post_comments').doc(commentId))) {
         finalStatus = 'skipped'; finalReason = 'ALREADY_COMMENTED'
@@ -264,14 +284,14 @@ async function run({ db, school, postId, roleId = '', requestId, actorId = '', g
         const currentCount = Number.isInteger(latest.aiCommentCount) && latest.aiCommentCount >= 0
           ? latest.aiCommentCount
           : (await Promise.all(knownRoles.map(item => document(tx.collection('post_comments')
-            .doc(hashId('ai_comment', [SCHOOL_ID, postId, item.id])))))).filter(Boolean).length
+            .doc(hashId('ai_comment', [targetSchoolId, postId, item.id])))))).filter(Boolean).length
         if (currentCount >= 5) {
           finalStatus = 'skipped'; finalReason = 'AI_COMMENT_LIMIT_REACHED'
         } else {
         const now = Date.now()
         await tx.collection('post_comments').add({ data: {
-          _id: commentId, postId, schoolId: SCHOOL_ID, authorUserId,
-          authorSchoolId: SCHOOL_ID, identityId: authorUserId, authorType: 'ai', aiRoleId: role.id,
+          _id: commentId, postId, schoolId: targetSchoolId, authorUserId,
+          authorSchoolId: targetSchoolId, identityId: authorUserId, authorType: 'ai', aiRoleId: role.id,
           isMask: false, isLouzhu: false,
           authorSnapshot: { nickname: role.name, avatar: role.avatar || AVATAR, gender: '' },
           level: 1, content: text, images: [], likeCount: 0, replyCount: 0,
@@ -280,14 +300,14 @@ async function run({ db, school, postId, roleId = '', requestId, actorId = '', g
         await tx.collection('ss').doc(postId).update({ data: {
           'ss_xx.huifunb': db.command.inc(1), aiCommentCount: currentCount + 1 } })
         await tx.collection('admin_logs').doc(hashId('ai_comment_log', [runId])).set({ data: {
-          action: 'runAiAutoComment', actorId, actorRole: actorId ? 'hq_admin' : 'system', schoolId: SCHOOL_ID,
+          action: 'runAiAutoComment', actorId, actorRole: actorId ? 'hq_admin' : 'system', schoolId: targetSchoolId,
           targetType: 'post', targetId: postId, commentId, roleId: role.id,
           modelAttempts, createdAt: now
         } })
         }
       }
     }
-    const saved = { recordType: 'comment_run', schoolId: SCHOOL_ID, postId, roleId: role.id,
+    const saved = { recordType: 'comment_run', schoolId: targetSchoolId, postId, roleId: role.id,
       commentId: finalStatus === 'published' ? commentId : '', status: finalStatus,
       reason: finalReason, motive, modelAttempts,
       startedAt: current.startedAt, completedAt: Date.now() }

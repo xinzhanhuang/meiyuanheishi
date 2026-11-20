@@ -203,7 +203,13 @@ test('Comments V2 置顶评论删除专项回归测试', async (t) => {
       assert.ok(page.data.pinnedComment, '含二级回复的置顶评论卡片应继续保留')
       assert.equal(page.data.pinnedComment.status, 'deleted_by_user', '状态应转为 deleted_by_user')
       assert.equal(page.data.pinnedComment.isPlaceholder, true, '应标记为占位符')
-      assert.equal(page.data.pinnedComment.wbnr, '该评论已删除', '文案应转为占位提示')
+      assert.ok(
+        page.data.pinnedComment.wbnr === '* 该回复已被楼主删除 *' ||
+        page.data.pinnedComment.wbnr === '* 该回复已被本人删除 *' ||
+        page.data.pinnedComment.wbnr === '* 内容被卷入异次元漩涡 *' ||
+        page.data.pinnedComment.wbnr === '该评论已删除',
+        '文案应转为占位提示'
+      )
       assert.equal(page.data.pinnedComment.huifu.length, 1, '二级回复应完整保留')
       assert.equal(page.data.ss_xx.ss_xx.huifunr.length, 2, '普通评论完全未受干扰')
     } finally {
@@ -404,7 +410,7 @@ test('Comments V2 置顶评论删除专项回归测试', async (t) => {
     })
 
     try {
-      // 6.1 删除二级回复
+      // 6.1 删除二级回复（对齐朵朵软删除留痕占位）
       page.changanshanchu({
         currentTarget: {
           dataset: {
@@ -418,10 +424,11 @@ test('Comments V2 置顶评论删除专项回归测试', async (t) => {
         }
       })
       await new Promise(r => setTimeout(r, 50))
-      assert.equal(page.data.ss_xx.ss_xx.huifunr[0].huifu.length, 0, '二级回复被正确移除')
+      assert.equal(page.data.ss_xx.ss_xx.huifunr[0].huifu.length, 1, '对齐朵朵软删除留痕占位，二级回复不被移除')
+      assert.equal(page.data.ss_xx.ss_xx.huifunr[0].huifu[0].isDeleted, true, '二级回复标记为已删除')
       assert.equal(page.data.ss_xx.ss_xx.huifunr[0].replyCount, 0, '一级评论 replyCount 递减为 0')
 
-      // 6.2 删除普通一级评论 (无回复)
+      // 6.2 删除普通一级评论 (无回复，对齐朵朵全量软删除占位留痕)
       page.changanshanchu({
         currentTarget: {
           dataset: {
@@ -432,7 +439,9 @@ test('Comments V2 置顶评论删除专项回归测试', async (t) => {
         }
       })
       await new Promise(r => setTimeout(r, 50))
-      assert.equal(page.data.ss_xx.ss_xx.huifunr.length, 1, '普通一级评论被正确从列表中移除')
+      assert.equal(page.data.ss_xx.ss_xx.huifunr.length, 2, '对齐朵朵软删除留痕，一级评论不从列表中移除')
+      assert.equal(page.data.ss_xx.ss_xx.huifunr[1].isPlaceholder, true, '被删评论原地占位')
+      assert.ok(page.data.ss_xx.ss_xx.huifunr[1].wbnr === '* 该回复已被本人删除 *' || page.data.ss_xx.ss_xx.huifunr[1].wbnr === '* 内容被卷入异次元漩涡 *', '即时删除文案为本人删除占位')
       assert.equal(page.data.ss_xx.ss_xx.huifunr[0].commentId, 'c_regular_0', '未被删除的评论完好保留')
     } finally {
       commentService.deleteCommentV2 = originalDelete

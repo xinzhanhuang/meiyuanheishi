@@ -1,73 +1,15 @@
+const subscribeService = require('../../services/subscribe-service')
+
 function allowup(deps, e) {
-  const app = getApp()
-  const { postService, userService, createIdentityMaskMethods } = deps || {}
-
-    var diyi = 'ZVDufG3eOY6D9c9JOJe_81ADKqBGf0-TVuALiqUTd58'
-    var dier = 'hs60e8rl8z2e_dMIRqBgT5izdt7qw_e9O3Y8xWFh9pY'
-    var tmplIds = this.data.tmplIds
-    var msgnb = [app.userInfo.msgnb[0], app.userInfo.msgnb[1]]
-
-
-
-    var that = this
-    wx.requestSubscribeMessage({
-      tmplIds: tmplIds,
-      success(res) {
-
-
-
-
-
-
-        if (res[diyi] == 'accept') {
-          //第一个接单模板,回复
-          msgnb[0]++
-
-        } else if (res[dier] == 'accept') {
-          //第二个回复模板,
-          msgnb[1]++
-
-        } else if (res[diyi] == 'reject') {
-          wx.showToast({
-            title: '您拒绝派单通知',
-            icon: 'none',
-            duration: 1000
-          })
-        } else if (res[dier] == 'reject') {
-          wx.showToast({
-            title: '您拒绝评论通知',
-            icon: 'none',
-            duration: 1000
-          })
-        }
-
-
-
-        that.setData({
-
-          msgnb: msgnb
-        })
-
-
-
-        userService.runUserAction('setMessageBadge', { msgnb }).catch(err => {
-          console.error('保存订阅消息状态失败', err)
-        })
-      },
-
-
-
-      fail(res) {
-        var errCode = res.errCode
-        if (errCode == 20004) {
-          wx.showToast({
-            title: '您拒绝接收消息',
-            icon: 'none'
-          })
-          this.turrenoff()
-        }
-      }
-    })
+  const tmplIds = (this.data && Array.isArray(this.data.tmplIds) && this.data.tmplIds.length > 0)
+    ? this.data.tmplIds
+    : (this.data && this.data.neworder
+      ? [subscribeService.SUBSCRIBE_ORDER]
+      : [subscribeService.SUBSCRIBE_MESSAGE, subscribeService.SUBSCRIBE_CHECK])
+  const subscribeBack = (typeof this.selectComponent === 'function')
+    ? this.selectComponent('#subscribe_back')
+    : null
+  return subscribeService.promiseRequestSubscribe(tmplIds, subscribeBack, {}, this)
 }
 
 function tijiao2(deps, biaodan) {
@@ -97,6 +39,23 @@ function tijiao2(deps, biaodan) {
         })
       }
     }
+    let activeLottery = null
+    if (this.data.lotteryButton && this.data.lottery && this.data.lottery.prizeName) {
+      const prizeName = String(this.data.lottery.prizeName).trim()
+      const prizeCount = Math.min(Math.max(Number(this.data.lottery.prizeCount) || 1, 1), 10)
+      const durationHours = Number(this.data.lottery.durationHours) || 24
+      activeLottery = {
+        enabled: true,
+        prizeName,
+        prizeCount,
+        durationHours,
+        drawTime: Date.now() + durationHours * 3600 * 1000,
+        condition: 'comment',
+        isEnd: false,
+        joinUserIds: [],
+        winners: []
+      }
+    }
     const pageData = {
       mode: this.data.neworder ? 'order' : 'post',
       imgs,
@@ -112,11 +71,20 @@ function tijiao2(deps, biaodan) {
       openlocationtitle: this.data.openlocationtitle,
       choosetitle111: this.data.choosetitle111,
       choosetitle: this.data.choosetitle,
+      subTopic: this.data.activeSubCategoryName || '',
+      location: (this.data.location && this.data.location.name) ? this.data.location : (this.data.locationName ? {
+        name: this.data.locationName,
+        address: this.data.receiver_address || this.data.locationName,
+        latitude: Number(this.data.latitude) || 0,
+        longitude: Number(this.data.longitude) || 0
+      } : null),
+      locationName: this.data.locationName || '',
       selectedTags: Array.isArray(this.data.selectedTags) ? this.data.selectedTags.slice() : [],
       tags: Array.isArray(this.data.selectedTags) ? this.data.selectedTags.slice() : [],
       selectedSection: this.data.selectedSection || null,
       neworder: this.data.neworder,
       vote: activeVote,
+      lottery: activeLottery,
       publish: Object.assign({}, this.data.publish, {
         voteOption: Array.isArray(this.data.publish && this.data.publish.voteOption)
           ? this.data.publish.voteOption.slice()
@@ -135,9 +103,10 @@ function tijiao2(deps, biaodan) {
       form,
       pageData,
       vote: activeVote,
+      lottery: activeLottery,
       imgs,
       format: imgs[0] && imgs[0].toLowerCase().endsWith('.gif') ? 'GIF' : 'png',
-      imageCheckEnabled: !!(app.system1 && app.system1.system && app.system1.system.tpcheck),
+      imageCheckEnabled: false,
       userInfo,
       voteNumberPerPerson: pageData.publish.voteNumberPerPerson,
       voteOption: pageData.publish.voteOption.slice(),
@@ -287,6 +256,17 @@ async function tijiao(deps, e) {
             })
             return
           }
+        }
+        if (this.data.lotteryButton) {
+          const prize = this.data.lottery && String(this.data.lottery.prizeName || '').trim()
+          if (!prize) {
+            wx.showToast({
+              title: '请填写抽奖奖品名称',
+              icon: 'none',
+              duration: 1500
+            })
+            return
+          }
         } else if (text.length == 0 && this.data.imgs.length == 0) {
           wx.showToast({
             title: '再多说点吧！',
@@ -326,11 +306,19 @@ async function tijiao(deps, e) {
           cancelColor: '#8b8b8b',
           success(res) {
             if (res.confirm) {
-              //console.log('用户点击确定')
+              if (typeof _this.allowup === 'function') {
+                _this.allowup()
+              } else {
+                subscribeService.promiseRequestSubscribe(
+                  [subscribeService.SUBSCRIBE_MESSAGE, subscribeService.SUBSCRIBE_CHECK],
+                  typeof _this.selectComponent === 'function' ? _this.selectComponent('#subscribe_back') : null,
+                  {},
+                  _this
+                )
+              }
               _this.tijiao2(biaodan)
               return true
             } else if (res.cancel) {
-              //console.log('用户点击取消')
               return false
             }
           }
@@ -382,11 +370,19 @@ async function tijiao(deps, e) {
           cancelColor: '#8b8b8b',
           success(res) {
             if (res.confirm) {
-              //console.log('用户点击确定')
+              if (typeof _this.allowup === 'function') {
+                _this.allowup()
+              } else {
+                subscribeService.promiseRequestSubscribe(
+                  [subscribeService.SUBSCRIBE_ORDER],
+                  typeof _this.selectComponent === 'function' ? _this.selectComponent('#subscribe_back') : null,
+                  {},
+                  _this
+                )
+              }
               _this.tijiao2(biaodan)
               return true
             } else if (res.cancel) {
-              //console.log('用户点击取消')
               return false
             }
           }

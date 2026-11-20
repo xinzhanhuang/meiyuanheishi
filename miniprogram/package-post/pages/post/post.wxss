@@ -605,11 +605,11 @@ scroll-view ::-webkit-scrollbar {
   box-sizing: border-box;
 }
 
-/* 1. 顶部板块选择栏 */
+/* 1. 顶部板块选择栏 (1:1 对齐朵朵 DuoRelease.wxss) */
 .duo-post-topic-bar {
   display: flex;
   flex-direction: column;
-  padding: 30rpx 36rpx 16rpx 36rpx;
+  padding: 32rpx 32rpx 0 32rpx;
   background: #ffffff;
 }
 
@@ -628,13 +628,29 @@ scroll-view ::-webkit-scrollbar {
   align-items: center;
 }
 
+.duo-post-topic-logo {
+  border-radius: var(--ui-radius-circle, 50%);
+  width: 48rpx;
+  height: 48rpx;
+  margin-right: 14rpx;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  flex-shrink: 0;
+}
+
+.duo-post-topic-emoji {
+  font-size: var(--ui-font-base, 28rpx);
+  line-height: 1;
+}
+
 .duo-post-menu-icon {
   width: 28rpx;
   height: 22rpx;
   display: flex;
   flex-direction: column;
   justify-content: space-between;
-  margin-right: 14rpx;
+  margin-right: 16rpx;
 }
 
 .duo-post-menu-icon .menu-bar {
@@ -645,10 +661,10 @@ scroll-view ::-webkit-scrollbar {
 }
 
 .duo-post-topic-name {
-  font-size: 34rpx;
+  font-size: 30rpx;
   font-weight: 700;
-  color: #1a1a1a;
-  letter-spacing: 0.5rpx;
+  line-height: 44rpx;
+  color: #222222;
 }
 
 .duo-post-topic-arrow {
@@ -658,28 +674,86 @@ scroll-view ::-webkit-scrollbar {
   line-height: 1;
 }
 
+/* 朵朵 1:1 二级子分类单选胶囊 (sub-topic-wrap: 【闲置】【讨论】【求购】) */
+.duo-sub-capsule-row {
+  display: flex;
+  flex-direction: row;
+  align-items: center;
+  margin: 24rpx 0 0 0;
+  box-sizing: border-box;
+}
+
+.duo-sub-capsule-item {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  padding: 12rpx 44rpx;
+  margin-right: 20rpx;
+  border-radius: 9999rpx;
+  border: 1px solid #999999;
+  background: transparent;
+  transition: all 0.15s ease;
+}
+
+.duo-sub-capsule-text {
+  font-size: 24rpx;
+  line-height: 36rpx;
+  color: #333333;
+}
+
+.duo-sub-capsule-item-active {
+  background: #384f8f;
+  border-color: #384f8f;
+}
+
+.duo-sub-capsule-item-active .duo-sub-capsule-text {
+  color: #ffffff;
+}
+
+.duo-capsule-hover {
+  opacity: 0.85;
+}
+
+/* 朵朵 1:1 格式说明与红字提示容器 (tip-container) */
+.duo-tip-container {
+  margin-top: 20rpx;
+  padding-bottom: 32rpx;
+}
+
 .duo-post-topic-desc {
   font-size: 26rpx;
-  color: #8c909c;
-  margin-top: 10rpx;
-  margin-left: 42rpx;
-  line-height: 1.4;
+  line-height: 37rpx;
+  color: #777777;
+  word-break: break-all;
 }
 
-/* 浅灰分割横杆 */
+/* 朵朵 1:1 红字警示条 (item-text-rule: 严格对齐朵朵 margin-top: 20rpx，颜色 #eb4e3d，行高 37rpx) */
+.duo-post-warning-strip {
+  margin-top: 20rpx;
+}
+
+.duo-post-warning-text {
+  font-size: 26rpx;
+  color: #eb4e3d; /* 朵朵 1:1 珊瑚红规范色 (#eb4e3d / #fa5051) */
+  line-height: 37rpx;
+  word-break: break-all;
+}
+
+/* 朵朵 1:1 浅灰分割横杆 (division-bottom: 细线 1px scaleY(0.5)，紧贴 32rpx 间距，无多余下边距) */
 .duo-post-divider {
-  height: 1rpx;
-  background: #eaedf2;
-  margin: 14rpx 36rpx 24rpx 36rpx;
+  height: 1px;
+  background: #eeeeee;
+  transform: scaleY(0.5);
+  margin: 0 32rpx 0 32rpx;
 }
 
-/* 2. 主内容区域：左侧 textarea，右侧功能条 */
+/* 2. 主内容区域：左侧 textarea，右侧功能条 (朵朵 1:1 text-area-wrap: 上 24rpx，左右 32rpx) */
 .duo-post-main-row {
   display: flex;
   flex-direction: row;
   align-items: flex-start;
   justify-content: space-between;
-  padding: 0 36rpx;
+  padding: 24rpx 32rpx 25rpx 32rpx;
   box-sizing: border-box;
   background: transparent !important;
   box-shadow: none !important;
@@ -702,15 +776,16 @@ scroll-view ::-webkit-scrollbar {
   width: 100% !important;
   min-height: 280rpx !important;
   font-size: 32rpx !important;
-  color: #1a1a1a !important;
-  line-height: 1.6 !important;
+  color: #222222 !important;
+  line-height: 45rpx !important;
   padding: 0 !important;
   background: transparent !important;
 }
 
 .duo-post-placeholder {
-  color: #8c909c !important;
+  color: #999999 !important;
   font-size: 32rpx !important;
+  line-height: 45rpx !important;
 }
 
 /* 定位药丸标签 */
@@ -756,6 +831,8 @@ scroll-view ::-webkit-scrollbar {
   flex-shrink: 0 !important;
   margin: 0 !important;
   padding: 0 !important;
+  position: relative !important;
+  z-index: 10 !important;
 }
 
 /* 马甲头像圆形切换按钮 (强制清除任何 margin-right 干扰，保证严格居中) */
@@ -804,21 +881,21 @@ scroll-view ::-webkit-scrollbar {
   line-height: 1;
 }
 
-/* 浅灰长条功能胶囊 (定位、投票、表情、录音，居中对齐) */
+/* 浅灰长条功能胶囊 (定位、投票、表情、抽奖，严格居中与大小对齐) */
 .duo-vertical-capsule {
   width: 76rpx !important;
   background: #f4f5f8 !important;
-  border-radius: 10rpx !important;
+  border-radius: 12rpx !important;
   padding: 24rpx 0 !important;
   display: flex !important;
   flex-direction: column !important;
   align-items: center !important;
-  gap: 34rpx !important;
+  gap: 32rpx !important;
   box-sizing: border-box !important;
   margin: 0 !important;
 }
 
-/* 强制重置胶囊内部 item，清除 tool-btn-post 的 margin-right 和尺寸污染 */
+/* 统一重置胶囊内部每个 item 的尺寸与布局，清除外部污染 */
 .duo-post-aside-col .duo-capsule-item,
 .duo-post-aside-col .tool-btn-post {
   width: 48rpx !important;
@@ -845,9 +922,10 @@ scroll-view ::-webkit-scrollbar {
 }
 
 .duo-post-aside-col .duo-capsule-icon,
-.duo-post-aside-col .vote-icon {
-  width: 40rpx !important;
-  height: 40rpx !important;
+.duo-post-aside-col .vote-icon,
+.duo-post-aside-col .lottery-icon {
+  width: 44rpx !important;
+  height: 44rpx !important;
   margin: 0 !important;
   padding: 0 !important;
   display: block !important;
@@ -900,15 +978,16 @@ scroll-view ::-webkit-scrollbar {
   margin: 0 !important;
 }
 
-/* 4. 投票卡片 */
-.duo-post-vote-card {
+/* 4. 投票卡片与抽奖卡片 (宽度严格以投票组件为准，左右留白 36rpx) */
+.duo-post-vote-card,
+.duo-post-lottery-card {
   margin: 0 36rpx 28rpx 36rpx !important;
 }
 
 /* 5. 底部固定发布大按钮 (Fixed at viewport bottom) */
 .duo-post-bottom-placeholder {
   width: 100%;
-  height: calc(140rpx + env(safe-area-inset-bottom));
+  height: calc(180rpx + env(safe-area-inset-bottom));
   box-sizing: border-box;
 }
 
@@ -920,12 +999,14 @@ scroll-view ::-webkit-scrollbar {
   width: 100% !important;
   z-index: 999 !important;
   background: #ffffff !important;
-  padding: 16rpx 36rpx !important;
+  padding: 12rpx 36rpx !important;
   padding-bottom: calc(16rpx + env(safe-area-inset-bottom)) !important;
   box-shadow: 0 -4rpx 20rpx rgba(0, 0, 0, 0.05) !important;
   border-top: 1rpx solid rgba(0, 0, 0, 0.05) !important;
   box-sizing: border-box !important;
 }
+
+
 
 .duo-large-publish-btn {
   width: 100% !important;
@@ -1150,44 +1231,7 @@ scroll-view ::-webkit-scrollbar {
 
 
 
-/* 深色模式就地安全适配，统一发帖画布与编辑器无断层视觉体验 */
-.theme-dark.duo-post-page-wrap,
-.duo-post-page-wrap.theme-dark,
-.theme-dark .duo-post-page-wrap {
-  background: #141518 !important;
-  background-color: #141518 !important;
-}
 
-.theme-dark .duo-post-topic-bar,
-.theme-dark .duo-post-main-row,
-.theme-dark .duo-post-editor-col,
-.theme-dark .duo-post-media-wrap {
-  background: #141518 !important;
-  background-color: #141518 !important;
-}
-
-.theme-dark .duo-post-textarea {
-  background: transparent !important;
-  background-color: transparent !important;
-  color: #f3f4f6 !important;
-}
-
-.theme-dark .duo-post-divider {
-  background: #22232a !important;
-  background-color: #22232a !important;
-}
-
-.theme-dark .duo-dash-box,
-.theme-dark .duo-dash-box-single {
-  background-color: #1a1c22 !important;
-  border-color: #2e303a !important;
-}
-
-.theme-dark .duo-post-vote-card,
-.theme-dark .duo-vote-module-container {
-  background-color: #1a1c22 !important;
-  border: 1rpx solid #2b2d36 !important;
-}
 
 /* 派单类型弹窗：统一出入场动效（容器淡入 + 面板上滑） */
 .post-type-dialog {
@@ -1216,3 +1260,383 @@ scroll-view ::-webkit-scrollbar {
 .post-type-dialog_show .weui-half-screen-dialog {
   transform: translateY(0);
 }
+
+/* 朵朵 1:1 板块介绍自定义居中弹窗 (严格对齐 components/popup/popup.wxss 686rpx 尺寸与 3s 倒计时) */
+.duo-topic-intro-mask {
+  position: fixed;
+  top: 0;
+  left: 0;
+  right: 0;
+  bottom: 0;
+  width: 750rpx;
+  height: 100%;
+  background-color: rgba(0, 0, 0, 0.5);
+  z-index: 10000;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  padding-bottom: 20vh; /* 居中弹窗整体中心对齐屏幕 40% 高度 */
+  box-sizing: border-box;
+  animation: duoModalFadeIn 0.2s ease-out;
+}
+
+.duo-topic-intro-modal {
+  width: 686rpx;
+  background-color: #ffffff;
+  border-radius: 20rpx;
+  padding: 0;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  box-sizing: border-box;
+  box-shadow: 0 16rpx 48rpx rgba(0, 0, 0, 0.16);
+  animation: duoModalPopIn 0.24s cubic-bezier(0.18, 0.89, 0.32, 1.28);
+}
+
+.duo-topic-intro-title {
+  font-size: 40rpx;
+  font-weight: 700;
+  height: 56rpx;
+  line-height: 56rpx;
+  margin-top: 50rpx;
+  color: #222222;
+  text-align: center;
+}
+
+.duo-popup-subtext {
+  font-size: 24rpx;
+  color: #999999;
+  margin-top: 6rpx;
+  text-align: center;
+}
+
+.duo-popup-list-container {
+  margin-top: 40rpx;
+  display: flex;
+  flex-direction: column;
+}
+
+.duo-popup-list-item {
+  display: flex;
+  flex-direction: row;
+  align-items: center;
+  justify-content: flex-start;
+  margin: 20rpx 0;
+}
+
+.duo-popup-list-icon {
+  width: 32rpx;
+  height: 27rpx;
+  margin-right: 15rpx;
+  flex-shrink: 0;
+}
+
+.duo-popup-list-text {
+  font-size: 28rpx;
+  line-height: 40rpx;
+  color: #777777;
+}
+
+.duo-topic-intro-card {
+  width: calc(100% - 60rpx);
+  margin: 40rpx 30rpx 0 30rpx;
+  padding: 40rpx 30rpx;
+  background-color: #f2f2f2;
+  border-radius: 12rpx;
+  box-sizing: border-box;
+  max-height: 58vh;
+  overflow-y: auto;
+}
+
+.duo-topic-intro-subtitle {
+  font-size: 32rpx;
+  line-height: 48rpx;
+  font-weight: 700;
+  color: #222222;
+  margin-bottom: 24rpx;
+}
+
+.duo-topic-intro-content {
+  font-size: 28rpx;
+  line-height: 42rpx;
+  color: #777777;
+  white-space: pre-line;
+  display: block;
+}
+
+.duo-topic-intro-btn-wrap {
+  width: 100%;
+  padding: 30rpx 48rpx 24rpx 48rpx;
+  box-sizing: border-box;
+  display: flex;
+  justify-content: space-between;
+  align-items: center;
+}
+
+.duo-topic-intro-btn {
+  width: 100% !important;
+  flex: 1 !important;
+  height: 84rpx !important;
+  line-height: 84rpx !important;
+  border-radius: 45rpx !important;
+  font-size: 30rpx !important;
+  font-weight: 500 !important;
+  color: #ffffff !important;
+  text-align: center !important;
+  padding: 0 !important;
+  margin: 0 !important;
+  border: none !important;
+  display: flex !important;
+  align-items: center !important;
+  justify-content: center !important;
+}
+
+.duo-topic-intro-btn-disabled {
+  background-color: #f2f2f2 !important;
+  color: #999999 !important;
+  box-shadow: none !important;
+}
+
+.duo-topic-intro-btn-row {
+  width: 100%;
+  display: flex;
+  flex-direction: row;
+  align-items: center;
+  justify-content: space-between;
+  gap: 30rpx;
+}
+
+.duo-topic-intro-btn-half {
+  flex: 1 !important;
+  height: 84rpx !important;
+  line-height: 84rpx !important;
+  border-radius: 45rpx !important;
+  font-size: 30rpx !important;
+  font-weight: 500 !important;
+  text-align: center !important;
+  padding: 0 !important;
+  margin: 0 !important;
+  border: none !important;
+  display: flex !important;
+  align-items: center !important;
+  justify-content: center !important;
+}
+
+.duo-topic-intro-btn-cancel {
+  background-color: #f2f2f2 !important;
+  color: #777777 !important;
+}
+
+.duo-topic-intro-btn-confirm {
+  background-color: var(--color-primary, var(--ui-primary, #384f8f)) !important;
+  color: var(--ui-text-inverse, #ffffff) !important;
+}
+
+@keyframes duoModalFadeIn {
+  from { opacity: 0; }
+  to { opacity: 1; }
+}
+
+@keyframes duoModalPopIn {
+  from { transform: scale(0.92); opacity: 0; }
+  to { transform: scale(1); opacity: 1; }
+}
+
+/* 7. 评论抽奖编辑卡片样式 (宽度与边距严格以投票卡片为基准) */
+.duo-post-lottery-card {
+  margin: 0 36rpx 28rpx 36rpx !important;
+  background: #ffffff !important;
+  border-radius: 20rpx !important;
+  padding: 24rpx !important;
+  box-shadow: 0 4rpx 16rpx rgba(0, 0, 0, 0.04) !important;
+  box-sizing: border-box !important;
+  border: 1rpx solid rgba(0, 0, 0, 0.04) !important;
+}
+
+.duo-lottery-module-header {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  padding-bottom: 16rpx;
+}
+
+.duo-lottery-close {
+  font-size: 24rpx;
+  color: var(--ui-danger, #dd4f4f);
+  cursor: pointer;
+}
+
+.duo-lottery-form-row {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  padding: 24rpx 20rpx;
+  min-height: 90rpx;
+  box-sizing: border-box;
+}
+
+.duo-lottery-label {
+  font-size: 28rpx;
+  font-weight: 600;
+  color: #333333;
+  width: 140rpx;
+  flex-shrink: 0;
+}
+
+.duo-lottery-input {
+  flex: 1;
+  font-size: 28rpx;
+  color: #1a1a1a;
+  text-align: right;
+}
+
+.duo-lottery-stepper {
+  display: flex;
+  align-items: center;
+  gap: 16rpx;
+}
+
+.stepper-btn {
+  width: 52rpx;
+  height: 52rpx;
+  border-radius: 8rpx;
+  background: #e8ecf4;
+  color: #384f8f;
+  font-size: 32rpx;
+  font-weight: bold;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+}
+
+.stepper-btn.disabled {
+  opacity: 0.4;
+  color: #999999;
+}
+
+.stepper-val {
+  font-size: 28rpx;
+  font-weight: 700;
+  color: #1a1a1a;
+  min-width: 70rpx;
+  text-align: center;
+}
+
+.duo-lottery-time-pills {
+  display: flex;
+  align-items: center;
+  gap: 14rpx;
+}
+
+.time-pill {
+  padding: 8rpx 20rpx;
+  border-radius: 24rpx;
+  font-size: 24rpx;
+  color: #666666;
+  background: #ffffff;
+  border: 1rpx solid #e0e4eb;
+  transition: all 0.15s ease;
+}
+
+.time-pill.active {
+  background: var(--ui-primary, #384f8f);
+  color: #ffffff;
+  border-color: var(--ui-primary, #384f8f);
+  font-weight: 600;
+}
+
+.duo-lottery-hint {
+  font-size: 22rpx;
+  color: #8c93a0;
+  line-height: 32rpx;
+  margin-top: 14rpx;
+  padding: 0 4rpx;
+}
+
+/* 发帖页底部表情面板抽屉 (1:1 复用评论组件网格面板) */
+.post-emoji-mask {
+  position: fixed;
+  top: 0;
+  left: 0;
+  right: 0;
+  bottom: 0;
+  background: rgba(0, 0, 0, 0.45);
+  z-index: 3000;
+  opacity: 0;
+  visibility: hidden;
+  pointer-events: none;
+  transition: opacity var(--ui-popup-duration, 240ms) var(--ui-popup-ease, ease-out), visibility var(--ui-popup-duration, 240ms) var(--ui-popup-ease, ease-out);
+}
+
+.post-emoji-mask.show {
+  opacity: 1;
+  visibility: visible;
+  pointer-events: auto;
+}
+
+.post-emoji-drawer {
+  position: fixed;
+  left: 0;
+  right: 0;
+  bottom: 0;
+  height: 600rpx;
+  background-color: #fafafa;
+  background-image:
+    linear-gradient(to right, rgba(0, 0, 0, 0.035) 1px, transparent 1px),
+    linear-gradient(to bottom, rgba(0, 0, 0, 0.035) 1px, transparent 1px);
+  background-size: 28rpx 28rpx;
+  border-radius: 32rpx 32rpx 0 0;
+  z-index: 3001;
+  display: flex;
+  flex-direction: column;
+  transform: translateY(100%);
+  transition: transform var(--ui-popup-duration, 240ms) var(--ui-popup-ease, ease-out);
+  box-shadow: 0 -8rpx 30rpx rgba(0, 0, 0, 0.08);
+  box-sizing: border-box;
+  overflow: hidden;
+}
+
+.post-emoji-drawer.show {
+  transform: translateY(0);
+}
+
+.post-emoji-scroll {
+  width: 100%;
+  height: 100%;
+  box-sizing: border-box;
+}
+
+.post-emoji-scroll .emoji-grid {
+  display: flex;
+  flex-direction: row;
+  flex-wrap: wrap;
+  align-content: flex-start;
+  padding: 32rpx 20rpx calc(140rpx + env(safe-area-inset-bottom)) 20rpx;
+  width: 100%;
+  box-sizing: border-box;
+}
+
+.post-emoji-scroll .emoji-grid-item {
+  width: 20%;
+  height: 142rpx;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  border-radius: 4rpx;
+  box-sizing: border-box;
+}
+
+.post-emoji-scroll .emoji-grid-item:active {
+  background: rgba(0, 0, 0, 0.06);
+  transform: scale(1.15);
+}
+
+.post-emoji-scroll .emoji-char {
+  font-size: 66rpx;
+  line-height: 1;
+  user-select: none;
+}
+
+
+
+

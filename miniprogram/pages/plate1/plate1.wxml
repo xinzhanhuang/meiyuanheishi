@@ -4,27 +4,31 @@
 <!-- 1. 朵朵 1:1 吸顶沉浸式自定义导航栏 (页面上滑时吸附在屏幕最顶部不消失) -->
 <view 
   class="custom-navbar {{isNavSticky ? 'navbar-sticky' : ''}}" 
-  style="padding-top: {{menuTop || searchMarginTop}}px; height: {{navHeight}}px; padding-right: {{menuLeftGap ? (menuLeftGap + 8) : 100}}px; background: {{isNavSticky ? (plateMeta.bgColor || plateMeta.bgGradient || (sectionGroupColor ? sectionGroupColor : '#F79A13')) : 'transparent'}};"
+  style="padding-top: {{menuTop || searchMarginTop}}px; height: {{navHeight}}px; padding-right: {{menuLeftGap ? menuLeftGap : 97}}px; background: {{isNavSticky ? (plateMeta.bgColor || plateMeta.bgGradient || (sectionGroupColor ? sectionGroupColor : '#F79A13')) : 'transparent'}};"
 >
-  <!-- 左侧单一返回按钮 (对齐本项目统一标准，纯矢量箭头) -->
-  <view class="nav-back-btn" bindtap="onNavBack" hover-class="capsule-hover">
-    <view class="duo-back-arrow"></view>
+  <!-- 左侧双按钮胶囊：返回 + 转发 (1:1 复刻朵朵 NavigationSpecial) -->
+  <view 
+    class="top-back-container nav-capsule-group" 
+    style="margin-left: {{menuMargin || 10}}px; width: {{menuWidth || 87}}px; height: {{menuHeight || searchHeight}}px;"
+  >
+    <view class="single-back-container" bindtap="onNavBack" hover-class="capsule-hover">
+      <image class="single-back" src="/images/plate/icon_back{{showBackHome ? '_home' : ''}}.png" mode="aspectFit" />
+    </view>
+    <view class="nav-capsule-divider"></view>
+    <button class="single-back-container nav-share-btn" open-type="share" data-type="block" hover-class="capsule-hover">
+      <image class="single-back" src="/images/plate/icon_share_white.png" mode="aspectFit" />
+    </button>
   </view>
 
-  <!-- 中间胶囊搜索框 -->
-  <view class="nav-search-capsule" style="height: {{menuHeight || searchHeight}}px;">
+  <!-- 中间胶囊搜索框 (点击跳转 pages/plate4/plate4) -->
+  <view 
+    class="nav-search-capsule" 
+    style="height: {{menuHeight || searchHeight}}px;" 
+    bindtap="onTapSearch" 
+    hover-class="capsule-hover"
+  >
     <image class="nav-search-icon" src="/images/plate/icon_search_1.png" mode="aspectFit" />
-    <input 
-      class="nav-search-input" 
-      type="text" 
-      placeholder="搜索{{choosetitle}}" 
-      placeholder-class="nav-search-placeholder" 
-      value="{{search}}" 
-      confirm-type="search" 
-      bindinput="getValue" 
-      bindconfirm="search" 
-    />
-    <text class="nav-search-clear" wx:if="{{search}}" bindtap="shuaxin">✕</text>
+    <text class="nav-search-text">搜索{{choosetitle}}</text>
   </view>
 </view>
 
@@ -55,16 +59,18 @@
       <text class="plate-stat-num">{{postCountDisplay || ss_xx.length || 0}}</text>
     </view>
 
-    <!-- 第三行: 简介详情与展开/收起 (通栏舒展排布，右侧展开) -->
-    <view class="plate-hero-desc-row">
-      <text class="plate-hero-desc {{isDescExpanded ? 'desc-expanded' : 'desc-collapsed'}}">{{sectionDesc || '买卖、求购和讨论校园闲置与生活动态...'}}</text>
-      <text class="desc-toggle-btn" bindtap="toggleDescExpand">{{isDescExpanded ? '收起' : '展开'}}</text>
+    <!-- 第三行: 简介详情与点击原地展开完整介绍 (1:1 对齐朵朵展开/收起交互) -->
+    <view class="plate-hero-desc-row {{isDescExpanded ? 'is-expanded' : ''}}" bindtap="toggleDescExpand">
+      <text wx:if="{{!isDescExpanded}}" class="plate-hero-desc desc-collapsed">{{sectionCollapsedDesc || sectionDesc || '买卖、求购和讨论校园闲置与生活动态...'}}</text>
+      <text wx:else class="plate-hero-desc desc-expanded" user-select="true">{{sectionIntroduction || sectionDesc || '买卖、求购和讨论校园闲置与生活动态...'}}</text>
+      <text wx:if="{{!isDescExpanded}}" class="desc-toggle-btn">展开</text>
     </view>
   </view>
 </view>
 
-<!-- 3. 热门/最新 吸顶 Tab 栏 (页面上滑时吸附在顶部导航栏正下方，常驻可见) -->
+<!-- 3. 热门/最新 吸顶 Tab 栏与朵朵 1:1 二级分类胶囊栏 (页面上滑时吸附在顶部导航栏正下方，常驻可见) -->
 <view class="feed-main-tabs-row" style="top: {{navHeight}}px;">
+  <!-- 第一行：热门 / 最新 -->
   <view class="feed-tabs-left">
     <view class="feed-tab-item {{zuixinorzuire === 1 ? 'tab-active' : ''}}" bindtap="onSelectTab" data-type="hot">
       <text class="tab-text">热门</text>
@@ -75,13 +81,37 @@
       <view class="tab-indicator" wx:if="{{zuixinorzuire === 0}}"></view>
     </view>
   </view>
+
+  <!-- 第二行：朵朵 1:1 二级分类胶囊筛选栏 (全部 / 闲置 / 讨论 / 求购) -->
+  <view class="plate-subcategories-bar" wx:if="{{sectionSubCategories && sectionSubCategories.length > 0}}">
+    <view 
+      class="plate-sub-capsule {{currentSubCategory === '全部' ? 'capsule-active' : ''}}"
+      bindtap="onSelectSubCategory"
+      data-sub="全部"
+      hover-class="capsule-hover"
+    >
+      <text class="capsule-text">全部</text>
+    </view>
+    <block wx:for="{{sectionSubCategories}}" wx:key="name">
+      <view 
+        class="plate-sub-capsule {{currentSubCategory === item.name ? 'capsule-active' : ''}}"
+        bindtap="onSelectSubCategory"
+        data-sub="{{item.name}}"
+        hover-class="capsule-hover"
+      >
+        <text class="capsule-text">{{item.name}}</text>
+      </view>
+    </block>
+  </view>
 </view>
 
 <!-- 发帖与返回首页悬浮胶囊 (背景色与当前页面板块主题纯色动态绑定) -->
 <movable-area class="movable-area" style="height:{{movehight}}px;">
   <movable-view 
+    wx:if="{{fabReady}}"
     class="moveview movable-view" 
     direction="all" 
+    animation="{{false}}"
     x="{{fabX}}" 
     y="{{movehight2-80}}"
     hidden="{{!fabReady}}"

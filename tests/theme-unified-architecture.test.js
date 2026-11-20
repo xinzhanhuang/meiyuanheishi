@@ -151,7 +151,6 @@ test('Theme Unified Architecture - 4. 核心业务页面 <page-meta> 与 theme-d
     'miniprogram/pages/message/xiaoxi/xiaoxi.wxml',
     'miniprogram/pages/my/wd/wd.wxml',
     'miniprogram/pages/my/set/set.wxml',
-    'miniprogram/pages/my/about/about.wxml',
     'miniprogram/pages/my/community-guidelines/community-guidelines.wxml',
     'miniprogram/pages/my/campus-auth/campus-auth.wxml',
     'miniprogram/pages/my/appeal/appeal.wxml',

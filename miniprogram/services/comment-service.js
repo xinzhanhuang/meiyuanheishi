@@ -190,13 +190,28 @@ function locateComment(params) {
   })
 }
 
+function getDeletedPlaceholder(item) {
+  const content = typeof (item && (item.content || item.wbnr)) === 'string' ? (item.content || item.wbnr) : ''
+  if (content.includes('已被楼主删除')) return '* 该回复已被楼主删除 *'
+  if (content.includes('已被本人删除')) return '* 该回复已被本人删除 *'
+  if (content.includes('已被围观群众嘘爆') || content.includes('因违规已被') || content.includes('因被举报')) {
+    return '* 该回复已被围观群众嘘爆 *'
+  }
+  const delType = (item && (item.deleteType || item.deletedBy)) || ''
+  if (delType === 'louzhu') return '* 该回复已被楼主删除 *'
+  if (delType === 'report' || delType === 'admin' || (item && (item.status === 'banned_by_admin' || item.status === 'hidden'))) {
+    return '* 该回复已被围观群众嘘爆 *'
+  }
+  return '* 该回复已被本人删除 *'
+}
+
 function adaptReplyToViewModel(r, rootComment, postContext) {
   if (!r) return null
   const commentId = r.commentId || r._id || ''
-  const isDeleted = r.status === 'deleted_by_user' || r.isPlaceholder === true
+  const isDeleted = r.status === 'deleted_by_user' || r.status === 'banned_by_admin' || r.status === 'hidden' || r.isPlaceholder === true
   
   const authorSnapshot = r.authorSnapshot || {}
-  const publicAuthorId = r.publicAuthorId || ''
+  const publicAuthorId = r.publicAuthorId || r.identityId || r.authorUserId || r.plrid || ''
   const rawNickname = authorSnapshot.nickname || (r.isMask ? '匿名学友' : '校园用户')
   
   let displayName = rawNickname
@@ -208,6 +223,8 @@ function adaptReplyToViewModel(r, rootComment, postContext) {
     displayName = `${rawNickname} 回复 ${replyToNickname}`
   }
 
+  const finalReplyContent = isDeleted ? getDeletedPlaceholder(r) : ''
+
   return {
     commentId,
     _id: commentId,
@@ -215,13 +232,13 @@ function adaptReplyToViewModel(r, rootComment, postContext) {
     level: 2,
     rootCommentId: r.rootCommentId || (rootComment && (rootComment.commentId || rootComment._id)) || '',
     replyToCommentId: r.replyToCommentId || '',
-    name: isDeleted ? '已删除' : displayName,
-    rawNickname: isDeleted ? '已删除' : rawNickname,
+    name: displayName,
+    rawNickname: rawNickname,
     targetNickname: isDeleted ? '' : replyToNickname,
-    photo: isDeleted ? '/images/message/touxiang1.png' : (authorSnapshot.avatar || '/images/message/touxiang1.png'),
-    gender: isDeleted ? '' : (authorSnapshot.gender || ''),
-    wbnr: isDeleted ? '该回复已删除' : (r.content || ''),
-    content: isDeleted ? '该回复已删除' : (r.content || ''),
+    photo: authorSnapshot.avatar || '/images/message/touxiang1.png',
+    gender: authorSnapshot.gender || '',
+    wbnr: isDeleted ? finalReplyContent : (r.content || ''),
+    content: isDeleted ? finalReplyContent : (r.content || ''),
     tp: isDeleted ? [] : (Array.isArray(r.images) ? r.images : []),
     images: isDeleted ? [] : (Array.isArray(r.images) ? r.images : []),
     time: Number(r.createdAt || 0),
@@ -251,10 +268,10 @@ function adaptReplyToViewModel(r, rootComment, postContext) {
 function adaptCommentToViewModel(c, postContext) {
   if (!c) return null
   const commentId = c.commentId || c._id || ''
-  const isDeleted = c.status === 'deleted_by_user' || c.isPlaceholder === true
+  const isDeleted = c.status === 'deleted_by_user' || c.status === 'banned_by_admin' || c.status === 'hidden' || c.isPlaceholder === true
   
   const authorSnapshot = c.authorSnapshot || {}
-  const publicAuthorId = c.publicAuthorId || ''
+  const publicAuthorId = c.publicAuthorId || c.identityId || c.authorUserId || c.plrid || ''
   
   const previewReplies = Array.isArray(c.previewReplies) ? c.previewReplies : []
   const replyCount = Math.max(0, Number(c.replyCount || 0))
@@ -270,16 +287,18 @@ function adaptCommentToViewModel(c, postContext) {
   )
   const authorSchoolLabel = isDeleted ? '' : (c.authorSchoolLabel || authorSchoolId || '')
 
+  const finalCommentContent = isDeleted ? getDeletedPlaceholder(c) : ''
+
   return {
     commentId,
     _id: commentId,
     pinglunID: commentId,
     level: 1,
-    name: isDeleted ? '已删除' : (authorSnapshot.nickname || (c.isMask ? '匿名学友' : '校园用户')),
-    photo: isDeleted ? '/images/message/touxiang1.png' : (authorSnapshot.avatar || '/images/message/touxiang1.png'),
-    gender: isDeleted ? '' : (authorSnapshot.gender || ''),
-    wbnr: isDeleted ? '该评论已删除' : (c.content || ''),
-    content: isDeleted ? '该评论已删除' : (c.content || ''),
+    name: authorSnapshot.nickname || (c.isMask ? '匿名学友' : '校园用户'),
+    photo: authorSnapshot.avatar || '/images/message/touxiang1.png',
+    gender: authorSnapshot.gender || '',
+    wbnr: isDeleted ? finalCommentContent : (c.content || ''),
+    content: isDeleted ? finalCommentContent : (c.content || ''),
     tp: isDeleted ? [] : (Array.isArray(c.images) ? c.images : []),
     images: isDeleted ? [] : (Array.isArray(c.images) ? c.images : []),
     time: Number(c.createdAt || 0),
@@ -297,8 +316,8 @@ function adaptCommentToViewModel(c, postContext) {
     pldianzannb: isDeleted ? 0 : Math.max(0, Number(c.likeCount || 0)),
     likeCount: isDeleted ? 0 : Math.max(0, Number(c.likeCount || 0)),
     pllove: isDeleted ? false : Boolean(c.pllove),
-    huifunb: replyCount,
-    replyCount: replyCount,
+    huifunb: Math.max(replyCount, adaptedReplies.length),
+    replyCount: Math.max(replyCount, adaptedReplies.length),
     huifu: adaptedReplies,
     zhankai: false,
     hasMoreReplies: replyCount > adaptedReplies.length,

@@ -369,7 +369,11 @@ async function main(event = {}, context) {
           })
         })
       } catch (_) {}
-      return ok({ reports }, requestId)
+      const hasPagination = event.limit != null || event.skip != null
+      const limit = Math.min(Math.max(Number(event.limit) || 20, 1), 100)
+      const skip = Math.max(Number(event.skip) || 0, 0)
+      const pagedReports = hasPagination ? reports.slice(skip, skip + limit) : reports
+      return ok({ reports: pagedReports, total: reports.length, hasMore: (skip + limit) < reports.length }, requestId)
     }
 
     const isCommentReport = event.targetType === 'comment' || (event.reportId && String(event.reportId).startsWith('cr_')) || (event.commentId && !event.postId)

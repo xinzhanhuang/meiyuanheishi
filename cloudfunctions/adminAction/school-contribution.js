@@ -1,5 +1,10 @@
+const DEFAULT_TERMS = [
+  { id: '2026-autumn', name: '2026 秋季学期', startAt: Date.parse('2026-09-01T00:00:00+08:00'), endAt: Date.parse('2027-02-01T00:00:00+08:00') },
+  { id: '2027-spring', name: '2027 春季学期', startAt: Date.parse('2027-02-01T00:00:00+08:00'), endAt: Date.parse('2027-08-01T00:00:00+08:00') }
+]
+
 function currentTerm(config, now) {
-  const terms = config && config.system && config.system.contributionTerms
+  const terms = (config && config.contributionTerms) || (config && config.system && config.system.contributionTerms) || (config === undefined || config === null ? DEFAULT_TERMS : null)
   if (!Array.isArray(terms)) return null
   const active = terms.filter(term => term && typeof term.id === 'string' &&
     typeof term.name === 'string' && Number.isSafeInteger(term.startAt) &&
@@ -8,9 +13,8 @@ function currentTerm(config, now) {
   return active.length === 1 ? active[0] : null
 }
 
-async function schoolContribution(db, schoolId, now = Date.now()) {
-  const system = await db.collection('system').doc('system01').get()
-  const term = currentTerm(system.data, now)
+async function schoolContribution(db, schoolId, now = Date.now(), config = null) {
+  const term = currentTerm(config, now)
   if (!term) return { configured: false, term: null, ranking: [], refreshedAt: now }
   const _ = db.command
   const $ = _.aggregate

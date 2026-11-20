@@ -49,7 +49,7 @@ test('Post 发帖页面 UI 2.0 优化与派单隔离专项测试', async (t) => 
     assert.match(wxml, /post-desc-section/, '输入区域发帖专有类必须存在')
     assert.match(wxml, /post-textarea-box/, '卡片化文本框发帖专有类必须存在')
     assert.match(wxml, /post-image-grid/, '图片九宫格发帖专有类必须存在')
-    assert.match(wxml, /vote-box-post/, '投票卡片发帖专有类必须存在')
+    assert.match(wxml, /(duo-vote-module-container|vote-box-post)/, '投票卡片发帖专有类必须存在')
     assert.match(wxml, /submitsend-post/, '发布按钮发帖专有类必须存在')
 
     // 发布到xxx学院提示已移至发布确认弹窗中
@@ -152,10 +152,10 @@ test('Post 发帖页面 UI 2.0 优化与派单隔离专项测试', async (t) => 
     assert.match(wxml, /duo-avatar-btn/, '右侧圆形马甲头像切换按钮必须存在')
     assert.match(wxml, /duo-vertical-capsule/, '右侧浅灰长条胶囊功能区必须存在')
 
-    // 3. 复用朵朵工具条 4 个功能图标：定位、投票、表情、录音
+    // 3. 复用朵朵工具条 4 个功能图标：定位、投票、表情、抽奖（替换无用麦克风）
     assert.match(wxml, /icon_position\.png/, '右侧功能区必须包含朵朵定位图标')
-    assert.match(wxml, /icon_face\.png/, '右侧功能区必须包含朵朵表情图标')
-    assert.match(wxml, /icon_mic\.png/, '右侧功能区必须包含朵朵麦克风录音图标')
+    assert.match(wxml, /icon_face(_on)?\.png/, '右侧功能区必须包含朵朵表情图标')
+    assert.match(wxml, /icon_gift(_on)?\.png/, '右侧功能区必须包含朵朵抽奖/礼物图标')
     assert.match(wxml, /icon_vote(_on)?\.png/, '右侧功能区必须包含朵朵投票图标')
 
     // 4. 正文下方媒体添加区：单虚线方框仅添加照片，无添加视频

@@ -7,14 +7,14 @@ const read = p => fs.readFileSync(path.join(root, p), 'utf8')
 
 test('开屏最短停留不少于 1 秒', () => {
   const js = read('miniprogram/pages/index/index.js')
-  assert.ok(/setTimeout\(\(\) => \{[\s\S]*?\}, 1400\)/.test(js), '开屏最短时间应至少 1 秒（当前 1.4 秒）')
+  assert.ok(/setTimeout\(\(\) => \{[\s\S]*?\}, 1500\)/.test(js), '开屏最短时间应至少 1 秒（当前 1.5 秒）')
 })
 
-test('普通举报按钮使用当前学校兜底，避免 schoolId 为空直接失败', () => {
+test('普通举报项使用当前学校兜底，避免 schoolId 为空直接失败', () => {
   const wxml = read('miniprogram/package-admin/pages/admin-governance/admin-governance.wxml')
-  const js = read('miniprogram/package-admin/pages/admin-governance/governance-moderation.js')
-  assert.ok(wxml.includes('data-schoolid="{{item.schoolId || currentSchoolId}}"'), '举报按钮应兜底当前学校')
-  assert.ok(js.includes('ds.schoolid || this.data.currentSchoolId'), '处理器应再次兜底当前学校')
+  const pageJs = read('miniprogram/package-admin/pages/admin-governance/admin-governance.js')
+  assert.ok(wxml.includes('data-schoolid="{{item.schoolId || currentSchoolId}}"'), '举报信息项应兜底当前学校')
+  assert.ok(pageJs.includes('e.currentTarget.dataset.schoolid || this.data.currentSchoolId'), '查看原帖详情应兜底当前学校')
 })
 
 test('评论长按菜单关闭后不锁页面滚动', () => {

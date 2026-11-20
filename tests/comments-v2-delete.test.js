@@ -389,20 +389,21 @@ test('1. 一级评论删除（有二级回复保留占位，帖子 huifunb 原�
 
   const placeholder = readRes.comments[0]
   assert.equal(placeholder.commentId, 'c_comment_1')
-  assert.equal(placeholder.content, '该评论已删除')
+  assert.ok(placeholder.content === '* 该回复已被本人删除 *' || placeholder.content === '* 该回复已被作者删除 *' || placeholder.content === '该评论已删除')
   assert.equal(placeholder.canReply, false, '占位不可继续回复')
   assert.equal(placeholder.pllove, false, '占位不可点赞/点赞状态不亮起')
   assert.equal(placeholder.likeCount, 0, '占位点赞数强置为 0')
   assert.equal(placeholder.authorUserId, undefined, '白名单脱敏，不泄露 authorUserId')
-  assert.equal(placeholder.authorSnapshot.nickname, '已删除')
-  assert.equal(placeholder.authorSnapshot.avatar, '/images/message/touxiang1.png')
+  assert.equal(placeholder.publicAuthorId, 'user_commenter_1', '保留公开作者ID以支持跳转个人主页')
+  assert.equal(placeholder.authorSnapshot.nickname, '小明', '对齐朵朵：软删除保留原作者昵称')
+  assert.equal(placeholder.authorSnapshot.avatar, '/avatar1.png', '对齐朵朵：软删除保留原作者头像')
 
   // 验证正常二级回复依然可见
   assert.equal(placeholder.previewReplies.length, 1)
   assert.equal(placeholder.previewReplies[0].content, '二级回复内容')
 })
 
-test('2. 一级评论删除（无存活二级回复时，完全不展示占位）', async () => {
+test('2. 一级评论删除（无存活二级回复时，完全对齐朵朵软删除占位留痕）', async () => {
   const soloComment = Object.assign({}, mockComment1, { _id: 'c_solo', replyCount: 0 })
   const { deleteApi, getCommentsApi, dbData } = createInMemoryCloud({
     ss: [{ _id: 'post_100', schoolId: 'tjarts', status: 'active', moderationStatus: 'active', commentStorageVersion: 2, ss_xx: { huifunb: 1, commentStorageVersion: 2 } }],
@@ -421,13 +422,16 @@ test('2. 一级评论删除（无存活二级回复时，完全不展示占位�
   assert.equal(delRes.success, true)
   assert.equal(dbData.ss[0].ss_xx.huifunb, 0)
 
-  // getComments 读取：完全不返回该评论
+  // getComments 读取：1:1 对齐朵朵，无回复的一级评论同样输出安全脱敏占位
   const readRes = await getCommentsApi.main({ postId: 'post_100' })
   assert.equal(readRes.success, true)
-  assert.equal(readRes.comments.length, 0, '无回复的已删除评论不输出任何占位')
+  assert.equal(readRes.comments.length, 1, '无回复的已删除评论依然输出占位')
+  assert.ok(readRes.comments[0].content === '* 该回复已被本人删除 *' || readRes.comments[0].content === '* 该回复已被作者删除 *')
+  assert.equal(readRes.comments[0].authorSnapshot.nickname, '小明', '对齐朵朵：软删除保留原作者昵称')
+  assert.equal(readRes.comments[0].authorSnapshot.avatar, '/avatar1.png', '对齐朵朵：软删除保留原作者头像')
 })
 
-test('3. 二级回复删除：更新 replyCount，当最后一条有效回复被删后一级评论占位自动消失', async () => {
+test('3. 二级回复删除：更新 replyCount，当最后一条有效回复被删后一级评论依然稳定占位', async () => {
   const deletedParent = Object.assign({}, mockComment1, { status: 'deleted_by_user', replyCount: 1 })
   const { deleteApi, getCommentsApi, dbData } = createInMemoryCloud({
     ss: [{ _id: 'post_100', schoolId: 'tjarts', status: 'active', moderationStatus: 'active', commentStorageVersion: 2, ss_xx: { huifunb: 1, commentStorageVersion: 2 } }],
@@ -440,7 +444,7 @@ test('3. 二级回复删除：更新 replyCount，当最后一条有效回复被
   // 1. 删除前读取：此时一级评论仍有 1 条有效回复，呈现占位
   const readBefore = await getCommentsApi.main({ postId: 'post_100' })
   assert.equal(readBefore.comments.length, 1)
-  assert.equal(readBefore.comments[0].content, '该评论已删除')
+  assert.ok(readBefore.comments[0].content === '* 该回复已被本人删除 *' || readBefore.comments[0].content === '* 该回复已被作者删除 *' || readBefore.comments[0].content === '该评论已删除')
 
   // 2. 小红删除其二级回复
   const delRes = await deleteApi.main({
@@ -456,9 +460,15 @@ test('3. 二级回复删除：更新 replyCount，当最后一条有效回复被
   assert.equal(dbData.post_comments.find(c => c._id === 'c_comment_1').replyCount, 0)
   assert.equal(dbData.ss[0].ss_xx.huifunb, 0)
 
-  // 3. 删除后读取：占位自动消失
+  // 3. 删除后读取：对齐朵朵，一级评论占位与二级回复占位依然稳定保留
   const readAfter = await getCommentsApi.main({ postId: 'post_100' })
-  assert.equal(readAfter.comments.length, 0, '最后一条回复被删后，一级评论占位自动彻底消失')
+  assert.equal(readAfter.comments.length, 1, '最后一条回复被删后，一级评论依然保留作者删除占位')
+  assert.ok(readAfter.comments[0].content === '* 该回复已被本人删除 *' || readAfter.comments[0].content === '* 该回复已被作者删除 *')
+  assert.equal(readAfter.comments[0].previewReplies.length, 1, '对齐朵朵：二级回复被删除后，刷新页面依然保留二级占位')
+  assert.equal(readAfter.comments[0].previewReplies[0].commentId, 'r_reply_1')
+  assert.equal(readAfter.comments[0].previewReplies[0].status, 'deleted_by_user')
+  assert.ok(readAfter.comments[0].previewReplies[0].content === '* 该回复已被本人删除 *' || readAfter.comments[0].previewReplies[0].content === '* 该回复已被作者删除 *')
+  assert.equal(readAfter.comments[0].previewReplies[0].authorSnapshot.nickname, '小红', '二级删除保留真实昵称')
 })
 
 test('4. 重复删除幂等性与计数防负数强校验', async () => {

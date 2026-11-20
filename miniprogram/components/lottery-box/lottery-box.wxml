@@ -1,0 +1,93 @@
+<view class="lottery-area-detail color-border" wx:if="{{lottery && (lottery.enabled !== false) && (lottery.prizeName || lottery.prize)}}">
+  <!-- 1. 开奖时间行与右侧状态角标 (1:1 朵朵) -->
+  <view class="lottery-row">
+    <view class="lottery-row-left flex-center">
+      <text class="lottery-label font-bold">开奖时间：</text>
+      <text class="lottery-val">{{formattedDrawTime}}</text>
+    </view>
+    <view class="lottery-badge {{isEnd ? 'badge-ended' : (hasJoin ? 'badge-waiting' : 'badge-unjoined')}}">
+      {{isEnd ? '已结束' : (hasJoin ? '待开奖' : '未参与')}}
+    </view>
+  </view>
+
+  <!-- 2. 抽奖条件行 (1:1 朵朵) -->
+  <view class="lottery-row">
+    <view class="lottery-row-left flex-center">
+      <text class="lottery-label font-bold">抽奖条件：</text>
+      <text class="lottery-val">评论本帖</text>
+    </view>
+  </view>
+
+  <!-- 3. 奖品行 (1:1 朵朵：奖　　品：对齐，份数靠右) -->
+  <view class="lottery-row lottery-prize-row">
+    <view class="lottery-row-left flex-center flex-1">
+      <text class="lottery-label font-bold">奖　　品：</text>
+      <text class="lottery-val flex-1 prize-title-text">{{lottery.prizeName || lottery.prize || '精美礼品'}}</text>
+    </view>
+    <text class="lottery-amount-val font-bold">{{lottery.prizeCount || 1}} 份</text>
+  </view>
+
+  <!-- 4. 居中操作按钮 (1:1 朵朵) -->
+  <view class="lottery-action-row">
+    <block wx:if="{{!isEnd}}">
+      <view 
+        catchtap="onJoinLotteryTap" 
+        class="lottery-action-btn {{hasJoin ? 'btn-cancel' : 'btn-join font-bold'}}"
+      >
+        {{hasJoin ? '取消参与抽奖' : '点此参与抽奖'}}
+      </view>
+    </block>
+    <block wx:else>
+      <view 
+        catchtap="onShowWinnersTap" 
+        class="lottery-action-btn btn-winners"
+      >
+        查看中奖名单 >
+      </view>
+    </block>
+  </view>
+
+  <!-- 5. 虚线分割线 (1:1 朵朵) -->
+  <view class="lottery-divide-line"></view>
+
+  <!-- 6. 抽奖说明 (1:1 朵朵纯文本段落与 @发帖人 高亮) -->
+  <view class="lottery-rules-section">
+    <view class="lottery-rules-title font-bold">抽奖说明：</view>
+    <view class="lottery-rules-text">中奖用户将从所有评论本帖的用户中随机抽取。</view>
+    <view class="lottery-rules-text">本次抽奖由发帖人<text class="lottery-author-link">@{{authorName || '发帖人'}}</text>发起，并承诺活动真实有效。</view>
+    <view class="lottery-rules-text">梅院黑市平台不对奖品的最终发放负责。</view>
+    <view class="lottery-rules-text">开奖后中奖名单将在本页公布。</view>
+    <view class="lottery-rules-text">若发生拒绝发放奖品等行为，经举证查实后，平台会对当事账户处罚乃至封号。</view>
+  </view>
+</view>
+
+<!-- 中奖名单半屏弹窗 (1:1 朵朵中奖公示) -->
+<view class="winners-modal-mask" wx:if="{{showWinnersModal}}" catchtouchmove="preventTouchMove" catchtap="onCloseWinnersTap">
+  <view class="winners-modal-content" catchtap="stopBubble">
+    <view class="winners-modal-header">
+      <view class="winners-modal-icon">🎉</view>
+      <text class="winners-modal-title">中奖名单公布</text>
+      <text class="winners-modal-subtitle">恭喜以下幸运同学中奖！请私信发帖人凭凭证领取奖品</text>
+    </view>
+
+    <scroll-view scroll-y class="winners-scroll-list">
+      <block wx:if="{{winners && winners.length > 0}}">
+        <view class="winner-user-item" wx:for="{{winners}}" wx:key="userId">
+          <image class="winner-avatar" src="{{item.userphoto || '/images/message/touxiang1.png'}}" mode="aspectFill" />
+          <view class="winner-info">
+            <text class="winner-name">{{item.username || '校园同学'}}</text>
+            <text class="winner-prize">获得：{{lottery.prizeName || lottery.prize || '精美礼品'}}</text>
+          </view>
+          <view class="winner-tag">幸运儿</view>
+        </view>
+      </block>
+      <block wx:else>
+        <view class="winner-empty">本次抽奖暂无有效符合条件的中奖者</view>
+      </block>
+    </scroll-view>
+
+    <view class="winners-modal-footer">
+      <button class="winners-confirm-btn" catchtap="onCloseWinnersTap">我知道了</button>
+    </view>
+  </view>
+</view>

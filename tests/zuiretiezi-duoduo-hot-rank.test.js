@@ -68,10 +68,15 @@ test('zuiretiezi.wxss 样式必须符合 1:1 视觉属性', () => {
   assert.ok(content.includes('.topic-badge'), '必须定义飘带徽章')
   assert.ok(content.includes('clip-path'), '飘带徽章必须有缺口裁切')
   assert.ok(content.includes('.fab-container'), '必须定义首页同款伸缩胶囊')
+  assert.ok(content.includes('background-color: var(--color-primary, var(--ui-primary, #384f8f))'), '悬浮胶囊必须为纯色且跟随系统主题色')
+  assert.ok(!/\.fab-container\s*\{[^}]*linear-gradient/.test(content), '悬浮胶囊不得使用渐变色')
   assert.ok(content.includes('.fab-expanded'), '必须定义展开态高度')
   assert.ok(content.includes('.fab-collapsed'), '必须定义收缩态高度')
   assert.ok(content.includes('border-radius: 50rpx'), '搜索按钮必须是大圆角胶囊')
   assert.ok(!content.includes('translateX(180rpx)'), '禁止向右平移导致文字被边缘截断')
+  assert.ok(content.includes('.time-machine-bar'), '必须定义时光机横条')
+  assert.ok(content.includes('color: var(--ui-primary, var(--color-primary, #384f8f))'), '时光机文案必须使用品牌主色变量，禁止白底白字')
+  assert.ok(!content.includes('.time-machine-text {\n  font-size: 26rpx;\n  font-weight: 600;\n  color: var(--color-primary-text'), '时光机文案不得误用 --color-primary-text')
 })
 
 // 3. 逻辑链路测试：zuiretiezi.js 一站式数据加载、锚点滚动、悬浮胶囊动效及详情跳转

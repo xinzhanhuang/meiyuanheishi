@@ -319,13 +319,28 @@ page {
 }
 
 /* 加载中与无结果状态 */
-.loading-state,
+.loading-state {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  padding: 80rpx 0;
+  background-color: #ffffff;
+  border-top: 1rpx solid #eeeeee;
+  border-bottom: 1rpx solid #eeeeee;
+}
+
 .empty-state {
   padding: 80rpx 0;
   text-align: center;
   background-color: #ffffff;
   border-top: 1rpx solid #eeeeee;
   border-bottom: 1rpx solid #eeeeee;
+}
+
+.loading-img {
+  width: 36rpx;
+  height: 36rpx;
+  display: block;
 }
 
 .loading-text,
@@ -348,6 +363,8 @@ page {
   display: flex;
   align-items: center;
   justify-content: center;
+  padding-bottom: 20vh; /* 居中弹窗整体中心对齐屏幕 40% 高度 */
+  box-sizing: border-box;
 }
 
 .popup-container {

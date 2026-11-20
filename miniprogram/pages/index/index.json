@@ -6,7 +6,8 @@
     "custom-modal": "/components/custom-modal/custom-modal",
     "post-moderation-modal": "/components/post-moderation-modal/post-moderation-modal",
     "post-more-modal": "/components/post-more-modal/post-more-modal",
-    "words-splash": "/components/words-splash/words-splash"
+    "words-splash": "/components/words-splash/words-splash",
+    "subscribe-back": "/components/subscribe-back/subscribe-back"
   },
   "enablePullDownRefresh": true,
   "onReachBottomDistance": 900,

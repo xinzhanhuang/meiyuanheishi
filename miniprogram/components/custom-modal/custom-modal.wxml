@@ -20,6 +20,15 @@
 
       <view class="custom-dialog-body">
         <text class="custom-dialog-content" wx:if="{{content}}" user-select="true">{{content}}</text>
+        <!-- 图片/二维码展示模式 (用于群聊二维码、图片预览等场景) -->
+        <view class="custom-dialog-image-wrapper" wx:if="{{imageUrl}}">
+          <image 
+            class="custom-dialog-image" 
+            src="{{imageUrl}}" 
+            mode="widthFix" 
+            show-menu-by-longpress="true"
+          />
+        </view>
         <!-- 可编辑输入模式 (用于理由输入等场景) -->
         <view class="custom-dialog-input-wrapper" wx:if="{{editable}}">
           <input 
@@ -98,21 +107,30 @@
     class="custom-drawer-container {{animateShow ? 'drawer-show' : ''}}" 
     wx:elif="{{mode === 'drawer'}}" 
     catchtap="noop">
-    <view class="custom-drawer-panel">
-      <!-- 顶部拉手条 -->
+    <view class="custom-drawer-panel {{!title && !content && imageUrl ? 'panel-pure-image' : ''}}" catchtap="noop">
+      <!-- 顶部拉手条 (小横杠) -->
       <view class="sheet-drag-handle"></view>
 
-      <view class="custom-drawer-header">
-        <view class="drawer-header-left">
+      <view class="custom-drawer-header" wx:if="{{title || showClose}}">
+        <view class="drawer-header-left" wx:if="{{title}}">
           <text class="custom-drawer-title">{{title}}</text>
         </view>
-        <view class="drawer-header-right" bindtap="onCancel" hover-class="btn-hover-opacity">
+        <view class="drawer-header-right" bindtap="onCancel" hover-class="btn-hover-opacity" wx:if="{{showClose}}">
           <text class="custom-drawer-close">✕</text>
         </view>
       </view>
 
-      <scroll-view class="custom-drawer-body" scroll-y="true">
+      <scroll-view class="custom-drawer-body {{!title && !content && imageUrl ? 'drawer-body-pure-image' : ''}}" scroll-y="{{!imageUrl}}">
         <text class="custom-drawer-content" wx:if="{{content}}">{{content}}</text>
+        <!-- 图片/二维码展示模式 (用于纯净半屏二维码展示等场景) -->
+        <view class="custom-drawer-image-wrapper" wx:if="{{imageUrl}}">
+          <image 
+            class="custom-drawer-image" 
+            src="{{imageUrl}}" 
+            mode="widthFix" 
+            show-menu-by-longpress="true"
+          />
+        </view>
         <slot></slot>
       </scroll-view>
 

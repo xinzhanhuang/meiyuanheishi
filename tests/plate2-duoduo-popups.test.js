@@ -19,50 +19,57 @@ global.wx = {
 }
 
 const plate2Wxml = fs.readFileSync(path.join(__dirname, '../miniprogram/pages/plate2/plate2.wxml'), 'utf8')
+const plate2Json = JSON.parse(fs.readFileSync(path.join(__dirname, '../miniprogram/pages/plate2/plate2.json'), 'utf8'))
+const compWxml = fs.readFileSync(path.join(__dirname, '../miniprogram/components/post-more-modal/post-more-modal.wxml'), 'utf8')
+const compWxss = fs.readFileSync(path.join(__dirname, '../miniprogram/components/post-more-modal/post-more-modal.wxss'), 'utf8')
 const plate2Wxss = fs.readFileSync(path.join(__dirname, '../miniprogram/pages/plate2/plate2.wxss'), 'utf8')
 const managementMethods = require('../miniprogram/utils/plate2-management')
 
-test('1. plate2.wxml contains duoduo style top-right dots trigger and two-level popups', () => {
+test('1. plate2 复用统一 post-more-modal 组件，包含顶部触发与完整事件闭环', () => {
   // Top right trigger
   assert.ok(plate2Wxml.includes('post-top-more-btn'), 'Should render top right more button')
   assert.ok(plate2Wxml.includes('post-top-more-dots'), 'Should display ··· dots icon')
 
-  // Level 1 popup: Post operations
-  assert.ok(plate2Wxml.includes('more-operate-mask'), 'Should render level 1 mask')
-  assert.ok(plate2Wxml.includes('bindtap="closeAllPopups"'), 'Mask click should close level 1 popup')
-  assert.ok(plate2Wxml.includes('more-operate-panel'), 'Should render level 1 panel')
-  assert.ok(plate2Wxml.includes('catchtap="preventBubble"'), 'Panel must catchtap to prevent bubble closure')
-  assert.ok(plate2Wxml.includes('帖子操作'), 'Level 1 title should be 帖子操作')
-  assert.ok(!plate2Wxml.includes('more-operate-close'), 'Level 1 popup must NOT have close X icon')
-  assert.ok(!plate2Wxml.includes('more-operate-cancel-btn'), 'Level 1 popup must NOT have cancel button')
-  assert.ok(plate2Wxml.includes('more-operate-grid'), 'Should use 2-column grid layout')
+  // plate2.json 必须注册 post-more-modal 组件
+  assert.strictEqual(plate2Json.usingComponents['post-more-modal'], '/components/post-more-modal/post-more-modal', 'plate2 必须注册 post-more-modal 组件')
 
-  // First row: share to friend and share to timeline
-  assert.ok(plate2Wxml.includes('转发给好友'), 'First row should provide 转发给好友 button')
-  assert.ok(plate2Wxml.includes('open-type="share"'), '转发给好友 should use native button open-type="share"')
-  assert.ok(plate2Wxml.includes('handleMenuShareFriend'), '转发给好友 should bind handleMenuShareFriend')
-  assert.ok(plate2Wxml.includes('转发到朋友圈'), 'First row should provide 转发到朋友圈 button')
-  assert.ok(plate2Wxml.includes('handleMenuShareTimeline'), '转发到朋友圈 should bind handleMenuShareTimeline')
+  // plate2.wxml 挂载 post-more-modal 组件
+  assert.ok(plate2Wxml.includes('<post-more-modal'), 'plate2.wxml 必须挂载 post-more-modal 组件')
+  assert.ok(plate2Wxml.includes('show="{{show}}"'), '必须绑定 show')
+  assert.ok(plate2Wxml.includes('post="{{ss_xx}}"'), '必须绑定 post')
+  assert.ok(plate2Wxml.includes('is-owner="{{ss_xx.isOwner || isOwner || ss_xx.isMine}}"'), '必须绑定 is-owner 权限')
 
-  // Four business actions: edit, status, report, hide post
-  assert.ok(plate2Wxml.includes('handleMenuEdit'), 'Should provide content edit action')
-  assert.ok(plate2Wxml.includes('handleMenuStatus'), 'Should provide status edit action')
-  assert.ok(plate2Wxml.includes('wx:if="{{ss_xx.isOwner || isOwner || ss_xx.isMine}}" class="more-operate-card" bindtap="handleMenuEdit"'), 'Edit card must be visible only to post owner')
-  assert.ok(plate2Wxml.includes('wx:if="{{ss_xx.isOwner || isOwner || ss_xx.isMine}}" class="more-operate-card" bindtap="handleMenuStatus"'), 'Status card must be visible only to post owner')
-  assert.ok(!plate2Wxml.includes('hostModerationRole || hostMenuAction || isAdmin'), 'Edit and status cards must not be exposed to non-owner hosts or admins')
-  assert.ok(plate2Wxml.includes('openReportPopup'), 'Should provide report action')
-  assert.ok(plate2Wxml.includes('handleMenuHostAction'), 'Should provide host moderation hide post action')
-  assert.ok(!plate2Wxml.includes('handleMenuToggleFavorite'), 'Level 1 popup should not contain favorites toggle card')
+  // 事件绑定与闭环
+  for (const binding of [
+    'bind:close="closeAllPopups"',
+    'bind:sharefriend="handleMenuShareFriend"',
+    'bind:sharetimeline="handleMenuShareTimeline"',
+    'bind:edit="handleMenuEdit"',
+    'bind:status="handleMenuStatus"',
+    'bind:hostaction="handleMenuHostAction"',
+    'bind:hostpin="handleHostPinAction"',
+    'bind:openreport="openReportPopup"',
+    'bind:closereport="closeReportDialog"',
+    'bind:togglereport="toggleReportReason"',
+    'bind:submitreport="submitReport"'
+  ]) {
+    assert.ok(plate2Wxml.includes(binding), `plate2 必须绑定 ${binding}`)
+  }
 
-  // Level 2 popup: Report reasons with header submit button and multi-select checkboxes
-  assert.ok(plate2Wxml.includes('report-dialog-mask'), 'Should render level 2 report mask')
-  assert.ok(plate2Wxml.includes('bindtap="closeReportDialog"'), 'Mask click should close report dialog')
-  assert.ok(plate2Wxml.includes('report-dialog-panel'), 'Should render level 2 report panel')
-  assert.ok(plate2Wxml.includes('举报原因'), 'Level 2 title should be 举报原因')
-  assert.ok(plate2Wxml.includes('report-header-submit-btn'), 'Submit button should be placed in header')
-  assert.ok(!plate2Wxml.includes('report-dialog-close'), 'Level 2 popup must NOT have close X icon')
-  assert.ok(plate2Wxml.includes('report-reasons-list'), 'Should render report reasons list')
-  assert.ok(plate2Wxml.includes('report-check-box'), 'Should render multi-select checkboxes')
+  // 帖子操作一级面板不再内联，完全交由组件托管
+  assert.doesNotMatch(plate2Wxml, /class=['"]more-operate-panel/, 'plate2 不应再保留内联帖子一级操作弹窗')
+
+  // 组件自身具备朵朵规范的 2 列网格与图标
+  assert.ok(compWxml.includes('more-operate-grid'), '组件应使用 2-column grid layout')
+  assert.ok(compWxml.includes('icon_share_friend.svg'), '转发给好友应使用细线条 SVG 图标')
+  assert.ok(compWxml.includes('icon_share_timeline.svg'), '转发到朋友圈应使用细线条 SVG 图标')
+  assert.ok(compWxml.includes('icon_edit.svg'), '内容修改应使用细线条 SVG 图标')
+  assert.ok(compWxml.includes('icon_delete.svg'), '状态修改应使用细线条 SVG 图标')
+  assert.ok(compWxml.includes('icon_report.svg'), '举报应使用细线条 SVG 图标')
+  assert.ok(compWxml.includes('icon_pin.svg'), '置顶应使用细线条 SVG 图标')
+
+  // 管理员删评联动禁言弹窗保留专用
+  assert.ok(plate2Wxml.includes("reportDialogMode === 'moderate_delete_comment'"), '删评联动禁言应使用专用弹窗分支')
 
   // Segmented control and bottom spacer
   assert.ok(plate2Wxml.includes('comment-sort-segmented'), 'Should use capsule segmented control for comment sort')

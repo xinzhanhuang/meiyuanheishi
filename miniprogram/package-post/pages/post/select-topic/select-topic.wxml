@@ -19,6 +19,9 @@
           bindtap="onSelectTopic" 
           data-topic="{{topic}}"
           data-group="{{group}}">
+          <view class="topic-logo-wrapper" style="background-color: {{topic.bg || '#F5F6F8'}};">
+            <text class="topic-logo-emoji">{{topic.emoji || '📌'}}</text>
+          </view>
           <text class="topic-name">{{topic.name}}</text>
         </view>
         <!-- 奇数补位占位格，保证双列完美对齐（同朵朵原版） -->

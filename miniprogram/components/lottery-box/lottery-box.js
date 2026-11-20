@@ -1,0 +1,192 @@
+const app = getApp()
+const { callCloudFunction } = require('../../utils/cloud-call')
+
+function formatDateTime(timestamp) {
+  if (!timestamp) return '近期'
+  const date = new Date(Number(timestamp))
+  if (isNaN(date.getTime())) return '近期'
+  const y = date.getFullYear()
+  const m = String(date.getMonth() + 1).padStart(2, '0')
+  const d = String(date.getDate()).padStart(2, '0')
+  const hh = String(date.getHours()).padStart(2, '0')
+  const mm = String(date.getMinutes()).padStart(2, '0')
+  const ss = String(date.getSeconds()).padStart(2, '0')
+  return `${y}-${m}-${d} ${hh}:${mm}:${ss}`
+}
+
+Component({
+  properties: {
+    lottery: {
+      type: Object,
+      value: null,
+      observer: function (newVal) {
+        if (newVal) {
+          this.initLotteryState(newVal)
+        }
+      }
+    },
+    postId: {
+      type: String,
+      value: ''
+    },
+    authorId: {
+      type: String,
+      value: ''
+    },
+    authorName: {
+      type: String,
+      value: ''
+    },
+    isAuthor: {
+      type: Boolean,
+      value: false
+    }
+  },
+
+  data: {
+    hasJoin: false,
+    formattedDrawTime: '',
+    isEnd: false,
+    winners: [],
+    loading: false,
+    showWinnersModal: false
+  },
+
+  lifetimes: {
+    attached() {
+      if (this.data.lottery) {
+        this.initLotteryState(this.data.lottery)
+      }
+    }
+  },
+
+  methods: {
+    initLotteryState(lottery) {
+      if (!lottery) return
+      const currentUserId = (app.userInfo && app.userInfo.userId) || ''
+      const joinList = Array.isArray(lottery.joinUserIds) ? lottery.joinUserIds : []
+      const hasJoin = Boolean(currentUserId && joinList.includes(currentUserId))
+      const isEnd = Boolean(lottery.isEnd)
+      const winners = Array.isArray(lottery.winners) ? lottery.winners : []
+      const formattedDrawTime = formatDateTime(lottery.drawTime)
+
+      this.setData({
+        hasJoin,
+        isEnd,
+        winners,
+        formattedDrawTime
+      })
+
+      // 惰性检测：如果到了开奖时间且尚未开奖，自动触发一次开奖
+      if (!isEnd && lottery.drawTime && Date.now() >= lottery.drawTime) {
+        this.triggerAutoDraw()
+      }
+    },
+
+    // 评论发表成功后自动加入抽奖 (朵朵 1:1 joinLotteryAfterComment)
+    async autoJoinAfterComment() {
+      if (this.data.isEnd || this.data.hasJoin) return
+      const currentUserId = (app.userInfo && app.userInfo.userId) || ''
+      if (this.data.authorId && currentUserId && this.data.authorId === currentUserId) return
+
+      try {
+        const res = await callCloudFunction('getPublicContent', {
+          action: 'joinLottery',
+          postId: this.data.postId,
+          op: 'join'
+        })
+        if (res && res.success && res.hasJoin) {
+          this.setData({ hasJoin: true })
+          wx.showToast({ title: '已自动参与抽奖', icon: 'success' })
+          this.triggerEvent('lotteryChange', { hasJoin: true })
+        }
+      } catch (e) {
+        console.warn('autoJoinAfterComment error:', e)
+      }
+    },
+
+    // 参与 / 取消抽奖
+    async onJoinLotteryTap() {
+      if (this.data.loading) return
+      if (this.data.isEnd) {
+        wx.showToast({ title: '抽奖已开奖', icon: 'none' })
+        return
+      }
+
+      const currentUserId = (app.userInfo && app.userInfo.userId) || ''
+      if (this.data.authorId && currentUserId && this.data.authorId === currentUserId) {
+        wx.showToast({ title: '发起人不可参与自己的抽奖哦', icon: 'none' })
+        return
+      }
+
+      const op = this.data.hasJoin ? 'cancel' : 'join'
+      this.setData({ loading: true })
+
+      try {
+        const res = await callCloudFunction('getPublicContent', {
+          action: 'joinLottery',
+          postId: this.data.postId,
+          op
+        })
+
+        if (res && res.success) {
+          const nextJoin = Boolean(res.hasJoin)
+          this.setData({ hasJoin: nextJoin })
+          wx.showToast({
+            title: nextJoin ? '参与抽奖成功' : '已取消抽奖',
+            icon: 'success'
+          })
+          this.triggerEvent('lotteryChange', { hasJoin: nextJoin })
+        } else if (res && res.errCode === 'NOT_COMMENTED') {
+          wx.showModal({
+            title: '提示',
+            content: '本帖为评论抽奖，请先在下方评论区发表任意有效留言后，再点击参与抽奖哦~',
+            showCancel: false,
+            confirmText: '我知道了',
+            confirmColor: '#384f8f'
+          })
+        } else {
+          wx.showToast({
+            title: (res && res.message) || '操作失败，请重试',
+            icon: 'none'
+          })
+        }
+      } catch (err) {
+        console.error('joinLottery failed:', err)
+        wx.showToast({ title: '网络异常，请稍后重试', icon: 'none' })
+      } finally {
+        this.setData({ loading: false })
+      }
+    },
+
+    // 自动到期开奖
+    async triggerAutoDraw() {
+      try {
+        const res = await callCloudFunction('getPublicContent', {
+          action: 'drawLottery',
+          postId: this.data.postId
+        })
+        if (res && res.success && res.isEnd) {
+          this.setData({
+            isEnd: true,
+            winners: res.winners || []
+          })
+          this.triggerEvent('lotteryEnded', { winners: res.winners || [] })
+        }
+      } catch (e) {
+        console.warn('triggerAutoDraw error:', e)
+      }
+    },
+
+    onShowWinnersTap() {
+      this.setData({ showWinnersModal: true })
+    },
+
+    onCloseWinnersTap() {
+      this.setData({ showWinnersModal: false })
+    },
+
+    preventTouchMove() {},
+    stopBubble() {}
+  }
+})

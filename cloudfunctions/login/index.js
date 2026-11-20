@@ -95,7 +95,6 @@ const USER_ACTIONS = new Set([
   'getCurrentUser',
   'getUserUpdates',
   'getSelfContact',
-  'getClientConfig',
   'getMainSchool',
   'setMainSchool',
   'updateProfile',
@@ -162,15 +161,6 @@ function userUpdatesView(user) {
   const view = {}
   for (const key of ['_id', 'userId', 'homeSchoolId', 'schoolId', 'registrationCompleted', 'allow', 'online', 'msgnb', 'message', 'dzmessage', 'userinfo', 'masks', 'mbti', 'hometown', 'gender', 'isCampusVerified', 'campusAuthStatus', 'showPersonalInfo', 'showIdOnProfile']) {
     if (Object.prototype.hasOwnProperty.call(full, key)) view[key] = full[key]
-  }
-  return view
-}
-
-function configView(config) {
-  const system = config && config.system || {}
-  const view = { system: {} }
-  for (const key of ['about', 'tpcheck', 'ADcheck', 'lunbotu', 'lunbotutool']) {
-    if (Object.prototype.hasOwnProperty.call(system, key)) view.system[key] = system[key]
   }
   return view
 }
@@ -253,16 +243,11 @@ async function handleUserAction(event, openid) {
     }
     return { success: true, action: event.action, user: view }
   }
-  if (['getClientConfig', 'getSelfContact', 'getPublicProfile', 'getUserPublicPosts', 'getMyFavorites', 'getMyFavoritesCount', 'recordProfileVisit'].includes(event.action) && !user) user = await createUser(openid)
+  if (['getSelfContact', 'getPublicProfile', 'getUserPublicPosts', 'getMyFavorites', 'getMyFavoritesCount', 'recordProfileVisit'].includes(event.action) && !user) user = await createUser(openid)
   if (!user) return { success: false, errCode: 'USER_NOT_FOUND' }
 
   if (event.action === 'getSelfContact') {
     return { success: true, action: event.action, phone: user.phone || '' }
-  }
-  if (event.action === 'getClientConfig') {
-    const result = await db.collection('system').doc('system01').get()
-    const config = configView(result.data || {})
-    return { success: true, action: event.action, config }
   }
 
   if (event.action === 'getMainSchool') {
@@ -397,7 +382,7 @@ async function handleUserAction(event, openid) {
     const profile = event.profile || {}
     const data = {}
     let registrationSchoolId = ''
-    if (typeof profile.username === 'string') data['userinfo.username'] = profile.username.slice(0, 30)
+    if (typeof profile.username === 'string') data['userinfo.username'] = profile.username.trim().slice(0, 10)
     if (Array.isArray(profile.zhuanye)) {
       data['userinfo.zhuanye'] = profile.zhuanye
       data.zhuanye = profile.zhuanye
@@ -686,7 +671,7 @@ async function handleUserAction(event, openid) {
     if (currentMasks.length >= 2) {
       return { success: false, errCode: 'MASK_LIMIT_REACHED', errMsg: '最多只能创建2个马甲' }
     }
-    const nickname = typeof event.nickname === 'string' ? event.nickname.trim().slice(0, 20) : ''
+    const nickname = typeof event.nickname === 'string' ? event.nickname.trim().slice(0, 10) : ''
     if (!nickname) {
       return { success: false, errCode: 'INVALID_ARGUMENT', errMsg: '请填写马甲昵称' }
     }
@@ -719,7 +704,7 @@ async function handleUserAction(event, openid) {
     const index = currentMasks.findIndex(m => m.identityId === identityId)
     if (index === -1) return { success: false, errCode: 'MASK_NOT_FOUND', errMsg: '马甲不存在' }
     const nickname = typeof event.nickname === 'string' && event.nickname.trim()
-      ? event.nickname.trim().slice(0, 20)
+      ? event.nickname.trim().slice(0, 10)
       : currentMasks[index].nickname
     const avatar = typeof event.avatar === 'string' && event.avatar.trim()
       ? event.avatar.trim().slice(0, 2048)
@@ -775,6 +760,16 @@ async function handleUserAction(event, openid) {
             if (sData.aiAutoPost && sData.aiAutoPost.roles && sData.aiAutoPost.roles[roleId]) {
               role = sData.aiAutoPost.roles[roleId]
             }
+          }
+        } catch (_) {}
+      }
+
+      if (!role) {
+        try {
+          const gRes = await db.collection('ai_auto_post_state').doc('global_ai_roles').get()
+          const gData = (gRes && gRes.data) || null
+          if (gData && gData.roles && gData.roles[roleId]) {
+            role = gData.roles[roleId]
           }
         } catch (_) {}
       }
@@ -1429,4 +1424,4 @@ exports.main = async (event, context) => {
   }
 }
 
-exports._private = { publicUserView, userUpdatesView, configView }
+exports._private = { publicUserView, userUpdatesView }

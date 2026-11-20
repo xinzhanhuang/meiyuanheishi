@@ -24,15 +24,26 @@ Page({
     sectionGroupName: '',
     sectionGroupColor: '',
     sectionDesc: '',
+    sectionCollapsedDesc: '',
+    sectionIntroduction: '',
+    sectionWarning: '',
+    sectionHint: '',
+    sectionSubCategories: [],
+    currentSubCategory: '全部',
     isDescExpanded: false,
     plateMeta: {},
     postCountDisplay: '',
     isListLoading: false,
+    movehight: 667,
+    movehight2: 567,
     fabReady: false,
-    fabX: 0,
+    fabX: 310,
     isNavSticky: false,
     menuTop: 0,
-    menuHeight: 32
+    menuHeight: 32,
+    menuWidth: 87,
+    menuMargin: 10,
+    showBackHome: false
   },
   // 顶部沉浸式导航栏：返回
   onNavBack() {
@@ -49,12 +60,23 @@ Page({
     }
   },
 
+  // 顶部搜索胶囊点击：跳转统一搜索页 plate4
+  onTapSearch() {
+    wx.navigateTo({
+      url: '/pages/plate4/plate4'
+    })
+  },
+
   // 展开/收起板块简介详情
   toggleDescExpand() {
     this.setData({
       isDescExpanded: !this.data.isDescExpanded
     })
   },
+
+  // 阻止冒泡与背景滑动
+  preventBubble() {},
+  preventTouchMove() {},
 
   // 切换热门/最新 Tab
   onSelectTab(e) {
@@ -70,82 +92,31 @@ Page({
     this.jiazai(true)
   },
 
-
-  // 搜索
-  search(e) {
-
-    var searchcache = this.data.searchcache
-
-    if (searchcache == "") {
-      var searchcache = this.data.ss_xx
+  // 朵朵 1:1 切换二级子分类胶囊 (全部 / 闲置 / 讨论 / 求购)
+  onSelectSubCategory(e) {
+    const sub = (e.currentTarget.dataset && e.currentTarget.dataset.sub) || '全部'
+    if (this.data.currentSubCategory === sub) return
+    if (typeof wx.vibrateShort === 'function') {
+      try {
+        wx.vibrateShort({ type: 'light' })
+      } catch (_) {}
     }
-
-    // 查询值
-    var text = e.detail.value
     this.setData({
-      shuaxin: e.detail.value,
-      search: e.detail.value
+      currentSubCategory: sub,
+      ss_xx: [],
+      kong: false,
+      isListLoading: true
     })
-    if (text == "") {
-      wx.showToast({
-        title: '不能为空',
-        icon: "none",
-      })
-      return
-    }
-
-    var yizhou = 0
-    /////////////////
-    wx.showLoading({
-      title: '搜索中',
-      mask: true
-    })
-    contentListService.queryPosts({ scope: 'boardSearch', board: this.data.choosetitle,
-      keyword: text, sort: 'time', since: yizhou, skip: 0, limit: 20 }).then(async (res) => {
-      wx.hideLoading({})
-      var xx = await this.love(res.data)
-      if (xx.length > 0) {
-        this.setData({
-          ss_xx: xx,
-          kong: true
-        })
-
-        wx.showToast({
-          title: '搜索完毕',
-          icon: "none"
-        })
-      } else {
-        this.setData({
-          // ss_xx:searchcache,
-
-        })
-
-        wx.showToast({
-          title: '啥也没有',
-          icon: "none"
-
-        })
-
-      }
-
-
-
-    })
-    //这个查询就是查询all表中 字段为name中 like你传的值的所有数据
-    //后面的$options:'i' 代表这个like的条件不区分大小写
-    //这个模糊查询基本够用了;
-
+    this.jiazai(true)
   },
-  //刷新！！！！！！！！！！
+
+  // 刷新列表
   shuaxin() {
     this.setData({
-      shuaxin: "",
-      search: "",
       kong: false,
       ss_xx: []
     })
-    var shuaxin = true
-    this.jiazai(shuaxin)
+    this.jiazai(true)
   },
   // 获取滚动条当前位置，控制导航栏吸顶
   onPageScroll: function (e) {
@@ -164,6 +135,7 @@ Page({
     const { top, width, height, right, left } = menuButtonInfo
     const { statusBarHeight, windowWidth, screenWidth } = systeminfo
     const actualScreenWidth = screenWidth || windowWidth || 375
+    const menuMargin = actualScreenWidth - right
     const menuLeftGap = actualScreenWidth - (left || (right - width))
 
     this.setData({
@@ -172,7 +144,13 @@ Page({
       searchHeight: height,  // 与胶囊按钮严格同高
       menuTop: top,
       menuHeight: height,
-      menuLeftGap: menuLeftGap > 0 ? menuLeftGap : (width + 20)
+      menuWidth: width || 87,
+      menuMargin: menuMargin > 0 ? menuMargin : 10,
+      menuLeftGap: menuLeftGap > 0 ? menuLeftGap : (width + 20),
+      showBackHome: getCurrentPages().length === 1,
+      movehight: systeminfo.windowHeight,
+      movehight2: systeminfo.windowHeight - 100,
+      fabX: Math.max(0, Math.round(systeminfo.windowWidth * 620 / 750))
     })
 
 
@@ -230,10 +208,18 @@ Page({
     let sectionGroupName = ''
     let sectionGroupColor = ''
     let sectionDesc = ''
+    let sectionIntroduction = ''
+    let sectionWarning = ''
+    let sectionHint = ''
+    let sectionSubCategories = []
     if (matchedMeta) {
       sectionGroupName = matchedMeta.groupName || '校园板块'
       sectionGroupColor = matchedMeta.groupColor || ''
-      sectionDesc = matchedMeta.desc || ''
+      sectionDesc = matchedMeta.desc || matchedMeta.subTitle || ''
+      sectionIntroduction = matchedMeta.introduction || matchedMeta.desc || ''
+      sectionWarning = matchedMeta.warning || ''
+      sectionHint = matchedMeta.hint || ''
+      sectionSubCategories = matchedMeta.subCategories || []
     }
 
     // 板块专属图标与纯色主题色彩系统 (1:1 对齐朵朵 7 大核心纯色调色板：暖金橙黄、珊瑚粉红、科技湖蓝、薄荷青碧、翡翠青绿、梦幻罗兰、极简石墨)
@@ -285,6 +271,8 @@ Page({
       badge: sectionGroupName || '话题'
     }
     const plateMeta = plateHeroMetaMap[choosetitle] || defaultMeta
+    const rawCollapsed = (sectionDesc || (sectionIntroduction ? sectionIntroduction.split('\n')[0] : '') || '买卖、求购和讨论校园闲置与生活动态...').trim()
+    const sectionCollapsedDesc = rawCollapsed.endsWith('...') ? rawCollapsed : `${rawCollapsed}...`
 
     this.setData({
       choosetitle: String(choosetitle),
@@ -292,6 +280,12 @@ Page({
       sectionGroupName,
       sectionGroupColor,
       sectionDesc,
+      sectionCollapsedDesc,
+      sectionIntroduction,
+      sectionWarning,
+      sectionHint,
+      sectionSubCategories,
+      currentSubCategory: '全部',
       subPills: [],
       plateMeta,
       postCountDisplay: '',
@@ -327,6 +321,7 @@ Page({
     const queryOptions = {
       scope: 'board',
       board: this.data.choosetitle,
+      subTopic: (this.data.currentSubCategory && this.data.currentSubCategory !== '全部') ? this.data.currentSubCategory : '',
       sort: zuixinorzuire === 'time' ? 'time' : 'likes',
       since: yizhou,
       skip: head,
@@ -484,13 +479,8 @@ Page({
   async love(e) {
     var l = e.length
     for (var i = 0; i < l; i++) {
-      var yn = typeof e[i].love === 'boolean' ? (e[i].love ? 0 : -1)
-        : (e[i].ss_xx.dianzanid || []).indexOf(app.userInfo.userId)
-      if (yn == -1) {
-        e[i].love = false
-      } else {
-        e[i].love = true
-      }
+      if (!e[i] || !e[i].ss_xx || typeof e[i].ss_xx !== 'object') continue
+      e[i].love = Boolean(e[i].love || e[i].isLiked)
     }
     return e
   },
@@ -605,8 +595,10 @@ Page({
   // 引入统一的信息流交互能力 (点赞/收藏/马住/更多操作/举报/删除/置顶等)
   ...feedMethods,
 
-  onShareAppMessage: function () {
-    const post = this._lastSharePost
+  onShareAppMessage: function (res) {
+    const isBlockShare = res && res.from === 'button' && res.target && res.target.dataset && res.target.dataset.type === 'block'
+    const post = isBlockShare ? null : this._lastSharePost
+    this._lastSharePost = null
     if (post && post._id) {
       const nr = (post.ss_xx && (post.ss_xx.nr || (post.ss_xx.orderdetail && post.ss_xx.orderdetail.ordertitle))) || '校园动态与互助'
       const title = nr.length > 30 ? nr.substring(0, 30) + '...' : nr

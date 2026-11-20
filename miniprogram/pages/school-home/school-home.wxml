@@ -1,6 +1,8 @@
 <page-meta page-style="{{themeStyle}}" />
 <view class="page {{isDark ? 'theme-dark' : ''}}" style="{{themeStyle}}">
-  <view wx:if="{{loading}}" class="state">正在加载学校信息…</view>
+  <view wx:if="{{loading}}" class="loading-state">
+    <image class="loading-img" src="/images/loading2.gif" mode="aspectFit" />
+  </view>
   <view wx:elif="{{error}}" class="state">
     <view>{{error}}</view>
     <button size="mini" bindtap="loadSchool">重试</button>
@@ -19,10 +21,6 @@
         <text class="switch-pill-text">切换学校</text>
         <text class="switch-pill-arrow">›</text>
       </view>
-    </view>
-    <view class="card">
-      <view class="section-title">学校简介</view>
-      <view class="body">{{school.description || '学校简介暂未配置'}}</view>
     </view>
     <view class="card">
       <view class="section-title">学校公告</view>
@@ -52,9 +50,7 @@
       <view wx:elif="{{!hosts.length}}" class="empty-host-box">
         <view class="empty-host-title">本校主持人虚位以待</view>
         <view class="empty-host-desc">欢迎热心同学加入，协助营造良好的校园交流氛围！</view>
-        <button class="empty-apply-btn" bindtap="showApplyModal">申请加入主持人</button>
       </view>
-      <view wx:if="{{hostsKnown && !hasBigHost}}" class="empty empty-gap">大主持人岗位暂时空缺，由总部统一任命</view>
       <view wx:if="{{hosts.length}}" class="host-list">
         <view wx:for="{{hosts}}" wx:key="userId" class="host-item">
           <image class="host-avatar" src="{{item.userphoto || '/images/default_avatar.png'}}" mode="aspectFill" />
@@ -89,7 +85,7 @@
     <view wx:if="{{school.status === 'active'}}" class="card">
       <view class="section-title">校园社群</view>
       <view wx:if="{{!communityQrCode}}" class="empty">社群暂未开放</view>
-      <image wx:else class="community-code" src="{{communityQrCode}}" mode="widthFix" bindtap="previewCommunity" />
+      <image wx:else class="community-code" src="{{communityQrCode}}" mode="widthFix" show-menu-by-longpress="true" />
     </view>
     <view wx:if="{{school.status === 'preparing'}}" class="card preparing-panel">
       <view class="section-title">学校筹备中</view>
@@ -100,7 +96,7 @@
       <view class="body">· 参与校园运营筹备</view>
       <view class="section-subtitle">加入筹备群</view>
       <view wx:if="{{!communityQrCode}}" class="empty">筹备群暂未开放</view>
-      <image wx:else class="community-code" src="{{communityQrCode}}" mode="widthFix" bindtap="previewCommunity" />
+      <image wx:else class="community-code" src="{{communityQrCode}}" mode="widthFix" show-menu-by-longpress="true" />
       <view class="section-subtitle">联系工作人员</view>
       <view wx:if="{{!school.contact}}" class="empty">联系方式暂未开放</view>
       <view wx:else class="contact" bindtap="copySchoolContact">{{school.contact}}　点击复制</view>
@@ -131,7 +127,6 @@
       <view class="apply-sheet-dialog" catchtap="true">
         <view class="apply-sheet-header">
           <text class="apply-sheet-title">{{showApplyForm ? '申请加入本校主持人' : (myApplication.status === 'pending' ? '申请审核中' : (myApplication.status === 'approved' ? '已成为主持人' : (myApplication.status === 'talent' ? '已进入人才库' : '申请结果')))}}</text>
-          <text class="apply-sheet-close" bindtap="closeApplyModal">×</text>
         </view>
 
         <scroll-view scroll-y class="apply-sheet-body">
@@ -218,19 +213,31 @@
       </view>
     </view>
 
-    <!-- 公告详情弹窗 -->
-    <view wx:if="{{showAnnouncementModal}}" class="ui-modal-mask" bindtap="closeAnnouncementModal">
-      <view class="ui-modal-box announcement-modal-box" catchtap="true">
-        <view class="ui-modal-title announcement-modal-title">{{activeAnnouncement.title}}</view>
+    <!-- 公告详情半屏弹窗 (Bottom Sheet) -->
+    <view wx:if="{{showAnnouncementModal}}" class="apply-sheet-container" catchtouchmove="preventTouchMove">
+      <view class="apply-sheet-mask" bindtap="closeAnnouncementModal"></view>
+      <view class="apply-sheet-dialog" catchtap="true">
+        <view class="apply-sheet-header">
+          <text class="apply-sheet-title">{{activeAnnouncement.title || '校内公告'}}</text>
+        </view>
         <view class="announcement-modal-meta" wx:if="{{activeAnnouncement.publisher || activeAnnouncement.dateStr}}">
           <text class="announcement-modal-tag" wx:if="{{activeAnnouncement.publisher}}">{{activeAnnouncement.publisher}}</text>
           <text class="announcement-modal-time" wx:if="{{activeAnnouncement.dateStr}}">发布时间：{{activeAnnouncement.dateStr}}</text>
         </view>
-        <scroll-view scroll-y class="ui-modal-body announcement-modal-content">
+        <scroll-view scroll-y class="apply-sheet-body announcement-sheet-body">
           <text class="announcement-modal-text">{{activeAnnouncement.content}}</text>
+          <view class="announcement-modal-image-wrap" wx:if="{{activeAnnouncement.imageUrl}}">
+            <image 
+              class="announcement-modal-img" 
+              src="{{activeAnnouncement.imageUrl}}" 
+              mode="widthFix" 
+              show-menu-by-longpress="true"
+              bindtap="previewAnnouncementImage"
+            />
+          </view>
         </scroll-view>
-        <view class="ui-modal-actions">
-          <button class="ui-btn-primary modal-btn-full" bindtap="closeAnnouncementModal">我知道了</button>
+        <view class="apply-sheet-actions">
+          <button class="sheet-btn-primary" bindtap="closeAnnouncementModal">我知道了</button>
         </view>
       </view>
     </view>

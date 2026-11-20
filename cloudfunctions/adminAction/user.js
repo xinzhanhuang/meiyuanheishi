@@ -260,7 +260,12 @@ async function handleAppealsAction(event, actor, role, roleRecords, requestId, a
         where.schoolId = requestedSchoolId
       }
     }
-    const result = await db.collection('appeals').where(where).orderBy('createdAt', 'desc').limit(100).get()
+    const hasPagination = event.limit != null || event.skip != null
+    const limit = hasPagination ? Math.min(Math.max(Number(event.limit) || 20, 1), 100) : 100
+    const skip = Math.max(Number(event.skip) || 0, 0)
+    let query = db.collection('appeals').where(where).orderBy('createdAt', 'desc')
+    if (skip > 0) query = query.skip(skip)
+    const result = await query.limit(limit).get()
     const appeals = (result.data || []).map(safe)
     const postIds = appeals.map(a => a.postId).filter(Boolean)
     if (postIds.length) {

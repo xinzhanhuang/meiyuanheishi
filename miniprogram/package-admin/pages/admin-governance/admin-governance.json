@@ -3,6 +3,7 @@
   "navigationBarBackgroundColor": "#ffffff",
   "navigationBarTextStyle": "black",
   "enablePullDownRefresh": true,
+  "onReachBottomDistance": 150,
   "backgroundTextStyle": "dark",
   "usingComponents": {
     "admin-search-bar": "/components/admin-search-bar/admin-search-bar",

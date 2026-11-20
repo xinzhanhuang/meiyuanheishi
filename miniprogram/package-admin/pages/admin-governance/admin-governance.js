@@ -177,6 +177,18 @@ Page({
     })
   },
 
+  onReachBottom() {
+    if (this.data.loading || this.data.loadingMore) return
+    const { currentTab, reportSubTab } = this.data
+    if (currentTab === 0) {
+      if (typeof this.loadMorePosts === 'function') this.loadMorePosts()
+    } else if (currentTab === 1 && reportSubTab === 'ordinary') {
+      if (typeof this.loadMoreReports === 'function') this.loadMoreReports()
+    } else if (currentTab === 2) {
+      if (typeof this.loadMoreAppeals === 'function') this.loadMoreAppeals()
+    }
+  },
+
   /**
    * 检查权限与构建学校作用域
    */

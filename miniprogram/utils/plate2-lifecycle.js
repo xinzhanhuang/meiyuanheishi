@@ -2,6 +2,11 @@ const app = typeof getApp === 'function' ? getApp() : {}
 const utils = require('./util')
 const postService = require('../services/post-service')
 const referralService = require('../services/referral-service')
+const slotService = require('../services/slot-service')
+const placeholderModule = require('./plate2-comment-placeholder') || {}
+const getRandomCommentPlaceholder = typeof placeholderModule.getRandomCommentPlaceholder === 'function'
+  ? placeholderModule.getRandomCommentPlaceholder
+  : () => '留下你的评论吧'
 
 module.exports = {
 
@@ -107,7 +112,7 @@ module.exports = {
         replyContext
       };
     } else {
-      draftState.input = draftContent ? '修改草稿后发送...' : '留下你的评论吧';
+      draftState.input = draftContent ? '修改草稿后发送...' : getRandomCommentPlaceholder();
     }
 
     this.setData(draftState);
@@ -196,16 +201,12 @@ module.exports = {
     var heishiweixin = app.heishiweixin || '';
   }
 
-  // 使用 sort 方法和 Math.random 打乱数组顺序
+  // 分享携带的运营位或默认无广告（商业广告已全面升级至 Operation Slot System）
+  var bannerList2 = false;
   if ((options.fenxiang === 'true' || options.fenxiang === 'ture') && options.bannerList2) {
-    var bannerList2 = JSON.parse(decodeURIComponent(options.bannerList2));
-  } else {
-    var bannerList1 = app.bannerList2;
-    if (bannerList1) {
-      var bannerList2 = bannerList1.sort(() => Math.random() - 0.5);
-    } else {
-      var bannerList2 = false;
-    }
+    try {
+      bannerList2 = JSON.parse(decodeURIComponent(options.bannerList2));
+    } catch (_) {}
   }
 
   this.setData({
@@ -216,6 +217,31 @@ module.exports = {
     heishiweixin,
     msgnb: app.userInfo.msgnb,
   });
+
+  // 异步拉取多租户运营位投放体系 (Operation Slot System: post_detail_footer)
+  try {
+    const postSchoolId = target.schoolId || (app.getCurrentSchoolId && app.getCurrentSchoolId()) || '';
+    slotService.getSlots(postSchoolId, 'post_detail_footer').then(slots => {
+      if (Array.isArray(slots) && slots.length > 0) {
+        this.setData({ bannerList2: slots });
+      }
+    }).catch(() => {});
+  } catch (_) {}
+
+  // 静默预拉取本校官方社群二维码，防止冷启动时点击群聊因时序读取不到
+  try {
+    const postSchoolId = target.schoolId || (app && typeof app.getCurrentSchoolId === 'function' ? app.getCurrentSchoolId() : '') || '';
+    if (!this.data.heishiweixin && postSchoolId) {
+      const schoolService = require('../services/school-service');
+      if (typeof schoolService.getSchoolById === 'function') {
+        schoolService.getSchoolById(postSchoolId).then(sch => {
+          if (sch && sch.communityQrCode && !this.data.heishiweixin) {
+            this.setData({ heishiweixin: sch.communityQrCode });
+          }
+        }).catch(() => {});
+      }
+    }
+  } catch (_) {}
 
   // 分享参数仅用于导航，不参与权限判断；详情接口会返回可信授权状态。
   var orderlzid = false;
@@ -262,6 +288,7 @@ module.exports = {
     takeorderid1: takeorderid1,
     dianzan: dianzan,
     isFavorite,
+    bookmarked: PDMazhu,
     PDMazhu,
     id,
     reping,
@@ -354,14 +381,26 @@ module.exports = {
         } catch (_) {}
       }, 300);
     } else {
-      // 若当前正处于表情面板模式、正在触碰滑动表情栏或正在由表情面板切回键盘，忽略软键盘收起回调的二次重排，防止输入框闪烁或先关后开
+      // 1. 若当前处于回复拉起保护期内（600ms内，真机冷启动激活输入框时的初始 0 高度抖动），坚决忽略，严禁误清空高亮和回复状态
+      if (Date.now() - (this._replyTriggerTs || 0) < 600) {
+        return;
+      }
+      // 2. 若当前正处于表情面板模式、正在触碰滑动表情栏或正在由表情面板切回键盘，忽略软键盘收起回调的二次重排，防止输入框闪烁或先关后开
       if (this.data.showEmojiPanel || (Date.now() - (this._switchingToKeyboardTs || 0) < 500) || (Date.now() - (this._touchingEmojiBarTs || 0) < 800)) {
         if (this.data.keyboardHeight !== 0) {
           this.setData({ keyboardHeight: 0, keyboardwidth: false });
         }
         return;
       }
-      if (this.data.keyboardHeight === 0 && !this.data.focus && !this.data.showKeyboardMask) {
+      // 3. 1:1 对齐朵朵：若处于输入面板展开态且遮罩打开，键盘偶发 0 高度（换行/输入法切换）绝不折叠面板或清除高亮
+      if (this.data.isInputExpanded && this.data.showKeyboardMask) {
+        if (this.data.keyboardHeight !== 0) {
+          this.setData({ keyboardHeight: 0, keyboardwidth: false });
+        }
+        return;
+      }
+      // 4. 若键盘本来就没有弹出（keyboardHeight===0），且没有处于遮罩展开态，直接忽略
+      if (this.data.keyboardHeight === 0 && !this.data.showKeyboardMask) {
         return;
       }
       this.setData({
@@ -369,7 +408,8 @@ module.exports = {
         keyboardwidth: false,
         focus: false,
         activeReplyId: '',  // 键盘关闭，清除高亮
-        showKeyboardMask: false
+        showKeyboardMask: false,
+        isInputExpanded: false
       });
     }
   });
@@ -456,7 +496,9 @@ module.exports = {
     const draftKey = 'comment_draft_' + this.data.id;
     try {
       if (!this.data.wbnr && this.data.id) {
-        const savedDraft = wx.getStorageSync(draftKey);
+        const savedDraft = (postService && typeof postService.getCommentDraft === 'function')
+          ? postService.getCommentDraft(this.data.id)
+          : wx.getStorageSync(draftKey);
         if (savedDraft && (savedDraft.text || (savedDraft.imgs && savedDraft.imgs.length))) {
           this.setData({
             wbnr: savedDraft.text || '',

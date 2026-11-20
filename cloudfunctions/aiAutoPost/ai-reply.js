@@ -28,13 +28,16 @@ function response(status, reason, extra = {}) {
   return { success: true, status, reason, ...extra }
 }
 
-function eligibleRoot(root, post, roles = autoPost.DEFAULT_ROLES) {
-  return aiComment.eligiblePost(post, roles) && root && Number(root.level) === 1 &&
-    root.status === 'normal' && root.authorType === 'ai' && root.schoolId === SCHOOL_ID &&
+function eligibleRoot(root, post, roles = autoPost.DEFAULT_ROLES, targetSchoolId = '') {
+  const expectedSchoolId = targetSchoolId
+    ? autoPost.resolveSchoolId(targetSchoolId, SCHOOL_ID)
+    : (post && post.schoolId && !autoPost.INVALID_TEST_SCHOOL_IDS.has(post.schoolId) ? post.schoolId : SCHOOL_ID)
+  return aiComment.eligiblePost(post, roles, expectedSchoolId) && root && Number(root.level) === 1 &&
+    root.status === 'normal' && root.authorType === 'ai' && root.schoolId === expectedSchoolId &&
     root.postId === post._id && typeof root.content === 'string' && Boolean(autoPost.cleanText(root.content)) &&
     roles.some(role => role.id === root.aiRoleId) &&
-    root.authorUserId === aiComment.virtualId(root.aiRoleId) &&
-    post.authorId === aiComment.virtualId(post.aiRoleId) &&
+    root.authorUserId === aiComment.virtualId(root.aiRoleId, expectedSchoolId) &&
+    post.authorId === aiComment.virtualId(post.aiRoleId, expectedSchoolId) &&
     root.aiRoleId !== post.aiRoleId &&
     !['rejected', 'hidden', 'deleted'].includes(root.aiReview && root.aiReview.status)
 }
@@ -68,10 +71,20 @@ function acceptableReply(text, root) {
     normalized !== original
 }
 
-async function run({ db, school, commentId, actorId = '', generate, checkText, enforceLiveSwitch = false }) {
-  if (!school || (school.id || school.schoolId || school._id) !== SCHOOL_ID || school.status !== 'active')
+async function run({ db, school, commentId, actorId = '', generate, checkText, enforceLiveSwitch = false, globalRoles = null }) {
+  if (!autoPost.isSupportedAiSchool(school))
     return response('failed', 'SCHOOL_UNAVAILABLE')
-  if (!autoPost.publicConfig(school).enabled) return response('skipped', 'DISABLED')
+  const targetSchoolId = autoPost.resolveSchoolId(school, SCHOOL_ID)
+  let effectiveGlobalRoles = globalRoles
+  if (!effectiveGlobalRoles && db) {
+    try {
+      const globalDoc = await document(db.collection(STATE_COLLECTION).doc(autoPost.GLOBAL_ROLES_DOC_ID))
+      if (globalDoc && globalDoc.roles && typeof globalDoc.roles === 'object') {
+        effectiveGlobalRoles = globalDoc.roles
+      }
+    } catch (_) {}
+  }
+  if (!autoPost.publicConfig(school, effectiveGlobalRoles).enabled) return response('skipped', 'DISABLED')
   if (typeof commentId !== 'string' || !commentId || commentId.length > 100)
     return response('failed', 'INVALID_REQUEST')
 
@@ -79,12 +92,12 @@ async function run({ db, school, commentId, actorId = '', generate, checkText, e
   if (!root || typeof root.postId !== 'string' || !root.postId || root.postId.length > 100)
     return response('failed', 'REPLY_TARGET_UNAVAILABLE')
   const post = root && await document(db.collection('ss').doc(root.postId))
-  const knownRoles = autoPost.configuredRoles(school.aiAutoPost)
-  if (!eligibleRoot(root, post, knownRoles)) return response('failed', 'REPLY_TARGET_UNAVAILABLE')
+  const knownRoles = autoPost.configuredRoles(school.aiAutoPost, targetSchoolId, effectiveGlobalRoles)
+  if (!eligibleRoot(root, post, knownRoles, targetSchoolId)) return response('failed', 'REPLY_TARGET_UNAVAILABLE')
   const role = knownRoles.find(item => item.id === post.aiRoleId && item.enabled)
   if (!role) return response('failed', 'INVALID_ROLE')
-  const replyId = hashId('ai_author_reply', [SCHOOL_ID, commentId])
-  const runId = hashId('ai_author_reply_run', [SCHOOL_ID, commentId])
+  const replyId = hashId('ai_author_reply', [targetSchoolId, commentId])
+  const runId = hashId('ai_author_reply_run', [targetSchoolId, commentId])
   const existingReply = await document(db.collection('post_comments').doc(replyId))
   if (existingReply) return response('published', 'ALREADY_REPLIED', {
     postId: post._id, commentId, replyId, roleId: role.id, replyText: existingReply.content || '' })
@@ -95,7 +108,7 @@ async function run({ db, school, commentId, actorId = '', generate, checkText, e
     const old = await document(ref)
     if (old && old.status !== 'failed' &&
         !(old.status === 'processing' && Date.now() - Number(old.startedAt) >= 120000)) return old
-    await ref.set({ data: { recordType: 'author_reply_run', schoolId: SCHOOL_ID,
+    await ref.set({ data: { recordType: 'author_reply_run', schoolId: targetSchoolId,
       postId: post._id, rootCommentId: commentId, roleId: role.id,
       status: 'processing', leaseToken, startedAt: Date.now() } })
     return null
@@ -138,7 +151,8 @@ async function run({ db, school, commentId, actorId = '', generate, checkText, e
     let finalStatus = status
     let finalReason = reason
     if (status === 'published') {
-      const liveSchool = school && school._id ? await document(tx.collection('schools').doc(school._id)) : null
+      const liveSchoolDocId = school && (school._id || school.schoolId || school.id)
+      const liveSchool = liveSchoolDocId ? await document(tx.collection('schools').doc(liveSchoolDocId)) : null
       const currentSchool = liveSchool || school
       if (!currentSchool || currentSchool.status !== 'active' || currentSchool.aiAutoPost?.enabled !== true) {
         finalStatus = 'skipped'; finalReason = 'DISABLED'
@@ -150,16 +164,16 @@ async function run({ db, school, commentId, actorId = '', generate, checkText, e
       const sameContent = latestPost && latestPost.updatedAt === post.updatedAt &&
         latestPost.ss_xx && latestPost.ss_xx.nr === post.ss_xx.nr &&
         latestRoot && latestRoot.content === root.content && latestRoot.aiRoleId === root.aiRoleId
-      if (!eligibleRoot(latestRoot, latestPost, knownRoles) || !sameContent) {
+      if (!eligibleRoot(latestRoot, latestPost, knownRoles, targetSchoolId) || !sameContent) {
         finalStatus = 'skipped'; finalReason = 'TARGET_CHANGED'
       } else if (await document(tx.collection('post_comments').doc(replyId))) {
         finalStatus = 'skipped'; finalReason = 'ALREADY_REPLIED'
       } else {
         const now = Date.now()
         await tx.collection('post_comments').add({ data: {
-          _id: replyId, postId: post._id, schoolId: SCHOOL_ID,
-          authorUserId: aiComment.virtualId(role.id), authorSchoolId: SCHOOL_ID,
-          identityId: aiComment.virtualId(role.id), authorType: 'ai', aiRoleId: role.id,
+          _id: replyId, postId: post._id, schoolId: targetSchoolId,
+          authorUserId: aiComment.virtualId(role.id, targetSchoolId), authorSchoolId: targetSchoolId,
+          identityId: aiComment.virtualId(role.id, targetSchoolId), authorType: 'ai', aiRoleId: role.id,
           isMask: false, isLouzhu: true, authorSnapshot: { nickname: role.name, avatar: role.avatar || AVATAR, gender: '' },
           level: 2, rootCommentId: commentId, replyToCommentId: commentId,
           replyToTarget: { nickname: String(root.authorSnapshot && root.authorSnapshot.nickname || ''),
@@ -170,13 +184,13 @@ async function run({ db, school, commentId, actorId = '', generate, checkText, e
         await tx.collection('post_comments').doc(commentId).update({ data: { replyCount: db.command.inc(1) } })
         await tx.collection('ss').doc(post._id).update({ data: { 'ss_xx.huifunb': db.command.inc(1) } })
         await tx.collection('admin_logs').doc(hashId('ai_author_reply_log', [commentId])).set({ data: {
-          action: 'runAiAuthorReply', actorId, actorRole: actorId ? 'hq_admin' : 'system', schoolId: SCHOOL_ID,
+          action: 'runAiAuthorReply', actorId, actorRole: actorId ? 'hq_admin' : 'system', schoolId: targetSchoolId,
           targetType: 'comment', targetId: commentId, postId: post._id,
           replyId, roleId: role.id, modelAttempts, createdAt: now
         } })
       }
     }
-    const saved = { recordType: 'author_reply_run', schoolId: SCHOOL_ID,
+    const saved = { recordType: 'author_reply_run', schoolId: targetSchoolId,
       postId: post._id, rootCommentId: commentId, roleId: role.id,
       replyId: finalStatus === 'published' ? replyId : '',
       replyText: finalStatus === 'published' ? replyText : '',

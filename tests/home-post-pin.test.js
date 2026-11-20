@@ -321,11 +321,12 @@ test('无效时长、举报封帖和其他学校置顶信息被拒绝或隔离',
 
 test('首页置顶帖复用普通卡片并仅增加置顶标记', () => {
   const wxml = fs.readFileSync(path.join(__dirname, '../miniprogram/pages/plate2/plate2.wxml'), 'utf8')
+  const modal = fs.readFileSync(path.join(__dirname, '../miniprogram/components/post-more-modal/post-more-modal.wxml'), 'utf8')
   const home = fs.readFileSync(path.join(__dirname, '../miniprogram/pages/index/index.wxml'), 'utf8')
   const card = fs.readFileSync(path.join(__dirname, '../miniprogram/components/post-item/post-item.wxml'), 'utf8')
   const menu = fs.readFileSync(path.join(__dirname, '../miniprogram/utils/plate2-management.js'), 'utf8')
-  assert.match(wxml, /hostCanPin.*handleHostPinAction/s)
-  assert.match(wxml, /hostPinMenuMode === 'cancel'[^>]*>取消置顶/)
+  assert.match(wxml, /host-can-pin="{{hostCanPin}}"[^>]*bind:hostpin="handleHostPinAction"/s)
+  assert.match(modal, /hostPinMenuMode === 'cancel'[^>]*>取消置顶/)
   assert.match(menu, /status\.canCancel[\s\S]*?adminService\.cancelHostPin\(postId, schoolId\)/)
   assert.match(home, /<post-item\s+item="{{homePinPost}}"[\s\S]*?isPinned="{{true}}"[\s\S]*?bind:like="onPostLike"[\s\S]*?bind:imageload="onPostImageLoad"/)
   assert.match(card, /wx:if="{{isPinned}}" class="post-pin-badge">置顶/)

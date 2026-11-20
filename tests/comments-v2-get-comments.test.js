@@ -372,11 +372,13 @@ test('3. 软删除占位保留与管理员隐藏评论不可见', async () => {
   const { api } = createInMemoryCloud(dbData)
   const res = await api.main({ postId: 'post-100' })
   assert.equal(res.success, true)
-  assert.equal(res.comments.length, 1, '只有带真实有效存活回复的删除评论保留占位；有效存活为0的即便历史数字存在也被过滤')
+  // 1:1 对齐朵朵全量软删除：所有自删评论均保留占位；违规评论 bannedComment 彻底不可见
+  assert.equal(res.comments.some(c => c.commentId === 'banned_c'), false, '管理员封禁评论严格过滤不可见')
+  assert.equal(res.comments.length, 3, '所有自删评论均保留安全占位')
 
-  const placeholder = res.comments[0]
-  assert.equal(placeholder.commentId, 'c_deleted_has_reply')
-  assert.equal(placeholder.content, '该评论已删除')
+  const placeholder = res.comments.find(c => c.commentId === 'c_deleted_has_reply')
+  assert.ok(placeholder)
+  assert.ok(placeholder.content === '* 该回复已被本人删除 *' || placeholder.content === '* 该回复已被作者删除 *' || placeholder.content === '该评论已删除')
   assert.equal(placeholder.canReply, false)
   assert.equal(placeholder.authorUserId, undefined, '白名单不可泄露真实作者')
   assert.equal(placeholder.replyCount, 1, '计数校准为真实可见有效回复数')

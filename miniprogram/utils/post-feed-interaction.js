@@ -5,6 +5,7 @@ const app = (typeof getApp === 'function' ? getApp() : null) || {}
 const utils = require('./util')
 const postService = require('../services/post-service')
 const adminService = require('../services/admin-service')
+const subscribeService = require('../services/subscribe-service')
 
 // 基础弹窗数据模型
 function getFeedInitialData() {
@@ -395,7 +396,7 @@ function createFeedInteraction(options = {}) {
         return
       }
 
-      const original = !!(currentItem.bookmarked || currentItem.isMazhu)
+      const original = !!currentItem.bookmarked
       const next = !original
 
       const patch = {}
@@ -414,6 +415,14 @@ function createFeedInteraction(options = {}) {
       }
       if (typeof wx !== 'undefined' && wx.showToast) {
         wx.showToast({ title: next ? '已马' : '弃坑', icon: 'none', duration: 1000 })
+      }
+
+      // 对标朵朵原版：切换为追踪状态（track: true）时唤起 SUBSCRIBE_MESSAGE 订阅
+      if (next) {
+        const subscribeBack = (typeof this.selectComponent === 'function')
+          ? this.selectComponent('#subscribe_back')
+          : null
+        subscribeService.promiseRequestSubscribe([subscribeService.SUBSCRIBE_MESSAGE], subscribeBack, {}, this)
       }
 
       this._mazhuTasks = this._mazhuTasks || {}

@@ -1,8 +1,8 @@
 <page-meta page-style="{{themeStyle}}" />
 <wxs module="tools" src="/utils/filter.wxs" />
 
-<!-- 冷启动每日一词 / 首屏加载背单词遮罩 (平滑淡出，不占主包空间) -->
-<words-splash show="{{showWordSplash}}" bind:dismiss="onWordSplashDismiss" />
+<!-- 冷启动每日一词 / 首屏加载背单词遮罩 (平滑淡出，不占主包空间，极端情况动图静止且不提前关闭) -->
+<words-splash show="{{showWordSplash}}" loadingPaused="{{splashLoadingPaused}}" bind:retry="onSplashRetry" bind:dismiss="onWordSplashDismiss" />
 
 <!-- 发布进度：位于院校/搜索导航下方，不遮挡胶囊和院校切换。 -->
 <view wx:if="{{publishBanner.visible}}" class="publish-progress-card" style="top:{{navHeight+5}}px;">
@@ -21,7 +21,7 @@
 
   <view class="add-btn-container">
     <movable-area class="movable-area" style="height:{{movehight}}px;">
-      <movable-view class="moveview movable-view" style="height:{{showSearchFab?220:'100'}}rpx;" direction="all" x="500" y="{{movehight2-80}}" hidden="{{istrue}}">
+      <movable-view class="moveview movable-view" style="height:{{showSearchFab?220:'100'}}rpx;" direction="all" x="{{fabX}}" y="{{movehight2-80}}" hidden="{{istrue || !fabReady}}">
         <image src="/images/add.png" bindtap="add" class="goTop" mode="widthFix"></image>
         <image src="/images/search_fab.png" bindtap="zhankaisearch" class="goTop" mode="widthFix" hidden="{{!showSearchFab}}"></image>
       </movable-view>
@@ -220,7 +220,7 @@
           <swiper class="swiper_wrapper" duration="400" indicator-dots autoplay circular indicator-color="{{isDark ? 'rgba(255, 255, 255, 0.32)' : 'rgba(0, 0, 0, 0.22)'}}" indicator-active-color="{{isDark ? '#6b9aff' : '#3875f6'}}">
             <block wx:for="{{bannerList2}}" wx:key="index" wx:for-item="item">
               <swiper-item>
-                <image class="slide-image1" src="{{item.cover}}" bindtap="toBannerDetail" data-Appid="{{item.Appid}}" data-type="{{item.type}}" data-title="{{item.title}}" />
+                <image class="slide-image1" src="{{item.cover}}" bindtap="toBannerDetail" data-Appid="{{item.Appid || item.appId}}" data-type="{{item.type}}" data-title="{{item.targetUrl || item.url || item.title}}" data-targeturl="{{item.targetUrl || item.url || item.title}}" />
               </swiper-item>
             </block>
           </swiper>
@@ -321,6 +321,7 @@
 
 <!-- 全局统一自定义弹窗组件 -->
 <custom-modal id="custom-modal" />
+<subscribe-back id="subscribe_back" />
 
 <!-- 一体化自由裁量治理抽屉 (内容与作者违规处置) -->
 <post-moderation-modal

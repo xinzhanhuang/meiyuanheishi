@@ -1,15 +1,31 @@
 @import "../../styles/posts.wxss";
 
+/* 朵朵 1:1 首页置顶角标 (卡片右上角吸顶) */
+.post-card-pinned {
+  position: relative !important;
+}
+
 .post-pin-badge {
-  flex-shrink: 0;
-  margin-left: 12rpx;
-  padding: 3rpx 12rpx;
-  border-radius: 20rpx;
-  background: #e9f1ff;
-  color: #2856a6;
-  font-size: 20rpx;
-  line-height: 28rpx;
-  font-weight: 600;
+  position: absolute;
+  top: 0;
+  right: 28rpx;
+  background-color: var(--color-primary, var(--ui-primary, #384f8f));
+  border-radius: 0 0 8rpx 8rpx;
+  color: #ffffff;
+  font-size: 24rpx;
+  font-weight: 700;
+  line-height: 1;
+  padding: 6rpx 16rpx;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  z-index: 5;
+  box-sizing: border-box;
+}
+
+/* 置顶卡片隐藏右上角 ··· 避免与置顶标签叠压冲突（对齐朵朵） */
+.post-card-pinned .post-top-more-btn {
+  display: none !important;
 }
 
 .post-header-right {
@@ -112,7 +128,7 @@
 }
 
 .name {
-  font-size: 28rpx;
+  font-size: 25rpx;
   line-height: 34rpx;
   color: #576B94;
   font-weight: 600;
@@ -289,9 +305,8 @@
 }
 
 .comment-user {
-  font-size: 24rpx;
+  font-size: 23rpx;
   color: #777777;
-  color: var(--color-text-secondary, #777777);
   font-weight: 500;
   line-height: 32rpx;
   display: inline-block;
@@ -349,17 +364,28 @@
 
 .comment-body-row {
   margin-top: 4rpx;
-  font-size: 26rpx;
-  line-height: 36rpx;
+  font-size: 28rpx;
+  line-height: 42rpx;
+  font-weight: 400;
   color: #333333;
   color: var(--color-text, #333333);
   word-break: break-all;
 }
 
 .comment-content {
+  font-size: 28rpx;
+  line-height: 42rpx;
+  font-weight: 400;
   color: #333333;
   color: var(--color-text, #333333);
   text-align: justify;
+}
+
+.comment-content-deleted {
+  font-size: var(--ui-font-sm, 24rpx);
+  color: var(--ui-text-muted, #999999);
+  line-height: var(--ui-line-height-tight, 1.3);
+  text-align: left;
 }
 
 .comment-img-tag {
@@ -426,5 +452,39 @@ button.share-action-btn::after {
 .vote-area {
   margin-top: 16rpx;
   margin-bottom: 24rpx;
+}
+
+/* 朵朵 1:1 发帖定位胶囊 */
+.post-location-badge {
+  display: inline-flex;
+  align-items: center;
+  background: #f0f3f8;
+  border-radius: 24rpx;
+  padding: 6rpx 18rpx;
+  margin-top: 10rpx;
+  margin-bottom: 14rpx;
+  max-width: fit-content;
+  box-sizing: border-box;
+}
+
+.post-loc-icon {
+  width: 24rpx;
+  height: 24rpx;
+  margin-right: 8rpx;
+  flex-shrink: 0;
+}
+
+.post-loc-text {
+  font-size: 24rpx;
+  color: #4a63ab;
+  max-width: 460rpx;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+  line-height: 1.4;
+}
+
+.post-location-hover {
+  opacity: 0.75;
 }
 

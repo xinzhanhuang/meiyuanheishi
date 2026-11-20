@@ -5,9 +5,9 @@
   <view class="mod-handle"></view>
 
   <!-- 目标摘要简报 -->
-  <view class="mod-target-brief" wx:if="{{post}}">
+  <view class="mod-target-brief" wx:if="{{post || comment}}">
     <view class="brief-user">
-      <text class="brief-name">发帖人：{{authorName}}</text>
+      <text class="brief-name">{{targetType === 'comment' ? '评论人：' : '发帖人：'}}{{authorName}}</text>
       <text class="brief-mask-tag" wx:if="{{isMaskPost}}">马甲独立身份</text>
       <text class="brief-school-tag" wx:elif="{{schoolName}}">{{schoolName}}</text>
     </view>
@@ -43,9 +43,9 @@
       <view class="tier-content">
         <view class="tier-headline">
           <text class="tier-tag-soft green-tag">轻度</text>
-          <text class="tier-title">仅下架此帖</text>
+          <text class="tier-title">{{targetType === 'comment' ? '仅下架此评论' : '仅下架此帖'}}</text>
         </view>
-        <text class="tier-desc">仅下架当前帖子，不影响发帖人账号正常发帖与评论</text>
+        <text class="tier-desc">{{targetType === 'comment' ? '仅下架当前评论，不影响评论人账号正常发帖与评论' : '仅下架当前帖子，不影响发帖人账号正常发帖与评论'}}</text>
       </view>
     </view>
 
@@ -62,7 +62,7 @@
       <view class="tier-content">
         <view class="tier-headline">
           <text class="tier-tag-soft yellow-tag">常规推荐</text>
-          <text class="tier-title">下架帖子 + 禁言禁发</text>
+          <text class="tier-title">{{targetType === 'comment' ? '下架评论 + 禁言禁发' : '下架帖子 + 禁言禁发'}}</text>
           <!-- 内联天数微调胶囊 -->
           <view class="duration-pills" catchtap="preventBubble" wx:if="{{selectedTier === 'hide_and_restrict'}}">
             <text 
@@ -82,7 +82,7 @@
             >30天</text>
           </view>
         </view>
-        <text class="tier-desc">{{isMaskPost ? '下架违规内容，并按马甲反查主账号，处罚期内主账号及全部马甲禁止发帖、派单与评论' : '下架违规内容，绑定的作者账号在处罚期内禁止发帖、派单与评论'}}</text>
+        <text class="tier-desc">{{isMaskPost ? (targetType === 'comment' ? '下架违规评论，并按马甲反查主账号，处罚期内主账号及全部马甲禁止发帖、派单与评论' : '下架违规内容，并按马甲反查主账号，处罚期内主账号及全部马甲禁止发帖、派单与评论') : (targetType === 'comment' ? '下架违规评论，绑定的作者账号在处罚期内禁止发帖、派单与评论' : '下架违规内容，绑定的作者账号在处罚期内禁止发帖、派单与评论')}}</text>
       </view>
     </view>
 
@@ -99,9 +99,9 @@
       <view class="tier-content">
         <view class="tier-headline">
           <text class="tier-tag-soft red-tag">严重违规</text>
-          <text class="tier-title red-title">下架帖子 + 紧急冻结</text>
+          <text class="tier-title red-title">{{targetType === 'comment' ? '下架评论 + 紧急冻结' : '下架帖子 + 紧急冻结'}}</text>
         </view>
-        <text class="tier-desc">针对涉黄、严重诈骗或刷屏：下架帖子，冻结发帖与评论 24 小时并由总部复核永久封禁</text>
+        <text class="tier-desc">{{targetType === 'comment' ? '针对涉黄、严重诈骗或刷屏：下架评论，冻结发帖与评论 24 小时并由总部复核永久封禁' : '针对涉黄、严重诈骗或刷屏：下架帖子，冻结发帖与评论 24 小时并由总部复核永久封禁'}}</text>
       </view>
     </view>
   </view>

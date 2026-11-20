@@ -25,14 +25,13 @@ test('1. 帖子更多菜单“内容修改 / 状态修改”仅发帖人本人�
   assert.match(postMoreModalWxml, /wx:if="\{\{isOwner\}\}"[^>]*bindtap="onStatus"/)
   assert.doesNotMatch(postMoreModalWxml, /isOwner \|\| isAdmin/)
 
-  // 首页已改用统一组件：只校验组件挂载与 is-owner 透传，卡片可见性由组件内部保证
+  // 首页与详情页已改用统一组件：只校验组件挂载与 is-owner 透传，卡片可见性由组件内部保证
   assert.match(indexWxml, /<post-more-modal\b/)
   assert.match(indexWxml, /is-owner="\{\{moreIsOwner\}\}"/)
   assert.doesNotMatch(indexWxml, /moreIsOwner \|\| moreIsAdmin/)
 
-  assert.match(plate2Wxml, /wx:if="\{\{ss_xx\.isOwner \|\| isOwner \|\| ss_xx\.isMine\}\}"[^>]*bindtap="handleMenuEdit"/)
-  assert.match(plate2Wxml, /wx:if="\{\{ss_xx\.isOwner \|\| isOwner \|\| ss_xx\.isMine\}\}"[^>]*bindtap="handleMenuStatus"/)
-  assert.doesNotMatch(plate2Wxml, /hostModerationRole \|\| hostMenuAction \|\| isAdmin/)
+  assert.match(plate2Wxml, /<post-more-modal\b/)
+  assert.match(plate2Wxml, /is-owner="\{\{ss_xx\.isOwner \|\| isOwner \|\| ss_xx\.isMine\}\}"/)
 })
 
 test('2. 违规处置弹窗第二档文案精准描述为“下架帖子 + 禁言禁发”', () => {

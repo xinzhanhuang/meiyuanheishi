@@ -1,7 +1,6 @@
 const db = wx.cloud.database()
 const command = db.command
 const schoolQueryPolicy = require('./school-query-policy')
-const configService = require('./config-service')
 const contentListService = require('./content-list-service')
 const { callCloudFunction } = require('../utils/cloud-call')
 
@@ -41,10 +40,6 @@ function getOnlineCount(since) {
     .then(result => result.total || 0)
 }
 
-function getSystemConfig() {
-  return configService.getClientConfig()
-}
-
 function getPinnedPosts(since) {
   return contentListService.list('pinned', { since, sort: 'likes', limit: 5, skip: 0 })
 }
@@ -54,8 +49,14 @@ function getHomePinPost() {
 }
 
 function getBannerConfig(schoolType) {
-  return db.collection('lunbotu3').where(schoolWhere({ schooltype: schoolType })).limit(1).get()
-    .then(result => result.data && result.data[0] || null)
+  // 统一从运营位 announcements 获取 banner
+  return db.collection('announcements')
+    .where(schoolWhere({ type: 'banner', status: 'active' }))
+    .orderBy('order', 'asc')
+    .limit(1)
+    .get()
+    .then(res => (res && res.data && res.data[0]) || null)
+    .catch(() => null)
 }
 
 function getPosts(options) {
@@ -81,4 +82,4 @@ function checkNewPosts(sinceTime) {
   }).then(rows => Array.isArray(rows) ? rows.length : 0).catch(() => 0)
 }
 
-module.exports = { getHomeExtras, getHotSearches, getOnlineCount, getSystemConfig, getPinnedPosts, getHomePinPost, getBannerConfig, getPosts, checkNewPosts }
+module.exports = { getHomeExtras, getHotSearches, getOnlineCount, getPinnedPosts, getHomePinPost, getBannerConfig, getPosts, checkNewPosts }

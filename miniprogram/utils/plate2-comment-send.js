@@ -1,3 +1,9 @@
+const placeholderModule = require('./plate2-comment-placeholder') || {};
+const subscribeService = require('../services/subscribe-service');
+const getRandomCommentPlaceholder = typeof placeholderModule.getRandomCommentPlaceholder === 'function'
+  ? placeholderModule.getRandomCommentPlaceholder
+  : () => '留下你的评论吧';
+
 async function fasong(deps) {
   const app = getApp()
   const { commentService, identityService, utils } = deps || {}
@@ -47,7 +53,8 @@ async function fasong(deps) {
         focus: false,
         keyboardHeight: 0,
         showEmojiPanel: false,
-        showKeyboardMask: false
+        showKeyboardMask: false,
+        isInputExpanded: false
       });
       setTimeout(() => {
         if (this.data.wbnr !== "") {
@@ -71,6 +78,12 @@ async function fasong(deps) {
       if (typeof wx !== 'undefined' && typeof wx.showLoading === 'function') {
         wx.showLoading({ title: '正在审核', mask: true });
       }
+
+      // 对标朵朵原版：发送评论/回复时请求 SUBSCRIBE_MESSAGE 订阅
+      const subscribeBack = (typeof this.selectComponent === 'function')
+        ? this.selectComponent('#subscribe_back')
+        : null;
+      await subscribeService.promiseRequestSubscribe([subscribeService.SUBSCRIBE_MESSAGE], subscribeBack, {}, this);
 
       const that = this;
       const postObj = this.data.ss_xx || {};
@@ -346,11 +359,12 @@ async function fasong(deps) {
         huifub: null,
         imgs: [],
         Imgs: [],
-        input: "留下你的评论吧",
+        input: getRandomCommentPlaceholder(),
         activeReplyId: '',
         showEmojiPanel: false,
         usedEmojiCurrent: 0,
         showKeyboardMask: false,
+        isInputExpanded: false,
         focus: false
       });
       setTimeout(() => {
@@ -358,6 +372,15 @@ async function fasong(deps) {
       }, 1000);
 
       that._handleOptimisticCommentSuccess(pendingCommentId, publishResult, isReply, targetPinned, targetParentIdx);
+
+      // 若该帖包含进行中的评论抽奖，留评成功后自动尝试入池
+      try {
+        const lotteryComp = that.selectComponent && that.selectComponent('#lottery-box');
+        if (lotteryComp && typeof lotteryComp.autoJoinAfterComment === 'function') {
+          lotteryComp.autoJoinAfterComment();
+        }
+      } catch (_) {}
+
       wx.showModal({
         title: '提示',
         content: '内容已发布', // 已发布，审核中

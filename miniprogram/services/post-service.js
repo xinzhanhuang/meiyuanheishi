@@ -19,6 +19,18 @@ function clearDraft(postType) {
   return draftService.clearDraft(postType)
 }
 
+function saveCommentDraft(postId, draft) {
+  return draftService.saveCommentDraft(postId, draft)
+}
+
+function getCommentDraft(postId) {
+  return draftService.getCommentDraft(postId)
+}
+
+function clearCommentDraft(postId) {
+  return draftService.clearCommentDraft(postId)
+}
+
 function getPost(collection, postId, schoolId) {
   if (!postId || !schoolId) return Promise.resolve(null)
   return callCloudFunction('getPublicContent', {
@@ -88,9 +100,7 @@ function notifyPostState(postId, patch) {
   if (!postId || !patch) return
   const current = _postStateMap.get(postId) || {}
   const normalizedPatch = Object.assign({}, patch)
-  if (normalizedPatch.bookmarked !== undefined && normalizedPatch.isMazhu === undefined) {
-    normalizedPatch.isMazhu = normalizedPatch.bookmarked
-  } else if (normalizedPatch.isMazhu !== undefined && normalizedPatch.bookmarked === undefined) {
+  if (normalizedPatch.isMazhu !== undefined && normalizedPatch.bookmarked === undefined) {
     normalizedPatch.bookmarked = normalizedPatch.isMazhu
   }
   _postStateMap.set(postId, Object.assign({}, current, normalizedPatch, { _updatedAt: Date.now() }))
@@ -154,6 +164,8 @@ function setPreviewPost(post, schoolId, currentUserId) {
       huifunb: Number(detail.huifunb || 0),
       sharenb: Number(detail.sharenb || 0),
       lzid: detail.lzid || post.userId || '',
+      location: detail.location || post.location || null,
+      locationName: (detail.location && detail.location.name) || detail.locationName || (post.location && post.location.name) || '',
       huifunr: [], // 预览态不携带评论，必须等全量评论加载
       orderdetail: {
         openlocationtitle: order.openlocationtitle || '',
@@ -324,10 +336,25 @@ function buildPublishRecord({ form, pageData, userInfo, schoolId, schoolName }) 
   const rawTags = pageData.tags || pageData.selectedTags || []
   const resolvedSchoolId = schoolId || (pageData && pageData.schoolId) || ''
   const resolvedSchoolName = schoolName || (pageData && pageData.schoolName) || ''
+  const subTopic = (pageData && pageData.subTopic) || ''
+  const location = (pageData && pageData.location && pageData.location.name) ? {
+    name: String(pageData.location.name).trim(),
+    address: String(pageData.location.address || pageData.location.name).trim(),
+    latitude: Number(pageData.location.latitude) || 0,
+    longitude: Number(pageData.location.longitude) || 0
+  } : (pageData && pageData.locationName ? {
+    name: String(pageData.locationName).trim(),
+    address: String(pageData.receiver_address || pageData.locationName).trim(),
+    latitude: Number(pageData.latitude) || 0,
+    longitude: Number(pageData.longitude) || 0
+  } : null)
   return {
     schoolId: resolvedSchoolId,
     schoolName: resolvedSchoolName,
     choosetitle: pageData.choosetitle111,
+    subTopic: subTopic,
+    location: location,
+    locationName: location ? location.name : '',
     tags: Array.isArray(rawTags) ? rawTags : [],
     firsttime: new Date().getTime(),
     username: user.username,
@@ -525,6 +552,10 @@ async function runPublishTask(snapshot, onProgress) {
     if (finalVote) {
       publishPayload.vote = finalVote
     }
+    if (snapshot.lottery && snapshot.lottery.enabled) {
+      publishPayload.lottery = snapshot.lottery
+      ss_xx.lottery = snapshot.lottery
+    }
     const result = await publishPost(publishPayload)
     perfMetrics.publishPost_client_ms = Date.now() - publishStart
 
@@ -563,6 +594,9 @@ module.exports = {
   saveDraft,
   getDraft,
   clearDraft,
+  saveCommentDraft,
+  getCommentDraft,
+  clearCommentDraft,
   runPublishTask,
   reviewText,
   reviewImages,

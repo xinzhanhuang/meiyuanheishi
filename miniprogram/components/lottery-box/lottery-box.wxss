@@ -1,0 +1,284 @@
+/* 朵朵 1:1 评论抽奖卡片样式 (对齐朵朵 DuoRelease timelineContent.wxss) */
+.lottery-area-detail {
+  background: #f7f7f7;
+  border-radius: 12rpx;
+  border: 1rpx solid #ececec;
+  padding: 24rpx 28rpx;
+  margin: 16rpx 0 20rpx;
+  box-sizing: border-box;
+  font-size: 28rpx;
+  color: #1a1a1a;
+}
+
+.flex-center {
+  display: flex;
+  align-items: center;
+}
+
+.flex-1 {
+  flex: 1;
+}
+
+.font-bold {
+  font-weight: 700;
+}
+
+/* 每一行信息排版：严禁折行，自然对齐 */
+.lottery-row {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  min-height: 48rpx;
+  margin-bottom: 12rpx;
+}
+
+.lottery-prize-row {
+  margin-bottom: 8rpx;
+}
+
+.lottery-row-left {
+  display: flex;
+  align-items: center;
+  flex: 1;
+}
+
+.lottery-label {
+  font-size: 28rpx;
+  color: #1a1a1a;
+  white-space: nowrap;
+  flex-shrink: 0;
+  letter-spacing: 0;
+}
+
+.lottery-val {
+  font-size: 28rpx;
+  color: #222222;
+  margin-left: 8rpx;
+}
+
+.prize-title-text {
+  word-break: break-all;
+}
+
+.lottery-amount-val {
+  font-size: 28rpx;
+  color: #1a1a1a;
+  margin-left: 20rpx;
+  flex-shrink: 0;
+}
+
+/* 状态角标 Badge (1:1 朵朵：方块圆角，紧凑居右) */
+.lottery-badge {
+  border-radius: 6rpx;
+  font-size: 20rpx;
+  font-weight: 700;
+  line-height: 1;
+  padding: 6rpx 12rpx;
+  flex-shrink: 0;
+  margin-left: 16rpx;
+}
+
+.badge-ended {
+  background: #8c8c8c;
+  color: #ffffff;
+}
+
+.badge-waiting {
+  background: #eb4e3d;
+  color: #ffffff;
+}
+
+.badge-unjoined {
+  background: #5d81d0;
+  color: #ffffff;
+}
+
+/* 居中操作按钮 (1:1 朵朵) */
+.lottery-action-row {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  margin: 22rpx 0 16rpx;
+}
+
+.lottery-action-btn {
+  font-size: 28rpx;
+  cursor: pointer;
+  text-align: center;
+  transition: opacity 0.15s ease;
+}
+
+.lottery-action-btn:active {
+  opacity: 0.75;
+}
+
+.btn-join {
+  color: #eb4e3d;
+  font-size: 29rpx;
+}
+
+.btn-cancel {
+  color: #999999;
+  font-size: 28rpx;
+}
+
+.btn-winners {
+  color: #4a63ab;
+  font-size: 28rpx;
+  font-weight: 500;
+}
+
+/* 虚线分割线 (1:1 朵朵) */
+.lottery-divide-line {
+  margin: 20rpx 0 20rpx;
+  border-bottom: 1rpx dashed #ececec;
+}
+
+/* 抽奖说明 (1:1 朵朵连续纯文本与 @发帖人 高亮) */
+.lottery-rules-section {
+  display: flex;
+  flex-direction: column;
+}
+
+.lottery-rules-title {
+  font-size: 26rpx;
+  color: #1a1a1a;
+  margin-bottom: 10rpx;
+}
+
+.lottery-rules-text {
+  font-size: 23rpx;
+  line-height: 36rpx;
+  color: #333333;
+  word-break: break-all;
+}
+
+.lottery-author-link {
+  color: #4a63ab;
+  font-weight: 500;
+}
+
+/* 中奖名单半屏弹窗样式 (朵朵 1:1) */
+.winners-modal-mask {
+  position: fixed;
+  left: 0;
+  top: 0;
+  width: 100vw;
+  height: 100vh;
+  background: rgba(0, 0, 0, 0.5);
+  z-index: 10000;
+  display: flex;
+  align-items: flex-end;
+  justify-content: center;
+}
+
+.winners-modal-content {
+  width: 100%;
+  background: #ffffff;
+  border-radius: 32rpx 32rpx 0 0;
+  padding: 36rpx 32rpx calc(24rpx + env(safe-area-inset-bottom)) 32rpx;
+  box-sizing: border-box;
+  animation: slideUp 0.25s ease-out;
+  max-height: 80vh;
+  display: flex;
+  flex-direction: column;
+}
+
+@keyframes slideUp {
+  from { transform: translateY(100%); }
+  to { transform: translateY(0); }
+}
+
+.winners-modal-header {
+  text-align: center;
+  padding-bottom: 24rpx;
+  border-bottom: 1rpx solid #f0f2f5;
+}
+
+.winners-modal-icon {
+  font-size: 52rpx;
+  margin-bottom: 8rpx;
+}
+
+.winners-modal-title {
+  font-size: 34rpx;
+  font-weight: 700;
+  color: #1a1a1a;
+  display: block;
+}
+
+.winners-modal-subtitle {
+  font-size: 24rpx;
+  color: #8c93a0;
+  margin-top: 8rpx;
+  display: block;
+}
+
+.winners-scroll-list {
+  max-height: 480rpx;
+  margin-top: 16rpx;
+}
+
+.winner-user-item {
+  display: flex;
+  align-items: center;
+  padding: 18rpx 8rpx;
+  border-bottom: 1rpx solid #f5f6f8;
+}
+
+.winner-avatar {
+  width: 72rpx;
+  height: 72rpx;
+  border-radius: 50%;
+  margin-right: 20rpx;
+  background: #f0f2f5;
+  flex-shrink: 0;
+}
+
+.winner-info {
+  flex: 1;
+  display: flex;
+  flex-direction: column;
+}
+
+.winner-name {
+  font-size: 28rpx;
+  font-weight: 600;
+  color: #222222;
+}
+
+.winner-prize {
+  font-size: 24rpx;
+  color: #e65c00;
+  margin-top: 4rpx;
+}
+
+.winner-tag {
+  font-size: 20rpx;
+  color: #ffffff;
+  background: #eb4e3d;
+  padding: 4rpx 14rpx;
+  border-radius: 20rpx;
+  font-weight: 600;
+}
+
+.winner-empty {
+  text-align: center;
+  padding: 60rpx 0;
+  font-size: 26rpx;
+  color: #999999;
+}
+
+.winners-modal-footer {
+  margin-top: 24rpx;
+}
+
+.winners-confirm-btn {
+  background: var(--ui-primary, #384f8f);
+  color: #ffffff;
+  font-size: 30rpx;
+  font-weight: 600;
+  border-radius: 40rpx;
+  height: 80rpx;
+  line-height: 80rpx;
+}

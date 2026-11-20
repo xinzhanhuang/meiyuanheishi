@@ -41,12 +41,15 @@ function normalizeSchool(record) {
     logo: String(record.logo || '').trim(),
     description: String(record.description || '').trim(),
     contact: typeof record.contact === 'string' ? record.contact.trim() : '',
-    communityQrCode: typeof record.communityQrCode === 'string' ? record.communityQrCode.trim() : ''
+    communityQrCode: (typeof record.communityQrCode === 'string' && record.communityQrCode.trim())
+      ? record.communityQrCode.trim()
+      : (typeof record.imageUrl === 'string' ? record.imageUrl.trim() : (typeof record.image === 'string' ? record.image.trim() : '')),
+    enabledTopics: Array.isArray(record.enabledTopics) ? record.enabledTopics.map(String) : []
   }
 }
 
-function setSchoolCatalog(records) {
-  const next = {}
+function setSchoolCatalog(records, merge = false) {
+  const next = merge ? { ...schoolCatalog } : {}
   ;(Array.isArray(records) ? records : []).map(normalizeSchool).filter(Boolean).forEach(school => {
     next[school.id] = Object.freeze(school)
   })

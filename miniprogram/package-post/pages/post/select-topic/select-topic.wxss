@@ -94,6 +94,22 @@ page {
   background-color: var(--ui-primary-light, #eef2fe);
 }
 
+.topic-logo-wrapper {
+  border-radius: var(--ui-radius-circle, 50%);
+  height: 52rpx;
+  width: 52rpx;
+  margin-right: 12rpx;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  flex-shrink: 0;
+}
+
+.topic-logo-emoji {
+  font-size: var(--ui-font-base, 28rpx);
+  line-height: 1;
+}
+
 .topic-name {
   font-size: 26rpx;
   color: var(--ui-text-main, #333333);
@@ -112,45 +128,4 @@ page {
   pointer-events: none;
 }
 
-/* ========================================================
- * 深色模式专属适配 (Dark Mode)
- * ======================================================== */
-.theme-dark.select-topic-page,
-page.theme-dark .select-topic-page,
-.theme-dark .group-card,
-page.theme-dark .group-card {
-  background-color: var(--ui-bg-card, #1e1f24);
-  box-shadow: 0 4rpx 16rpx rgba(0, 0, 0, 0.3);
-}
 
-.theme-dark .topic-grid,
-page.theme-dark .topic-grid {
-  background-color: var(--ui-border, #2b2c33);
-}
-
-.theme-dark .topic-item,
-page.theme-dark .topic-item,
-.theme-dark .topic-item.empty-item,
-page.theme-dark .topic-item.empty-item {
-  background-color: var(--ui-bg-card, #1e1f24);
-}
-
-.theme-dark .topic-item:active,
-page.theme-dark .topic-item:active {
-  background-color: #282a30;
-}
-
-.theme-dark .topic-item.active,
-page.theme-dark .topic-item.active {
-  background-color: var(--ui-primary-light, rgba(255, 255, 255, 0.08));
-}
-
-.theme-dark .topic-name,
-page.theme-dark .topic-name {
-  color: var(--ui-text-main, #e5e7eb);
-}
-
-.theme-dark .topic-item.active .topic-name,
-page.theme-dark .topic-item.active .topic-name {
-  color: var(--color-primary-text, var(--color-primary, #60a5fa));
-}

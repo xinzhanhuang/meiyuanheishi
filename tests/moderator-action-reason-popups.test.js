@@ -149,7 +149,12 @@ test('all host roles keep normal report alongside their governance actions', () 
   const path = require('node:path')
   const plate2Wxml = fs.readFileSync(path.join(__dirname, '../miniprogram/pages/plate2/plate2.wxml'), 'utf8')
   const modalWxml = fs.readFileSync(path.join(__dirname, '../miniprogram/components/post-more-modal/post-more-modal.wxml'), 'utf8')
-  for (const source of [plate2Wxml, modalWxml]) {
+  
+  // plate2 已统一复用 post-more-modal 组件
+  assert.ok(plate2Wxml.includes('<post-more-modal'), 'plate2 应引入 post-more-modal 统一组件')
+
+  // 治理权限卡片与吹哨建议统一在 post-more-modal 中校验
+  for (const source of [modalWxml]) {
     // 小主持：吹哨建议存在
     const whistle = source.slice(source.indexOf("hostMenuAction === 'suggestionHostPost'"))
     assert.ok(whistle.slice(0, whistle.indexOf('</block>')).includes('吹哨建议'), '小主持应有吹哨建议')

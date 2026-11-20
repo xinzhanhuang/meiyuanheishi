@@ -24,18 +24,100 @@ function dayStamp(value) { return typeof value === 'string' && /^\d{4}-\d\d-\d\d
 function monthDay(value) { return typeof value === 'string' && /^\d\d-\d\d$/.test(value) &&
   !Number.isNaN(Date.parse(`2024-${value}T00:00:00Z`)) }
 
-async function schoolRecord(db) {
+async function schoolRecord(db, requestedSchoolId = '') {
+  const targetId = autoPost.resolveSchoolId(requestedSchoolId, autoPost.SCHOOL_ID)
+  if (autoPost.INVALID_TEST_SCHOOL_IDS.has(targetId)) return null
   try {
-    const direct = (await db.collection('schools').doc(autoPost.SCHOOL_ID).get()).data
-    if (direct && (direct.id || direct.schoolId || direct._id) === autoPost.SCHOOL_ID) return direct
+    const direct = (await db.collection('schools').doc(targetId).get()).data
+    if (direct && (direct.id || direct.schoolId || direct._id) === targetId) return direct
   } catch (error) {
     if (!missingDocument(error)) throw error
   }
   for (const key of ['schoolId', 'id']) {
-    const page = await db.collection('schools').where({ [key]: autoPost.SCHOOL_ID }).limit(2).get()
+    const page = await db.collection('schools').where({ [key]: targetId }).limit(2).get()
     if (page.data && page.data.length === 1) return page.data[0]
   }
   return null
+}
+
+async function listAllSchools(db) {
+  try {
+    const col = db.collection('schools')
+    if (typeof col.limit !== 'function' && typeof col.where !== 'function') return []
+    const res = typeof col.limit === 'function'
+      ? await col.limit(50).get()
+      : await col.where({ status: 'active' }).limit(50).get()
+    const rows = Array.isArray(res && res.data) ? res.data : []
+    return rows
+      .filter(s => s && ['active', 'preparing'].includes(s.status))
+      .map(s => {
+        const sid = autoPost.resolveSchoolId(s)
+        return {
+          _id: s._id || sid,
+          schoolId: sid,
+          name: s.name || s.shortName || sid,
+          shortName: s.shortName || s.name || sid,
+          status: s.status,
+          aiEnabled: Boolean(s.aiAutoPost && s.aiAutoPost.enabled === true),
+          raw: s
+        }
+      })
+      .filter(s => s.schoolId && !autoPost.INVALID_TEST_SCHOOL_IDS.has(s.schoolId))
+  } catch (_) {
+    return []
+  }
+}
+
+async function getGlobalRoles(db) {
+  try {
+    const doc = (await db.collection(autoPost.COLLECTION).doc(autoPost.GLOBAL_ROLES_DOC_ID).get()).data
+    return (doc && doc.roles && typeof doc.roles === 'object') ? doc.roles : {}
+  } catch (error) {
+    if (!missingDocument(error)) console.warn('[getGlobalRoles warning]', error && error.message || error)
+    return {}
+  }
+}
+
+function normalizeRoleInput(rawRole = {}, scope = 'school', targetSchoolId = '') {
+  const roleId = typeof rawRole.id === 'string' ? rawRole.id.trim().toLowerCase() : ''
+  const name = typeof rawRole.name === 'string' ? rawRole.name.trim().slice(0, 12) : ''
+  if (!/^[a-z][a-z0-9_]{1,23}$/.test(roleId) || !name) return null
+  const str = (key, max) => typeof rawRole[key] === 'string' ? rawRole[key].trim().slice(0, max) : ''
+  const rawExamples = Array.isArray(rawRole.examples)
+    ? rawRole.examples
+    : (typeof rawRole.examplesText === 'string' ? rawRole.examplesText.split('\n') : [])
+  const examples = rawExamples
+    .map(item => typeof item === 'string' ? item.trim().slice(0, 120) : '')
+    .filter(Boolean)
+    .slice(0, 3)
+  const postWeight = Number(rawRole.postWeight)
+  const commentWeight = Number(rawRole.commentWeight)
+  const isGlobal = scope === 'global'
+  return {
+    id: roleId,
+    name,
+    scope: isGlobal ? 'global' : 'school',
+    schoolId: isGlobal ? 'global' : (targetSchoolId || autoPost.SCHOOL_ID),
+    gender: str('gender', 12),
+    grade: str('grade', 20),
+    major: str('major', 40),
+    avatar: str('avatar', 2048),
+    bio: str('bio', 200),
+    personality: str('personality', 100) || '自然表达，不刻意完整或深刻。',
+    values: str('values', 300),
+    voice: str('voice', 160) || '按具体话题用自己的语气说话。',
+    speechHabits: str('speechHabits', 300),
+    thinkingStyle: str('thinkingStyle', 100),
+    emotionStyle: str('emotionStyle', 100),
+    interests: str('interests', 100),
+    postTendency: str('postTendency', 100),
+    commentTendency: str('commentTendency', 100),
+    replyTendency: str('replyTendency', 100),
+    postWeight: Number.isFinite(postWeight) && postWeight > 0 && postWeight <= 10 ? postWeight : 1,
+    commentWeight: Number.isFinite(commentWeight) && commentWeight > 0 && commentWeight <= 10 ? commentWeight : 1,
+    enabled: rawRole.enabled !== false,
+    examples
+  }
 }
 
 // 统一鉴权口径：见 scripts/cloud-shared/auth.js
@@ -176,27 +258,71 @@ exports.main = async (event = {}) => {
   const db = cloud.database()
   const actor = isTimer ? null : await hqUser(db, openid)
   if (!isTimer && !actor) return fail('PERMISSION_DENIED')
-  const school = await schoolRecord(db)
+  const requestedSchoolId = typeof event.schoolId === 'string' && event.schoolId.trim()
+    ? event.schoolId.trim()
+    : autoPost.SCHOOL_ID
+  const globalRoles = await getGlobalRoles(db)
+
+  // 定时触发器支持多校并发/依次轮询（未传特定 schoolId 时，自动遍历所有启用 AI 的 active 院校）
+  if (isTimer && !event.schoolId) {
+    if (event.action && event.action !== 'timer') return fail('INVALID_ACTION')
+    const allSchools = await listAllSchools(db)
+    const activeAiSchools = allSchools
+      .map(s => s.raw)
+      .filter(s => s && s.status === 'active' && s.aiAutoPost && s.aiAutoPost.enabled === true)
+    if (activeAiSchools.length > 1) {
+      const results = []
+      const now = Date.now()
+      for (const targetSchool of activeAiSchools) {
+        const sid = autoPost.resolveSchoolId(targetSchool)
+        if (event.TriggerName === INTERACTION_TRIGGER_NAME) {
+          const r = await autoInteraction.runDue({ db, school: targetSchool, generateComment, generateReply, checkText, globalRoles })
+          results.push({ schoolId: sid, ...r })
+        } else {
+          const reqId = `timer_${sid}_${autoPost.dayKey(now)}_${now}`
+          const r = await autoPost.run({ db, school: targetSchool, mode: 'timer', requestId: reqId,
+            generate, checkText, now, enforceLiveSwitch: true, allowExceedDailyLimit: true, globalRoles })
+          results.push({ schoolId: sid, ...r })
+        }
+      }
+      const publishedItem = results.find(r => r.status === 'published') || results[0]
+      return { ...publishedItem, multiSchoolResults: results }
+    }
+  }
+
+  const school = await schoolRecord(db, requestedSchoolId)
   if (!school || !['active', 'preparing'].includes(school.status)) return fail('SCHOOL_UNAVAILABLE')
+  const currentSchoolId = autoPost.resolveSchoolId(school, requestedSchoolId)
 
   if (isTimer && event.TriggerName === INTERACTION_TRIGGER_NAME) {
     if (event.action && event.action !== 'timer') return fail('INVALID_ACTION')
-    return autoInteraction.runDue({ db, school, generateComment, generateReply, checkText })
+    return autoInteraction.runDue({ db, school, generateComment, generateReply, checkText, globalRoles })
   }
 
   if (event.action === 'getConfig' && !isTimer) {
-    const config = autoPost.publicConfig(school)
-    return { success: true, status: 'ready', config, schoolId: autoPost.SCHOOL_ID }
+    const config = autoPost.publicConfig(school, globalRoles)
+    const schools = (await listAllSchools(db)).map(({ raw, ...rest }) => rest)
+    if (!schools.some(s => s.schoolId === currentSchoolId)) {
+      schools.unshift({
+        _id: school._id || currentSchoolId,
+        schoolId: currentSchoolId,
+        name: school.name || school.shortName || currentSchoolId,
+        shortName: school.shortName || school.name || currentSchoolId,
+        status: school.status,
+        aiEnabled: Boolean(config.enabled)
+      })
+    }
+    return { success: true, status: 'ready', config, schoolId: currentSchoolId, schoolName: school.name || currentSchoolId, schools }
   }
   if (event.action === 'getOperationsStatus' && !isTimer) {
-    const base = { recordType: 'auto_interaction', schoolId: autoPost.SCHOOL_ID }
+    const base = { recordType: 'auto_interaction', schoolId: currentSchoolId }
     const [pending, recent, failed] = await Promise.all([
       db.collection(autoPost.COLLECTION).where({ ...base, status: 'pending' }).count(),
       db.collection(autoPost.COLLECTION).where(base).orderBy('updatedAt', 'desc').limit(10).get(),
       db.collection(autoPost.COLLECTION).where({ ...base, status: 'failed' })
         .orderBy('updatedAt', 'desc').limit(10).get()
     ])
-    return { success: true, status: 'ready', pending: pending.total || 0,
+    return { success: true, status: 'ready', schoolId: currentSchoolId, pending: pending.total || 0,
       failed: (failed.data || []).map(item => ({ taskId: item._id, kind: item.kind,
         reason: item.failReason || item.reason || '', postId: item.postId || '',
         failedAt: item.failedAt || item.lastFinishedAt || item.updatedAt || null,
@@ -207,35 +333,35 @@ exports.main = async (event = {}) => {
         postId: item.postId || '', commentId: item.commentId || '', updatedAt: item.updatedAt })) }
   }
   if (event.action === 'getCommentTargets' && !isTimer) {
-    return { success: true, status: 'ready', schoolId: autoPost.SCHOOL_ID,
-      targets: await aiComment.listTargets(db, school) }
+    return { success: true, status: 'ready', schoolId: currentSchoolId,
+      targets: await aiComment.listTargets(db, school, globalRoles) }
   }
   if (event.action === 'runCommentNow' && !isTimer) {
     return aiComment.run({ db, school, postId: event.postId, roleId: event.roleId,
       requestId: event.requestId, actorId: actor.userId, generate: generateComment, checkText,
-      enforceLiveSwitch: true })
+      enforceLiveSwitch: true, globalRoles })
   }
   if (event.action === 'prepareCommentBatch' && !isTimer) {
-    return aiComment.prepareBatch({ db, school, batchId: event.batchId, actorId: actor.userId })
+    return aiComment.prepareBatch({ db, school, batchId: event.batchId, actorId: actor.userId, globalRoles })
   }
   if (event.action === 'runCommentBatchStep' && !isTimer) {
     return aiComment.runBatchStep({ db, school, batchId: event.batchId, step: event.step,
-      actorId: actor.userId, generate: generateComment, checkText })
+      actorId: actor.userId, generate: generateComment, checkText, globalRoles })
   }
   if (event.action === 'runAuthorReply' && !isTimer) {
     return aiReply.run({ db, school, commentId: event.commentId, actorId: actor.userId,
-      generate: generateReply, checkText, enforceLiveSwitch: true })
+      generate: generateReply, checkText, enforceLiveSwitch: true, globalRoles })
   }
   if (event.action === 'getCommunityCycle' && !isTimer) {
-    return { success: true, cycle: await communityCycle.getActive(db, actor.userId) }
+    return { success: true, cycle: await communityCycle.getActive(db, actor.userId, currentSchoolId) }
   }
   if (event.action === 'startCommunityCycle' && !isTimer) {
-    return communityCycle.start({ db, school, actorId: actor.userId, requestId: event.requestId })
+    return communityCycle.start({ db, school, actorId: actor.userId, requestId: event.requestId, globalRoles })
   }
   if (event.action === 'runCommunityCycleStage' && !isTimer) {
     return communityCycle.advance({ db, school, actorId: actor.userId, cycleId: event.cycleId,
       generatePost: generate, generateBrowse, generateComment, generateReply, checkText,
-      enforceLiveSwitch: true })
+      enforceLiveSwitch: true, globalRoles })
   }
   if (event.action === 'runSimulationStep' && !isTimer) {
     if (!actor) return { success: true, status: 'failed', reason: 'UNAUTHORIZED', errorDetail: '未检测到总部管理员身份' }
@@ -248,11 +374,11 @@ exports.main = async (event = {}) => {
         const run = await autoPost.run({
           db, school, mode: 'manual', requestId, roleId, targetBoardId: event.targetBoardId || event.boardId,
           actorId: actor.userId, generate, checkText, random: Math.random, now,
-          enforceLiveSwitch: true, allowExceedDailyLimit: true
+          enforceLiveSwitch: true, allowExceedDailyLimit: true, globalRoles
         })
         if (run.status === 'published' && run.postId) {
           const post = await db.collection('ss').doc(run.postId).get().then(res => res.data).catch(() => null)
-          const role = autoPost.configuredRoles(school.aiAutoPost).find(r => r.id === run.roleId)
+          const role = autoPost.configuredRoles(school.aiAutoPost, currentSchoolId, globalRoles).find(r => r.id === run.roleId)
           return {
             success: true, actionType: 'post', status: 'published',
             roleId: run.roleId, roleName: role ? role.name : (post && post.ss_xx && post.ss_xx.username || run.roleId),
@@ -269,7 +395,7 @@ exports.main = async (event = {}) => {
 
     if (actionType === 'comment') {
       try {
-        const roles = autoPost.configuredRoles(school.aiAutoPost)
+        const roles = autoPost.configuredRoles(school.aiAutoPost, currentSchoolId, globalRoles)
         const currentRole = roles.find(r => r.id === roleId) || roles[0]
         let chosen = null
         const targetPostId = typeof event.targetPostId === 'string' ? event.targetPostId.trim() : (typeof event.postId === 'string' ? event.postId.trim() : '')
@@ -280,7 +406,7 @@ exports.main = async (event = {}) => {
           }
         }
         if (!chosen) {
-          const candidates = await communityCycle.candidatesFor(db, currentRole.id, roles)
+          const candidates = await communityCycle.candidatesFor(db, currentRole.id, roles, currentSchoolId)
           if (!candidates.length) {
             return { success: true, actionType: 'comment', status: 'skipped', reason: 'NO_AI_POSTS', roleId: currentRole.id }
           }
@@ -289,7 +415,7 @@ exports.main = async (event = {}) => {
         const commentRes = await aiComment.run({
           db, school, postId: chosen._id, roleId: currentRole.id,
           requestId, actorId: actor.userId, generate: generateComment, checkText,
-          enforceLiveSwitch: true
+          enforceLiveSwitch: true, globalRoles
         })
         if (commentRes.status === 'published' && commentRes.commentId) {
           const commentDoc = await db.collection('post_comments').doc(commentRes.commentId).get().then(res => res.data).catch(() => null)
@@ -313,11 +439,11 @@ exports.main = async (event = {}) => {
       try {
         const replyRes = await aiReply.run({
           db, school, commentId, actorId: actor.userId,
-          generate: generateReply, checkText, enforceLiveSwitch: true
+          generate: generateReply, checkText, enforceLiveSwitch: true, globalRoles
         })
         if (replyRes.status === 'published' && replyRes.replyId) {
           const replyDoc = await db.collection('post_comments').doc(replyRes.replyId).get().then(res => res.data).catch(() => null)
-          const role = autoPost.configuredRoles(school.aiAutoPost).find(r => r.id === replyRes.roleId)
+          const role = autoPost.configuredRoles(school.aiAutoPost, currentSchoolId, globalRoles).find(r => r.id === replyRes.roleId)
           return {
             success: true, actionType: 'reply', status: 'published',
             roleId: replyRes.roleId, roleName: role ? role.name : '原帖作者',
@@ -334,6 +460,88 @@ exports.main = async (event = {}) => {
 
     return { success: true, status: 'skipped', reason: 'INVALID_ACTION_TYPE' }
   }
+  if (['saveRole', 'toggleRole', 'deleteRole'].includes(event.action) && !isTimer) {
+    if (!actor) return fail('UNAUTHORIZED')
+    const scope = event.scope === 'global' ? 'global' : 'school'
+    const now = Date.now()
+    let latestGlobalRoles = { ...globalRoles }
+    let latestSchoolAiAutoPost = { ...(school.aiAutoPost || {}) }
+
+    if (event.action === 'saveRole') {
+      const normalizedRole = normalizeRoleInput(event.role, scope, currentSchoolId)
+      if (!normalizedRole) return fail('INVALID_ROLE')
+      if (scope === 'global') {
+        latestGlobalRoles[normalizedRole.id] = normalizedRole
+        await db.collection(autoPost.COLLECTION).doc(autoPost.GLOBAL_ROLES_DOC_ID).set({
+          data: { recordType: 'global_roles', roles: latestGlobalRoles, updatedAt: now, updatedBy: actor.userId }
+        })
+      } else {
+        const nextRoles = { ...(latestSchoolAiAutoPost.roles || {}), [normalizedRole.id]: normalizedRole }
+        latestSchoolAiAutoPost = { ...latestSchoolAiAutoPost, roles: nextRoles }
+        await db.collection('schools').doc(school._id || currentSchoolId).update({
+          data: { aiAutoPost: latestSchoolAiAutoPost }
+        })
+      }
+      await db.collection('admin_logs').add({
+        data: { action: 'saveAiRole', actorId: actor.userId, actorRole: 'hq_admin',
+          schoolId: scope === 'global' ? 'global' : currentSchoolId, roleId: normalizedRole.id, scope, createdAt: now }
+      })
+    } else if (event.action === 'toggleRole') {
+      const roleId = typeof event.roleId === 'string' ? event.roleId.trim() : ''
+      if (!roleId) return fail('INVALID_ROLE')
+      const nextEnabled = typeof event.enabled === 'boolean' ? event.enabled : true
+      if (scope === 'global' && latestGlobalRoles[roleId]) {
+        latestGlobalRoles[roleId] = { ...latestGlobalRoles[roleId], enabled: nextEnabled }
+        await db.collection(autoPost.COLLECTION).doc(autoPost.GLOBAL_ROLES_DOC_ID).set({
+          data: { recordType: 'global_roles', roles: latestGlobalRoles, updatedAt: now, updatedBy: actor.userId }
+        })
+      } else {
+        const allRoles = autoPost.configuredRoles(latestSchoolAiAutoPost, currentSchoolId, latestGlobalRoles)
+        const base = (latestSchoolAiAutoPost.roles && latestSchoolAiAutoPost.roles[roleId]) ||
+          allRoles.find(r => r.id === roleId)
+        if (!base) return fail('INVALID_ROLE')
+        const nextRoles = {
+          ...(latestSchoolAiAutoPost.roles || {}),
+          [roleId]: { ...base, enabled: nextEnabled, scope: base.scope || scope }
+        }
+        latestSchoolAiAutoPost = { ...latestSchoolAiAutoPost, roles: nextRoles }
+        await db.collection('schools').doc(school._id || currentSchoolId).update({
+          data: { aiAutoPost: latestSchoolAiAutoPost }
+        })
+      }
+      await db.collection('admin_logs').add({
+        data: { action: 'toggleAiRole', actorId: actor.userId, actorRole: 'hq_admin',
+          schoolId: scope === 'global' ? 'global' : currentSchoolId, roleId, enabled: nextEnabled, scope, createdAt: now }
+      })
+    } else if (event.action === 'deleteRole') {
+      const roleId = typeof event.roleId === 'string' ? event.roleId.trim() : ''
+      if (!roleId) return fail('INVALID_ROLE')
+      if (scope === 'global') {
+        delete latestGlobalRoles[roleId]
+        await db.collection(autoPost.COLLECTION).doc(autoPost.GLOBAL_ROLES_DOC_ID).set({
+          data: { recordType: 'global_roles', roles: latestGlobalRoles, updatedAt: now, updatedBy: actor.userId }
+        })
+      } else {
+        const nextRoles = { ...(latestSchoolAiAutoPost.roles || {}) }
+        delete nextRoles[roleId]
+        latestSchoolAiAutoPost = { ...latestSchoolAiAutoPost, roles: nextRoles }
+        await db.collection('schools').doc(school._id || currentSchoolId).update({
+          data: { aiAutoPost: latestSchoolAiAutoPost }
+        })
+      }
+      await db.collection('admin_logs').add({
+        data: { action: 'deleteAiRole', actorId: actor.userId, actorRole: 'hq_admin',
+          schoolId: scope === 'global' ? 'global' : currentSchoolId, roleId, scope, createdAt: now }
+      })
+    }
+
+    return {
+      success: true,
+      status: 'updated',
+      schoolId: currentSchoolId,
+      config: autoPost.publicConfig({ ...school, aiAutoPost: latestSchoolAiAutoPost }, latestGlobalRoles)
+    }
+  }
   if (event.action === 'importPreset' && !isTimer) {
     if (!actor) return fail('UNAUTHORIZED')
     let presetData
@@ -344,28 +552,39 @@ exports.main = async (event = {}) => {
       return fail('PRESET_NOT_FOUND')
     }
     const now = Date.now()
+    const importAsGlobal = event.scope === 'global'
     let updatedConfig
+    let latestGlobalRoles = { ...globalRoles }
+    if (importAsGlobal && presetData.roles) {
+      for (const [rId, rVal] of Object.entries(presetData.roles)) {
+        latestGlobalRoles[rId] = { ...rVal, id: rId, scope: 'global', schoolId: 'global' }
+      }
+      await db.collection(autoPost.COLLECTION).doc(autoPost.GLOBAL_ROLES_DOC_ID).set({
+        data: { recordType: 'global_roles', roles: latestGlobalRoles, updatedAt: now, updatedBy: actor.userId }
+      })
+    }
     await db.runTransaction(async tx => {
       const live = (await tx.collection('schools').doc(school._id).get()).data
-      if (!live || (live.id || live.schoolId || live._id) !== autoPost.SCHOOL_ID) throw new Error('SCHOOL_CHANGED')
+      if (!live || autoPost.resolveSchoolId(live) !== currentSchoolId) throw new Error('SCHOOL_CHANGED')
       const current = live.aiAutoPost || {}
       updatedConfig = {
         ...current,
         replaceDefaultRoles: true,
         topicBias: presetData.topicBias || current.topicBias || '',
-        roles: presetData.roles || current.roles || {},
+        roles: importAsGlobal ? (current.roles || {}) : (presetData.roles || current.roles || {}),
         materials: Array.isArray(presetData.materials) && presetData.materials.length ? presetData.materials : (current.materials || []),
         timeline: Array.isArray(presetData.timeline) && presetData.timeline.length ? presetData.timeline : (current.timeline || [])
       }
       await tx.collection('schools').doc(school._id).update({ data: { aiAutoPost: updatedConfig } })
       await tx.collection('admin_logs').add({
         data: {
-          action: 'importAiPreset', actorId: actor.userId, actorRole: 'hq_admin', schoolId: autoPost.SCHOOL_ID,
-          createdAt: now, presetName: 'xiamen-arts'
+          action: 'importAiPreset', actorId: actor.userId, actorRole: 'hq_admin', schoolId: currentSchoolId,
+          scope: importAsGlobal ? 'global' : 'school', createdAt: now, presetName: 'xiamen-arts'
         }
       })
     })
-    return { success: true, status: 'imported', config: autoPost.publicConfig({ aiAutoPost: updatedConfig }) }
+    return { success: true, status: 'imported', schoolId: currentSchoolId,
+      config: autoPost.publicConfig({ ...school, aiAutoPost: updatedConfig }, latestGlobalRoles) }
   }
   if (event.action === 'updateConfig' && !isTimer) {
     if (typeof event.enabled !== 'boolean') return fail('INVALID_CONFIG')
@@ -383,25 +602,26 @@ exports.main = async (event = {}) => {
     let config
     await db.runTransaction(async tx => {
       const live = (await tx.collection('schools').doc(school._id).get()).data
-      if (!live || (live.id || live.schoolId || live._id) !== autoPost.SCHOOL_ID) throw new Error('SCHOOL_CHANGED')
+      if (!live || autoPost.resolveSchoolId(live) !== currentSchoolId) throw new Error('SCHOOL_CHANGED')
       config = { ...(live.aiAutoPost || {}), enabled: event.enabled }
       if (event.dailyPostLimit !== undefined) config.dailyPostLimit = event.dailyPostLimit
       if (event.dailyPostTarget !== undefined) config.dailyPostTarget = event.dailyPostTarget
       if (event.activeStartHour !== undefined) config.activeStartHour = event.activeStartHour
       if (event.activeEndHour !== undefined) config.activeEndHour = event.activeEndHour
-      const normalized = autoPost.publicConfig({ aiAutoPost: config })
+      const normalized = autoPost.publicConfig({ ...school, aiAutoPost: config }, globalRoles)
       if (normalized.activeStartHour > normalized.activeEndHour) throw new Error('INVALID_ACTIVE_HOURS')
       if (event.topicBias !== undefined) config.topicBias = event.topicBias.trim()
       await tx.collection('schools').doc(school._id).update({ data: { aiAutoPost: config } })
       await tx.collection('admin_logs').add({ data: { action: 'updateAiAutoPostConfig',
-        actorId: actor.userId, actorRole: 'hq_admin', schoolId: autoPost.SCHOOL_ID,
+        actorId: actor.userId, actorRole: 'hq_admin', schoolId: currentSchoolId,
         createdAt: now, after: { enabled: config.enabled,
-          dailyPostLimit: autoPost.publicConfig({ aiAutoPost: config }).dailyPostLimit,
+          dailyPostLimit: normalized.dailyPostLimit,
           dailyPostTarget: normalized.dailyPostTarget,
           activeStartHour: normalized.activeStartHour, activeEndHour: normalized.activeEndHour,
           topicBias: config.topicBias || '' } } })
     })
-    return { success: true, status: 'updated', config: autoPost.publicConfig({ aiAutoPost: config }) }
+    return { success: true, status: 'updated', schoolId: currentSchoolId,
+      config: autoPost.publicConfig({ ...school, aiAutoPost: config }, globalRoles) }
   }
   if (['addMaterial', 'addTimeline', 'removeContextEntry', 'toggleContextEntry'].includes(event.action) && !isTimer) {
     const input = event.entry || {}
@@ -432,7 +652,7 @@ exports.main = async (event = {}) => {
     await db.runTransaction(async tx => {
       const ref = tx.collection('schools').doc(school._id)
       const live = (await ref.get()).data
-      if (!live || (live.id || live.schoolId || live._id) !== autoPost.SCHOOL_ID) throw new Error('SCHOOL_CHANGED')
+      if (!live || autoPost.resolveSchoolId(live) !== currentSchoolId) throw new Error('SCHOOL_CHANGED')
       config = { ...(live.aiAutoPost || {}) }
       const old = Array.isArray(config[key]) ? config[key] : []
       if (entry && old.length >= (key === 'materials' ? 20 : 12)) throw new Error('CONTEXT_LIMIT_REACHED')
@@ -442,21 +662,22 @@ exports.main = async (event = {}) => {
       if (!entry && !old.some(item => item.id === event.id)) throw new Error('ENTRY_NOT_FOUND')
       await ref.update({ data: { aiAutoPost: config } })
       await tx.collection('admin_logs').add({ data: { action: event.action,
-        actorId: actor.userId, actorRole: 'hq_admin', schoolId: autoPost.SCHOOL_ID,
+        actorId: actor.userId, actorRole: 'hq_admin', schoolId: currentSchoolId,
         targetType: key, targetId: entry ? entry.id : event.id, createdAt: Date.now() } })
     })
-    return { success: true, status: 'updated', config: autoPost.publicConfig({ aiAutoPost: config }) }
+    return { success: true, status: 'updated', schoolId: currentSchoolId,
+      config: autoPost.publicConfig({ ...school, aiAutoPost: config }, globalRoles) }
   }
   if (!isTimer && event.action !== 'runNow') return fail('INVALID_ACTION')
   if (isTimer && event.action && event.action !== 'timer') return fail('INVALID_ACTION')
   const now = Date.now()
   const requestId = isTimer ? `timer_${autoPost.dayKey(now)}_${now}` : event.requestId
-  console.log('[aiAutoPost starting]', { isTimer, triggerName: event.TriggerName, action: event.action, requestId })
+  console.log('[aiAutoPost starting]', { isTimer, triggerName: event.TriggerName, action: event.action, schoolId: currentSchoolId, requestId })
   const result = await autoPost.run({ db, school, mode: isTimer ? 'timer' : 'manual', requestId,
     roleId: isTimer ? '' : event.roleId, targetBoardId: event.targetBoardId || event.boardId, actorId: actor && actor.userId,
-    generate, checkText, now, enforceLiveSwitch: true, allowExceedDailyLimit: true })
+    generate, checkText, now, enforceLiveSwitch: true, allowExceedDailyLimit: true, globalRoles })
   console.log('[aiAutoPost finished]', { status: result.status, reason: result.reason, postId: result.postId })
   return result
 }
 
-exports._private = { hqUser, schoolRecord, modelRequest, withModelRetry }
+exports._private = { hqUser, schoolRecord, listAllSchools, getGlobalRoles, normalizeRoleInput, modelRequest, withModelRetry }

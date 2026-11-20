@@ -2,6 +2,7 @@ const app = getApp()
 const { callCloudFunction } = require('../../utils/cloud-call')
 const utils = require('../../utils/util')
 const homeService = require('../../services/home-service')
+const slotService = require('../../services/slot-service')
 const sessionMethods = require('../../utils/index-session')
 const postService = require('../../services/post-service')
 const homeMethods = require('../../utils/index-home')
@@ -23,6 +24,7 @@ Page({
   data: {
     showList: true,
     showWordSplash: true,
+    splashLoadingPaused: false,
     isPostsLoading: true,
     ss_xx: [],
     ss_xx1: [],
@@ -35,6 +37,8 @@ Page({
     zuixinorzuire: 0,
     movehight: 500,
     movehight2: 500,
+    fabX: 0,
+    fabReady: false,
     index: -1,
     yizhou: "",
     jiazaizhong: false,
@@ -50,6 +54,7 @@ Page({
     searchHeight: 0,// 搜索框高度
     istrue: false,
     choosetitle: [], // 初始化热门分类数据
+    bannerList2: false,
     currentSchoolName: '',
     publishBanner: {
       visible: false,
@@ -138,62 +143,84 @@ Page({
   },
 
   /**
-   * 跳转到轮播图详情页
+   * 跳转到轮播图详情页（兼容外部小程序与内部 web-view H5 推文）
    * @param {Object} e 事件对象
    */
   toBannerDetail(e) {
-    var type = e.currentTarget.dataset.type
-    var Appid1 = e.currentTarget.dataset.appid
-    var Appid = encodeURIComponent(Appid1)
-    var title1 = e.currentTarget.dataset.title
+    const dataset = (e && e.currentTarget && e.currentTarget.dataset) || {}
+    const rawType = dataset.type
+    const rawAppId = dataset.appid || dataset.appId || dataset.Appid || ''
+    const rawTarget = dataset.targeturl || dataset.url || dataset.title || ''
+    const target = String(rawTarget).trim()
 
-    if (type == 0) {
-      // 跳转到其他小程序
+    // 0 或 '0' 或 'miniprogram' 均判定为跳转外部小程序
+    const isMiniProgram = rawType === 0 || rawType === '0' || rawType === 'miniprogram'
+
+    if (isMiniProgram) {
+      if (!rawAppId || rawAppId === '1') {
+        console.warn('跳转小程序缺少有效 appId')
+        return
+      }
       wx.navigateToMiniProgram({
-        appId: Appid,
-        path: title1,
+        appId: rawAppId,
+        path: target,
         extraData: {
-          envVersion: 'release', // 设置为体验版
-          targetOptions: {
-            halfScreen: false // 设置为半屏展示
-          }
+          envVersion: 'release',
+          targetOptions: { halfScreen: false }
+        },
+        fail: (err) => {
+          console.error('跳转小程序失败', err)
         }
-      });
+      })
     } else {
-      // 跳转到内部详情页
-      var title = encodeURIComponent(title1)
+      // 网页或公众号推文：使用 web-view 详情页打开
+      if (!target || !target.startsWith('http')) {
+        console.warn('跳转链接无效:', target)
+        return
+      }
       wx.navigateTo({
-        url: '/pages/bannerDetail/bannerDetail?title=' + title + "&type=" + type,
+        url: '/pages/bannerDetail/bannerDetail?title=' + encodeURIComponent(target) + '&type=1'
       })
     }
   },
 
   /**
    * 初始化冷启动背单词首屏加载遮罩调度器
+   * 规则：
+   * 1. 至少保留 1.5 秒（1500ms），给用户充裕时间阅读单词
+   * 2. 1.5 秒后：若首页已拿到内容（ss_xx.length > 0），立即平滑淡出；若尚未拿到内容，继续屏保等待
+   * 3. 极端情况（如 5 秒后仍未拿到数据，或请求失败）：屏保不关闭，动图切换为静止帧（splashLoadingPaused: true）
    */
   _initWordSplashSchedule() {
     this._wordSplashMinTimePassed = false
-    // 最小展示时长：1.4秒，兼顾阅读单词与首屏平滑过渡
+    this.setData({ splashLoadingPaused: false })
+
+    // 最小展示时长：严格 1.5 秒（1500ms）
     setTimeout(() => {
       this._wordSplashMinTimePassed = true
       this._tryDismissWordSplash()
-    }, 1400)
+    }, 1500)
 
-    // 最大超时兜底保护：3.5秒（防止网络弱网或异常时无限等待）
+    // 极端情况超时保护：5 秒后若仍无内容，动图转为静止帧，屏保不关闭
+    if (this._wordSplashMaxTimer) clearTimeout(this._wordSplashMaxTimer)
     this._wordSplashMaxTimer = setTimeout(() => {
-      if (this.data.showWordSplash) {
-        this.setData({ showWordSplash: false })
+      if (this.data.showWordSplash && (!this.data.ss_xx || !this.data.ss_xx.length)) {
+        this.setData({ splashLoadingPaused: true })
       }
-    }, 3500)
+    }, 5000)
   },
 
   /**
-   * 尝试关闭背单词遮罩（需同时满足：最小展示时间已到 且 首屏帖子加载完毕）
+   * 尝试关闭背单词遮罩（需同时满足：最小展示时间 1.5 秒已到 且 首页已确切拿到帖子数据）
    */
   _tryDismissWordSplash() {
     if (!this.data.showWordSplash) return
-    if (this._wordSplashMinTimePassed && !this.data.isPostsLoading) {
-      this.setData({ showWordSplash: false })
+    const hasContent = Boolean(this.data.ss_xx && this.data.ss_xx.length > 0)
+    if (this._wordSplashMinTimePassed && hasContent) {
+      this.setData({
+        showWordSplash: false,
+        splashLoadingPaused: false
+      })
       if (this._wordSplashMaxTimer) {
         clearTimeout(this._wordSplashMaxTimer)
         this._wordSplashMaxTimer = null
@@ -203,6 +230,17 @@ Page({
 
   onWordSplashDismiss() {
     // 遮罩淡出卸载回调
+  },
+
+  /**
+   * 用户轻触静止动图重试加载
+   */
+  onSplashRetry() {
+    if (!this.data.showWordSplash) return
+    this.setData({ splashLoadingPaused: false })
+    if (typeof this.huoqushuju === 'function') {
+      this.huoqushuju(true)
+    }
   },
 
   /**
@@ -312,28 +350,16 @@ Page({
       })
     }
 
-    // 获取系统配置
-    if (app.system1 == "" || app.system1 == undefined) {
-      homeService.getSystemConfig().then((config) => {
-          if (!config) return
-          app.system1 = config
-
-          if (config.system.ADcheck) {
-            app.bannerList2 = config.system.lunbotu
-            app.bannerListtool = config.system.lunbotutool
-            var bannerList2 = app.bannerList2.sort(() => Math.random() - 0.5);
-
-          } else {
-            app.bannerList2 = false
-            app.bannerListtool = false
-            var bannerList2 = false
-          }
-
-          this.setData({
-            bannerList2: bannerList2
-          })
-        }).catch(err => console.error('获取首页系统配置失败', err))
-    }
+    // 优先拉取当前校区专属的信息流插屏运营位 (Operation Slot: feed_interstitial)
+    try {
+      const activeSchoolId = (app.currentSchool && (app.currentSchool.id || app.currentSchool.schoolId)) || (app.getCurrentSchoolId && app.getCurrentSchoolId()) || '';
+      slotService.getSlots(activeSchoolId, 'feed_interstitial').then(slots => {
+        if (Array.isArray(slots) && slots.length > 0) {
+          app.bannerList2 = slots
+          this.setData({ bannerList2: slots })
+        }
+      }).catch(() => {})
+    } catch (_) {}
 
     // 初始化数据（热搜与在线人数已并入 getBannerList 的同一次请求）
     app.fenxiang = "false"
@@ -345,6 +371,8 @@ Page({
     this.setData({
       movehight: systeminfo.windowHeight,
       movehight2: systeminfo.windowHeight - 80,
+      fabX: Math.max(0, Math.round(systeminfo.windowWidth * 620 / 750)),
+      fabReady: true
     })
 
     const { top, width, height, right } = menuButtonInfo
@@ -544,7 +572,6 @@ Page({
         post.isMazhu = isMazhu
         post.ss_xx.tp = Array.isArray(post.ss_xx.tp) ? post.ss_xx.tp : []
         post.ss_xx.huifunr = Array.isArray(post.ss_xx.huifunr) ? post.ss_xx.huifunr : []
-        post.ss_xx.dianzanid = Array.isArray(post.ss_xx.dianzanid) ? post.ss_xx.dianzanid : []
         post.ss_xx.tp2 = Array.isArray(post.ss_xx.tp2)
           ? post.ss_xx.tp2
           : post.ss_xx.tp.map(() => ({ loaded: false }))
@@ -691,7 +718,7 @@ Page({
   },
 
   /**
-   * 点击 tab 时触发（双击首页图标或在有新帖时点击，平滑回到顶部并刷新）
+   * 点击 tab 时触发（双击首页图标回到顶部；在有新帖红点时点击，回到顶部并刷新）
    */
   onTabItemTap(item) {
     if (wx.vibrateShort) {
@@ -701,7 +728,7 @@ Page({
     const isDoubleTap = this._lastTabTapTime && (now - this._lastTabTapTime < 350);
     const hasNewPosts = Boolean(this.data.newPostCount && this.data.newPostCount > 0);
 
-    if (isDoubleTap || hasNewPosts) {
+    if (hasNewPosts) {
       this._lastTabTapTime = 0;
       this.goTop();
       try {
@@ -709,6 +736,9 @@ Page({
           this.shuaxin();
         }
       } catch (err) {}
+    } else if (isDoubleTap) {
+      this._lastTabTapTime = 0;
+      this.goTop();
     } else {
       this._lastTabTapTime = now;
     }
@@ -857,11 +887,15 @@ Page({
       .then(async (posts) => {
         this._lastFeedLoadedAt = Date.now()
         if (!posts.length) {
+          const hasContent = Boolean(this.data.ss_xx && this.data.ss_xx.length > 0)
           this.setData({
             jiazaizhong: false,
-            isPostsLoading: false
+            isPostsLoading: false,
+            splashLoadingPaused: !hasContent
           })
-          this._tryDismissWordSplash()
+          if (hasContent) {
+            this._tryDismissWordSplash()
+          }
           wx.stopPullDownRefresh({})
           return
         }
@@ -902,7 +936,6 @@ Page({
           .map(item => {
             item.ss_xx.tp = Array.isArray(item.ss_xx.tp) ? item.ss_xx.tp : []
             item.ss_xx.huifunr = Array.isArray(item.ss_xx.huifunr) ? item.ss_xx.huifunr : []
-            item.ss_xx.dianzanid = Array.isArray(item.ss_xx.dianzanid) ? item.ss_xx.dianzanid : []
             item.ss_xx.tp2 = Array.isArray(item.ss_xx.tp2)
               ? item.ss_xx.tp2
               : item.ss_xx.tp.map(() => ({ loaded: false }))
@@ -928,6 +961,7 @@ Page({
           lastReadPostId,
           jiazaizhong: false,
           isPostsLoading: false,
+          splashLoadingPaused: false
         })
         this._tryDismissWordSplash()
 
@@ -941,11 +975,15 @@ Page({
         }
       }).catch((err) => {
         console.error('首页列表加载失败', err)
+        const hasContent = Boolean(this.data.ss_xx && this.data.ss_xx.length > 0)
         this.setData({
           jiazaizhong: false,
-          isPostsLoading: false
+          isPostsLoading: false,
+          splashLoadingPaused: !hasContent
         })
-        this._tryDismissWordSplash()
+        if (hasContent) {
+          this._tryDismissWordSplash()
+        }
         wx.stopPullDownRefresh({})
       })
   },
@@ -1024,13 +1062,7 @@ Page({
     var l = e.length
     for (var i = 0; i < l; i++) {
       if (!e[i] || !e[i].ss_xx || typeof e[i].ss_xx !== 'object') continue
-      var yn = typeof e[i].love === 'boolean' ? (e[i].love ? 0 : -1)
-        : (e[i].ss_xx.dianzanid || []).indexOf(app.userInfo.userId)
-      if (yn == -1) {
-        e[i].love = false
-      } else {
-        e[i].love = true
-      }
+      e[i].love = Boolean(e[i].love || e[i].isLiked)
     }
     return e
   },
@@ -1073,7 +1105,7 @@ Page({
   },
 
   async resolveActiveUser() {
-    let user = (app && app.userInfo) || (typeof wx !== 'undefined' && typeof wx.getStorageSync === 'function' && (wx.getStorageSync('cached_user_profile') || wx.getStorageSync('user_profile'))) || {}
+    let user = (app && app.userInfo) || (typeof wx !== 'undefined' && typeof wx.getStorageSync === 'function' && wx.getStorageSync('cached_user_profile')) || {}
     const isUnready = !user.userId || !user.userinfo || user.userinfo.username === '未登陆'
     if (isUnready && app && typeof app.ensureCurrentUser === 'function') {
       try {

@@ -284,16 +284,17 @@
               <text class="strip-val">{{item.reason}}</text>
             </view>
 
+            <!-- 普通举报只作信息展示，无忽略/下架操作按钮 -->
             <admin-action-bar>
-              <view slot="left" class="action-left" data-id="{{item.postId}}" data-collection="{{item.collectionName || 'ss'}}" data-schoolid="{{item.schoolId}}" bindtap="viewPostDetail">
+              <view slot="left" class="action-left" data-id="{{item.postId}}" data-collection="{{item.collectionName || 'ss'}}" data-schoolid="{{item.schoolId || currentSchoolId}}" bindtap="viewPostDetail">
                 <text class="view-detail-link">原帖详情 ›</text>
-              </view>
-              <view slot="right" class="action-right">
-                <button class="btn-sub" size="mini" data-id="{{item.postId}}" data-schoolid="{{item.schoolId || currentSchoolId}}" data-reason="{{item.reason}}" bindtap="handleIgnoreReportedPost">忽略</button>
-                <button class="btn-todo-danger" size="mini" data-id="{{item.postId}}" data-schoolid="{{item.schoolId || currentSchoolId}}" data-reason="{{item.reason}}" bindtap="handleHideReportedPost">下架</button>
               </view>
             </admin-action-bar>
           </admin-card>
+
+          <view class="load-more-btn" wx:if="{{reportHasMore}}" bindtap="loadMoreReports">
+            <text>点击加载更多举报</text>
+          </view>
         </block>
       </block>
     </view>
@@ -314,16 +315,12 @@
           <!-- 头部：申诉序号 + 时间 + 右上角原帖/主页链接 -->
           <view class="appeal-header-v2">
             <view class="appeal-badge-pill {{item.postId ? 'appeal-badge-pill-post' : 'appeal-badge-pill-account'}}">
-              {{item.postId ? '帖子管控申诉' : '账号管控申诉'}} #{{index + 1}}
+              {{index + 1}}、 {{item.postId ? '帖子管控申诉' : '账号管控申诉'}} 
             </view>
             <text class="appeal-time-v2">{{item.createdAt || '近期'}}</text>
-            <!-- 帖子申诉：查看原帖 -->
-            <view class="appeal-view-link" wx:if="{{item.postId}}" data-id="{{item.postId}}" data-collection="{{item.collectionName || 'ss'}}" data-schoolid="{{item.schoolId}}" bindtap="viewPostDetail">
-              <text>查看原帖</text>
-              <text class="arrow">›</text>
-            </view>
+        
             <!-- 账号申诉：查看账号主页 -->
-            <view class="appeal-view-link appeal-user-link" wx:else data-userid="{{item.targetUserId || item.createdBy}}" bindtap="viewUserProfile">
+            <view class="appeal-view-link appeal-user-link" wx:if="{{!item.postId}}" data-userid="{{item.targetUserId || item.createdBy}}" bindtap="viewUserProfile">
               <text>查看账号主页</text>
               <text class="arrow">›</text>
             </view>
@@ -380,6 +377,10 @@
             <text class="self-review-icon">🔒</text>
             <text>该处罚由你做出，需由总部复核</text>
           </view>
+        </view>
+
+        <view class="load-more-btn" wx:if="{{appealHasMore}}" bindtap="loadMoreAppeals">
+          <text>点击加载更多申诉</text>
         </view>
       </block>
     </view>

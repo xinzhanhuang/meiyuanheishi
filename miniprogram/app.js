@@ -40,7 +40,6 @@ App({
       cookies: "",
       money: "0.00"
     }
-    this.system1 = ""
     this.hongdian = false//标记当前tabar上是否有红点、文本
     this.messageTabIndex = 1
     this.myTabIndex = 2
@@ -78,6 +77,7 @@ App({
 
     this.message = []
     this.globalData = {}
+    this.initSysInfo()
     this.systeminfo = ""
     this.loveinfo = ""
     this.ssinfo = {
@@ -412,11 +412,73 @@ App({
     return this.userInfo
   },
 
+  initSysInfo() {
+    let statusBarHeight = 20
+    let navigationBarHeight = 44
+    let screenWidth = 375
+    let screenHeight = 667
+    try {
+      if (typeof wx !== 'undefined') {
+        const win = wx.getWindowInfo
+          ? wx.getWindowInfo()
+          : (wx.getSystemInfoSync ? wx.getSystemInfoSync() : null)
+        if (win) {
+          if (typeof win.statusBarHeight === 'number') statusBarHeight = win.statusBarHeight
+          if (typeof win.windowWidth === 'number') screenWidth = win.windowWidth
+          else if (typeof win.screenWidth === 'number') screenWidth = win.screenWidth
+          if (typeof win.windowHeight === 'number') screenHeight = win.windowHeight
+          else if (typeof win.screenHeight === 'number') screenHeight = win.screenHeight
+        }
+        if (typeof wx.getMenuButtonBoundingClientRect === 'function') {
+          const menu = wx.getMenuButtonBoundingClientRect()
+          if (menu && menu.top && menu.height) {
+            navigationBarHeight = (menu.top - statusBarHeight) * 2 + menu.height
+          }
+        }
+      }
+    } catch (_) {}
+    const topHeight = statusBarHeight + navigationBarHeight
+    const rpxToPx = screenWidth / 750
+    const sysInfo = {
+      statusBarHeight,
+      navigationBarHeight,
+      topHeight,
+      rpxToPx,
+      screenWidth,
+      screenHeight
+    }
+    this.globalData = this.globalData || {}
+    this.globalData.sysInfo = sysInfo
+    this.globalData.topHeight = topHeight
+    this.globalData.statusBarHeight = statusBarHeight
+    this.globalData.navigationBarHeight = navigationBarHeight
+    try {
+      if (typeof wx !== 'undefined' && typeof wx.setStorageSync === 'function') {
+        wx.setStorageSync('sysInfo', sysInfo)
+      }
+    } catch (_) {}
+    return sysInfo
+  },
+
   clearCurrentUser() {
     this.stopUserWatcher()
     const identityService = require('./services/identity-service')
     identityService.resetUserIdentities()
     require('./services/admin-service').clearContextCache()
+    try {
+      if (typeof wx !== 'undefined' && typeof wx.removeStorageSync === 'function') {
+        ;[
+          'cached_user_profile',
+          'user_profile',
+          'userHomeSchoolId',
+          'activeIdentityId',
+          'badgeCount',
+          'local_audit_fail_notices'
+        ].forEach(key => {
+          try { wx.removeStorageSync(key) } catch (_) {}
+        })
+      }
+    } catch (_) {}
     this.userInfo = {
       userId: '',
       ban: false,

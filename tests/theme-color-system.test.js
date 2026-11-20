@@ -164,7 +164,6 @@ test('Theme Color System - 关键页面与组件样式联动检查', (t) => {
     { file: 'miniprogram/pages/zuiretiezi/zuiretiezi.js', name: 'zuiretiezi (黑市热榜)' },
     { file: 'miniprogram/pages/index/index.js', name: 'index (首页)' },
     { file: 'miniprogram/pages/message/xiaoxi/xiaoxi.js', name: 'xiaoxi (消息详情)' },
-    { file: 'miniprogram/pages/my/about/about.js', name: 'about (关于黑市)' },
     { file: 'miniprogram/package-post/pages/post/post.js', name: 'post (发布页面)' },
     { file: 'miniprogram/pages/plate3/plate3.js', name: 'plate3 (我的发布)' }
   ];

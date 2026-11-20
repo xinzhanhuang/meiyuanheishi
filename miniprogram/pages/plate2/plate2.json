@@ -1,9 +1,12 @@
 {
   "usingComponents": {
     "vote-box": "../../components/vote-box/vote-box",
+    "lottery-box": "../../components/lottery-box/lottery-box",
     "custom-modal": "/components/custom-modal/custom-modal",
     "user-restriction-modal": "../../components/user-restriction-modal/user-restriction-modal",
-    "post-moderation-modal": "../../components/post-moderation-modal/post-moderation-modal"
+    "post-moderation-modal": "../../components/post-moderation-modal/post-moderation-modal",
+    "post-more-modal": "/components/post-more-modal/post-more-modal",
+    "subscribe-back": "/components/subscribe-back/subscribe-back"
   },
   "navigationBarTitleText": "帖子详情",
   "navigationBarBackgroundColor": "#ffffff",

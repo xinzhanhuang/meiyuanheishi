@@ -85,7 +85,7 @@ test('P1-1 学校主页展示本校主持人团队并支持申请小主持弹窗
     })
     await pageInstance.loadSchool()
     assert.equal(pageInstance.data.hasBigHost, false)
-    assert.match(require('node:fs').readFileSync(path.join(__dirname,
+    assert.doesNotMatch(require('node:fs').readFileSync(path.join(__dirname,
       '../miniprogram/pages/school-home/school-home.wxml'), 'utf8'), /大主持人岗位暂时空缺/)
 
     // 2. 申请小主持弹窗开启与关闭

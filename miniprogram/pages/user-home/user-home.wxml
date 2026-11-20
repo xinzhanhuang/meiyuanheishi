@@ -169,9 +169,6 @@
           <text class="visitor-sheet-title">最近访客</text>
           <text class="visitor-sheet-subtitle" wx:if="{{visitorCount > 0}}">共 {{visitorCount}} 人访问过你的主页</text>
         </view>
-        <view class="visitor-sheet-close" bindtap="closeVisitorSheet">
-          <text class="visitor-sheet-close-icon">✕</text>
-        </view>
       </view>
 
       <scroll-view class="visitor-sheet-body" scroll-y="true">
@@ -299,7 +296,7 @@
 
       <!-- 昵称输入 -->
       <view class="create-mask-input-box">
-        <input class="create-mask-input" maxlength="20" placeholder="请输入马甲昵称" value="{{newMaskNickname}}" bindinput="onMaskNicknameInput" />
+        <input class="create-mask-input" maxlength="10" placeholder="请输入马甲昵称" value="{{newMaskNickname}}" bindinput="onMaskNicknameInput" />
       </view>
 
       <!-- 操作按钮 -->

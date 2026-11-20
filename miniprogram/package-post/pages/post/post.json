@@ -1,5 +1,7 @@
 {
-  "usingComponents": {},
+  "usingComponents": {
+    "subscribe-back": "/components/subscribe-back/subscribe-back"
+  },
   "navigationBarTitleText": "发布动态",
   "navigationBarBackgroundColor": "#ffffff",
   "navigationBarTextStyle": "black",

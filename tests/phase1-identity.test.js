@@ -135,11 +135,6 @@ test('current-user response uses an explicit whitelist', async () => {
   assert.equal(updates.user.userId, 'usr_a')
   assert.equal(updates.user.phone, undefined)
   assert.equal(updates.user.wenzhang, undefined)
-  const config = privateApi.configView({ glid: 'admin', glids_openid: ['private'], system: { glids: ['doc-a', 'doc-b'], about: 'hello', secret: 'hidden' } }, 'doc-b')
-  assert.equal(config.system.glids, undefined)
-  assert.equal(config.system.about, 'hello')
-  assert.equal(config.system.secret, undefined)
-  assert.equal(config.glids_openid, undefined)
 })
 
 test('private contact resolves only the WeChat actor despite forged IDs', async () => {
@@ -151,17 +146,12 @@ test('private contact resolves only the WeChat actor despite forged IDs', async 
   assert.equal(response.phone, '111')
 })
 
-test('client config does not expose legacy admin identity fields', async () => {
+test('client config action is decommissioned and system collection is removed', async () => {
   const { main } = loadLogin([
     { _id: 'doc-a', _openid: 'openid-a', userinfo: { login: true } },
     { _id: 'doc-b', _openid: 'openid-b', userinfo: { login: true } }
-  ], () => 'openid-a', {
-    system01: { system: { glids: ['doc-b'], about: '校园说明', tpcheck: true, privateKey: 'hidden' }, glids_openid: ['secret'] },
-    '001': { glid: 'doc-b' }
-  })
+  ], () => 'openid-a')
   const response = await main({ action: 'getClientConfig', _id: 'doc-b' })
-  assert.equal(response.config.system.about, '校园说明')
-  assert.equal(response.config.system.glids, undefined)
-  assert.equal(response.config.system.privateKey, undefined)
-  assert.equal(response.config.glid, undefined)
+  assert.equal(response.config, undefined)
+  assert.equal(response.system, undefined)
 })

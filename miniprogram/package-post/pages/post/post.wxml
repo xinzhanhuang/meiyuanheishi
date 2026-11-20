@@ -181,24 +181,50 @@
       <!-- ==================== 2. 普通发帖模式 (朵朵 1:1 风格) ==================== -->
       <block wx:else>
         <view class="duo-post-page-wrap">
-          <!-- ① 顶部板块选择栏 (左侧菜单图标、中间板块标题、右侧箭头、下方格式说明) -->
-          <view class="duo-post-topic-bar" bindtap="navigateToSelectTopic" hover-class="duo-tap-hover">
-            <view class="duo-post-topic-header">
+          <!-- ① 顶部板块选择栏 (1:1 对齐朵朵 DuoRelease：板块名 -> 二级胶囊 -> 格式说明 hint -> 红字 warning) -->
+          <view class="duo-post-topic-bar">
+            <view class="duo-post-topic-header" bindtap="navigateToSelectTopic" hover-class="duo-tap-hover">
               <view class="duo-post-topic-left">
-                <!-- 菜单三条横杠图标 -->
-                <view class="duo-post-menu-icon">
+                <!-- 已选择板块时展示 plate4 同款圆形底色 + 表情包图标 -->
+                <view wx:if="{{selectedSection && selectedSection.emoji}}" class="duo-post-topic-logo" style="background-color: {{selectedSection.bg || '#F5F6F8'}};">
+                  <text class="duo-post-topic-emoji">{{selectedSection.emoji}}</text>
+                </view>
+                <!-- 未选板块时展示菜单三条横杠图标 -->
+                <view wx:else class="duo-post-menu-icon">
                   <view class="menu-bar"></view>
                   <view class="menu-bar"></view>
                   <view class="menu-bar"></view>
                 </view>
-                <text class="duo-post-topic-name">{{choosetitle111 && choosetitle111 !== '请选择话题' ? choosetitle111 : '选择板块'}}</text>
+                <text class="duo-post-topic-name">{{choosetitle111 && choosetitle111 !== '请选择话题' ? choosetitle111 : '选择版块'}}</text>
               </view>
               <text class="duo-post-topic-arrow">›</text>
             </view>
-            <view class="duo-post-topic-desc">
-              {{selectedSection && (selectedSection.desc || selectedSection.description) ? (selectedSection.desc || selectedSection.description) : '板块格式说明'}}
+
+            <!-- 二级子分类单选胶囊 (闲置类：【闲置】【讨论】【求购】朵朵 1:1 sub-topic-wrap) -->
+            <view wx:if="{{subCategories && subCategories.length > 0}}" class="duo-sub-capsule-row">
+              <block wx:for="{{subCategories}}" wx:key="name">
+                <view 
+                  class="duo-sub-capsule-item {{activeSubCategoryName === item.name ? 'duo-sub-capsule-item-active' : ''}}"
+                  catchtap="onSwitchSubCategory"
+                  data-item="{{item}}"
+                  hover-class="duo-capsule-hover"
+                >
+                  <text class="duo-sub-capsule-text">{{item.name}}</text>
+                </view>
+              </block>
+            </view>
+
+            <!-- 格式说明与红字警示条容器 (朵朵 1:1 tip-container) -->
+            <view class="duo-tip-container" bindtap="navigateToSelectTopic">
+              <view wx:if="{{!selectedSection || postPlaceholder}}" class="duo-post-topic-desc" aria-label="板块格式说明">
+                {{selectedSection ? postPlaceholder : '版块格式说明'}}
+              </view>
+              <view wx:if="{{selectedSection && selectedSection.warning}}" class="duo-post-warning-strip">
+                <text class="duo-post-warning-text">{{selectedSection.warning}}</text>
+              </view>
             </view>
           </view>
+
           <!-- 灰色分割横杆 -->
           <view class="duo-post-divider"></view>
 
@@ -235,21 +261,21 @@
 
               <!-- 浅灰色竖向胶囊功能条 -->
               <view class="duo-vertical-capsule">
-                <!-- ① 定位 -->
-                <view class="duo-capsule-item {{locationName ? 'duo-capsule-item-active' : ''}}" bindtap="onChooseLocationTap">
-                  <image class="duo-capsule-icon" src="/images/post/icon_position.png" mode="aspectFit"></image>
+                <!-- ① 定位 (朵朵 1:1 状态变色与 Toggle) -->
+                <view class="duo-capsule-item {{locationName ? 'duo-capsule-item-active' : ''}}" catchtap="onChooseLocationTap">
+                  <image class="duo-capsule-icon" src="{{locationName ? '/images/post/icon_position_on.png' : '/images/post/icon_position.png'}}" mode="aspectFit"></image>
                 </view>
                 <!-- ② 投票 -->
-                <view class="duo-capsule-item tool-btn-post {{votebutton ? 'duo-capsule-item-active' : ''}}" bindtap="votebutton">
-                  <image class="duo-capsule-icon vote-icon" src="{{votebutton ? '/images/post/icon_vote_on.png' : '/images/post/icon_vote.png'}}" mode="aspectFit"></image>
+                <view class="duo-capsule-item {{votebutton ? 'duo-capsule-item-active' : ''}}" bindtap="votebutton">
+                  <image class="duo-capsule-icon" src="{{votebutton ? '/images/post/icon_vote_on.png' : '/images/post/icon_vote.png'}}" mode="aspectFit"></image>
                 </view>
-                <!-- ③ 表情 -->
-                <view class="duo-capsule-item" bindtap="onFaceTap">
-                  <image class="duo-capsule-icon" src="/images/icon/duo_icon_face.png" mode="aspectFit"></image>
+                <!-- ③ 表情 (朵朵 1:1 打开点亮态) -->
+                <view class="duo-capsule-item {{showEmojiPanel ? 'duo-capsule-item-active' : ''}}" bindtap="toggleEmojiPanel">
+                  <image class="duo-capsule-icon" src="{{showEmojiPanel ? '/images/post/icon_face_on.png' : '/images/post/icon_face.png'}}" mode="aspectFit"></image>
                 </view>
-                <!-- ④ 录音 -->
-                <view class="duo-capsule-item" bindtap="onRecordTap">
-                  <image class="duo-capsule-icon" src="/images/post/icon_mic.png" mode="aspectFit"></image>
+                <!-- ④ 评论抽奖 (朵朵 1:1 抽奖，未激活灰度/激活高亮) -->
+                <view class="duo-capsule-item {{lotteryButton ? 'duo-capsule-item-active' : ''}}" bindtap="onToggleLottery">
+                  <image class="duo-capsule-icon" src="{{lotteryButton ? '/images/post/icon_gift_on.png' : '/images/post/icon_gift.png'}}" mode="aspectFit"></image>
                 </view>
               </view>
             </view>
@@ -280,7 +306,7 @@
           </view>
 
           <!-- ④ 投票卡片 (如果开启了投票，对齐朵朵 DuoRelease 1:1) -->
-          <view wx:if="{{votebutton}}" class="duo-vote-module-container duo-post-vote-card vote-box-post">
+          <view wx:if="{{votebutton}}" class="duo-vote-module-container duo-post-vote-card">
             <view class="duo-vote-module-title">投票</view>
             <view class="duo-vote-options-card duo-division-bottom">
               <view class="duo-vote-option-container">
@@ -331,7 +357,59 @@
             </view>
           </view>
 
-          <!-- ⑤ 底部占位符与固定发布大按钮 (Fixed at viewport bottom) -->
+          <!-- ⑤ 抽奖卡片 (如果开启了抽奖，宽度与边距严格对齐投票组件) -->
+          <view wx:if="{{lotteryButton}}" class="duo-vote-module-container duo-post-lottery-card">
+            <view class="duo-lottery-module-header">
+              <view class="duo-vote-module-title">🎁 评论抽奖</view>
+              <view class="duo-lottery-close" catchtap="onToggleLottery">取消抽奖</view>
+            </view>
+            <view class="duo-vote-options-card duo-division-bottom">
+              <!-- 奖品名称 -->
+              <view class="duo-lottery-form-row duo-division-bottom">
+                <text class="duo-lottery-label">奖品名称</text>
+                <input
+                  class="duo-lottery-input"
+                  placeholder="如：奶茶一杯 / 考研笔记"
+                  placeholder-class="duo-post-placeholder"
+                  maxlength="30"
+                  value="{{lottery.prizeName}}"
+                  bindinput="onLotteryPrizeInput"
+                />
+              </view>
+              <!-- 中奖人数 -->
+              <view class="duo-lottery-form-row duo-division-bottom">
+                <text class="duo-lottery-label">中奖份数</text>
+                <view class="duo-lottery-stepper">
+                  <view class="stepper-btn {{lottery.prizeCount <= 1 ? 'disabled' : ''}}" catchtap="onLotteryCountMinus">-</view>
+                  <text class="stepper-val">{{lottery.prizeCount}} 份</text>
+                  <view class="stepper-btn {{lottery.prizeCount >= 10 ? 'disabled' : ''}}" catchtap="onLotteryCountPlus">+</view>
+                </view>
+              </view>
+              <!-- 开奖时间 -->
+              <view class="duo-lottery-form-row">
+                <text class="duo-lottery-label">开奖时间</text>
+                <view class="duo-lottery-time-pills">
+                  <view 
+                    class="time-pill {{lottery.durationHours === 24 ? 'active' : ''}}" 
+                    catchtap="onSelectLotteryDuration" 
+                    data-hours="{{24}}">1天后</view>
+                  <view 
+                    class="time-pill {{lottery.durationHours === 48 ? 'active' : ''}}" 
+                    catchtap="onSelectLotteryDuration" 
+                    data-hours="{{48}}">2天后</view>
+                  <view 
+                    class="time-pill {{lottery.durationHours === 72 ? 'active' : ''}}" 
+                    catchtap="onSelectLotteryDuration" 
+                    data-hours="{{72}}">3天后</view>
+                </view>
+              </view>
+            </view>
+            <view class="duo-lottery-hint">
+              中奖用户将从本帖所有有效评论用户中随机抽取，到期自动开奖并公示名单。
+            </view>
+          </view>
+
+          <!-- ⑥ 底部占位符与固定发布大按钮 (Fixed at viewport bottom) -->
           <view class="duo-post-bottom-placeholder"></view>
           <view class="duo-post-footer-bar">
             <button form-type="submit" class="submitsend submitsend-post duo-large-publish-btn">发布</button>
@@ -446,7 +524,7 @@
 
     <!-- 昵称输入 -->
     <view class="create-mask-input-box">
-      <input class="create-mask-input" maxlength="20" placeholder="请输入马甲昵称" value="{{newMaskNickname}}" bindinput="onMaskNicknameInput" />
+      <input class="create-mask-input" maxlength="10" placeholder="请输入马甲昵称" value="{{newMaskNickname}}" bindinput="onMaskNicknameInput" />
     </view>
 
     <!-- 操作按钮 -->
@@ -458,5 +536,58 @@
 </view>
 </view>
 
+<!-- 朵朵 1:1 板块介绍与自查要求自定义弹窗 (美妆护肤、身边趣事、自查要求等) -->
+<view wx:if="{{showTopicIntroModal}}" class="duo-topic-intro-mask" catchtouchmove="preventTouchMove">
+  <view class="duo-topic-intro-modal">
+    <!-- 弹窗标题 -->
+    <view class="duo-topic-intro-title">{{topicIntroModalData.title || (topicIntroModalData.name + ' · 版块介绍')}}</view>
+
+    <!-- A. 自查要求列表模式 (闲置类 6 项 / 求助类 3 项，1:1 对齐朵朵 popup-list) -->
+    <block wx:if="{{topicIntroModalData.listItems && topicIntroModalData.listItems.length > 0}}">
+      <view wx:if="{{topicIntroModalData.subTitle}}" class="duo-popup-subtext">{{topicIntroModalData.subTitle}}</view>
+      <view class="duo-popup-list-container">
+        <view class="duo-popup-list-item" wx:for="{{topicIntroModalData.listItems}}" wx:key="*this">
+          <image class="duo-popup-list-icon" src="/images/post/icon_popup_list.png" mode="aspectFit"></image>
+          <text class="duo-popup-list-text">{{item}}</text>
+        </view>
+      </view>
+    </block>
+
+    <!-- B. 板块介绍卡片模式 (内部浅灰内容框，1:1 对齐朵朵 topicPopup) -->
+    <view wx:else class="duo-topic-intro-card">
+      <view wx:if="{{topicIntroModalData.subTitle}}" class="duo-topic-intro-subtitle">{{topicIntroModalData.subTitle}}</view>
+      <text class="duo-topic-intro-content">{{topicIntroModalData.content}}</text>
+    </view>
+
+    <!-- 底部操作按钮区 (支持 3s 完读倒计时、单按钮与自查双按钮) -->
+    <view class="duo-topic-intro-btn-wrap">
+      <view wx:if="{{topicIntroCountdown > 0}}" class="duo-topic-intro-btn duo-topic-intro-btn-disabled">{{topicIntroTimingText}}</view>
+      <block wx:elif="{{topicIntroModalData.showCancel}}">
+        <view class="duo-topic-intro-btn-row">
+          <button class="duo-topic-intro-btn-half duo-topic-intro-btn-cancel" bindtap="cancelTopicIntroModal">{{topicIntroModalData.cancelText || '取消'}}</button>
+          <button class="duo-topic-intro-btn-half duo-topic-intro-btn-confirm" style="background-color: {{topicIntroModalData.color || 'var(--color-primary, var(--ui-primary, #384f8f))'}};" bindtap="closeTopicIntroModal">{{topicIntroModalData.confirmText || '确定'}}</button>
+        </view>
+      </block>
+      <button wx:else class="duo-topic-intro-btn duo-topic-intro-btn-confirm" style="background-color: {{topicIntroModalData.color || 'var(--color-primary, var(--ui-primary, #384f8f))'}};" bindtap="closeTopicIntroModal">{{topicIntroModalData.confirmText || '确定'}}</button>
+    </view>
+  </view>
+</view>
+
+<!-- 朵朵 1:1 表情大面板抽屉 (对齐评论区) -->
+<view class="post-emoji-mask {{showEmojiPanel ? 'show' : ''}}" bindtap="closeEmojiPanel" catchtouchmove="preventTouchMove"></view>
+<view class="post-emoji-drawer {{showEmojiPanel ? 'show' : ''}}" catchtouchmove="preventTouchMove">
+  <scroll-view scroll-y class="post-emoji-scroll" enable-flex="true">
+    <view class="emoji-grid">
+      <view class="emoji-grid-item" wx:for="{{appleEmojiList}}" wx:key="*this" data-emoji="{{item}}" catchtap="onSelectEmoji">
+        <text class="emoji-char">{{item}}</text>
+      </view>
+    </view>
+  </scroll-view>
+  <view class="emoji-floating-del {{wbnr.length > 0 ? '' : 'disabled'}}" catchtap="onDeleteEmoji" hover-class="btn-hover">
+    <text class="emoji-del-icon">⌫</text>
+  </view>
+</view>
+
 <!-- 全局统一自定义弹窗与操作菜单 -->
 <custom-modal id="custom-modal" />
+<subscribe-back id="subscribe_back" />

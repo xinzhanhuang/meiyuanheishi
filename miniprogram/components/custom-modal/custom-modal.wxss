@@ -30,10 +30,10 @@
   opacity: 1;
 }
 
-/* 2. 形态 1：居中对话框 (Center Dialog) */
+/* 2. 形态 1：居中对话框 (Center Dialog - 整体视觉中心居于屏幕 40%) */
 .custom-dialog-container {
   position: absolute;
-  top: 50%;
+  top: var(--ui-dialog-center-top, 40%);
   left: 50%;
   transform: translate(-50%, -50%) scale(0.92);
   width: 600rpx;
@@ -84,6 +84,24 @@
   line-height: 44rpx;
   color: #4b5563;
   white-space: pre-line;
+}
+
+.custom-dialog-image-wrapper {
+  margin-top: 24rpx;
+  display: flex;
+  justify-content: center;
+  align-items: center;
+  background-color: #f9fafb;
+  border-radius: 16rpx;
+  padding: 16rpx;
+  box-sizing: border-box;
+}
+
+.custom-dialog-image {
+  width: 100%;
+  max-width: 480rpx;
+  max-height: 520rpx;
+  border-radius: 12rpx;
 }
 
 .custom-dialog-input-wrapper {
@@ -298,6 +316,42 @@
   color: #4b5563;
 }
 
+.drawer-body-pure-image {
+  flex: none;
+  padding: 20rpx 20rpx 20rpx 20rpx;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  justify-content: center;
+  box-sizing: border-box;
+  width: 100%;
+}
+
+.custom-drawer-panel.panel-pure-image {
+  min-height: unset;
+  padding-bottom: constant(safe-area-inset-bottom);
+  padding-bottom: env(safe-area-inset-bottom);
+}
+
+.custom-drawer-panel.panel-pure-image .sheet-drag-handle {
+  margin: 18rpx auto 10rpx auto;
+}
+
+.custom-drawer-image-wrapper {
+  display: flex;
+  justify-content: center;
+  align-items: center;
+  width: 100%;
+  padding: 0;
+}
+
+.custom-drawer-image {
+  width: 100%;
+  max-width: 750rpx;
+  border-radius: 18rpx;
+  display: block;
+}
+
 .custom-drawer-footer {
   padding: 20rpx 32rpx;
   display: flex;
@@ -357,6 +411,11 @@
 .custom-modal-root.theme-dark .custom-dialog-content,
 .custom-modal-root.theme-dark .custom-drawer-content {
   color: #d1d5db !important;
+}
+
+.custom-modal-root.theme-dark .custom-dialog-image-wrapper {
+  background-color: #262830 !important;
+  border: 1rpx solid #333642;
 }
 
 .custom-modal-root.theme-dark .custom-dialog-input-wrapper {

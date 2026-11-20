@@ -111,12 +111,21 @@ async function settle(db, id, token, update, replyTask = null) {
 }
 
 async function processOne({ db, school, id, generateComment, generateReply, checkText,
-  now = Date.now(), random = Math.random }) {
+  now = Date.now(), random = Math.random, globalRoles = null }) {
   const autoPost = require('./auto-post')
   const aiComment = require('./ai-comment')
   const aiReply = require('./ai-reply')
-  const schoolId = school && (school.id || school.schoolId || school._id)
-  if (schoolId !== autoPost.SCHOOL_ID || school.status !== 'active' || !autoPost.publicConfig(school).enabled)
+  const schoolId = autoPost.resolveSchoolId(school)
+  let effectiveGlobalRoles = globalRoles
+  if (!effectiveGlobalRoles && db) {
+    try {
+      const globalDoc = await document(db.collection(COLLECTION).doc(autoPost.GLOBAL_ROLES_DOC_ID))
+      if (globalDoc && globalDoc.roles && typeof globalDoc.roles === 'object') {
+        effectiveGlobalRoles = globalDoc.roles
+      }
+    } catch (_) {}
+  }
+  if (!autoPost.isSupportedAiSchool(school) || !autoPost.publicConfig(school, effectiveGlobalRoles).enabled)
     return { status: 'skipped', reason: 'DISABLED_OR_SCHOOL_UNAVAILABLE' }
   const claimed = await claimTask(db, id, now)
   if (!claimed) return { status: 'skipped', reason: 'NOT_DUE_OR_CLAIMED' }
@@ -126,9 +135,9 @@ async function processOne({ db, school, id, generateComment, generateReply, chec
     return { status: 'failed', reason: 'SCHOOL_MISMATCH' }
   }
   const post = await document(db.collection('ss').doc(task.postId))
-  const knownRoles = autoPost.configuredRoles(school.aiAutoPost)
-  if (!aiComment.hasBasicEligibility(post, knownRoles) ||
-      post.authorId !== aiComment.virtualId(post.aiRoleId)) {
+  const knownRoles = autoPost.configuredRoles(school.aiAutoPost, schoolId, effectiveGlobalRoles)
+  if (!aiComment.hasBasicEligibility(post, knownRoles, schoolId) ||
+      post.authorId !== aiComment.virtualId(post.aiRoleId, schoolId)) {
     await settle(db, id, token, { status: 'completed', reason: 'POST_UNAVAILABLE' })
     return { status: 'skipped', reason: 'POST_UNAVAILABLE' }
   }
@@ -150,13 +159,13 @@ async function processOne({ db, school, id, generateComment, generateReply, chec
   }
   if (task.kind === 'reply') {
     const root = await document(db.collection('post_comments').doc(task.commentId))
-    if (!aiReply.eligibleRoot(root, post, knownRoles)) {
+    if (!aiReply.eligibleRoot(root, post, knownRoles, schoolId)) {
       await settle(db, id, token, { status: 'completed', reason: 'REPLY_TARGET_UNAVAILABLE' })
       return { status: 'skipped', reason: 'REPLY_TARGET_UNAVAILABLE' }
     }
     let result
     try { result = await aiReply.run({ db, school, commentId: task.commentId,
-      generate: generateReply, checkText, enforceLiveSwitch: true }) } catch (error) { result = taskFailure(error, task) }
+      generate: generateReply, checkText, enforceLiveSwitch: true, globalRoles: effectiveGlobalRoles }) } catch (error) { result = taskFailure(error, task) }
     const failures = (Number(task.failures) || 0) + (result.status === 'failed' ? 1 : 0)
     const retry = result.status === 'failed' && failures <= MAX_FAILURES
     await settle(db, id, token, { status: retry ? 'pending' : result.status === 'failed' ? 'failed' : 'completed',
@@ -222,10 +231,10 @@ async function processOne({ db, school, id, generateComment, generateReply, chec
   return result
 }
 
-async function runDue({ db, school, generateComment, generateReply, checkText, now = Date.now(), random = Math.random }) {
+async function runDue({ db, school, generateComment, generateReply, checkText, now = Date.now(), random = Math.random, globalRoles = null }) {
   const autoPost = require('./auto-post')
-  const schoolId = school && (school.id || school.schoolId || school._id)
-  if (schoolId !== autoPost.SCHOOL_ID || school.status !== 'active' || !autoPost.publicConfig(school).enabled)
+  const schoolId = autoPost.resolveSchoolId(school)
+  if (!autoPost.isSupportedAiSchool(school) || !autoPost.publicConfig(school, globalRoles).enabled)
     return { status: 'skipped', reason: 'DISABLED_OR_SCHOOL_UNAVAILABLE' }
   // 优先捞取因超时或异常中断的 processing 任务，避免 pending 持续积压时造成恢复饥饿
   const stale = await db.collection(COLLECTION).where({ recordType: 'auto_interaction', schoolId,
@@ -237,7 +246,7 @@ async function runDue({ db, school, generateComment, generateReply, checkText, n
     task = pending.data && pending.data[0]
   }
   return task ? processOne({ db, school, id: task._id, generateComment, generateReply,
-    checkText, now, random }) : { status: 'skipped', reason: 'NO_DUE_TASK' }
+    checkText, now, random, globalRoles }) : { status: 'skipped', reason: 'NO_DUE_TASK' }
 }
 
 module.exports = { enqueuePost, processOne, runDue, plannedAttempts, chooseCommenter, taskId, hashId,

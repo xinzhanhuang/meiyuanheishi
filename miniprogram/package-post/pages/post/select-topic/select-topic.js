@@ -30,6 +30,15 @@ Page({
       topicGroupList,
       activeTopicName
     })
+
+    // 静默尝试从云数据库拉取最新板块数据 (支持运营人员后台热更新)
+    if (typeof sectionService.fetchCloudTopics === 'function') {
+      sectionService.fetchCloudTopics().then(updatedGroups => {
+        if (Array.isArray(updatedGroups) && updatedGroups.length > 0) {
+          this.setData({ topicGroupList: updatedGroups })
+        }
+      }).catch(() => {})
+    }
   },
 
   onShow() {
@@ -51,11 +60,18 @@ Page({
     const selectedData = {
       id: topic.id,
       name: topic.name,
+      emoji: topic.emoji || '📌',
+      bg: topic.bg || '#F5F6F8',
       desc: topic.desc || '',
+      subTitle: topic.subTitle || topic.desc || '',
       groupId: group.id,
       groupName: groupName,
       groupColor: group.color || '#3A62D7',
-      subList: subList
+      subList: subList,
+      warning: topic.warning || '',
+      hint: topic.hint || '',
+      introduction: topic.introduction || '',
+      subCategories: Array.isArray(topic.subCategories) ? topic.subCategories : []
     }
 
     // 存入全局供发帖页 onShow 消费

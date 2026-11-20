@@ -188,7 +188,7 @@ test('other users comment must show Report and Admin Moderate Delete in red font
   assert.ok(adminReportGroup && adminReportGroup.danger === true, '举报按钮必须标记为红色 (danger: true)')
 })
 
-test('admin moderate delete opens the same reason dialog as report', async () => {
+test('admin moderate delete opens post-moderation-modal drawer for comment', async () => {
   const app = {
     userInfo: {
       userId: 'admin_user_888'
@@ -212,7 +212,7 @@ test('admin moderate delete opens the same reason dialog as report', async () =>
       schoolId: 'tjarts',
       hostModerationRole: 'hq_admin',
       ss_xx: { ss_xx: { lzid: 'someone_else' } },
-      showReportDialog: false
+      showPostModerationModal: false
     },
     setData(update) {
       Object.assign(this.data, update)
@@ -230,9 +230,8 @@ test('admin moderate delete opens the same reason dialog as report', async () =>
     }
   })
 
-  // 验证：必须打开和举报一样的弹窗 (showReportDialog: true)
-  assert.equal(mockPage.data.showReportDialog, true, 'Moderate delete must open showReportDialog')
-  assert.equal(mockPage.data.reportDialogMode, 'moderate_delete_comment', 'Mode should be moderate_delete_comment')
-  assert.equal(mockPage.data.reportSubmitBtnText, '确认删除', 'Submit button text should be 确认删除')
-  assert.equal(mockPage.data.reportingCommentId, 'comment_target_999')
+  // 验证：必须打开违规处置抽屉 (showPostModerationModal: true, moderationTargetType: 'comment')
+  assert.equal(mockPage.data.showPostModerationModal, true, 'Moderate delete must open showPostModerationModal')
+  assert.equal(mockPage.data.moderationTargetType, 'comment', 'Target type should be comment')
+  assert.equal(mockPage.data.moderationTargetComment.commentId, 'comment_target_999')
 })

@@ -1,0 +1,637 @@
+[
+  {
+    "_id": "topic_tg_sbqs",
+    "id": "tg_sbqs",
+    "name": "身边趣事",
+    "groupId": "tougao",
+    "groupName": "投稿",
+    "groupColor": "#FF7978",
+    "subTitle": "人类早期驯服野生日常的珍贵影像，乐子、梗图与随想",
+    "desc": "人类早期驯服野生日常的珍贵影像，乐子、梗图与随想",
+    "warning": "谢绝恶意跟拍与偷拍，纯水贴会被无情清理",
+    "hint": "记录奇葩瞬间、搞笑梗图、发呆顿悟或野生现场",
+    "introduction": "日常乐子 / 野生人类观察\n\n生活总比剧本离谱。偶遇的奇葩瞬间、让人笑出猪叫的怪核表情包、或者洗澡走路时的胡思乱想，统统往这儿扔。别端着，好活当赏。",
+    "subCategories": [],
+    "order": 1,
+    "schoolId": "global",
+    "status": "active"
+  },
+  {
+    "_id": "topic_tg_czfx",
+    "id": "tg_czfx",
+    "name": "创作分享",
+    "groupId": "tougao",
+    "groupName": "投稿",
+    "groupColor": "#FF7978",
+    "subTitle": "甲方看不懂的，发这儿大家都懂",
+    "desc": "甲方看不懂的，发这儿大家都懂",
+    "warning": "严禁抄袭与无授权搬运，非本人原创请自觉注明出处",
+    "hint": "晒出成稿、废稿、手作实物或制作过程",
+    "introduction": "作品展示 / 脑洞陈列室\n\n成稿、废案、打板手作或者半夜三点的灵光一现。不用迎合大众审美，只管拿出你的看家本领。非原创请注明来源，偷图容易社死。",
+    "subCategories": [],
+    "order": 2,
+    "schoolId": "global",
+    "status": "active"
+  },
+  {
+    "_id": "topic_tg_tcbl",
+    "id": "tg_tcbl",
+    "name": "吐槽爆料",
+    "groupId": "tougao",
+    "groupName": "投稿",
+    "groupColor": "#FF7978",
+    "subTitle": "乳腺疏通中心，专治各种憋屈与不服",
+    "desc": "乳腺疏通中心，专治各种憋屈与不服",
+    "warning": "挂人先打码，吵架别造谣，严禁开盒曝光他人隐私",
+    "hint": "前因后果讲明白，有理有据，体面开麦",
+    "introduction": "乳腺疏通 / 情绪垃圾桶\n\n忍一时越想越气，退一步乳腺增生。遇到离谱事直接开麦，允许发牢骚，拒绝爹味说教。但切记：讲事实、留底线，不造谣不网暴，讲武德才能骂得漂亮。",
+    "subCategories": [],
+    "order": 3,
+    "schoolId": "global",
+    "status": "active"
+  },
+  {
+    "_id": "topic_tg_ssxw",
+    "id": "tg_ssxw",
+    "name": "时事新闻",
+    "groupId": "tougao",
+    "groupName": "投稿",
+    "groupColor": "#FF7978",
+    "subTitle": "2G冲浪选手退散，吃瓜也要讲基本法",
+    "desc": "2G冲浪选手退散，吃瓜也要讲基本法",
+    "warning": "认准靠谱信源，禁止传播未证实谣言与敏感违规内容",
+    "hint": "分享行业动态、展览资讯与公共热点讨论",
+    "introduction": "前沿动态 / 理性吃瓜\n\n展览资讯、行业动向与外界大事件。吃瓜前先看清信源，别被营销号牵着鼻子走。保持大脑在线，理性开麦。",
+    "subCategories": [],
+    "order": 4,
+    "schoolId": "global",
+    "status": "disabled"
+  },
+  {
+    "_id": "topic_tg_qg",
+    "id": "tg_qg",
+    "name": "情感",
+    "groupId": "tougao",
+    "groupName": "投稿",
+    "groupColor": "#FF7978",
+    "subTitle": "智者不入爱河，倒苦水、处CP或游戏摇人来这儿",
+    "desc": "智者不入爱河，倒苦水、处CP或游戏摇人来这儿",
+    "warning": "禁止在别人伤口上撒盐、恶意攻击或违规拉群",
+    "hint": "支持主身份或马甲发帖，倾诉心事或呼叫同好搭子",
+    "introduction": "深夜树洞 / 恋爱脑康复与摇人中心\n\n暧昧拉扯、失恋破防、单纯觉得孤独，或者缺个游戏开黑/看展搭子。想求摸摸头还是求敲醒都随你，支持套马甲匿名发言，反正没人知道你是谁。",
+    "subCategories": [],
+    "order": 5,
+    "schoolId": "global",
+    "status": "active"
+  },
+  {
+    "_id": "topic_tg_ddyxh",
+    "id": "tg_ddyxh",
+    "name": "快乐源泉",
+    "groupId": "tougao",
+    "groupName": "投稿",
+    "groupColor": "#FF7978",
+    "subTitle": "精神状态遥遥领先，专治各种不高兴",
+    "desc": "精神状态遥遥领先，专治各种不高兴",
+    "warning": "幽默不等于低俗下流，拒绝人身攻击与恶意引战",
+    "hint": "搞笑段子、怪核表情包、神级截图投递",
+    "introduction": "精神快充 / 梗图发疯区\n\n当代年轻人的电子布洛芬。搞笑段子、冷幽默、怪核表情包大本营。只要能让人笑出猪叫，你就是今日份的活菩萨。",
+    "subCategories": [],
+    "order": 6,
+    "schoolId": "global",
+    "status": "disabled"
+  },
+  {
+    "_id": "topic_tg_dzyx",
+    "id": "tg_dzyx",
+    "name": "电子游戏",
+    "groupId": "tougao",
+    "groupName": "投稿",
+    "groupColor": "#FF7978",
+    "subTitle": "菜就多练，缺搭子就来这儿摇人",
+    "desc": "菜就多练，缺搭子就来这儿摇人",
+    "warning": "拒绝平台鄙视链引战，禁止商业代练广告与违规拉群",
+    "hint": "晒战绩、聊攻略、吐槽平衡性或呼叫开黑队友",
+    "introduction": "赛博避难 / 游戏摇人区\n\n不管是主机大作、Steam独立神作还是手游开黑。找固玩、晒战绩、聊攻略都行。拒绝平台鄙视链，电子阳痿患者也可入内围观。",
+    "subCategories": [],
+    "order": 7,
+    "schoolId": "global",
+    "status": "disabled"
+  },
+  {
+    "_id": "topic_qz_xyyn",
+    "id": "qz_xyyn",
+    "name": "学业疑难",
+    "groupId": "qiuzhu",
+    "groupName": "求助",
+    "groupColor": "#24C2B9",
+    "subTitle": "软件又双叒崩了？在线呼叫民间大神抢救",
+    "desc": "软件又双叒崩了？在线呼叫民间大神抢救",
+    "warning": "严禁代做作业、代考等作弊行为，被抓了神仙也救不了",
+    "hint": "说明具体软件版本、工艺翻车现场与报错截图",
+    "introduction": "技术抢救 / 疑难杂症门诊\n\n建模报错、渲染死机、材料开裂或者理论卡壳。与其对着屏幕薅秃头发，不如把问题抛出来让大佬救命。严禁一切学术作弊交易。",
+    "subCategories": [],
+    "order": 8,
+    "schoolId": "global",
+    "status": "active"
+  },
+  {
+    "_id": "topic_qz_rcsh",
+    "id": "qz_rcsh",
+    "name": "日常生活",
+    "groupId": "qiuzhu",
+    "groupName": "求助",
+    "groupColor": "#24C2B9",
+    "subTitle": "生活常识盲区抢救，有问必有老油条答",
+    "desc": "生活常识盲区抢救，有问必有老油条答",
+    "warning": "提问前建议先搜一下历史帖，省得大家再敲一遍键盘",
+    "hint": "问周边好店、材料采购、维修避坑或新手生存指南",
+    "introduction": "生活百科 / 避坑指南\n\n哪家店好吃不贵？哪家打印店不坑人？衣食住行各种疑难杂症互助。善用搜索，友好提问，收获热心解答。",
+    "subCategories": [],
+    "order": 9,
+    "schoolId": "global",
+    "status": "active"
+  },
+  {
+    "_id": "topic_qz_swzl",
+    "id": "qz_swzl",
+    "name": "寻物招领",
+    "groupId": "qiuzhu",
+    "groupName": "求助",
+    "groupColor": "#24C2B9",
+    "subTitle": "失物招领：寻找那些自己长腿跑掉的宝贝",
+    "desc": "失物招领：寻找那些自己长腿跑掉的宝贝",
+    "warning": "发证件或卡类照片，务必给身份证号、卡号等打码",
+    "hint": "格式：物品名称 + 走失/捡到时间地点 + 联系方式",
+    "introduction": "失物招领 / 物品回家通道\n\n耳机少了一只？身份证离家出走？捡到东西的活雷锋请留步，丢三落四的倒霉蛋请速查。找到后记得更新状态。",
+    "subCategories": [],
+    "order": 10,
+    "schoolId": "global",
+    "status": "active"
+  },
+  {
+    "_id": "topic_qz_xsdy",
+    "id": "qz_xsdy",
+    "name": "新生答疑",
+    "groupId": "qiuzhu",
+    "groupName": "求助",
+    "groupColor": "#24C2B9",
+    "subTitle": "萌新防坑指南，老油条在线传授生存经验",
+    "desc": "萌新防坑指南，老油条在线传授生存经验",
+    "warning": "重要官方政策请以红头文件为准，民间经验仅供参考",
+    "hint": "咨询工具选购、环境适应、生活起居等各类新手问题",
+    "introduction": "新手村引导 / 前辈带路\n\n刚来一头雾水？工具避坑、生活指南、隐藏生存技巧答疑。没有蠢问题，只有过来人的血泪经验包。",
+    "subCategories": [],
+    "order": 11,
+    "schoolId": "global",
+    "status": "active"
+  },
+  {
+    "_id": "topic_zp_jj",
+    "id": "zp_jj",
+    "name": "家教",
+    "groupId": "zhaopin",
+    "groupName": "招聘",
+    "groupColor": "#2875EE",
+    "subTitle": "凭本事赚点零花钱，个人家教直连无中间商赚差价",
+    "desc": "凭本事赚点零花钱，个人家教直连无中间商赚差价",
+    "warning": "仅限个人真实需求直发，抽成黑中介与机构请自觉圆润离开",
+    "hint": "格式：辅导科目 + 具体要求 + 时薪数字 + 地点（拒绝面议）",
+    "introduction": "知识变现 / 家教直聘\n\n靠自己的脑子和手艺赚点零花钱。仅限个人真实需求对接，严禁任何中介收介绍费。发帖请直接亮出时薪数字，拒绝画饼面议。",
+    "subCategories": [],
+    "order": 12,
+    "schoolId": "global",
+    "status": "active"
+  },
+  {
+    "_id": "topic_zp_qz",
+    "id": "zp_qz",
+    "name": "全职",
+    "groupId": "zhaopin",
+    "groupName": "招聘",
+    "groupColor": "#2875EE",
+    "subTitle": "搞钱要紧，正经工作室与企业直聘（拒绝画饼）",
+    "desc": "搞钱要紧，正经工作室与企业直聘（拒绝画饼）",
+    "warning": "必须标明真实薪资范围与公司全称，严禁无底薪画饼与黑中介",
+    "hint": "格式：公司/工作室名称 + 岗位职责 + 薪资范围 + 投递方式",
+    "introduction": "搞钱阵地 / 全职直聘\n\n独立工作室、设计厂牌与靠谱企业招人通道。谈钱不伤感情，发帖必须明盘薪资待遇。单休压榨、无底薪画饼与黑中介勿扰。",
+    "subCategories": [],
+    "order": 13,
+    "schoolId": "global",
+    "status": "active"
+  },
+  {
+    "_id": "topic_zp_sx",
+    "id": "zp_sx",
+    "name": "实习",
+    "groupId": "zhaopin",
+    "groupName": "招聘",
+    "groupColor": "#2875EE",
+    "subTitle": "攒经验顺便搞点补贴，坚决拒绝付费上班",
+    "desc": "攒经验顺便搞点补贴，坚决拒绝付费上班",
+    "warning": "实习补贴与工作周期必须写明，抵制白嫖廉价劳动力",
+    "hint": "格式：团队名称 + 实习岗位 + 补贴标准 + 周期地点 + 投递方式",
+    "introduction": "打怪升级 / 实习招募\n\n工作室助理、项目跟组与企业实习机会。支持明码标价的带薪实习，坚决抵制用爱发电和无意义打杂。",
+    "subCategories": [],
+    "order": 14,
+    "schoolId": "global",
+    "status": "active"
+  },
+  {
+    "_id": "topic_zp_dqjz",
+    "id": "zp_dqjz",
+    "name": "短期兼职",
+    "groupId": "zhaopin",
+    "groupName": "招聘",
+    "groupColor": "#2875EE",
+    "subTitle": "赚点快钱改善伙食，干完活痛快结账",
+    "desc": "赚点快钱改善伙食，干完活痛快结账",
+    "warning": "所有刷单、交押金、办卡跑分的骗子请绕道，发现即封号",
+    "hint": "格式：工作内容 + 时间地点 + 报酬及结算方式 + 联系方式",
+    "introduction": "短期搞钱 / 临时外快\n\n展会布展、摄影跟拍、市集看摊等短期活儿。严禁任何预收押金或违法擦边兼职。干活拿钱，痛快结算。",
+    "subCategories": [],
+    "order": 15,
+    "schoolId": "global",
+    "status": "active"
+  },
+  {
+    "_id": "topic_xz_mfzs",
+    "id": "xz_mfzs",
+    "name": "免费赠送",
+    "groupId": "xianzhi",
+    "groupName": "闲置 · 讨论 · 求购",
+    "groupColor": "#F79A13",
+    "subTitle": "零元购（合法版）：扔了可惜，免费送有缘人",
+    "desc": "零元购（合法版）：扔了可惜，免费送有缘人",
+    "warning": "纯公益白送，严禁名为赠送实则收高额跑腿费或营销引流",
+    "hint": "格式：物品名称 + 状态描述 + 自提地点",
+    "introduction": "零元渡让 / 赛博菩萨专区\n\n带不走、用不上、占地儿的闲置物品，免费送给需要的人。纯公益用爱发电，拒绝任何变相收费套路。",
+    "subCategories": [
+      {
+        "id": "idle",
+        "name": "闲置",
+        "hint": ""
+      },
+      {
+        "id": "discuss",
+        "name": "讨论",
+        "hint": ""
+      },
+      {
+        "id": "buy",
+        "name": "求购",
+        "hint": ""
+      }
+    ],
+    "order": 16,
+    "schoolId": "global",
+    "status": "active"
+  },
+  {
+    "_id": "topic_xz_xfbs",
+    "id": "xz_xfbs",
+    "name": "鞋服包饰",
+    "groupId": "xianzhi",
+    "groupName": "闲置 · 讨论 · 求购",
+    "groupColor": "#F79A13",
+    "subTitle": "衣柜与梳妆台抢救计划，古着穿搭与闲置美妆香氛回血",
+    "desc": "衣柜与梳妆台抢救计划，古着穿搭与闲置美妆香氛回血",
+    "warning": "明盘标价，如实交代尺码瑕疵与美妆保质期，假货倒爷出门左转",
+    "hint": "格式：品牌品名 + 尺码/余量保质期 + 原价与现价 + 成色说明",
+    "introduction": "穿搭美妆 / 颜值回血专区\n\n冲动消费的衣服鞋包、小众Vintage孤品、色号踩雷的粉底或只喷过三次的香水。当面验视，明码标价，美妆个护请务必写明开封时间与保质期。",
+    "subCategories": [
+      {
+        "id": "idle",
+        "name": "闲置",
+        "hint": "格式：名称+原价+售价+使用情况+其他描述"
+      },
+      {
+        "id": "discuss",
+        "name": "讨论",
+        "hint": ""
+      },
+      {
+        "id": "buy",
+        "name": "求购",
+        "hint": "格式：名称+目标价格+其他要求"
+      }
+    ],
+    "order": 17,
+    "schoolId": "global",
+    "status": "active"
+  },
+  {
+    "_id": "topic_xz_mzhf",
+    "id": "xz_mzhf",
+    "name": "美妆护肤",
+    "groupId": "xianzhi",
+    "groupName": "闲置 · 讨论 · 求购",
+    "groupColor": "#F79A13",
+    "subTitle": "色号踩雷自救，闲置香氛与护肤品出清",
+    "desc": "色号踩雷自救，闲置香氛与护肤品出清",
+    "warning": "用在脸上的东西必须保真，务必写明开封时间和保质期",
+    "hint": "格式：品牌品名 + 剩余容量 + 购入渠道 + 转让价",
+    "introduction": "颜值回血 / 美妆余量流转\n\n跟风买错的粉底、只喷过三次的香水、囤太多的护肤品。真实交代余量与保质期，安全省心回血。",
+    "subCategories": [
+      {
+        "id": "idle",
+        "name": "闲置",
+        "hint": "格式：名称+原价+售价+使用情况+其他描述"
+      },
+      {
+        "id": "discuss",
+        "name": "讨论",
+        "hint": ""
+      },
+      {
+        "id": "buy",
+        "name": "求购",
+        "hint": "格式：名称+目标价格+其他要求"
+      }
+    ],
+    "order": 18,
+    "schoolId": "global",
+    "status": "disabled"
+  },
+  {
+    "_id": "topic_xz_sjzl",
+    "id": "xz_sjzl",
+    "name": "书籍资料",
+    "groupId": "xianzhi",
+    "groupName": "闲置 · 讨论 · 求购",
+    "groupColor": "#F79A13",
+    "subTitle": "买书如山倒，看书如抽丝，画册教材与读物转给下一位",
+    "desc": "买书如山倒，看书如抽丝，画册教材与读物转给下一位",
+    "warning": "严禁倒卖盗版翻印资料与涉密考题，支持正版",
+    "hint": "格式：书名版本 + 品相笔记情况 + 转让价格",
+    "introduction": "纸本漂流 / 精神食粮转让\n\n全新未拆的画册、只翻了两页的理论大部头、绝版读物与Zine。知识不掉价，但二手书可以打折，让好书继续流转。",
+    "subCategories": [
+      {
+        "id": "idle",
+        "name": "闲置",
+        "hint": "格式：请尽量列出详细的闲置书籍目录，会获取更大的曝光流量，并标注价格"
+      },
+      {
+        "id": "discuss",
+        "name": "讨论",
+        "hint": ""
+      },
+      {
+        "id": "buy",
+        "name": "求购",
+        "hint": "格式：名称+目标价格+其他要求"
+      }
+    ],
+    "order": 19,
+    "schoolId": "global",
+    "status": "active"
+  },
+  {
+    "_id": "topic_xz_dzsm",
+    "id": "xz_dzsm",
+    "name": "电子数码",
+    "groupId": "xianzhi",
+    "groupName": "闲置 · 讨论 · 求购",
+    "groupColor": "#F79A13",
+    "subTitle": "摄影穷三代，数码毁一生，闲置设备回血区",
+    "desc": "摄影穷三代，数码毁一生，闲置设备回血区",
+    "warning": "贵重设备强烈建议当面验机，严禁隐瞒拆修暗病与异地诈骗",
+    "hint": "格式：设备型号 + 成色暗病 + 电池/快门状况 + 配件 + 价格",
+    "introduction": "装备回血 / 数码硬件交易\n\n相机、镜头、数位屏、游戏机与音频外设。贵重物品当面摸机测试，一手交钱一手交货，拒绝暗病套路。",
+    "subCategories": [
+      {
+        "id": "idle",
+        "name": "闲置",
+        "hint": "格式：名称+原价+售价+使用情况+其他描述"
+      },
+      {
+        "id": "discuss",
+        "name": "讨论",
+        "hint": ""
+      },
+      {
+        "id": "buy",
+        "name": "求购",
+        "hint": "格式：名称+目标价格+其他要求"
+      }
+    ],
+    "order": 20,
+    "schoolId": "global",
+    "status": "active"
+  },
+  {
+    "_id": "topic_xz_shbh",
+    "id": "xz_shbh",
+    "name": "生活百货",
+    "groupId": "xianzhi",
+    "groupName": "闲置 · 讨论 · 求购",
+    "groupColor": "#F79A13",
+    "subTitle": "万物皆可盘：桌椅小家电、画具杂物、运动器材与演出票券",
+    "desc": "万物皆可盘：桌椅小家电、画具杂物、运动器材与演出票券",
+    "warning": "电器须电路安全，食品须密封在保质期内，门票严禁黄牛加价！",
+    "hint": "格式：物品/票券名称 + 成色/保质期/场次 + 转让价格 + 自提地点",
+    "introduction": "万物皆可盘 / 破烂王与百货集散地\n\n搬不动的工学椅小家电、五金画具余料、落灰的滑板瑜伽垫、吃不完的密封零食，甚至临时去不了的Livehouse展览票，统统往这儿扔。你的累赘可能正是别人的急需宝贝，明码标价，拒绝黄牛与三无产品。",
+    "subCategories": [
+      {
+        "id": "idle",
+        "name": "闲置",
+        "hint": "格式：名称+原价+售价+使用情况+其他描述"
+      },
+      {
+        "id": "discuss",
+        "name": "讨论",
+        "hint": ""
+      },
+      {
+        "id": "buy",
+        "name": "求购",
+        "hint": "格式：名称+目标价格+其他要求"
+      }
+    ],
+    "order": 21,
+    "schoolId": "global",
+    "status": "active"
+  },
+  {
+    "_id": "topic_xz_dqjj",
+    "id": "xz_dqjj",
+    "name": "电器家具",
+    "groupId": "xianzhi",
+    "groupName": "闲置 · 讨论 · 求购",
+    "groupColor": "#F79A13",
+    "subTitle": "搬不动的大件家具与小家电，求有缘人抬走",
+    "desc": "搬不动的大件家具与小家电，求有缘人抬走",
+    "warning": "二手电器必须确保电路安全，漏电短路的危险品千万别卖",
+    "hint": "格式：物品名称 + 尺寸规格 + 功能状况 + 自提地点",
+    "introduction": "大件出清 / 家具家电自提\n\n人体工学椅、大桌子、小冰箱、电风扇。体积太大邮费比东西还贵，最适合同城自提。出手前请确保功能正常。",
+    "subCategories": [
+      {
+        "id": "idle",
+        "name": "闲置",
+        "hint": "格式：名称+原价+售价+使用情况+其他描述"
+      },
+      {
+        "id": "discuss",
+        "name": "讨论",
+        "hint": ""
+      },
+      {
+        "id": "buy",
+        "name": "求购",
+        "hint": "格式：名称+目标价格+其他要求"
+      }
+    ],
+    "order": 22,
+    "schoolId": "global",
+    "status": "disabled"
+  },
+  {
+    "_id": "topic_xz_spyl",
+    "id": "xz_spyl",
+    "name": "食品饮料",
+    "groupId": "xianzhi",
+    "groupName": "闲置 · 讨论 · 求购",
+    "groupColor": "#F79A13",
+    "subTitle": "嘴馋囤多了吃不完，保质期内零食饮料低价匀",
+    "desc": "嘴馋囤多了吃不完，保质期内零食饮料低价匀",
+    "warning": "食品安全大于天！临期、过期、开封或三无自制食品严禁发布",
+    "hint": "格式：食品名称 + 保质期 + 包装状态 + 价格",
+    "introduction": "零食共享 / 小卖部平替\n\n整箱买多喝不完的饮料、家里寄太多的特产、未拆封的进口零食。必须在保质期内且密封完好，吃坏肚子可不是闹着玩的。",
+    "subCategories": [
+      {
+        "id": "idle",
+        "name": "闲置",
+        "hint": "格式：名称+原价+售价+使用情况+其他描述"
+      },
+      {
+        "id": "discuss",
+        "name": "讨论",
+        "hint": ""
+      },
+      {
+        "id": "buy",
+        "name": "求购",
+        "hint": "格式：名称+目标价格+其他要求"
+      }
+    ],
+    "order": 23,
+    "schoolId": "global",
+    "status": "disabled"
+  },
+  {
+    "_id": "topic_xz_ydjs",
+    "id": "xz_ydjs",
+    "name": "运动健身",
+    "groupId": "xianzhi",
+    "groupName": "闲置 · 讨论 · 求购",
+    "groupColor": "#F79A13",
+    "subTitle": "办卡一时爽，一直不去一直爽，器材卡券转让",
+    "desc": "办卡一时爽，一直不去一直爽，器材卡券转让",
+    "warning": "会员卡转让请提前问清转卡手续费，拒绝商业炒卡",
+    "hint": "格式：器材/卡券名称 + 成色/有效期 + 原价与转让价",
+    "introduction": "装备转让 / 告别虚假自律\n\n买来只滑过一次的滑板、用来垫灰的瑜伽垫、羽毛球拍与健身房卡。转给真正爱运动的人，及时止损。",
+    "subCategories": [
+      {
+        "id": "idle",
+        "name": "闲置",
+        "hint": "格式：名称+原价+售价+使用情况+其他描述"
+      },
+      {
+        "id": "discuss",
+        "name": "讨论",
+        "hint": ""
+      },
+      {
+        "id": "buy",
+        "name": "求购",
+        "hint": "格式：名称+目标价格+其他要求"
+      }
+    ],
+    "order": 24,
+    "schoolId": "global",
+    "status": "disabled"
+  },
+  {
+    "_id": "topic_xz_pkfw",
+    "id": "xz_pkfw",
+    "name": "票卡服务",
+    "groupId": "xianzhi",
+    "groupName": "闲置 · 讨论 · 求购",
+    "groupColor": "#F79A13",
+    "subTitle": "演出票务：临时被放鸽子自救，平价转票（黄牛滚粗）",
+    "desc": "演出票务：临时被放鸽子自救，平价转票（黄牛滚粗）",
+    "warning": "严禁加价倒卖热门门票！黄牛见一个封一个！严禁买卖发票！",
+    "hint": "格式：演出/展览名称 + 场次时间 + 票面原价 + 转让价",
+    "introduction": "票务回血 / 现场门票互助\n\n抢到了票却突然有事的痛谁懂？Livehouse、展览、音乐节、电影票平价或打折转。坚决抵制黄牛加价行为。",
+    "subCategories": [
+      {
+        "id": "idle",
+        "name": "闲置",
+        "hint": "格式：名称+原价+售价+使用情况+其他描述"
+      },
+      {
+        "id": "discuss",
+        "name": "讨论",
+        "hint": ""
+      },
+      {
+        "id": "buy",
+        "name": "求购",
+        "hint": "格式：名称+目标价格+其他要求"
+      }
+    ],
+    "order": 25,
+    "schoolId": "global",
+    "status": "disabled"
+  },
+  {
+    "_id": "topic_xz_zfhg",
+    "id": "xz_zfhg",
+    "name": "租房合租",
+    "groupId": "xianzhi",
+    "groupName": "闲置 · 讨论 · 求购",
+    "groupColor": "#F79A13",
+    "subTitle": "寻找作息合拍的中国好室友，个人真实房源直租转租",
+    "desc": "寻找作息合拍的中国好室友，个人真实房源直租转租",
+    "warning": "仅限个人真实房源，黑中介与职业二房东发现即刻封号",
+    "hint": "格式：小区位置 + 户型租金 + 租期 + 室友要求 + 水电说明",
+    "introduction": "安心落脚 / 找室友与转租\n\n工作室分租、个人转租、寻找不吵不闹的神仙室友。没有中介费套路，线下实地看房请务必注意人身安全。",
+    "subCategories": [
+      {
+        "id": "idle",
+        "name": "闲置",
+        "hint": "格式：地址+配套设施+价格+其他描述"
+      },
+      {
+        "id": "discuss",
+        "name": "讨论",
+        "hint": ""
+      },
+      {
+        "id": "buy",
+        "name": "求购",
+        "hint": "格式：地址+配套设施+目标价格+其他要求"
+      }
+    ],
+    "order": 26,
+    "schoolId": "global",
+    "status": "active"
+  },
+  {
+    "_id": "topic_tg_xysx",
+    "id": "tg_xysx",
+    "name": "校园随想",
+    "groupId": "tougao",
+    "groupName": "投稿",
+    "groupColor": "#FF7978",
+    "subTitle": "大脑放空时的胡思乱想与碎碎念",
+    "desc": "大脑放空时的胡思乱想与碎碎念",
+    "warning": "随性表达，拒绝无意义刷屏",
+    "hint": "记录洗澡时的顿悟、走路时的发呆或深夜随笔",
+    "introduction": "大脑漫游 / 废话备忘录\n\n洗澡时的顿悟、耳机里的歌、走路时的发呆瞬间。不用凑字数也不用强行升华主题，想到啥写啥，给无处安放的脑电波留个存档点。",
+    "subCategories": [],
+    "order": 27,
+    "schoolId": "global",
+    "status": "disabled"
+  }
+]

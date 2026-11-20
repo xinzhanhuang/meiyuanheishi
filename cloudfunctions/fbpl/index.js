@@ -267,7 +267,10 @@ async function handleCommentV2(event, context, wxContext, t_start, cachedPost = 
       return { success: false, errCode: 'PARENT_COMMENT_UNAVAILABLE', errMsg: '目标评论已被屏蔽' }
     }
     if (rootCommentDoc.status === 'deleted_by_user') {
-      return { success: false, errCode: 'COMMENT_DELETED_CANNOT_REPLY', errMsg: '该评论已被删除，无法继续回复' }
+      // 一级评论自删后，若回复目标为存活的二级评论，允许正常回复；仅当直接回复已删除的一级根评论本身时才拦截
+      if (!needsTargetDoc) {
+        return { success: false, errCode: 'COMMENT_DELETED_CANNOT_REPLY', errMsg: '该评论已被删除，无法继续回复' }
+      }
     }
 
     if (needsTargetDoc) {
@@ -492,7 +495,9 @@ async function handleCommentV2(event, context, wxContext, t_start, cachedPost = 
           }
         }
         if (!latestRoot) throw new Error('PARENT_COMMENT_NOT_FOUND')
-        if (latestRoot.status === 'deleted_by_user') throw new Error('COMMENT_DELETED_CANNOT_REPLY')
+        if (latestRoot.status === 'deleted_by_user' && !needsTargetDoc) {
+          throw new Error('COMMENT_DELETED_CANNOT_REPLY')
+        }
         if (latestRoot.status === 'banned_by_admin' || latestRoot.status === 'hidden') {
           throw new Error('PARENT_COMMENT_UNAVAILABLE')
         }

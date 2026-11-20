@@ -3,7 +3,6 @@
     <view class="ui-sheet-handle"></view>
     <view class="ui-sheet-header">
       <text class="ui-sheet-title">校园主持人月度考核细则</text>
-      <view class="ui-sheet-close" bindtap="close">✕</view>
     </view>
     <scroll-view class="ui-sheet-body rules-dialog-body" scroll-y="true" enhanced="{{true}}" show-scrollbar="{{false}}">
       <view class="rule-section-item">

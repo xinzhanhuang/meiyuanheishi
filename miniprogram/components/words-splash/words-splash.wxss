@@ -21,10 +21,34 @@
   pointer-events: none;
 }
 
+/* 顶部状态栏与导航栏标题 */
+.words-splash-status-bar {
+  width: 100%;
+  flex-shrink: 0;
+}
+
+.words-splash-nav-bar {
+  width: 100%;
+  flex-shrink: 0;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+}
+
+.words-splash-title {
+  font-size: 36rpx;
+  font-weight: 700;
+  color: #000000;
+  opacity: 0.22;
+  letter-spacing: 2rpx;
+  text-align: center;
+  line-height: 1;
+}
+
 /* 内部大白底卡片容器：通过垂直居中弹性布局，彻底解决内容顶格问题 */
 .words-dictionary-card {
   flex: 1;
-  margin: calc(env(safe-area-inset-top) + 24rpx) 24rpx calc(env(safe-area-inset-bottom) + 36rpx);
+  margin: 50rpx 24rpx calc(env(safe-area-inset-bottom) + 36rpx);
   background-color: #ffffff;
   border-radius: 28rpx;
   box-sizing: border-box;
@@ -58,6 +82,10 @@
   width: 36rpx;
   height: 36rpx;
   display: block;
+}
+
+.words-dictionary-loading.loading-paused {
+  opacity: 0.65;
 }
 
 /* 单词主体：大号衬线字体，首字母大写 */

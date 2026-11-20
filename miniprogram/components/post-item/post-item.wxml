@@ -1,6 +1,9 @@
 <wxs module="tools" src="/utils/filter.wxs" />
 
-<view class="B" wx:if="{{item && item.ss_xx && item._id}}" bindtap="onItemTap">
+<view class="B {{isPinned ? 'post-card-pinned' : ''}}" wx:if="{{item && item.ss_xx && item._id}}" bindtap="onItemTap">
+  <!-- 朵朵 1:1 首页置顶角标 (挂在卡片右上角) -->
+  <text wx:if="{{isPinned}}" class="post-pin-badge">置顶</text>
+
   <!-- 非派单帖子活动结束背景水印 -->
   <view wx:if="{{item.ss_xx.isover && !item.ss_xx.orderdetail.openlocationtitle}}" class="activity-over-watermark">活动结束</view>
 
@@ -36,8 +39,6 @@
       </view>
 
       <view class="post-header-right">
-        <text wx:if="{{isPinned}}" class="post-pin-badge">置顶</text>
-
         <!-- 是否接单 -->
         <view wx:if="{{item.ss_xx.orderdetail.openlocationtitle}}">
           <view wx:if="{{!item.ss_xx.orderdetail.takeorder}}" class="order-status-untaken">
@@ -86,8 +87,8 @@
 
 
     <!-- 正文节点紧贴容器开头，避免 pre-line 将模板缩进渲染为首行空白。 -->
-    <view class="B22233 post-content-text {{isLongText && !isExpanded ? 'content-collapsed' : 'content-expanded'}}" wx:if="{{!item.ss_xx.orderdetail.openlocationtitle && contentSegments.length > 0}}"><text catchtap="onTopicTap" data-choosetitle="{{item.ss_xx.choosetitle}}" wx:if="{{item.ss_xx.choosetitle}}" class="topic-tag"><text class="topic-hash">#</text>{{item.ss_xx.choosetitle}}<text class="topic-hash"> #</text></text>{{item.ss_xx.choosetitle ? ' ' : ''}}<text wx:for="{{contentSegments}}" wx:key="index" class="{{item.highlight ? 'kw-highlight' : ''}}">{{item.text}}</text></view>
-    <view class="B22233 post-content-text {{isLongText && !isExpanded ? 'content-collapsed' : 'content-expanded'}}" wx:if="{{!item.ss_xx.orderdetail.openlocationtitle && contentSegments.length === 0}}"><text catchtap="onTopicTap" data-choosetitle="{{item.ss_xx.choosetitle}}" wx:if="{{item.ss_xx.choosetitle}}" class="topic-tag"><text class="topic-hash">#</text>{{item.ss_xx.choosetitle}}<text class="topic-hash"> #</text></text>{{item.ss_xx.choosetitle ? ' ' : ''}}{{item.ss_xx.nr}}</view>
+    <view class="B22233 post-content-text {{isLongText && !isExpanded ? 'content-collapsed' : 'content-expanded'}}" wx:if="{{!item.ss_xx.orderdetail.openlocationtitle && contentSegments.length > 0}}"><text catchtap="onTopicTap" data-choosetitle="{{item.ss_xx.choosetitle}}" wx:if="{{item.ss_xx.choosetitle}}" class="topic-tag"><text class="topic-hash">#</text>{{item.ss_xx.choosetitle}}<text wx:if="{{item.ss_xx.subTopic}}" class="topic-sub-badge">·{{item.ss_xx.subTopic}}</text><text class="topic-hash"> #</text></text>{{item.ss_xx.choosetitle ? ' ' : ''}}<text wx:for="{{contentSegments}}" wx:key="index" class="{{item.highlight ? 'kw-highlight' : ''}}">{{item.text}}</text></view>
+    <view class="B22233 post-content-text {{isLongText && !isExpanded ? 'content-collapsed' : 'content-expanded'}}" wx:if="{{!item.ss_xx.orderdetail.openlocationtitle && contentSegments.length === 0}}"><text catchtap="onTopicTap" data-choosetitle="{{item.ss_xx.choosetitle}}" wx:if="{{item.ss_xx.choosetitle}}" class="topic-tag"><text class="topic-hash">#</text>{{item.ss_xx.choosetitle}}<text wx:if="{{item.ss_xx.subTopic}}" class="topic-sub-badge">·{{item.ss_xx.subTopic}}</text><text class="topic-hash"> #</text></text>{{item.ss_xx.choosetitle ? ' ' : ''}}{{item.ss_xx.nr}}</view>
     <view class="text-expand-toggle-btn" wx:if="{{isLongText && !item.ss_xx.orderdetail.openlocationtitle}}" catchtap="toggleExpand">
       <text class="expand-btn-text">{{isExpanded ? '收起' : '展开全文'}}</text>
     </view>
@@ -143,13 +144,24 @@
       />
     </view>
 
+    <!-- 朵朵 1:1 发帖定位胶囊展示 (点击唤起微信内置地图预览与导航) -->
+    <view 
+      class="post-location-badge" 
+      wx:if="{{(item.ss_xx.location && item.ss_xx.location.name) || (item.location && item.location.name) || item.ss_xx.locationName}}"
+      catchtap="onLocationTap"
+      hover-class="post-location-hover"
+    >
+      <image class="post-loc-icon" src="/images/post/icon_position.png" mode="aspectFit"></image>
+      <text class="post-loc-text">{{(item.ss_xx.location && item.ss_xx.location.name) || (item.location && item.location.name) || item.ss_xx.locationName}}</text>
+    </view>
 
-    <!-- 评论区 -->
-    <view class="zhankai" wx:if="{{!hideComments && item.ss_xx.huifunr.length>0}}">
+
+    <!-- 评论区 (置顶帖子不展示评论区预览) -->
+    <view class="zhankai" wx:if="{{!hideComments && !isPinned && item.ss_xx.huifunr.length>0}}">
       <view class="comment-container">
         <view wx:for="{{item.ss_xx.huifunr}}" wx:for-index="index1" wx:key="index1" wx:for-item="item1" class="comment-item" wx:if="{{index1<=2}}">
           <!-- 评论者头像 -->
-          <image class="comment-avatar" src="{{item1.photo || '/images/message/touxiang1.png'}}" mode="aspectFill" lazy-load="true" />
+          <image class="comment-avatar" src="{{item1.photo || '/images/message/touxiang1.png'}}" mode="aspectFill" lazy-load="true" catchtap="onCommentAvatarTap" data-comment="{{item1}}" />
 
           <!-- 评论主体 -->
           <view class="comment-main">
@@ -163,7 +175,7 @@
               <image wx:if="{{tools.getCommentGender(item1, item)=='男生♂'}}" lazy-load="true" src="/images/icon/man.png" class="comment-gender-img" />
               <text class="comment-author-tag" wx:if="{{tools.isLouzhu(item1, item)}}">楼主</text>
               <text class="comment-time" wx:if="{{item1.time || item1.firsttime || item1.riqi || item1.createdAt}}">· {{tools.timeChn.when(item1.time || item1.firsttime || item1.riqi || item1.createdAt)}}</text>
-              <view class="hot-comment-badge" wx:if="{{index1==0&&item1.pldianzannb>9}}">
+              <view class="hot-comment-badge" wx:if="{{index1==0&&item1.pldianzannb>9 && !item1.isPlaceholder && item1.status !== 'deleted_by_user'}}">
                 <image lazy-load="true" src="/images/plhotmax.gif" class="hot-comment-icon" />
                 <text class="hot-comment-text">热评</text>
               </view>
@@ -171,8 +183,8 @@
 
             <!-- 第二行：评论内容 -->
             <view class="comment-body-row">
-              <text wx:if="{{item1.tp && item1.tp[0]}}" catchtap="previewImg" data-tp-index="{{0}}" data-tp-images="{{item1.tp}}" class="comment-img-tag">图片</text>
-              <text class="comment-content">{{item1.wbnr}}</text>
+              <text wx:if="{{!item1.isPlaceholder && item1.status !== 'deleted_by_user' && item1.tp && item1.tp[0]}}" catchtap="previewImg" data-tp-index="{{0}}" data-tp-images="{{item1.tp}}" class="comment-img-tag">图片</text>
+              <text class="comment-content {{item1.isPlaceholder || item1.status === 'deleted_by_user' ? 'comment-content-deleted' : ''}}">{{item1.wbnr}}</text>
             </view>
           </view>
         </view>
@@ -188,7 +200,7 @@
       <view class="dzpl action-bar">
         <block wx:if="{{leftAction === 'mazhu'}}">
           <view class="action-item" catchtap="onMazhuTap" data-index="{{index}}" data-id="{{item._id}}">
-            <image lazy-load="true" wx:if="{{item.bookmarked || item.isMazhu}}" src="/images/icon/mazhu1.png" class="action-icon" />
+            <image lazy-load="true" wx:if="{{item.bookmarked}}" src="/images/icon/mazhu1.png" class="action-icon" />
             <image lazy-load="true" wx:else src="/images/icon/mazhu.png" class="action-icon" />
           </view>
         </block>

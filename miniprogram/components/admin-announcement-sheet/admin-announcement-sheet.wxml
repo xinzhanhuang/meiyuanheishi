@@ -6,7 +6,6 @@
         <text class="ui-sheet-title">{{modal.mode === 'edit' ? '编辑校园公告' : '发布校园公告'}}</text>
         <text class="ann-subtitle">{{modal.mode === 'edit' ? '修改已发布的校园公告内容' : '面向全校同学发布官方通告或活动提醒'}}</text>
       </view>
-      <view class="ui-sheet-close" bindtap="close">✕</view>
     </view>
 
     <scroll-view class="ui-sheet-body ann-body" scroll-y="true" enhanced="{{true}}" show-scrollbar="{{false}}">

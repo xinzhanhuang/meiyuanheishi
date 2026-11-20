@@ -19,7 +19,7 @@ test('assessment rules modal layout and styles are robustly defined', () => {
   assert.ok(wxml.includes('rules-sheet-dialog'))
   assert.ok(wxml.includes('ui-sheet-handle'))
   assert.ok(wxml.includes('ui-sheet-header'))
-  assert.ok(wxml.includes('ui-sheet-close'))
+  assert.strictEqual(wxml.includes('ui-sheet-close'), false, '抽屉已统一移除右上角关闭按钮')
   assert.ok(wxml.includes('ui-sheet-footer'))
   assert.ok(wxml.includes('ui-sheet-btn-confirm'))
   assert.ok(wxml.includes('rule-section-item'))

@@ -1,6 +1,7 @@
 const app = getApp();
 const commentService = require('../services/comment-service');
 const postService = require('../services/post-service');
+const subscribeService = require('../services/subscribe-service');
 const { errorMessage } = require('./cloud-call');
 
 module.exports = {
@@ -441,13 +442,21 @@ module.exports = {
     }
 
     const ssid = (e && e.currentTarget && e.currentTarget.dataset && e.currentTarget.dataset.id) || this.data.id;
-    const currentMazhu = !!this.data.PDMazhu;
+    const currentMazhu = !!(this.data.bookmarked !== undefined ? this.data.bookmarked : this.data.PDMazhu);
     const nextMazhu = !currentMazhu;
 
     // 1. 本地立即乐观更新 UI 与全局缓存
-    this.setData({ PDMazhu: nextMazhu });
+    this.setData({ bookmarked: nextMazhu, PDMazhu: nextMazhu });
     postService.notifyPostState(ssid, { bookmarked: nextMazhu });
     wx.showToast({ title: nextMazhu ? '已马' : '弃坑', icon: 'none', duration: 1000 });
+
+    // 对标朵朵原版：切换为追踪状态（track: true）时唤起 SUBSCRIBE_MESSAGE 订阅
+    if (nextMazhu) {
+      const subscribeBack = (typeof this.selectComponent === 'function')
+        ? this.selectComponent('#subscribe_back')
+        : null;
+      subscribeService.promiseRequestSubscribe([subscribeService.SUBSCRIBE_MESSAGE], subscribeBack, {}, this);
+    }
 
     // 2. 记录最新期望状态
     this._mazhuDesiredState = nextMazhu;
@@ -471,14 +480,14 @@ module.exports = {
         }
 
         if (this.data.PDMazhu !== serverBookmarked) {
-          this.setData({ PDMazhu: serverBookmarked });
+          this.setData({ bookmarked: serverBookmarked, PDMazhu: serverBookmarked });
           postService.notifyPostState(ssid, { bookmarked: serverBookmarked });
         }
         break;
       }
     } catch (err) {
       console.error('码住失败，回滚状态:', err);
-      this.setData({ PDMazhu: committedState });
+      this.setData({ bookmarked: committedState, PDMazhu: committedState });
       postService.notifyPostState(ssid, { bookmarked: committedState });
       this._mazhuDesiredState = committedState;
       wx.showToast({ title: errorMessage(err, '操作失败，请重试'), icon: 'none' });

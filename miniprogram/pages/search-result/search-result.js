@@ -263,8 +263,8 @@ Page({
       // 客户端降级排序保障：当选择最热且服务端按时间返回时，前端按点赞数降序重排
       if (this.data.currentSort === 'hot' && list.length > 1) {
         list = list.slice().sort((a, b) => {
-          const countA = (a.ss_xx && (a.ss_xx.dianzannb || (Array.isArray(a.ss_xx.dianzanid) ? a.ss_xx.dianzanid.length : 0))) || 0
-          const countB = (b.ss_xx && (b.ss_xx.dianzannb || (Array.isArray(b.ss_xx.dianzanid) ? b.ss_xx.dianzanid.length : 0))) || 0
+          const countA = (a.ss_xx && a.ss_xx.dianzannb) || a.likes || 0
+          const countB = (b.ss_xx && b.ss_xx.dianzannb) || b.likes || 0
           return countB - countA
         })
       }

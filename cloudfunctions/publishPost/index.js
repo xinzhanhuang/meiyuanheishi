@@ -294,6 +294,26 @@ exports.main = async (event = {}) => {
       }
     }
   }
+
+  let lottery = null
+  if (event.lottery && typeof event.lottery === 'object' && event.lottery.enabled) {
+    const rawName = String(event.lottery.prizeName || '').trim().slice(0, 50)
+    const prizeCount = Math.min(Math.max(Number(event.lottery.prizeCount) || 1, 1), 10)
+    const durationHours = [24, 48, 72, 168].includes(Number(event.lottery.durationHours)) ? Number(event.lottery.durationHours) : 24
+    if (rawName) {
+      lottery = {
+        enabled: true,
+        prizeName: rawName,
+        prizeCount,
+        durationHours,
+        drawTime: now + durationHours * 3600 * 1000,
+        condition: 'comment',
+        isEnd: false,
+        joinUserIds: [],
+        winners: []
+      }
+    }
+  }
   const t_pre_check_ms = Date.now() - t_start
   const t_tx_start = Date.now()
   const result = await db.runTransaction(async (transaction) => {
@@ -307,6 +327,12 @@ exports.main = async (event = {}) => {
       attempts: 0, nextAttemptAt: now, leaseToken: null, leaseUntil: null, lastErrorCode: null } })
     if (vote) {
       postDocData.vote = vote
+    }
+    if (lottery) {
+      postDocData.lottery = lottery
+      if (postDocData.ss_xx) {
+        postDocData.ss_xx.lottery = lottery
+      }
     }
     const addResult = await transaction.collection('ss').add({
       data: postDocData

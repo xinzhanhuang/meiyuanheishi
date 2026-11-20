@@ -3,6 +3,19 @@ const autoInteraction = require('./auto-interaction')
 
 const SCHOOL_ID = 'tjarts'
 const COLLECTION = 'ai_auto_post_state'
+const GLOBAL_ROLES_DOC_ID = 'global_ai_roles'
+const INVALID_TEST_SCHOOL_IDS = new Set(['other', 'other_school'])
+
+function resolveSchoolId(school, fallback = '') {
+  if (!school) return fallback
+  if (typeof school === 'string') return school.trim() || fallback
+  return String(school.schoolId || school.id || school._id || fallback).trim()
+}
+
+function isSupportedAiSchool(school) {
+  const sid = resolveSchoolId(school)
+  return Boolean(school && sid && !INVALID_TEST_SCHOOL_IDS.has(sid) && school.status === 'active')
+}
 // 与小程序 section-service 中对所有学校开放的 26 个官方全量二级板块保持完全一致。
 const BOARD_OPTIONS = Object.freeze([
   // 1. 投稿类目
@@ -99,8 +112,33 @@ function writableDocument(value) {
   return data
 }
 
-function configuredRoles(config) {
-  const overrides = config && config.roles && typeof config.roles === 'object' ? config.roles : {}
+function configuredRoles(config, targetSchoolId = SCHOOL_ID, globalRolesMap = null) {
+  const effectiveSchoolId = resolveSchoolId(targetSchoolId, SCHOOL_ID)
+  const rawGlobal = (globalRolesMap && typeof globalRolesMap === 'object')
+    ? globalRolesMap
+    : (config && config.globalRoles && typeof config.globalRoles === 'object' ? config.globalRoles : {})
+  const rawSchool = (config && config.roles && typeof config.roles === 'object') ? config.roles : {}
+
+  const overrides = {}
+  for (const [roleId, val] of Object.entries(rawGlobal)) {
+    if (val && typeof val === 'object') {
+      overrides[roleId] = { ...val, _originScope: 'global' }
+    }
+  }
+  for (const [roleId, val] of Object.entries(rawSchool)) {
+    if (val && typeof val === 'object') {
+      const baseGlobal = overrides[roleId] || {}
+      overrides[roleId] = {
+        ...baseGlobal,
+        ...val,
+        name: (typeof val.name === 'string' && val.name.trim()) ? val.name : (baseGlobal.name || ''),
+        _originScope: val.scope === 'global' || val.schoolId === 'global'
+          ? 'global'
+          : (val.scope === 'school' ? 'school' : (baseGlobal._originScope || 'school'))
+      }
+    }
+  }
+
   const overrideEntries = Object.entries(overrides).filter(([roleId, value]) =>
     /^[a-z][a-z0-9_]{1,23}$/.test(roleId) &&
     value && typeof value === 'object' && typeof value.name === 'string' && value.name.trim())
@@ -133,9 +171,16 @@ function configuredRoles(config) {
     const value = overrides[role.id] && typeof overrides[role.id] === 'object' ? overrides[role.id] : {}
     const field = (key, max) => typeof value[key] === 'string' && value[key].trim()
       ? value[key].trim().slice(0, max) : role[key] || ''
+    const roleTargetSchool = typeof value.schoolId === 'string' ? value.schoolId.trim() : ''
+    const isSchoolMatched = !roleTargetSchool || roleTargetSchool === 'global' || roleTargetSchool === effectiveSchoolId
+    const isBuiltInDefault = DEFAULT_ROLES.some(d => d.id === role.id) && !rawSchool[role.id]
+    const scope = value._originScope === 'global' || roleTargetSchool === 'global' || isBuiltInDefault
+      ? 'global'
+      : 'school'
     return {
       id: role.id,
-      name: field('name', 12), schoolId: SCHOOL_ID,
+      name: field('name', 12), schoolId: effectiveSchoolId,
+      scope,
       gender: field('gender', 12), grade: field('grade', 20), major: field('major', 40),
       avatar: field('avatar', 2048),
       bio: field('bio', 200),
@@ -150,7 +195,7 @@ function configuredRoles(config) {
       cooldownMinutes: Number.isFinite(value.cooldownMinutes) && value.cooldownMinutes >= 0 ? value.cooldownMinutes : null,
       postWeight: Number.isFinite(value.postWeight) && value.postWeight > 0 && value.postWeight <= 10 ? value.postWeight : 1,
       commentWeight: Number.isFinite(value.commentWeight) && value.commentWeight > 0 && value.commentWeight <= 10 ? value.commentWeight : 1,
-      enabled: value.enabled !== false && (!value.schoolId || value.schoolId === SCHOOL_ID),
+      enabled: value.enabled !== false && isSchoolMatched,
       examples: Array.isArray(value.examples) && value.examples.length >= 1 && value.examples.length <= 3 &&
         value.examples.every(item => typeof item === 'string' && item.trim() && item.length <= 120)
         ? value.examples.map(item => item.trim()) : role.examples || []
@@ -158,7 +203,9 @@ function configuredRoles(config) {
   })
 }
 
-function activeRoles(config) { return configuredRoles(config).filter(role => role.enabled) }
+function activeRoles(config, targetSchoolId = SCHOOL_ID, globalRolesMap = null) {
+  return configuredRoles(config, targetSchoolId, globalRolesMap).filter(role => role.enabled)
+}
 
 // Model-facing core profile. Scheduling and switch fields stay on the server.
 function promptProfile(role) {
@@ -176,7 +223,8 @@ function promptProfile(role) {
 }
 
 function availableBoards(school) {
-  return school && (school.id || school.schoolId || school._id) === SCHOOL_ID ? BOARD_OPTIONS : []
+  const sid = resolveSchoolId(school)
+  return school && sid && !INVALID_TEST_SCHOOL_IDS.has(sid) ? BOARD_OPTIONS : []
 }
 
 function selectBoard(boardId, school) {
@@ -377,8 +425,9 @@ ${targetBoard ? `本次系统为你分配的均衡发帖板块为：【${targetB
   return messages
 }
 
-function publicConfig(school) {
+function publicConfig(school, globalRolesMap = null) {
   const raw = school && school.aiAutoPost || {}
+  const targetSchoolId = resolveSchoolId(school, SCHOOL_ID)
   return {
     enabled: raw.enabled === true,
     dailyPostLimit: Number.isInteger(raw.dailyPostLimit) && raw.dailyPostLimit >= 0 && raw.dailyPostLimit <= 100
@@ -392,7 +441,7 @@ function publicConfig(school) {
     topicBias: String(raw.topicBias || '').slice(0, 800),
     materials: Array.isArray(raw.materials) ? raw.materials.slice(-20) : [],
     timeline: Array.isArray(raw.timeline) ? raw.timeline.slice(-12) : [],
-    roles: configuredRoles(raw)
+    roles: configuredRoles(raw, targetSchoolId, globalRolesMap)
   }
 }
 
@@ -452,10 +501,20 @@ function acceptable(text, recent, minLength = 6) {
 function result(status, reason, extra = {}) { return { success: true, status, reason, ...extra } }
 
 async function run({ db, school, mode, requestId, roleId, boardId, targetBoardId, actorId = '', generate, checkText,
-  now = Date.now(), random = Math.random, enforceLiveSwitch = false, allowExceedDailyLimit = false }) {
-  if (!school || (school.id || school.schoolId || school._id) !== SCHOOL_ID || school.status !== 'active')
+  now = Date.now(), random = Math.random, enforceLiveSwitch = false, allowExceedDailyLimit = false, globalRoles = null }) {
+  if (!isSupportedAiSchool(school))
     return result('failed', 'SCHOOL_UNAVAILABLE')
-  const config = publicConfig(school)
+  const targetSchoolId = resolveSchoolId(school, SCHOOL_ID)
+  let effectiveGlobalRoles = globalRoles
+  if (!effectiveGlobalRoles && db) {
+    try {
+      const globalDoc = await document(db.collection(COLLECTION).doc(GLOBAL_ROLES_DOC_ID))
+      if (globalDoc && globalDoc.roles && typeof globalDoc.roles === 'object') {
+        effectiveGlobalRoles = globalDoc.roles
+      }
+    } catch (_) {}
+  }
+  const config = publicConfig(school, effectiveGlobalRoles)
   if (!config.enabled) return result('skipped', 'DISABLED')
   if (!selectBoard(DEFAULT_BOARD_ID, school)) return result('failed', 'BOARD_UNAVAILABLE')
   if (!allowExceedDailyLimit && config.dailyPostLimit === 0) return result('skipped', 'DAILY_LIMIT_REACHED')
@@ -464,21 +523,21 @@ async function run({ db, school, mode, requestId, roleId, boardId, targetBoardId
     const hour = new Date(now + 8 * 3600000).getUTCHours()
     if (hour < config.activeStartHour || hour > config.activeEndHour)
       return result('skipped', 'OUTSIDE_ACTIVE_HOURS')
-    const day = await document(db.collection(COLLECTION).doc(id('day', [SCHOOL_ID, dayKey(now)])))
+    const day = await document(db.collection(COLLECTION).doc(id('day', [targetSchoolId, dayKey(now)])))
     if (!allowExceedDailyLimit && random() >= wakeProbability(now, config, Number(day && day.published) || 0))
       return result('skipped', 'NOT_AWAKE')
   }
   const roles = config.roles.filter(item => item.enabled)
   const savedRoles = await Promise.all(roles.map(item =>
-    document(db.collection(COLLECTION).doc(id('role', [SCHOOL_ID, item.id])))))
+    document(db.collection(COLLECTION).doc(id('role', [targetSchoolId, item.id])))))
   const role = roleId ? roles.find(item => item.id === roleId) : pickRole(roles, savedRoles, now, random, mode)
   if (!role) return result('failed', 'INVALID_ROLE')
   if (!requestId || typeof requestId !== 'string' || requestId.length > 100) return result('failed', 'INVALID_REQUEST')
 
   const date = dayKey(now)
-  const dayId = id('day', [SCHOOL_ID, date])
-  const runId = id('run', [SCHOOL_ID, date, mode, requestId])
-  const roleDocId = id('role', [SCHOOL_ID, role.id])
+  const dayId = id('day', [targetSchoolId, date])
+  const runId = id('run', [targetSchoolId, date, mode, requestId])
+  const roleDocId = id('role', [targetSchoolId, role.id])
   const claim = await db.runTransaction(async tx => {
     const dayRef = tx.collection(COLLECTION).doc(dayId)
     const runRef = tx.collection(COLLECTION).doc(runId)
@@ -491,10 +550,10 @@ async function run({ db, school, mode, requestId, roleId, boardId, targetBoardId
     const reserved = Object.keys(claims).length
     if (!allowExceedDailyLimit && published + reserved >= config.dailyPostLimit) return { limit: true }
     claims[runId] = now
-    await dayRef.set({ data: { recordType: 'day', schoolId: SCHOOL_ID, date,
+    await dayRef.set({ data: { recordType: 'day', schoolId: targetSchoolId, date,
       published, boardFallbacks: Number(day && day.boardFallbacks) || 0,
       reserved: reserved + 1, claims, updatedAt: now } })
-    await runRef.set({ data: { recordType: 'run', schoolId: SCHOOL_ID, date,
+    await runRef.set({ data: { recordType: 'run', schoolId: targetSchoolId, date,
       roleId: role.id, mode, actorId, status: 'processing', startedAt: now } })
     return { claimed: true }
   })
@@ -564,12 +623,13 @@ async function run({ db, school, mode, requestId, roleId, boardId, targetBoardId
       !day.claims || !Object.prototype.hasOwnProperty.call(day.claims, runId))
       return result('failed', 'RUN_STATE_CHANGED')
     if (finalStatus === 'published') {
-      const liveSchool = school && school._id ? await document(tx.collection('schools').doc(school._id)) : null
+      const liveSchoolDocId = school && (school._id || school.schoolId || school.id)
+      const liveSchool = liveSchoolDocId ? await document(tx.collection('schools').doc(liveSchoolDocId)) : null
       const currentSchool = liveSchool || school
       if (!currentSchool || currentSchool.status !== 'active' || currentSchool.aiAutoPost?.enabled !== true) {
         finalStatus = 'skipped'; reason = 'DISABLED'
       } else {
-        const liveConfig = publicConfig(currentSchool)
+        const liveConfig = publicConfig(currentSchool, effectiveGlobalRoles)
         if (!allowExceedDailyLimit) {
           if (Number(day.published) >= liveConfig.dailyPostLimit ||
               (mode === 'timer' && liveConfig.dailyPostTarget === 0)) {
@@ -585,25 +645,25 @@ async function run({ db, school, mode, requestId, roleId, boardId, targetBoardId
     if (finalStatus === 'published') {
       const freshRole = await document(roleRef)
       const prior = Array.isArray(freshRole && freshRole.recentPosts) ? freshRole.recentPosts : recent
-      const authorId = `ai:${SCHOOL_ID}:${role.id}`
+      const authorId = `ai:${targetSchoolId}:${role.id}`
       const publishedAt = Date.now()
       await tx.collection('ss').doc(postId).set({ data: {
-        schoolId: SCHOOL_ID, schoolName: school.name || '', authorSchoolId: SCHOOL_ID, authorId,
+        schoolId: targetSchoolId, schoolName: school.name || '', authorSchoolId: targetSchoolId, authorId,
         identityId: authorId, isMask: false, authorType: 'ai', aiRoleId: role.id,
         postType: 'post', status: 'active', moderationStatus: 'active',
         commentStorageVersion: 2, aiCommentCount: 0, voteOption: [], votepeopleNumber: 0, isEnd: false,
         createdAt: publishedAt, updatedAt: publishedAt, time: publishedAt, requestId: runId,
         aiReview: { status: 'done', requestedAt: publishedAt, reviewedAt: publishedAt, requestId: runId,
           attempts: 1, nextAttemptAt: null, leaseToken: null, leaseUntil: null, lastErrorCode: null },
-        ss_xx: { schoolId: SCHOOL_ID, authorSchoolId: SCHOOL_ID, firsttime: publishedAt,
+        ss_xx: { schoolId: targetSchoolId, authorSchoolId: targetSchoolId, firsttime: publishedAt,
           lzid: authorId, identityId: authorId, isMask: false, commentStorageVersion: 2,
           username: role.name, userphoto: role.avatar || '/images/message/touxiang1.png',
           nr: text, tp: [], choosetitle: board.name, orderdetail: { openlocationtitle: '', takeorder: false },
           huifunr: [], huifunb: 0, dianzannb: 0, jubao: [[], 0], look: 0 }
       } })
-      await autoInteraction.enqueuePost(tx, SCHOOL_ID, postId, publishedAt, random)
+      await autoInteraction.enqueuePost(tx, targetSchoolId, postId, publishedAt, random)
       nextDay.published = (Number(day.published) || 0) + 1
-      await roleRef.set({ data: { recordType: 'role', schoolId: SCHOOL_ID, roleId: role.id,
+      await roleRef.set({ data: { recordType: 'role', schoolId: targetSchoolId, roleId: role.id,
         memorySummary, recentPosts: [...prior, { postId, text: text.slice(0, 160),
           topic: diagnostics.topic, motive: diagnostics.motive,
           boardId: board.id,
@@ -613,7 +673,7 @@ async function run({ db, school, mode, requestId, roleId, boardId, targetBoardId
     await runRef.set({ data: { ...writableDocument(currentRun), status: finalStatus, reason,
       diagnostics, modelAttempts, postId: finalStatus === 'published' ? postId : '', completedAt: Date.now() } })
     if (actorId) await tx.collection('admin_logs').doc(id('ai_post_log', [runId])).set({ data: {
-      action: 'runAiAutoPost', actorId, actorRole: 'hq_admin', schoolId: SCHOOL_ID,
+      action: 'runAiAutoPost', actorId, actorRole: 'hq_admin', schoolId: targetSchoolId,
       target: { roleId: role.id, postId: finalStatus === 'published' ? postId : '' },
       result: { status: finalStatus, reason, diagnostics, modelAttempts }, createdAt: Date.now()
     } })
@@ -623,6 +683,7 @@ async function run({ db, school, mode, requestId, roleId, boardId, targetBoardId
   return finished
 }
 
-module.exports = { SCHOOL_ID, COLLECTION, BOARD_OPTIONS, DEFAULT_BOARD_ID, DEFAULT_ROLES, dayKey, id, configuredRoles, activeRoles, promptProfile,
+module.exports = { SCHOOL_ID, COLLECTION, GLOBAL_ROLES_DOC_ID, INVALID_TEST_SCHOOL_IDS, BOARD_OPTIONS, DEFAULT_BOARD_ID, DEFAULT_ROLES, dayKey, id,
+  resolveSchoolId, isSupportedAiSchool, configuredRoles, activeRoles, promptProfile,
   wakeProbability, pickRole, schoolContext,
   availableBoards, selectBoard, boardDecision, pickTargetBoard, cleanText, publicConfig, buildGenerationMessages, acceptable, run }

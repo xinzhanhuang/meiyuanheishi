@@ -165,6 +165,8 @@ test('Detail fast render: plate2 onLoad applies preview immediately when cache h
       }
       if (name === '../services/user-service') return {}
       if (name === '../services/referral-service') return { capture: () => false }
+      if (name === '../services/slot-service') return { getSlots: () => Promise.resolve([]) }
+      if (name === './plate2-comment-placeholder') return require('../miniprogram/utils/plate2-comment-placeholder')
       throw new Error(`Unexpected dependency: ${name}`)
     }
   })

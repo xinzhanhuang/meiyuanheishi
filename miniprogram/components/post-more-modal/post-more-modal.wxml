@@ -7,57 +7,57 @@
   <view class="more-operate-grid">
     <!-- 转发给好友 -->
     <button open-type="share" class="more-operate-card btn-reset" bindtap="onShareFriend" data-id="{{post._id}}" data-post="{{post}}">
-      <image class="more-operate-card-icon" src="/images/icon/icon_share.png" mode="aspectFit" />
+      <image class="more-operate-card-icon" src="/images/icon/icon_share_friend.svg" mode="aspectFit" />
       <text class="more-operate-card-text">转发给好友</text>
     </button>
 
     <!-- 转发到朋友圈 -->
     <view class="more-operate-card" bindtap="onShareTimeline">
-      <text class="more-operate-card-emoji">🌐</text>
+      <image class="more-operate-card-icon" src="/images/icon/icon_share_timeline.svg" mode="aspectFit" />
       <text class="more-operate-card-text">转发到朋友圈</text>
     </view>
 
     <!-- 内容修改（仅发帖人本人可见） -->
     <view wx:if="{{isOwner}}" class="more-operate-card" bindtap="onEdit">
-      <text class="more-operate-card-emoji">🔧</text>
+      <image class="more-operate-card-icon" src="/images/icon/icon_edit.svg" mode="aspectFit" />
       <text class="more-operate-card-text">内容修改</text>
     </view>
 
     <!-- 状态修改/删除（仅发帖人本人可见） -->
     <view wx:if="{{isOwner}}" class="more-operate-card" bindtap="onStatus">
-      <text class="more-operate-card-emoji">🚫</text>
+      <image class="more-operate-card-icon" src="/images/icon/icon_delete.svg" mode="aspectFit" />
       <text class="more-operate-card-text">状态修改</text>
     </view>
 
     <!-- 动态治理按钮（用户看“举报”，小主持看“举报 + 吹哨建议”，大主持/总部看“违规处置”；已隐藏显示“恢复帖子”） -->
     <block wx:if="{{hostMenuAction === 'restoreHostPost'}}">
       <view class="more-operate-card host-card" bindtap="onHostAction">
-        <text class="more-operate-card-emoji">🔓</text>
+        <image class="more-operate-card-icon" src="/images/icon/icon_restore.svg" mode="aspectFit" />
         <text class="more-operate-card-text">恢复帖子</text>
       </view>
     </block>
     <block wx:elif="{{hostMenuAction === 'hideHostPost'}}">
       <view class="more-operate-card danger-card" bindtap="onHostAction">
-        <text class="more-operate-card-emoji">🛡️</text>
+        <image class="more-operate-card-icon" src="/images/icon/icon_protect.svg" mode="aspectFit" />
         <text class="more-operate-card-text danger-text">违规处置</text>
       </view>
     </block>
     <block wx:elif="{{hostMenuAction === 'suggestionHostPost'}}">
       <view class="more-operate-card danger-card" bindtap="onHostAction">
-        <text class="more-operate-card-emoji">🚩</text>
+        <image class="more-operate-card-icon" src="/images/icon/icon_beacon.svg" mode="aspectFit" />
         <text class="more-operate-card-text danger-text">吹哨建议</text>
       </view>
     </block>
 
     <!-- 举报：所有用户（含各级管理员）都能看到，与治理动作并存 -->
     <view class="more-operate-card danger-card" bindtap="onOpenReport">
-      <image class="more-operate-card-icon" src="/images/icon/icon_report.png" mode="aspectFit" />
+      <image class="more-operate-card-icon" src="/images/icon/icon_report.svg" mode="aspectFit" />
       <text class="more-operate-card-text danger-text">举报</text>
     </view>
 
     <!-- 置顶管理（主持人） -->
     <view wx:if="{{hostCanPin}}" class="more-operate-card host-card" bindtap="onHostPin">
-      <text class="more-operate-card-emoji">📌</text>
+      <image class="more-operate-card-icon" src="/images/icon/icon_pin.svg" mode="aspectFit" />
       <text wx:if="{{hostPinMenuMode === 'cancel'}}" class="more-operate-card-text">取消置顶</text>
       <text wx:elif="{{hostPinMenuMode === 'occupied'}}" class="more-operate-card-text">本校已有置顶</text>
       <text wx:elif="{{hostPinMenuMode === 'unknown'}}" class="more-operate-card-text">置顶管理</text>

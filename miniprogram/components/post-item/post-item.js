@@ -7,7 +7,7 @@ Component({
     properties: {
         item: {
             type: Object,
-            value: { ss_xx: { tp: [], tp2: [], huifunr: [], dianzanid: [] } },
+            value: { ss_xx: { tp: [], tp2: [], huifunr: [] } },
             observer(newVal) {
                 if (newVal && newVal.ss_xx && Array.isArray(newVal.ss_xx.tp) && !Array.isArray(newVal.ss_xx.tp2)) {
                     newVal.ss_xx.tp2 = newVal.ss_xx.tp.map(() => ({ loaded: false }))
@@ -162,6 +162,30 @@ Component({
             }
         },
 
+        // Handle click on comment avatar -> navigate to commenter public profile
+        onCommentAvatarTap: function (e) {
+            var comment = (e.currentTarget && e.currentTarget.dataset && e.currentTarget.dataset.comment) || {};
+            if (comment.isMask || comment.identityId === 'mask') {
+                var maskId = comment.identityId || comment.maskId || 'mask';
+                wx.navigateTo({
+                    url: '/pages/user-home/user-home?maskId=' + encodeURIComponent(maskId) +
+                         '&maskName=' + encodeURIComponent(comment.name || '匿名学友') +
+                         '&maskAvatar=' + encodeURIComponent(comment.photo || '') +
+                         '&schoolId=' + encodeURIComponent(comment.authorSchoolId || '')
+                });
+                return;
+            }
+
+            var userId = comment.plrid || comment.userId || comment.authorUserId || comment.openid || comment._openid;
+            if (userId) {
+                wx.navigateTo({
+                    url: '/pages/user-home/user-home?userId=' + encodeURIComponent(userId)
+                });
+            } else {
+                this.onItemTap(e);
+            }
+        },
+
         // Handle long press on avatar
         onAvatarLongPress: function (e) {
             this.triggerEvent('avatarlongpress', {
@@ -276,6 +300,31 @@ Component({
                 this.setData({
                     'item.vote': detail.voteDetail,
                     'item.voteResult': detail.voteResult || []
+                });
+            }
+        },
+
+        // 朵朵 1:1 点击发帖定位胶囊，唤起微信内置地图导航
+        onLocationTap: function (e) {
+            var item = this.data.item || {};
+            var loc = (item.ss_xx && item.ss_xx.location) || item.location || {};
+            var lat = Number(loc.latitude) || 0;
+            var lng = Number(loc.longitude) || 0;
+            var name = loc.name || (item.ss_xx && item.ss_xx.locationName) || '标记位置';
+            var address = loc.address || name;
+
+            if (lat && lng && typeof wx.openLocation === 'function') {
+                wx.openLocation({
+                    latitude: lat,
+                    longitude: lng,
+                    name: name,
+                    address: address,
+                    scale: 18
+                });
+            } else {
+                wx.showToast({
+                    title: name,
+                    icon: 'none'
                 });
             }
         }

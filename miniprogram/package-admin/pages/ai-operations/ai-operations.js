@@ -19,6 +19,61 @@ function aiTaskTime(timestamp) {
   return `${date.getUTCMonth() + 1}月${date.getUTCDate()}日 ${String(date.getUTCHours()).padStart(2, '0')}:${String(date.getUTCMinutes()).padStart(2, '0')}`
 }
 
+function createEmptyRoleForm(defaultScope = 'global') {
+  return {
+    id: '',
+    name: '',
+    scope: defaultScope,
+    gender: '',
+    grade: '',
+    major: '',
+    bio: '',
+    personality: '',
+    values: '',
+    voice: '',
+    speechHabits: '',
+    thinkingStyle: '',
+    emotionStyle: '',
+    interests: '',
+    postWeight: 1,
+    commentWeight: 1,
+    enabled: true,
+    examplesText: ''
+  }
+}
+
+function withSchoolParam(ctx, payload = {}) {
+  const schoolId = ctx && ctx.data && typeof ctx.data.selectedSchoolId === 'string'
+    ? ctx.data.selectedSchoolId.trim()
+    : ''
+  if (schoolId && schoolId !== 'tjarts') {
+    return { schoolId, ...payload }
+  }
+  return { ...payload }
+}
+
+function applyConfigToState(ctx, config = {}, extra = {}) {
+  const allRoles = Array.isArray(config.roles)
+    ? config.roles.filter(role => role && role.id && role.name)
+    : []
+  const activeRoles = allRoles.filter(role => role.enabled !== false)
+  const names = activeRoles.map(role => role.name).join('、')
+  ctx.setData({
+    ...extra,
+    aiPostEnabled: !!config.enabled,
+    aiPostDailyLimit: Number.isInteger(config.dailyPostLimit) ? config.dailyPostLimit : 8,
+    aiPostDailyTarget: Number.isInteger(config.dailyPostTarget) ? config.dailyPostTarget : 5,
+    aiActiveStartHour: Number.isInteger(config.activeStartHour) ? config.activeStartHour : 9,
+    aiActiveEndHour: Number.isInteger(config.activeEndHour) ? config.activeEndHour : 23,
+    aiTopicBias: config.topicBias || '',
+    aiMaterials: Array.isArray(config.materials) ? config.materials : [],
+    aiTimeline: Array.isArray(config.timeline) ? config.timeline : [],
+    aiRoles: allRoles,
+    activeRoleCount: activeRoles.length,
+    aiCommunityRoleNames: names || '暂无可用角色'
+  })
+}
+
 const AI_CYCLE_REASONS = {
   DISABLED: 'AI 总开关未开启', POST_UNAVAILABLE: '帖子已下架或不可评论',
   SELF_COMMENT_DENIED: '原帖作者不能评论自己的帖子', ALREADY_COMMENTED: '该角色已评论过这篇帖子',
@@ -35,6 +90,9 @@ Page({
   data: {
     isHq: false,
     loading: true,
+    selectedSchoolId: 'tjarts',
+    selectedSchoolName: '',
+    schoolList: [],
     aiPostLoading: false,
     aiPostBusy: false,
     aiPostEnabled: false,
@@ -45,6 +103,12 @@ Page({
     aiTopicBias: '',
     aiMaterials: [],
     aiTimeline: [],
+    aiRoles: [],
+    activeRoleCount: 0,
+    roleListExpanded: false,
+    showRoleForm: false,
+    isEditingRole: false,
+    roleForm: createEmptyRoleForm('global'),
     aiMaterialForm: { title: '', summary: '', source: '', category: '', expiresAt: '' },
     aiTimelineForm: { label: '', topic: '', startMonthDay: '', endMonthDay: '' },
     aiContextExpanded: false,
@@ -59,7 +123,10 @@ Page({
     simulationScrollTop: 0
   },
 
-  onLoad() {
+  onLoad(options = {}) {
+    if (options && typeof options.schoolId === 'string' && options.schoolId.trim()) {
+      this.setData({ selectedSchoolId: options.schoolId.trim() })
+    }
     this.checkAccess()
   },
 
@@ -91,24 +158,43 @@ Page({
     }
   },
 
+  onSelectSchool(e) {
+    if (this.data.aiPostBusy || this.data.aiCommunityBusy) return
+    const dataset = (e && e.currentTarget && e.currentTarget.dataset) || {}
+    const nextId = String(dataset.schoolId || '').trim()
+    if (!nextId || nextId === this.data.selectedSchoolId) return
+    this.setData({
+      selectedSchoolId: nextId,
+      selectedSchoolName: dataset.schoolName || nextId,
+      simulationLogs: [],
+      simulationProgressText: ''
+    })
+    this.loadAiPostConfig()
+  },
+
+  _applyConfigToState(config = {}, extra = {}) {
+    applyConfigToState(this, config, extra)
+  },
+
   async loadAiPostConfig() {
     if (!this.data.isHq || typeof adminService.aiAutoPost !== 'function') return
     this.setData({ aiPostLoading: true })
+    const schoolId = (this.data && this.data.selectedSchoolId) || 'tjarts'
     try {
-      const res = await adminService.aiAutoPost('getConfig')
+      const reqData = withSchoolParam(this)
+      const res = await adminService.aiAutoPost(
+        'getConfig',
+        Object.keys(reqData).length ? reqData : undefined
+      )
       const config = res.config || {}
-      const roles = Array.isArray(config.roles) ? config.roles.filter(role => role && role.enabled !== false && role.id && role.name) : []
-      const names = roles.map(role => role.name).join('、')
-      this.setData({
-        aiPostEnabled: !!config.enabled,
-        aiPostDailyLimit: Number.isInteger(config.dailyPostLimit) ? config.dailyPostLimit : 8,
-        aiPostDailyTarget: Number.isInteger(config.dailyPostTarget) ? config.dailyPostTarget : 5,
-        aiActiveStartHour: Number.isInteger(config.activeStartHour) ? config.activeStartHour : 9,
-        aiActiveEndHour: Number.isInteger(config.activeEndHour) ? config.activeEndHour : 23,
-        aiTopicBias: config.topicBias || '',
-        aiMaterials: Array.isArray(config.materials) ? config.materials : [],
-        aiTimeline: Array.isArray(config.timeline) ? config.timeline : [],
-        aiCommunityRoleNames: names || '暂无可用角色'
+      const resolvedSchoolId = res.schoolId || schoolId
+      const schoolList = Array.isArray(res.schools) ? res.schools : (this.data.schoolList || [])
+      const matchedSchool = schoolList.find(s => s && s.schoolId === resolvedSchoolId)
+      const resolvedSchoolName = res.schoolName || (matchedSchool && matchedSchool.name) || this.data.selectedSchoolName || resolvedSchoolId
+      applyConfigToState(this, config, {
+        selectedSchoolId: resolvedSchoolId,
+        selectedSchoolName: resolvedSchoolName,
+        schoolList
       })
       this.loadAiOperationsStatus()
     } catch (error) {
@@ -125,12 +211,169 @@ Page({
   onAiActiveEndHourInput(e) { this.setData({ aiActiveEndHour: e.detail.value }) },
   onAiTopicBiasInput(e) { this.setData({ aiTopicBias: e.detail.value }) },
   toggleAiContext() { this.setData({ aiContextExpanded: !this.data.aiContextExpanded }) },
+  toggleRoleList() { this.setData({ roleListExpanded: !this.data.roleListExpanded }) },
   onAiMaterialInput(e) { this.setData({ [`aiMaterialForm.${e.currentTarget.dataset.key}`]: e.detail.value }) },
   onAiTimelineInput(e) { this.setData({ [`aiTimelineForm.${e.currentTarget.dataset.key}`]: e.detail.value }) },
 
+  // AI 用户表单交互（像广告系统一样支持 global 全平台通用 / school 当前学校专属）
+  openNewRoleForm() {
+    this.setData({
+      showRoleForm: true,
+      isEditingRole: false,
+      roleForm: createEmptyRoleForm('global')
+    })
+  },
+
+  openEditRoleForm(e) {
+    const roleId = e && e.currentTarget && e.currentTarget.dataset && e.currentTarget.dataset.id
+    const target = (this.data.aiRoles || []).find(r => r.id === roleId)
+    if (!target) return
+    this.setData({
+      showRoleForm: true,
+      isEditingRole: true,
+      roleForm: {
+        id: target.id,
+        name: target.name || '',
+        scope: target.scope === 'school' ? 'school' : 'global',
+        gender: target.gender || '',
+        grade: target.grade || '',
+        major: target.major || '',
+        bio: target.bio || '',
+        personality: target.personality || '',
+        values: target.values || '',
+        voice: target.voice || '',
+        speechHabits: target.speechHabits || '',
+        thinkingStyle: target.thinkingStyle || '',
+        emotionStyle: target.emotionStyle || '',
+        interests: target.interests || '',
+        postWeight: Number(target.postWeight) || 1,
+        commentWeight: Number(target.commentWeight) || 1,
+        enabled: target.enabled !== false,
+        examplesText: Array.isArray(target.examples) ? target.examples.join('\n') : ''
+      }
+    })
+  },
+
+  closeRoleForm() {
+    this.setData({ showRoleForm: false, isEditingRole: false })
+  },
+
+  onRoleScopeSelect(e) {
+    const scope = e.currentTarget.dataset.scope === 'school' ? 'school' : 'global'
+    this.setData({ 'roleForm.scope': scope })
+  },
+
+  onRoleFormInput(e) {
+    const key = e.currentTarget.dataset.key
+    if (!key) return
+    this.setData({ [`roleForm.${key}`]: e.detail.value })
+  },
+
+  async submitRoleForm() {
+    if (!this.data.isHq || this.data.aiPostBusy) return
+    const form = this.data.roleForm || {}
+    const id = String(form.id || '').trim().toLowerCase()
+    const name = String(form.name || '').trim()
+    if (!/^[a-z][a-z0-9_]{1,23}$/.test(id)) {
+      return wx.showToast({ title: 'ID需为2~24位小写英文/数字', icon: 'none' })
+    }
+    if (!name) {
+      return wx.showToast({ title: '请填写角色昵称', icon: 'none' })
+    }
+    const schoolId = this.data.selectedSchoolId || 'tjarts'
+    const scope = form.scope === 'school' ? 'school' : 'global'
+    this.setData({ aiPostBusy: true })
+    try {
+      const res = await adminService.aiAutoPost('saveRole', {
+        schoolId,
+        scope,
+        role: {
+          ...form,
+          id,
+          name,
+          postWeight: Number(form.postWeight) || 1,
+          commentWeight: Number(form.commentWeight) || 1,
+          examples: String(form.examplesText || '').split('\n').map(s => s.trim()).filter(Boolean).slice(0, 3)
+        }
+      })
+      if (!res || !res.success) throw new Error((res && res.reason) || '保存失败')
+      applyConfigToState(this, res.config, {
+        showRoleForm: false,
+        isEditingRole: false,
+        roleListExpanded: true,
+        aiPostResult: `AI 用户「${name}」已保存（${scope === 'global' ? '全平台通用' : '本校专属'}）`
+      })
+      wx.showToast({ title: '保存成功', icon: 'success' })
+    } catch (error) {
+      wx.showToast({ title: error.message || '保存失败', icon: 'none' })
+    } finally {
+      this.setData({ aiPostBusy: false })
+    }
+  },
+
+  async handleToggleRole(e) {
+    if (!this.data.isHq || this.data.aiPostBusy) return
+    const ds = (e && e.currentTarget && e.currentTarget.dataset) || {}
+    const roleId = ds.id
+    if (!roleId) return
+    const nextEnabled = !ds.enabled
+    const scope = ds.scope === 'global' ? 'global' : 'school'
+    const schoolId = this.data.selectedSchoolId || 'tjarts'
+    this.setData({ aiPostBusy: true })
+    try {
+      const res = await adminService.aiAutoPost('toggleRole', {
+        schoolId,
+        roleId,
+        scope,
+        enabled: nextEnabled
+      })
+      if (!res || !res.success) throw new Error((res && res.reason) || '更新失败')
+      applyConfigToState(this, res.config, { aiPostResult: '角色状态已更新' })
+      wx.showToast({ title: nextEnabled ? '已启用' : '已停用', icon: 'success' })
+    } catch (error) {
+      wx.showToast({ title: error.message || '操作失败', icon: 'none' })
+    } finally {
+      this.setData({ aiPostBusy: false })
+    }
+  },
+
+  async handleDeleteRole(e) {
+    if (!this.data.isHq || this.data.aiPostBusy) return
+    const ds = (e && e.currentTarget && e.currentTarget.dataset) || {}
+    const roleId = ds.id
+    const scope = ds.scope === 'global' ? 'global' : 'school'
+    if (!roleId) return
+    const confirmed = await new Promise(resolve => wx.showModal({
+      title: '删除 AI 用户',
+      content: scope === 'global'
+        ? '该角色为「全平台通用」角色，删除后将从全局通用池移除。确认删除？'
+        : '确认从当前学校移除该专属 AI 用户？',
+      confirmText: '删除',
+      confirmColor: '#dc2626',
+      success: r => resolve(!!r.confirm)
+    }))
+    if (!confirmed) return
+    const schoolId = this.data.selectedSchoolId || 'tjarts'
+    this.setData({ aiPostBusy: true })
+    try {
+      const res = await adminService.aiAutoPost('deleteRole', { schoolId, roleId, scope })
+      if (!res || !res.success) throw new Error((res && res.reason) || '删除失败')
+      applyConfigToState(this, res.config, { aiPostResult: '角色已删除' })
+      wx.showToast({ title: '已删除', icon: 'success' })
+    } catch (error) {
+      wx.showToast({ title: error.message || '删除失败', icon: 'none' })
+    } finally {
+      this.setData({ aiPostBusy: false })
+    }
+  },
+
   async loadAiOperationsStatus() {
     try {
-      const status = await adminService.aiAutoPost('getOperationsStatus')
+      const reqData = withSchoolParam(this)
+      const status = await adminService.aiAutoPost(
+        'getOperationsStatus',
+        Object.keys(reqData).length ? reqData : undefined
+      )
       const failed = Array.isArray(status.failed) ? status.failed : []
       this.setData({
         aiOperationsStatus: `待执行互动 ${status.pending || 0} 项；失败任务 ${failed.length} 项（最多显示 10 项）`,
@@ -154,18 +397,25 @@ Page({
     if (!Number.isInteger(dailyPostLimit) || dailyPostLimit < 0 || dailyPostLimit > 100) {
       return wx.showToast({ title: '上限需在 0～100 之间', icon: 'none' })
     }
+    const schoolId = (this.data && this.data.selectedSchoolId) || 'tjarts'
     this.setData({ aiPostBusy: true })
     try {
-      await adminService.aiAutoPost('updateConfig', {
+      await adminService.aiAutoPost('updateConfig', withSchoolParam(this, {
         enabled: !!this.data.aiPostEnabled,
         dailyPostLimit,
         dailyPostTarget,
         activeStartHour,
         activeEndHour,
         topicBias: this.data.aiTopicBias || ''
-      })
+      }))
+      const nextSchools = (this.data && Array.isArray(this.data.schoolList) ? this.data.schoolList : []).map(s =>
+        s.schoolId === schoolId ? { ...s, aiEnabled: !!this.data.aiPostEnabled } : s
+      )
       wx.showToast({ title: '设置已保存', icon: 'success' })
-      this.setData({ aiPostResult: '设置已保存' })
+      this.setData({
+        aiPostResult: '设置已保存',
+        ...(Array.isArray(this.data && this.data.schoolList) ? { schoolList: nextSchools } : {})
+      })
     } catch (error) {
       this.setData({ aiPostResult: `保存失败：${error.message || '请重试'}` })
     } finally {
@@ -178,9 +428,10 @@ Page({
     const kind = e.currentTarget.dataset.kind
     const action = kind === 'timeline' ? 'addTimeline' : 'addMaterial'
     const entry = kind === 'timeline' ? this.data.aiTimelineForm : this.data.aiMaterialForm
+    const schoolId = (this.data && this.data.selectedSchoolId) || 'tjarts'
     this.setData({ aiPostBusy: true })
     try {
-      const res = await adminService.aiAutoPost(action, { entry })
+      const res = await adminService.aiAutoPost(action, { schoolId, entry })
       this.setData({
         aiMaterials: res.config.materials || [],
         aiTimeline: res.config.timeline || [],
@@ -198,9 +449,11 @@ Page({
 
   async removeAiContextEntry(e) {
     if (!this.data.isHq || this.data.aiPostBusy) return
+    const schoolId = (this.data && this.data.selectedSchoolId) || 'tjarts'
     this.setData({ aiPostBusy: true })
     try {
       const res = await adminService.aiAutoPost('removeContextEntry', {
+        schoolId,
         kind: e.currentTarget.dataset.kind,
         id: e.currentTarget.dataset.id
       })
@@ -218,9 +471,11 @@ Page({
 
   async toggleAiContextEntry(e) {
     if (!this.data.isHq || this.data.aiPostBusy) return
+    const schoolId = (this.data && this.data.selectedSchoolId) || 'tjarts'
     this.setData({ aiPostBusy: true })
     try {
       const res = await adminService.aiAutoPost('toggleContextEntry', {
+        schoolId,
         kind: e.currentTarget.dataset.kind,
         id: e.currentTarget.dataset.id
       })
@@ -240,17 +495,23 @@ Page({
     if (!this.data.isHq || this.data.aiPostBusy || this.data.aiCommunityBusy) return
     const modalRes = await new Promise(resolve => {
       wx.showModal({
-        title: '载入预置',
-        content: '将载入厦门工美 10 个特色角色画像、8 条校园真实素材与 6 个话题节点，确认载入？',
-        confirmText: '确认载入',
-        cancelText: '取消',
-        success: res => resolve(res.confirm)
+        title: '载入 10 个预置 AI 角色',
+        content: '是否将 10 个核心角色设为「全平台通用」（所有院校自动共享），同时为当前学校载入校园素材与校历？',
+        confirmText: '全校通用',
+        cancelText: '仅当前校',
+        success: res => resolve(res)
       })
     })
-    if (!modalRes) return
+    if (!modalRes || (!modalRes.confirm && !modalRes.cancel)) return
+    const scope = modalRes.confirm ? 'global' : 'school'
+    const schoolId = (this.data && this.data.selectedSchoolId) || 'tjarts'
     this.setData({ aiPostBusy: true })
     try {
-      const res = await adminService.aiAutoPost('importPreset', { presetName: 'xiamen-arts' })
+      const res = await adminService.aiAutoPost('importPreset', {
+        schoolId,
+        scope,
+        presetName: 'xiamen-arts'
+      })
       if (!res.success) throw new Error(res.reason || '载入失败')
       wx.showToast({ title: '载入成功', icon: 'success' })
       await this.loadAiPostConfig()
@@ -266,11 +527,12 @@ Page({
     if (this.data.aiCommunityBusy) {
       return wx.showToast({ title: '演练正在进行中...', icon: 'none' })
     }
+    const schoolId = (this.data && this.data.selectedSchoolId) || 'tjarts'
 
     if (!this.data.aiPostEnabled) {
       const enableAndRun = await new Promise(resolve => wx.showModal({
         title: '开启发帖提示',
-        content: 'AI 社区运营真实测试需要开启总开关。是否立即自动开启并保存设置，然后继续真实测试？',
+        content: 'AI 社区运营真实测试需要开启当前学校总开关。是否立即自动开启并保存设置，然后继续真实测试？',
         confirmText: '开启测试',
         cancelText: '取消',
         confirmColor: '#e65100',
@@ -280,6 +542,7 @@ Page({
 
       try {
         await adminService.aiAutoPost('updateConfig', {
+          schoolId,
           enabled: true,
           dailyPostLimit: Number(this.data.aiPostDailyLimit) || 8,
           dailyPostTarget: Number(this.data.aiPostDailyTarget) || 5,
@@ -298,7 +561,7 @@ Page({
     } else {
       const confirmed = await new Promise(resolve => wx.showModal({
         title: '真实发布确认',
-        content: '注意：本次测试不是沙盒模拟，将真实在校园广场发布公开可见的 AI 帖子、评论与回复，并真实消耗今日发帖额度。确认继续？',
+        content: '注意：本次测试不是沙盒模拟，将真实在当前选中校园广场发布公开可见的 AI 帖子、评论与回复，并真实消耗今日发帖额度。确认继续？',
         confirmText: '确认发布',
         cancelText: '取消',
         confirmColor: '#e65100',
@@ -319,6 +582,7 @@ Page({
   },
 
   async runInterleavedSimulation() {
+    const schoolId = (this.data && this.data.selectedSchoolId) || 'tjarts'
     this.setData({
       aiCommunityBusy: true,
       simulationLogs: [],
@@ -326,7 +590,7 @@ Page({
       aiCommunitySummary: '全员交织演练进行中……'
     })
     try {
-      const configRes = await adminService.aiAutoPost('getConfig')
+      const configRes = await adminService.aiAutoPost('getConfig', { schoolId })
       const activeRoles = (configRes.config && configRes.config.roles || []).filter(r => r.enabled !== false)
       if (!activeRoles.length) {
         throw new Error('当前无可用的 AI 角色，请先载入预置或添加角色')
@@ -363,7 +627,7 @@ Page({
           aiCommunitySummary: `全员交织演练进行中 (${stepIndex + 1}/${totalSteps})...`
         })
 
-        let callParams = { actionType: item.actionType }
+        let callParams = { schoolId, actionType: item.actionType }
         if (item.actionType === 'post') {
           callParams.roleId = item.roleId
         } else if (item.actionType === 'comment') {
@@ -447,8 +711,9 @@ Page({
   viewAiCommentPost(e) {
     const postId = e.currentTarget.dataset.id
     if (!postId) return
+    const schoolId = (this.data && this.data.selectedSchoolId) || 'tjarts'
     wx.navigateTo({
-      url: `/pages/plate2/plate2?id=${encodeURIComponent(postId)}`
+      url: `/pages/plate2/plate2?id=${encodeURIComponent(postId)}&schoolId=${encodeURIComponent(schoolId)}`
     })
   }
 })

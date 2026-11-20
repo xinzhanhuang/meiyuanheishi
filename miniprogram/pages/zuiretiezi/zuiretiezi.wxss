@@ -82,7 +82,7 @@ page {
   width: 60rpx;
   height: 6rpx;
   border-radius: 4rpx;
-  background: var(--color-primary-text, var(--color-primary, #384f8f));
+  background: var(--ui-primary, var(--color-primary, #384f8f));
   animation: tabLineIn 0.2s cubic-bezier(0.25, 1, 0.5, 1);
 }
 
@@ -397,29 +397,36 @@ page {
   margin-bottom: 8rpx;
   border-bottom: 1rpx dashed #dbe2ea;
   cursor: pointer;
+  transition: background-color 0.15s;
+}
+
+.time-machine-bar.item-hover {
+  background-color: #f9fafc;
 }
 
 .time-machine-icon {
   width: 32rpx;
   height: 32rpx;
   margin-right: 12rpx;
+  flex-shrink: 0;
 }
 
 .time-machine-text {
   font-size: 26rpx;
   font-weight: 600;
-  color: var(--color-primary-text, var(--color-primary, #384f8f));
+  color: var(--ui-primary, var(--color-primary, #384f8f));
+  line-height: 1;
 }
 
-/* ==================== 首页同款：右下角伸缩胶囊（搜索 + 回到首页） ==================== */
+/* ==================== 首页同款：右下角伸缩胶囊（搜索 + 回到首页，纯色跟随系统主题色） ==================== */
 .fab-container {
   position: fixed;
   right: 30rpx;
   bottom: calc(44rpx + env(safe-area-inset-bottom));
   width: 100rpx;
   border-radius: 50rpx;
-  background: linear-gradient(135deg, var(--color-primary, #384f8f) 0%, var(--ui-primary-hover, #263866) 100%);
-  box-shadow: 0 8rpx 24rpx rgba(0, 0, 0, 0.28);
+  background-color: var(--color-primary, var(--ui-primary, #384f8f));
+  box-shadow: 0 6rpx 20rpx rgba(0, 0, 0, 0.18);
   display: flex;
   flex-direction: column;
   align-items: center;

@@ -192,7 +192,7 @@ test('generation prompt combines one role, trusted school facts, own history and
 })
 
 test('AI board choices are real official sections and never accept another school custom board', () => {
-  const official = new Map(sectionService.getFlatSections('tjarts').map(item => [item.id, item.title11]))
+  const official = new Map(sectionService.getFlatSections('tjarts', [], { includeDisabled: true }).map(item => [item.id, item.title11]))
   assert.equal(new Set(auto.BOARD_OPTIONS.map(item => item.id)).size, auto.BOARD_OPTIONS.length)
   for (const board of auto.BOARD_OPTIONS) assert.equal(official.get(board.id), board.name)
   assert.equal(auto.selectBoard('tg_dzyx', school).name, '电子游戏')

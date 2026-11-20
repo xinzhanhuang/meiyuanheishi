@@ -93,6 +93,9 @@ function ssWhere(event) {
   } else if (scope === 'board' || scope === 'boardSearch') {
     where['ss_xx.choosetitle'] = event.board
     where.time = _.gt(event.since)
+    if (event.subTopic && event.subTopic !== '全部') {
+      where['ss_xx.subTopic'] = event.subTopic
+    }
     if (scope === 'boardSearch') where['ss_xx.nr'] = db.RegExp({ regexp: escapeRegex(event.keyword), options: 'i' })
   } else if (scope === 'tag') {
     where['ss_xx.tags'] = event.tag
@@ -122,16 +125,41 @@ function pick(source, keys) {
   return out
 }
 
+function resolvePlaceholderText(item) {
+  const content = typeof (item && (item.content || item.wbnr)) === 'string' ? (item.content || item.wbnr) : ''
+  if (content.includes('已被楼主删除')) return '* 该回复已被楼主删除 *'
+  if (content.includes('已被本人删除')) return '* 该回复已被本人删除 *'
+  if (content.includes('已被围观群众嘘爆') || content.includes('因违规已被') || content.includes('因被举报')) {
+    return '* 该回复已被围观群众嘘爆 *'
+  }
+  const delType = (item && (item.deleteType || item.deletedBy)) || ''
+  if (delType === 'louzhu') return '* 该回复已被楼主删除 *'
+  if (delType === 'report' || delType === 'admin' || (item && (item.status === 'banned_by_admin' || item.status === 'hidden'))) {
+    return '* 该回复已被围观群众嘘爆 *'
+  }
+  return '* 该回复已被本人删除 *'
+}
+
 function commentPreview(value) {
   return (Array.isArray(value) ? value : [])
     .slice().sort((a, b) => Number(b && b.pldianzannb || 0) - Number(a && a.pldianzannb || 0))
     .slice(0, 3).map(item => {
       item = item || {}
+      const isDeleted = item.status === 'deleted_by_user' || item.status === 'banned_by_admin' || item.status === 'hidden' || item.isPlaceholder === true
       const isMask = item.isMask === true
       const commentIdentity = item.identityId || item.maskId || 'mask'
       const publicPlrid = isMask ? commentIdentity : (item.plrid || item.userId || item.openid || item._openid || '')
       const picked = pick(item, ['name', 'wbnr', 'tp', 'pldianzannb', 'photo', 'time', 'firsttime', 'riqi', 'createdAt', 'authorSchoolId', 'pinglunID', 'gender', 'louzhu'])
       if (!picked.photo) picked.photo = '/images/message/touxiang1.png'
+      if (isDeleted) {
+        picked.wbnr = resolvePlaceholderText(item)
+        picked.tp = []
+        picked.isPlaceholder = true
+        picked.status = item.status || 'deleted_by_user'
+      } else {
+        picked.isPlaceholder = false
+        picked.status = item.status || 'normal'
+      }
       picked.plrid = publicPlrid
       picked.isMask = isMask
       picked.identityId = isMask ? commentIdentity : ''
@@ -143,6 +171,7 @@ function formatV2CommentPreview(commentList) {
   return (Array.isArray(commentList) ? commentList : [])
     .slice(0, 3).map(item => {
       item = item || {}
+      const isDeleted = item.status === 'deleted_by_user' || item.status === 'banned_by_admin' || item.status === 'hidden' || item.isPlaceholder === true
       const isMask = item.isMask === true
       const commentIdentity = item.identityId || item.maskId || 'mask'
       const publicPlrid = isMask ? commentIdentity : (item.identityId || item.authorUserId || item.plrid || '')
@@ -150,8 +179,8 @@ function formatV2CommentPreview(commentList) {
       const nickname = authorSnapshot.nickname || (isMask ? '匿名学友' : '校园用户')
       const photo = authorSnapshot.avatar || '/images/message/touxiang1.png'
       const gender = authorSnapshot.gender || ''
-      const content = item.content || item.wbnr || ''
-      const images = Array.isArray(item.images) ? item.images : (Array.isArray(item.tp) ? item.tp : [])
+      const content = isDeleted ? resolvePlaceholderText(item) : (item.content || item.wbnr || '')
+      const images = isDeleted ? [] : (Array.isArray(item.images) ? item.images : (Array.isArray(item.tp) ? item.tp : []))
       const likeCount = Math.max(0, Number(item.likeCount || item.pldianzannb || 0))
       const timeVal = Number(item.createdAt || item.time || 0)
 
@@ -176,7 +205,9 @@ function formatV2CommentPreview(commentList) {
         createdAt: timeVal,
         time: timeVal,
         firsttime: timeVal,
-        riqi: timeVal
+        riqi: timeVal,
+        status: item.status || (isDeleted ? 'deleted_by_user' : 'normal'),
+        isPlaceholder: isDeleted
       }
     })
 }
@@ -220,6 +251,11 @@ function publicPost(row, actorId, scope, postCommentsMap, voteResultMap, relatio
       result.voteResult = Array.isArray(voteResultMap && voteResultMap.get(row._id))
         ? voteResultMap.get(row._id)
         : []
+    }
+    const lotteryData = row.lottery || detail.lottery || null
+    if (lotteryData && typeof lotteryData === 'object' && (lotteryData.enabled || lotteryData.prizeName)) {
+      result.lottery = lotteryData
+      result.ss_xx.lottery = lotteryData
     }
   }
   const likedSet = relations && relations.likes
@@ -347,6 +383,11 @@ function detailPost(row, actorId, edit, relations) {
     const endAt = Number(row.vote.endAt || 0) || ((Number(row.time) || 0) + Number(row.vote.duration || 0) * 1000)
     result.voteExpired = Boolean(endAt > 0 && Date.now() > endAt)
     result.voteResult = []
+  }
+  const detailLottery = row.lottery || detail.lottery || null
+  if (detailLottery && typeof detailLottery === 'object' && (detailLottery.enabled || detailLottery.prizeName)) {
+    result.lottery = detailLottery
+    result.ss_xx.lottery = detailLottery
   }
   return result
 }
@@ -625,7 +666,7 @@ async function list(event, openid) {
                 .match({
                   postId: _.in(validPostIds),
                   level: 1,
-                  status: 'normal'
+                  status: _.in(['normal', 'deleted_by_user'])
                 })
                 .sort({
                   likeCount: -1,
@@ -661,7 +702,7 @@ async function list(event, openid) {
           let commentsQuery = db.collection('post_comments').where({
             postId: _.in(validPostIds),
             level: 1,
-            status: 'normal'
+            status: _.in(['normal', 'deleted_by_user'])
           })
           if (typeof commentsQuery.orderBy === 'function') {
             commentsQuery = commentsQuery.orderBy('likeCount', 'desc').orderBy('createdAt', 'desc')
@@ -676,7 +717,7 @@ async function list(event, openid) {
           })
           for (const c of rawComments) {
             const pid = c.postId
-            if (pid && c.level === 1 && c.status === 'normal') {
+            if (pid && c.level === 1 && (c.status === 'normal' || c.status === 'deleted_by_user')) {
               if (!postCommentsMap.has(pid)) {
                 postCommentsMap.set(pid, [])
               }
@@ -973,20 +1014,314 @@ async function homeExtras(event) {
   } catch (error) {
     console.warn('homeExtras 在线人数统计失败:', error && error.message || error)
   }
-  if (schoolName) {
+  if (schoolId || schoolName) {
     try {
-      const result = await db.collection('lunbotu3').where({ schoolId, schooltype: schoolName }).limit(1).get()
-      banner = (result && result.data && result.data[0]) || null
+      // 统一运营位 announcements 集合：读取本校或全局激活的 banner 记录
+      const annQuery = schoolId 
+        ? _.and([{ type: 'banner', status: 'active' }, _.or([{ schoolId }, { schoolId: 'global' }])])
+        : { type: 'banner', status: 'active' }
+      const annRes = await db.collection('announcements').where(annQuery).orderBy('order', 'asc').limit(1).get()
+      if (annRes && Array.isArray(annRes.data) && annRes.data.length > 0) {
+        const item = annRes.data[0]
+        banner = {
+          _id: item._id || item.id,
+          id: item._id || item.id,
+          schoolId: item.schoolId || schoolId,
+          type: 'banner',
+          title: item.title || '',
+          img: item.imageUrl || item.img || '',
+          imageUrl: item.imageUrl || item.img || '',
+          url: item.targetUrl || item.url || '',
+          targetUrl: item.targetUrl || item.url || '',
+          zilei: item.zilei || []
+        }
+      }
     } catch (error) {
-      console.warn('homeExtras 轮播配置读取失败:', error && error.message || error)
+      console.warn('homeExtras 统一公告/横幅表读取降级:', error && error.message || error)
     }
   }
   return { success: true, hotSearches, onlineCount, banner }
 }
 
-exports.main = async (event = {}) => {
-  if (!['list', 'detail', 'edit', 'hotBoards', 'recordSearch', 'getHotKeywords', 'getBoardPostCounts', 'getSearchSuggestions', 'homeExtras'].includes(event.action)) return fail('INVALID_ACTION')
+async function getOperationSlots(event) {
+  const schoolId = String(event.schoolId || '').trim()
+  const slot = String(event.slot || 'post_detail_footer').trim()
+  const now = Date.now()
+
   try {
+    const _ = db.command
+    // 支持按 slot + active 过滤，同时支持本校专属与 global 通用
+    const schoolCondition = schoolId
+      ? _.or([{ schoolId }, { schoolId: 'global' }, { schoolId: _.exists(false) }])
+      : _.or([{ schoolId: 'global' }, { schoolId: _.exists(false) }])
+
+    const query = {
+      type: 'banner',
+      status: 'active',
+      slot,
+      schoolId: schoolCondition
+    }
+
+    const res = await db.collection('announcements')
+      .where(query)
+      .orderBy('order', 'asc')
+      .orderBy('createdAt', 'desc')
+      .limit(10)
+      .get()
+
+    let rawList = (res && Array.isArray(res.data)) ? res.data : []
+    // 若特定插槽未配置专属广告，自动回退拉取激活的通用 banner
+    if (rawList.length === 0) {
+      try {
+        const fallbackRes = await db.collection('announcements')
+          .where({
+            type: 'banner',
+            status: 'active',
+            schoolId: schoolCondition
+          })
+          .orderBy('order', 'asc')
+          .orderBy('createdAt', 'desc')
+          .limit(10)
+          .get()
+        rawList = (fallbackRes && Array.isArray(fallbackRes.data)) ? fallbackRes.data : []
+      } catch (_) {}
+    }
+
+    // 过滤排期有效时间与学校排除名单 (excludedSchools)
+    const validList = rawList.filter(item => {
+      if (item.startAt && Number(item.startAt) > now) return false
+      if (item.endAt && Number(item.endAt) <= now) return false
+      if (schoolId && Array.isArray(item.excludedSchools) && item.excludedSchools.includes(schoolId)) {
+        return false
+      }
+      return true
+    })
+
+    // 格式化输出，100% 兼容旧版 bannerList2 的前端字段绑定 (cover, Appid, type, title, url)
+    const slots = validList.map(item => {
+      const isMini = item.targetType === 'miniprogram' || item.type === 0 || item.type === '0'
+      const targetUrl = item.targetUrl || item.url || item.title || ''
+      return {
+        _id: item._id || item.id,
+        id: item._id || item.id,
+        schoolId: item.schoolId || 'global',
+        slot: item.slot || slot,
+        title: targetUrl,
+        content: item.content || item.title || '',
+        cover: item.cover || item.imageUrl || item.img || '',
+        imageUrl: item.imageUrl || item.cover || item.img || '',
+        Appid: item.Appid || item.appId || '',
+        appId: item.appId || item.Appid || '',
+        type: isMini ? 0 : 1,
+        targetType: isMini ? 'miniprogram' : 'h5',
+        url: targetUrl,
+        targetUrl: targetUrl,
+        excludedSchools: Array.isArray(item.excludedSchools) ? item.excludedSchools : [],
+        order: item.order || 0
+      }
+    })
+
+    return { success: true, schoolId, slot, slots }
+  } catch (err) {
+    console.warn('getOperationSlots 读取失败:', err)
+    return { success: true, schoolId, slot, slots: [] }
+  }
+}
+
+async function getUserByOpenid(openid) {
+  if (!openid) return null
+  try {
+    const res = await db.collection('users').where({ _openid: openid }).limit(1).get()
+    return (res && res.data && res.data[0]) || null
+  } catch (_) {
+    return null
+  }
+}
+
+async function joinLottery(event, openid) {
+  const postId = safeText(event.postId, 128)
+  if (!postId || !openid) return fail('INVALID_ARGUMENT')
+
+  const user = await getUserByOpenid(openid)
+  if (!user || !user.userId) return fail('UNAUTHENTICATED')
+
+  const postRes = await db.collection('ss').doc(postId).get().catch(() => null)
+  if (!postRes || !postRes.data) return fail('POST_NOT_FOUND')
+
+  const post = postRes.data
+  const lottery = post.lottery || (post.ss_xx && post.ss_xx.lottery)
+  if (!lottery || !lottery.enabled) return fail('LOTTERY_NOT_FOUND')
+  if (lottery.isEnd) return fail('LOTTERY_ENDED')
+
+  // 楼主不可参与自己的抽奖
+  if (post.authorId === user.userId || post._openid === openid) {
+    return fail('AUTHOR_CANNOT_JOIN')
+  }
+
+  // 校验是否在评论区留言
+  const comments = (post.ss_xx && Array.isArray(post.ss_xx.huifu)) ? post.ss_xx.huifu : []
+  let hasCommented = comments.some(c => c && (c.authorId === user.userId || c.userId === user.userId || c._openid === openid || c.openid === openid))
+
+  if (!hasCommented) {
+    try {
+      const orList = []
+      if (user && user.userId) {
+        orList.push({ authorUserId: user.userId })
+        orList.push({ authorId: user.userId })
+      }
+      if (openid) {
+        orList.push({ _openid: openid })
+      }
+      const canUseOr = _ && typeof _.or === 'function'
+      const canUseAnd = _ && typeof _.and === 'function'
+      const statusCond = (_ && typeof _.nin === 'function') ? _.nin(['deleted', 'hidden']) : 'normal'
+
+      let whereCond = { postId }
+      if (canUseOr && orList.length > 0) {
+        if (canUseAnd) {
+          whereCond = _.and([
+            { postId },
+            _.or(orList),
+            { status: statusCond }
+          ])
+        } else {
+          whereCond = {
+            postId,
+            $or: orList,
+            status: statusCond
+          }
+        }
+      }
+      const commentCountRes = await db.collection('post_comments').where(whereCond).count().catch(() => ({ total: 0 }))
+      if (commentCountRes && commentCountRes.total > 0) {
+        hasCommented = true
+      }
+    } catch (_) {}
+  }
+
+  if (!hasCommented) {
+    return { success: false, errCode: 'NOT_COMMENTED', message: '请根据要求评论参与抽奖' }
+  }
+
+  const joinList = Array.isArray(lottery.joinUserIds) ? lottery.joinUserIds : []
+  const op = event.op === 'cancel' ? 'cancel' : 'join'
+
+  if (op === 'cancel') {
+    await db.collection('ss').doc(postId).update({
+      data: {
+        'lottery.joinUserIds': _.pull(user.userId),
+        'ss_xx.lottery.joinUserIds': _.pull(user.userId)
+      }
+    })
+    return { success: true, hasJoin: false }
+  } else {
+    if (!joinList.includes(user.userId)) {
+      await db.collection('ss').doc(postId).update({
+        data: {
+          'lottery.joinUserIds': _.addToSet(user.userId),
+          'ss_xx.lottery.joinUserIds': _.addToSet(user.userId)
+        }
+      })
+    }
+    return { success: true, hasJoin: true }
+  }
+}
+
+async function drawLottery(event, openid) {
+  const postId = safeText(event.postId, 128)
+  if (!postId) return fail('INVALID_ARGUMENT')
+
+  const postRes = await db.collection('ss').doc(postId).get().catch(() => null)
+  if (!postRes || !postRes.data) return fail('POST_NOT_FOUND')
+
+  const post = postRes.data
+  const lottery = post.lottery || (post.ss_xx && post.ss_xx.lottery)
+  if (!lottery || !lottery.enabled) return fail('LOTTERY_NOT_FOUND')
+
+  // 若已开奖，直接返回已有中奖名单
+  if (lottery.isEnd && Array.isArray(lottery.winners)) {
+    return { success: true, isEnd: true, winners: lottery.winners }
+  }
+
+  const now = Date.now()
+  const authorUserId = post.authorId || ''
+  const isAuthor = Boolean(openid && post._openid === openid)
+
+  // 必须到了开奖时间，或者是发帖人提前开奖
+  if (now < lottery.drawTime && !isAuthor) {
+    return { success: false, errCode: 'NOT_TIME_YET', message: '未到开奖时间' }
+  }
+
+  // 收集有效候选人池：已参与用户与评论区真实留言用户（去重，排除发帖人自己）
+  const candidateSet = new Set(Array.isArray(lottery.joinUserIds) ? lottery.joinUserIds : [])
+  const comments = (post.ss_xx && Array.isArray(post.ss_xx.huifu)) ? post.ss_xx.huifu : []
+  for (const c of comments) {
+    const uid = c && (c.authorId || c.userId)
+    if (uid && uid !== authorUserId) {
+      candidateSet.add(uid)
+    }
+  }
+
+  if (authorUserId) {
+    candidateSet.delete(authorUserId)
+  }
+
+  const candidateList = Array.from(candidateSet)
+  const prizeCount = Math.min(Math.max(Number(lottery.prizeCount) || 1, 1), 10)
+
+  // Fisher-Yates 洗牌算法
+  const shuffled = candidateList.slice()
+  for (let i = shuffled.length - 1; i > 0; i--) {
+    const j = Math.floor(Math.random() * (i + 1));
+    [shuffled[i], shuffled[j]] = [shuffled[j], shuffled[i]]
+  }
+
+  const winningUserIds = shuffled.slice(0, prizeCount)
+  let winners = []
+
+  if (winningUserIds.length > 0) {
+    const userDocs = await db.collection('users').where({
+      userId: _.in(winningUserIds)
+    }).limit(10).get().catch(() => ({ data: [] }))
+    
+    const userMap = new Map((userDocs.data || []).map(u => [u.userId, u]))
+    winners = winningUserIds.map(uid => {
+      const u = userMap.get(uid)
+      const info = (u && u.userinfo) || {}
+      return {
+        userId: uid,
+        username: info.username || '校园同学',
+        userphoto: info.userphoto || '/images/message/touxiang1.png'
+      }
+    })
+  }
+
+  await db.collection('ss').doc(postId).update({
+    data: {
+      'lottery.isEnd': true,
+      'lottery.endedAt': now,
+      'lottery.winners': winners,
+      'ss_xx.lottery.isEnd': true,
+      'ss_xx.lottery.endedAt': now,
+      'ss_xx.lottery.winners': winners
+    }
+  })
+
+  return { success: true, isEnd: true, winners }
+}
+
+exports.main = async (event = {}) => {
+  if (!['list', 'detail', 'edit', 'hotBoards', 'recordSearch', 'getHotKeywords', 'getBoardPostCounts', 'getSearchSuggestions', 'homeExtras', 'getOperationSlots', 'joinLottery', 'drawLottery'].includes(event.action)) return fail('INVALID_ACTION')
+  try {
+    if (event.action === 'joinLottery') {
+      return await joinLottery(event, cloud.getWXContext().OPENID)
+    }
+    if (event.action === 'drawLottery') {
+      return await drawLottery(event, cloud.getWXContext().OPENID)
+    }
+    if (event.action === 'getOperationSlots') {
+      return await getOperationSlots(event)
+    }
     if (event.action === 'homeExtras') {
       return await homeExtras(event)
     }
@@ -1017,6 +1352,6 @@ exports.main = async (event = {}) => {
   }
 }
 
-exports._private = { list, detail, hotBoards, recordSearch, getHotKeywords, getBoardPostCounts, getSearchSuggestions, publicPost, detailPost, publicComment, escapeRegex, isPostUnavailable, isPostExplicitlyRestored, formatV2CommentPreview }
+exports._private = { list, detail, hotBoards, recordSearch, getHotKeywords, getBoardPostCounts, getSearchSuggestions, publicPost, detailPost, publicComment, escapeRegex, isPostUnavailable, isPostExplicitlyRestored, formatV2CommentPreview, joinLottery, drawLottery }
 
 

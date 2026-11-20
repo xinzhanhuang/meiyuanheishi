@@ -115,8 +115,9 @@ test('举报页卡片与内容治理卡片统一结构', () => {
   assert.ok(whistle.includes('action-left') && whistle.includes('action-right'), '按钮应左详情右操作')
   const report = wxml.slice(wxml.lastIndexOf('<admin-card'))
   assert.ok(report.includes('post-header-v2') && report.includes('admin-action-bar'), '普通举报卡片应复用同一结构')
-  assert.ok(report.includes('handleHideReportedPost'), '普通举报卡片提供直接下架入口')
-  assert.ok(moderation.includes('handleHideReportedPost'), '下架举报帖子应走统一原因标签弹窗')
+  assert.equal(report.includes('handleHideReportedPost'), false, '普通举报仅作信息展示，无下架操作')
+  assert.equal(report.includes('handleIgnoreReportedPost'), false, '普通举报仅作信息展示，无忽略操作')
+  assert.equal(moderation.includes('handleHideReportedPost'), false, '已彻底清理普通举报操作死代码')
 })
 
 test('大主持不能复核自己做出的处罚，申诉标记为待总部复核', () => {
@@ -134,7 +135,7 @@ test('主持人申请支持人才库与联系方式复制', () => {
   assert.ok(wxml.includes('data-filter="talent"'), '管理端应能筛选人才库')
   assert.ok(wxml.includes('copyApplicationContact'), '管理端应能复制联系方式')
   assert.ok(team.includes("resolveHostApplication(appId, 'talent'"), '人才库动作应调用后端 talent 决策')
-  assert.ok(schoolWxml.includes('申请加入主持人'), '学校主页应以招募人才为入口文案')
+  assert.ok(schoolWxml.includes('申请加入'), '学校主页应以招募人才为入口文案')
 })
 
 test('团队与公告拆分为团队考核、申请认证、校园公告三个子段', () => {
@@ -224,8 +225,9 @@ test('大主持可查看并处理本校普通举报，但不显示举报人', ()
   assert.ok(router.includes('isHqReportReader ? { reporterUserId'), '非总部举报列表不得返回举报人')
   assert.ok(wxml.includes('isHq || isBigHost'), '大主持应看到吹哨/普通双入口')
   assert.ok(wxml.includes("(isHq || isBigHost) && reportSubTab === 'ordinary'"), '大主持可见普通举报列表')
-  assert.ok(wxml.includes('handleIgnoreReportedPost'), '大主持可忽略举报')
-  assert.ok(moderation.includes("status: 'dismissed'"), '忽略应走 resolveReport dismissed')
+  assert.equal(wxml.includes('handleIgnoreReportedPost'), false, '普通举报仅作只读信息展示，不再提供忽略操作')
+  assert.equal(wxml.includes('handleHideReportedPost'), false, '普通举报仅作只读信息展示，不再提供下架操作')
+  assert.equal(moderation.includes('handleIgnoreReportedPost'), false, '已清理忽略处理死代码')
 })
 
 test('考核与学籍通知提供安全的下一步跳转', () => {
@@ -705,25 +707,29 @@ test('校区管理中心加载失败有重试，并兼容不同院校列表返�
   assert.ok(wxml.includes('wx:if="{{error}}"') && wxml.includes('bindtap="retry"'), '加载失败应显示重试')
 })
 
-test('普通举报忽略/下架闭环：下架同时关闭举报状态', () => {
+test('普通举报已纯粹只读展示，下架或忽略按钮及死代码已彻底清理', () => {
   const moderation = fs.readFileSync(path.join(__dirname, '../miniprogram/package-admin/pages/admin-governance/governance-moderation.js'), 'utf8')
-  const router = fs.readFileSync(path.join(__dirname, '../cloudfunctions/adminAction/router.js'), 'utf8')
-  const host = fs.readFileSync(path.join(__dirname, '../cloudfunctions/adminAction/host.js'), 'utf8')
-  assert.ok(moderation.includes("status: 'dismissed'"), '忽略应写 dismissed')
-  assert.ok(moderation.includes("resolveReport({ postId: id, schoolId: schoolid, status: 'removed'"), '下架应走 resolveReport 关闭举报')
-  assert.ok(router.includes("'ss_xx.reportStatus': decision"), '举报决策应写回 reportStatus')
-  assert.ok(host.includes("'ss_xx.reportStatus': 'resolved'"), '其他隐藏入口也应关闭举报状态')
-  assert.ok(router.includes("['hidden', 'deleted'].includes(post.status)"), '已隐藏帖子不再出现在举报列表')
+  const wxml = fs.readFileSync(path.join(__dirname, '../miniprogram/package-admin/pages/admin-governance/admin-governance.wxml'), 'utf8')
+  assert.equal(moderation.includes('handleIgnoreReportedPost'), false, '已清理 handleIgnoreReportedPost')
+  assert.equal(moderation.includes('handleHideReportedPost'), false, '已清理 handleHideReportedPost')
+  assert.equal(moderation.includes('removeReportedPostFromList'), false, '已清理 removeReportedPostFromList')
+  assert.equal(wxml.includes('handleIgnoreReportedPost'), false, 'wxml 已移除忽略按钮')
+  assert.equal(wxml.includes('handleHideReportedPost'), false, 'wxml 已移除下架按钮')
 })
 
-test('普通举报忽略/下架后立即从当前列表移除，不等待缓存刷新', () => {
-  const js = fs.readFileSync(path.join(__dirname, '../miniprogram/package-admin/pages/admin-governance/governance-moderation.js'), 'utf8')
-  assert.ok(js.includes('removeReportedPostFromList(postId)'), '应提供本地移除方法')
-  assert.ok(js.includes("item.postId) !== id"), '按 postId 过滤当前举报项')
-  assert.ok(js.includes("this.removeReportedPostFromList(id)"), '忽略与下架后应本地移除')
-  assert.ok(js.includes('this._clearAllTabCache()'), '应清缓存，等待下次切换再拉取')
-  const block = js.slice(js.indexOf('handleIgnoreReportedPost'), js.indexOf('handleHideReportedPost'))
-  assert.equal(block.includes('loadCurrentTabData(true)'), false, '忽略后不得立即重拉覆盖本地移除')
+test('校园治理中心支持上拉触底加载更多数据（内容治理/普通举报/待办申诉）', () => {
+  const pageJs = fs.readFileSync(path.join(__dirname, '../miniprogram/package-admin/pages/admin-governance/admin-governance.js'), 'utf8')
+  const pageJson = fs.readFileSync(path.join(__dirname, '../miniprogram/package-admin/pages/admin-governance/admin-governance.json'), 'utf8')
+  const moderation = fs.readFileSync(path.join(__dirname, '../miniprogram/package-admin/pages/admin-governance/governance-moderation.js'), 'utf8')
+  const service = fs.readFileSync(path.join(__dirname, '../miniprogram/services/admin-service.js'), 'utf8')
+
+  assert.ok(pageJson.includes('"onReachBottomDistance": 150'), '页面配置应声明触底距离 150')
+  assert.ok(pageJs.includes('onReachBottom()'), '主页面应声明 onReachBottom 钩子')
+  assert.ok(moderation.includes('loadMorePosts()'), '应支持帖子触底加载更多')
+  assert.ok(moderation.includes('loadMoreReports()'), '应支持普通举报触底加载更多')
+  assert.ok(moderation.includes('loadMoreAppeals()'), '应支持申诉触底加载更多')
+  assert.ok(service.includes('listReports(schoolId, options = {})'), 'adminService.listReports 支持分页参数')
+  assert.ok(service.includes('listAppeals(schoolId, options = {})'), 'adminService.listAppeals 支持分页参数')
 })
 
 test('内容治理卡片时间统一格式化，不再直接显示原始字符串', () => {

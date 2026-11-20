@@ -14,7 +14,7 @@
   transition: background 0.3s ease;
 }
 
-/* 1. 沉浸式吸顶自定义导航栏 (页面上滑时吸附在屏幕最顶部，搜索框与返回按钮不消失) */
+/* 1. 沉浸式吸顶自定义导航栏 (页面上滑时吸附在屏幕最顶部，搜索框与双按钮胶囊不消失) */
 .custom-navbar {
   position: fixed;
   top: 0;
@@ -23,7 +23,7 @@
   display: flex;
   align-items: flex-start;
   box-sizing: border-box;
-  padding-left: 12rpx;
+  padding-left: 0;
   z-index: 999;
   width: 100%;
   transition: background 0.25s ease, box-shadow 0.25s ease;
@@ -33,34 +33,59 @@
   box-shadow: 0 4rpx 16rpx rgba(0, 0, 0, 0.08);
 }
 
-/* 左侧单一返回按钮 (对齐本项目 plate4/search-result 统一样式与尺寸标准) */
-.nav-back-btn {
-  width: 64rpx;
+/* 左侧双按钮胶囊：返回 + 转发 (1:1 复刻朵朵 NavigationSpecial.wxss) */
+.top-back-container {
+  display: flex;
+  align-items: center;
+  flex-shrink: 0;
+  box-sizing: border-box;
+  width: 87px;
   height: 32px;
+  margin-left: 10px;
+  margin-right: 20rpx;
+  background-color: rgba(1, 1, 1, 0.2);
+  border: 1px solid hsla(0, 0%, 100%, 0.4);
+  border-radius: 32rpx;
+}
+
+.single-back-container {
+  flex: 1;
+  height: 100%;
   display: flex;
   align-items: center;
   justify-content: center;
+  box-sizing: border-box;
+}
+
+.nav-share-btn {
   background: transparent;
   padding: 0;
   margin: 0;
   border: none;
-  flex-shrink: 0;
+  line-height: 1;
 }
 
-/* 统一纯矢量箭头规范 (与 plate4、search-result 1:1 严格一致) */
-.duo-back-arrow {
-  width: 18rpx;
-  height: 18rpx;
-  border-left: 4rpx solid #ffffff;
-  border-bottom: 4rpx solid #ffffff;
-  transform: rotate(45deg);
+.nav-share-btn::after {
+  border: none;
+}
+
+.single-back {
+  width: 34rpx;
+  height: 34rpx;
+}
+
+.nav-capsule-divider {
+  width: 1px;
+  height: 36rpx;
+  background-color: rgba(255, 255, 255, 0.25);
+  flex-shrink: 0;
 }
 
 .capsule-hover {
   opacity: 0.65;
 }
 
-/* 中间胶囊搜索框 */
+/* 中间胶囊搜索框 (1:1 复刻朵朵 NavigationSpecial.wxss) */
 .nav-search-capsule {
   display: flex;
   align-items: center;
@@ -69,35 +94,31 @@
   border: 1px solid hsla(0, 0%, 100%, 0.4);
   border-radius: 32rpx;
   height: 32px;
-  margin-left: 8rpx;
-  padding: 0 16rpx;
+  margin-right: 20rpx;
+  padding: 0 24rpx;
   flex: 1;
   min-width: 0;
-}
-
-.nav-search-icon {
-  width: 26rpx;
-  height: 26rpx;
-  margin-right: 10rpx;
-  flex-shrink: 0;
-}
-
-.nav-search-input {
-  flex: 1;
-  height: 100%;
-  font-size: 24rpx;
+  font-size: 26rpx;
+  font-weight: 400;
   color: #ffffff;
 }
 
-.nav-search-placeholder {
-  color: rgba(255, 255, 255, 0.7);
-  font-size: 24rpx;
+.nav-search-icon {
+  width: 30rpx;
+  height: 30rpx;
+  margin-right: 12rpx;
+  flex-shrink: 0;
 }
 
-.nav-search-clear {
-  color: rgba(255, 255, 255, 0.8);
-  font-size: 24rpx;
-  padding: 0 4rpx;
+.nav-search-text {
+  flex: 1;
+  min-width: 0;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+  color: #ffffff;
+  font-size: 26rpx;
+  line-height: 1.4;
 }
 
 /* 背景右侧超大浅灰色艺术水印大字 (紧贴分界线上方右侧透出，下边缘底切在分界线，对齐图2朵朵) */
@@ -189,8 +210,6 @@
   font-weight: 700;
   color: #111827;
   line-height: 44rpx;
-  text-decoration: underline;
-  text-underline-offset: 6rpx;
 }
 
 /* 第二行：帖子统计 (居左整行通栏，位于头像正下方，对齐朵朵图2) */
@@ -214,21 +233,28 @@
   font-family: -apple-system, "DIN Alternate", "Helvetica Neue", sans-serif;
 }
 
-/* 第三行：简介详情与展开/收起 (居左整行通栏，右侧展开/收起，对齐朵朵图2) */
+/* 第三行：简介详情与展开/收起 (居左整行通栏，右侧展开，点击原地展开完整段落，对齐朵朵图1/图2) */
 .plate-hero-desc-row {
   display: flex;
   align-items: center;
   justify-content: space-between;
-  margin-top: 12rpx;
+  margin-top: 14rpx;
   gap: 16rpx;
   width: 100%;
 }
 
+.plate-hero-desc-row.is-expanded {
+  align-items: flex-start;
+  margin-top: 16rpx;
+  padding-bottom: 8rpx;
+}
+
 .plate-hero-desc {
   flex: 1;
-  font-size: 26rpx;
-  color: #8c939d;
-  line-height: 36rpx;
+  min-width: 0;
+  font-size: var(--ui-font-base, 28rpx);
+  color: var(--ui-text-secondary, #666666);
+  line-height: 40rpx;
 }
 
 .plate-hero-desc.desc-collapsed {
@@ -238,13 +264,16 @@
 }
 
 .plate-hero-desc.desc-expanded {
-  white-space: normal;
+  white-space: pre-wrap;
+  word-break: break-word;
+  line-height: 44rpx;
+  color: var(--ui-text-secondary, #666666);
 }
 
 .desc-toggle-btn {
-  font-size: 26rpx;
-  color: #5076E8;
-  font-weight: 500;
+  font-size: var(--ui-font-base, 28rpx);
+  color: var(--ui-primary, #5076E8);
+  font-weight: 600;
   flex-shrink: 0;
   padding: 0 4rpx;
 }
@@ -259,11 +288,12 @@
   z-index: 99;
   background-color: #ffffff;
   display: flex;
-  align-items: center;
+  flex-direction: column;
+  align-items: flex-start;
   justify-content: flex-start;
   border-top: 1rpx solid #f0f0f2;
   margin-top: 0;
-  padding: 18rpx 32rpx 10rpx;
+  padding: 18rpx 32rpx 12rpx;
   box-sizing: border-box;
   width: 100%;
 }
@@ -278,6 +308,7 @@
   display: flex;
   align-items: center;
   gap: 36rpx;
+  width: 100%;
 }
 
 .feed-tab-item {
@@ -309,6 +340,58 @@
   height: 6rpx;
   border-radius: 4rpx;
   background-color: #111827;
+}
+
+/* 朵朵 1:1 二级子分类筛选胶囊栏 (全部 / 闲置 / 讨论 / 求购) */
+.plate-subcategories-bar {
+  display: flex;
+  flex-direction: row;
+  align-items: center;
+  gap: 16rpx;
+  margin-top: 14rpx;
+  padding-bottom: 4rpx;
+  width: 100%;
+  overflow-x: auto;
+  box-sizing: border-box;
+  -webkit-overflow-scrolling: touch;
+}
+
+.plate-sub-capsule {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  padding: 10rpx 28rpx;
+  border-radius: 999rpx;
+  background-color: transparent;
+  color: #6b7280;
+  font-size: 26rpx;
+  line-height: 36rpx;
+  font-weight: 500;
+  flex-shrink: 0;
+  transition: background-color 0.15s ease, color 0.15s ease;
+  cursor: pointer;
+}
+
+.plate-sub-capsule.capsule-active {
+  background-color: #f3f4f6;
+  color: #111827;
+  font-weight: 600;
+}
+
+.capsule-hover {
+  opacity: 0.75;
+}
+
+/* 暗色模式适配 */
+.theme-dark .plate-sub-capsule,
+.plate1-root.theme-dark .plate-sub-capsule {
+  color: rgba(255, 255, 255, 0.65);
+}
+
+.theme-dark .plate-sub-capsule.capsule-active,
+.plate1-root.theme-dark .plate-sub-capsule.capsule-active {
+  background-color: rgba(255, 255, 255, 0.12);
+  color: #ffffff;
 }
 
 /* ========================================================
@@ -362,7 +445,7 @@
   overflow: visible;
 }
 
-/* 胶囊整体从下往上滑入，只有外壳参与动画，避免 movable-view 位置抖动 */
+/* 胶囊整体在右下角原地轻柔短距上浮 (28rpx)，只有外壳参与动画，避免 movable-view 位置抖动 */
 .fab-shell {
   width: 100%;
   height: 100%;
@@ -374,11 +457,11 @@
   justify-content: space-around;
   padding: 10rpx 0;
   box-sizing: border-box;
-  animation: fabShellSlideIn 0.28s cubic-bezier(0.22, 1, 0.36, 1) both;
+  animation: fabShellSlideIn 0.18s cubic-bezier(0.22, 1, 0.36, 1) both;
 }
 
 @keyframes fabShellSlideIn {
-  from { opacity: 0; transform: translateY(120rpx); }
+  from { opacity: 0; transform: translateY(28rpx); }
   to { opacity: 1; transform: translateY(0); }
 }
 

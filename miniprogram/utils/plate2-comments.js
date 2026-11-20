@@ -3,6 +3,10 @@ const { errorMessage } = require('./cloud-call')
 const commentService = require('../services/comment-service')
 const adminService = require('../services/admin-service')
 const identityService = require('../services/identity-service')
+const placeholderModule = require('./plate2-comment-placeholder') || {}
+const isDefaultCommentPlaceholder = typeof placeholderModule.isDefaultCommentPlaceholder === 'function'
+  ? placeholderModule.isDefaultCommentPlaceholder
+  : (txt) => !txt || txt === '留下你的评论吧'
 
 module.exports = {
   showCommentMenu(e) {
@@ -593,7 +597,7 @@ module.exports = {
         clientToken
       }
 
-      const inDefaultCommentState = this.data.input === '留下你的评论吧' && !this.data.xx && (!pd || !pd[1])
+      const inDefaultCommentState = isDefaultCommentPlaceholder(this.data.input) && !this.data.xx && (!pd || !pd[1])
       const replyContext = inDefaultCommentState ? {} : (this.data.huifub || this.data.xx || {})
       const isReplying = Boolean(replyContext.rootCommentId || (pd && pd[1] !== ""))
       if (isReplying) {

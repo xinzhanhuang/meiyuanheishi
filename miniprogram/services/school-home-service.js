@@ -43,7 +43,7 @@ function load(app) {
       return {
         school,
         announcements: finalAnnouncements,
-        communityQrCode: String(school.communityQrCode || '').trim(),
+        communityQrCode: String(school.communityQrCode || school.imageUrl || school.image || school.qrCode || school.heishiweixin || '').trim(),
         hosts: Array.isArray(hostsResult.hosts) ? hostsResult.hosts : [],
         hostsKnown: hostsResult.known,
         election: null

@@ -1,0 +1,7 @@
+<view wx:if="{{showBack}}" class="back-transparent" catchtouchmove="hide" bindtap="hide">
+  <view class="back-wrapper" style="padding-top:{{topHeight - 10}}px">
+    <view class="tip-1">打开通知才可以即时获取回复</view>
+    <view class="tip-2">除他人评论与私聊回复外，没有任何推送打扰</view>
+    <image class="back-image" src="https://img.uboxs.net/b1f6834610f940f38e36eb670641c1db.gif"></image>
+  </view>
+</view>

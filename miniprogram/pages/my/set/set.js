@@ -5,7 +5,6 @@ const { DEFAULT_SCHOOL_ID } = require('../../../config/schools')
 const schoolSelector = require('../../../services/school-selector-service')
 const userService = require('../../../services/user-service')
 const referralService = require('../../../services/referral-service')
-const configService = require('../../../services/config-service')
 const themeService = require('../../../utils/theme')
 
 const DEPARTMENT_OPTIONS = ['请选择学院', '造型艺术学院', '设计艺术学院', '中国画学院', '实验艺术学院', '人工智能学院', '影视与传媒学院', '环境建筑艺术学院', '国际艺术教育学院', '艺术与人文学院', '造型基础教育学院', '美术教育学院', '其他']
@@ -178,7 +177,7 @@ Page({
 
   // 行内直接修改昵称输入响应
   onNicknameDirectInput(e) {
-    const val = (e.detail.value || '').slice(0, 12)
+    const val = (e.detail.value || '').slice(0, 10)
     this.setData({
       nickname: val,
       tempNickname: val
@@ -188,7 +187,7 @@ Page({
     }
     if (this._nicknameTimer) clearTimeout(this._nicknameTimer)
     this._nicknameTimer = setTimeout(() => {
-      const trimmed = (this.data.nickname || '').trim()
+      const trimmed = (this.data.nickname || '').trim().slice(0, 10)
       if (trimmed && trimmed !== '微信用户' && trimmed !== '请设置昵称') {
         this.autoSaveProfile({ username: trimmed })
       }
@@ -196,7 +195,7 @@ Page({
   },
 
   onNicknameBlur(e) {
-    const val = ((e && e.detail && e.detail.value) || this.data.nickname || '').slice(0, 12).trim()
+    const val = ((e && e.detail && e.detail.value) || this.data.nickname || '').slice(0, 10).trim()
     if (this._nicknameTimer) clearTimeout(this._nicknameTimer)
     if (val && val !== '微信用户' && val !== '请设置昵称') {
       this.setData({ nickname: val, tempNickname: val })
@@ -263,14 +262,18 @@ Page({
 
   onNicknameInput(e) {
     this.setData({
-      tempNickname: (e.detail.value || '').slice(0, 12)
+      tempNickname: (e.detail.value || '').slice(0, 10)
     })
   },
 
   saveCustomNickname() {
-    const trimmed = (this.data.tempNickname || '').trim()
+    const trimmed = (this.data.tempNickname || '').trim().slice(0, 10)
     if (!trimmed) {
       wx.showToast({ title: '昵称不能为空', icon: 'none' })
+      return
+    }
+    if (trimmed.length > 10) {
+      wx.showToast({ title: '昵称不能超过10个字', icon: 'none' })
       return
     }
     this.setData({
@@ -410,16 +413,6 @@ Page({
     // 检查用户是否已完成注册，没有完成注册说明是新用户需要答题
     this.checkRegistrationStatus()
     this.loadSchools()
-
-    configService.getClientConfig()
-      .then((config) => {
-        app.system1 = config
-        this.setData({
-          about: config.system.about
-        })
-
-      }).catch(err => console.error('获取注册页配置失败', err))
-
   },
 
   onShow() {
@@ -830,13 +823,21 @@ Page({
       gender = '保密'
     }
 
-    let nickname = (that.data.nickname || '').trim()
+    let nickname = (that.data.nickname || '').trim().slice(0, 10)
     if (!nickname || nickname === '微信用户' || nickname === '请点击选择昵称') {
       nickname = (app.userInfo && app.userInfo.userinfo && app.userInfo.userinfo.username) || ''
     }
     if (!nickname || nickname === '微信用户' || nickname === '请点击选择昵称') {
       wx.showToast({
         title: '请填写有效昵称',
+        icon: 'none',
+        duration: 2000
+      })
+      return false
+    }
+    if (nickname.length > 10) {
+      wx.showToast({
+        title: '昵称不能超过10个字',
         icon: 'none',
         duration: 2000
       })

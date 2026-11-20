@@ -52,8 +52,6 @@ function getOpenId() { return callCloudFunction('login', {}).then(result => resu
 function getMainSchool() { return runUserAction('getMainSchool', {}).then(result => result.schoolId || '') }
 function setMainSchool(schoolId) { return runUserAction('setMainSchool', { schoolId }).then(result => result.schoolId || '') }
 
-function getSystemConfig() { return require('./config-service').getClientConfig() }
-
 /**
  * 获取公开用户资料 (严格白名单脱敏，保护手机号、openid与马甲关联)
  */
@@ -347,5 +345,5 @@ function fetchPhoneNumber(params) {
   return callCloudFunction('getphone', params)
 }
 
-module.exports = { getSystemConfig, runUserAction, getOpenId, ensureUser, getCurrentUser, getSelfContact, setCachedSelfContact, bindCurrentUser, getUserUpdates, getMainSchool, setMainSchool, getPublicUserProfile, getPublicUserPosts, getUserAssetsCount, getMyPosts, getMyFavorites, recordProfileVisit, updateProfile, checkRequiredProfile, getCampusAuthStatus, submitCampusAuth, fetchPhoneNumber }
+module.exports = { runUserAction, getOpenId, ensureUser, getCurrentUser, getSelfContact, setCachedSelfContact, bindCurrentUser, getUserUpdates, getMainSchool, setMainSchool, getPublicUserProfile, getPublicUserPosts, getUserAssetsCount, getMyPosts, getMyFavorites, recordProfileVisit, updateProfile, checkRequiredProfile, getCampusAuthStatus, submitCampusAuth, fetchPhoneNumber }
 

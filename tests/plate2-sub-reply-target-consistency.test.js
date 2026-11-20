@@ -400,7 +400,9 @@ test('2. 取消回复 B 后发表一级评论：hideKeyboard 同步清空 huifub
   page.setData({ wbnr: '' })
   page.hideKeyboard()
 
-  assert.equal(page.data.input, '留下你的评论吧')
+  const { isDefaultCommentPlaceholder } = require('../miniprogram/utils/plate2-comment-placeholder')
+  assert.ok(isDefaultCommentPlaceholder(page.data.input), '取消回复后 input 必须恢复为默认/随机一级评论占位文案')
+  assert.equal(page.data.input.includes('回复'), false, '不得残留回复字样')
   assert.equal(page.data.xx, null)
   assert.equal(page.data.huifub, null, 'huifub 必须被彻底清空')
   assert.equal(page.data.index, null)

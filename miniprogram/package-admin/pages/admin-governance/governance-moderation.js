@@ -3,41 +3,92 @@
 const { formatTimeStr, errorText } = require('./governance-shared')
 
 module.exports = ({ adminService }) => ({
-  async loadPendingAppeals(schoolId) {
+  async loadPendingAppeals(schoolId, isLoadMore = false) {
     if (!schoolId || !this.data.isHq ||
         typeof adminService.listAppeals !== 'function') return
+    if (isLoadMore && (!this.data.appealHasMore || this.data.loadingMore || this.data.loading)) return
     const version = (this._appealLoadVersion || 0) + 1
     this._appealLoadVersion = version
+    const skip = isLoadMore ? (this.data.appealSkip || 0) : 0
+    const limit = 20
     const options = { status: 'pending' }
+    if (isLoadMore) {
+      options.skip = skip
+      options.limit = limit
+    }
     const keyword = String(this.data.appealSearchKeyword || '').trim()
     if (keyword) options.keyword = keyword
-    const appeals = await adminService.listAppeals(schoolId, options)
-    if (version === this._appealLoadVersion && schoolId === this.data.currentSchoolId) {
-      const currentUserId = String(this.data.currentUserId || '')
-      const list = (appeals || [])
-        .filter(item => item && item.status === 'pending')
-        .map(item => Object.assign({}, item, {
-          // 处罚人不能复核自己的处罚：大主持查看时标记为待总部复核
-          selfReview: !this.data.isHq && Boolean(currentUserId) &&
-            String(item.originalModeratorUserId || '') === currentUserId
-        }))
-      this.setData({ appeals: list })
+
+    if (isLoadMore) this.setData({ loadingMore: true })
+    try {
+      const res = await adminService.listAppeals(schoolId, options)
+      const rawList = Array.isArray(res) ? res : (res.appeals || res.list || [])
+      if (version === this._appealLoadVersion && schoolId === this.data.currentSchoolId) {
+        const currentUserId = String(this.data.currentUserId || '')
+        const list = (rawList || [])
+          .filter(item => item && item.status === 'pending')
+          .map(item => Object.assign({}, item, {
+            // 处罚人不能复核自己的处罚：大主持查看时标记为待总部复核
+            selfReview: !this.data.isHq && Boolean(currentUserId) &&
+              String(item.originalModeratorUserId || '') === currentUserId
+          }))
+        const hasMore = list.length >= limit
+        const nextAppeals = isLoadMore ? (this.data.appeals || []).concat(list) : list
+        this.setData({
+          appeals: nextAppeals,
+          appealHasMore: hasMore,
+          appealSkip: skip + list.length
+        })
+      }
+    } catch (_) {
+      if (!isLoadMore) this.setData({ appeals: [], appealHasMore: false })
+    } finally {
+      if (isLoadMore) this.setData({ loadingMore: false })
     }
   },
 
-  // 内容治理 → 被举报内容（只读，HQ 全平台 / 下钻本校）
-  async loadReportedPosts(schoolId) {
+  /**
+   * 加载更多待办申诉
+   */
+  async loadMoreAppeals() {
+    const schoolId = this.data.isHqDrilled ? this.data.currentSchoolId : ''
+    await this.loadPendingAppeals(schoolId, true)
+  },
+
+  // 内容治理 → 被举报内容（只读信息展示，HQ 全平台 / 下钻本校）
+  async loadReportedPosts(schoolId, isLoadMore = false) {
     if (typeof adminService.listReports !== 'function') return []
+    if (isLoadMore && (!this.data.reportHasMore || this.data.loadingMore || this.data.loading)) return []
+    const skip = isLoadMore ? (this.data.reportSkip || 0) : 0
+    const limit = 20
+    if (isLoadMore) this.setData({ loadingMore: true })
     try {
-      const reports = await adminService.listReports(schoolId || '')
-      const list = Array.isArray(reports) ? reports : []
-      this.setData({ reports: list, reportBadgeCount: list.length })
+      const reports = await adminService.listReports(schoolId || '', isLoadMore ? { skip, limit } : {})
+      const list = Array.isArray(reports) ? reports : (reports.reports || reports.list || [])
+      const hasMore = list.length >= limit
+      const nextReports = isLoadMore ? (this.data.reports || []).concat(list) : list
+      this.setData({
+        reports: nextReports,
+        reportBadgeCount: nextReports.length,
+        reportHasMore: hasMore,
+        reportSkip: skip + list.length
+      })
       if (typeof this.refreshAdminTabBadges === 'function') this.refreshAdminTabBadges()
-      return list
+      return nextReports
     } catch (_) {
-      this.setData({ reports: [], reportBadgeCount: 0 })
+      if (!isLoadMore) this.setData({ reports: [], reportBadgeCount: 0, reportHasMore: false })
       return []
+    } finally {
+      if (isLoadMore) this.setData({ loadingMore: false })
     }
+  },
+
+  /**
+   * 加载更多举报记录
+   */
+  async loadMoreReports() {
+    const schoolId = this.data.isHqDrilled ? this.data.currentSchoolId : ''
+    await this.loadReportedPosts(schoolId, true)
   },
 
   async loadSpamSamplesAdmin() {
@@ -54,9 +105,9 @@ module.exports = ({ adminService }) => ({
    * 加载更多内容治理帖子
    */
   async loadMorePosts() {
-    if (!this.data.postHasMore || this.data.loading) return
+    if (!this.data.postHasMore || this.data.loading || this.data.loadingMore) return
     const schoolId = this.data.currentSchoolId
-    this.setData({ loading: true })
+    this.setData({ loadingMore: true })
     try {
       const options = { skip: this.data.postSkip, limit: 20 }
       const keyword = String(this.data.contentSearchKeyword || '').trim()
@@ -70,7 +121,7 @@ module.exports = ({ adminService }) => ({
     } catch (err) {
       wx.showToast({ title: errorText(err), icon: 'none' })
     } finally {
-      this.setData({ loading: false })
+      this.setData({ loadingMore: false })
     }
   },
 
@@ -240,62 +291,6 @@ module.exports = ({ adminService }) => ({
     } catch (err) {
       wx.showToast({ title: errorText(err), icon: 'none' })
     }
-  },
-
-  /**
-   * 普通举报：忽略（标记 dismissed，不再进入待办）
-   */
-  removeReportedPostFromList(postId) {
-    const id = String(postId || '')
-    if (!id) return
-    const reports = (this.data.reports || []).filter(item => item && String(item.postId) !== id && String(item._id) !== id)
-    this.setData({ reports, reportBadgeCount: reports.length })
-    if (typeof this.refreshAdminTabBadges === 'function') this.refreshAdminTabBadges()
-  },
-
-  handleIgnoreReportedPost(e) {
-    const ds = (e && e.currentTarget && e.currentTarget.dataset) || {}
-    const id = ds.id
-    const schoolid = ds.schoolid || this.data.currentSchoolId
-    const reason = ds.reason
-    if (!id || !schoolid) {
-      if (typeof wx.showToast === 'function') wx.showToast({ title: '帖子信息不完整', icon: 'none' })
-      return
-    }
-    this.promptAction('忽略普通举报', reason ? `举报理由：${String(reason).slice(0, 30)}` : '请选择忽略原因', async (tags) => {
-      await adminService.resolveReport({
-        postId: id,
-        schoolId: schoolid,
-        status: 'dismissed',
-        reason: tags
-      })
-      this.removeReportedPostFromList(id)
-      if (typeof wx.showToast === 'function') wx.showToast({ title: '已忽略该举报', icon: 'success' })
-      // 不立即重拉当前举报列表：云端读可能短暂滞后，重拉会把刚移除的卡片又贴回来
-      this._clearAllTabCache()
-    })
-  },
-
-  /**
-   * 普通举报：直接下架处理（原因标签）
-   */
-  handleHideReportedPost(e) {
-    const ds = (e && e.currentTarget && e.currentTarget.dataset) || {}
-    const id = ds.id
-    const schoolid = ds.schoolid || this.data.currentSchoolId
-    const reason = ds.reason
-    if (!id || !schoolid) {
-      if (typeof wx.showToast === 'function') wx.showToast({ title: '帖子信息不完整', icon: 'none' })
-      return
-    }
-    this.promptAction('下架该帖子', reason ? `举报理由：${String(reason).slice(0, 30)}` : '请选择下架原因', async (tags) => {
-      // 走 resolveReport，确保同时写入 reportStatus=resolved，举报闭环
-      await adminService.resolveReport({ postId: id, schoolId: schoolid, status: 'removed', reason: tags })
-      this.removeReportedPostFromList(id)
-      if (typeof wx.showToast === 'function') wx.showToast({ title: '已下架', icon: 'success' })
-      // 只清缓存，等用户切换 Tab 时再拉取；避免读滞后把卡片重新显示
-      this._clearAllTabCache()
-    })
   },
 
   /**

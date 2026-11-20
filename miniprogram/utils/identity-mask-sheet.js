@@ -189,13 +189,17 @@ function createIdentityMaskMethods(options = {}) {
     },
 
     onMaskNicknameInput(e) {
-      this.setData({ newMaskNickname: e.detail.value });
+      this.setData({ newMaskNickname: (e.detail.value || '').slice(0, 10) });
     },
 
     async submitCreateMask() {
-      const nickname = (this.data.newMaskNickname || '').trim();
+      const nickname = (this.data.newMaskNickname || '').trim().slice(0, 10);
       if (!nickname) {
         wx.showToast({ title: '请填写马甲昵称', icon: 'none' });
+        return;
+      }
+      if (nickname.length > 10) {
+        wx.showToast({ title: '马甲昵称不能超过10个字', icon: 'none' });
         return;
       }
       this.setData({ createMaskLoading: true });
