@@ -281,13 +281,45 @@ Page({
   },
 
 
+  // [FEATURE_FLAG: STRICT_PROFILE_CHECK] 允许手动输入手机号（解决个人版微信小程序无快捷手机号授权权限问题）
+  promptManualPhoneInput() {
+    wx.showModal({
+      title: '绑定手机号',
+      content: '当前环境支持直接输入手机号完成绑定：',
+      editable: true,
+      placeholderText: '请输入手机号',
+      confirmText: '确定绑定',
+      cancelText: '取消',
+      success: (res) => {
+        if (res.confirm) {
+          const inputPhone = (res.content || '').trim()
+          if (!inputPhone || inputPhone.length < 7) {
+            wx.showToast({ title: '请输入有效的手机号', icon: 'none' })
+            return
+          }
+          userService.setCachedSelfContact(inputPhone)
+          this.setData({ phone: inputPhone })
+          if (app && app.userInfo) {
+            app.userInfo.phone = inputPhone
+            app.userInfo.hasPhone = true
+            app.userInfo.registrationCompleted = true
+            if (app.userInfo.userinfo) {
+              app.userInfo.userinfo.phone = inputPhone
+              app.userInfo.userinfo.hasPhone = true
+            }
+          }
+          wx.showToast({ title: '绑定成功！', icon: 'success' })
+        }
+      }
+    })
+  },
+
   //授权手机号
   getPhoneNumber(e) {
     var s = this;
     //此处获取手机号授权，通过云调用取回手机号
     //getPhoneNumber:fail user deny
     //getPhoneNumber:ok
-    //
     if (e.detail.errMsg == "getPhoneNumber:fail user deny") {
       wx.showToast({
         title: '您取消了授权',
@@ -326,10 +358,8 @@ Page({
       })
     } else {
       wx.hideLoading({})
-      wx.showToast({
-        title: '授权手机错误',
-        icon: "none",
-      })
+      // 个人/免费开发版无企业认证权限时降级为手动输入
+      this.promptManualPhoneInput()
     }
   },
 

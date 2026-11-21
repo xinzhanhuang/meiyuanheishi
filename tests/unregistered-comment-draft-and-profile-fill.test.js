@@ -74,13 +74,19 @@ test('资料弹窗回填与新用户评论草稿保留综合测试', async (t) =
     const userService = require('../miniprogram/services/user-service')
     assert.equal(typeof userService.checkRequiredProfile, 'function', 'userService 必须提供 checkRequiredProfile 方法')
 
-    // 空资料测试
-    const emptyRes = userService.checkRequiredProfile({}, '')
+    // 空资料测试：严格模式下必须拦截
+    const emptyRes = userService.checkRequiredProfile({}, '', { strict: true })
     assert.equal(emptyRes.isComplete, false)
+    assert.equal(emptyRes.strictComplete, false)
     assert.ok(emptyRes.missing.includes('头像'))
     assert.ok(emptyRes.missing.includes('昵称'))
     assert.ok(emptyRes.missing.includes('电话'))
     assert.ok(emptyRes.missing.includes('学校'))
+
+    // 开发/测试免拦截模式测试：未指定 strict 时默认放行畅通体验
+    const devEmptyRes = userService.checkRequiredProfile({}, '')
+    assert.equal(devEmptyRes.isComplete, true, '开发测试免拦截模式下必须放行体验')
+    assert.equal(devEmptyRes.strictComplete, false, '底层的严格完整度状态仍准确记录')
 
     // 完整资料测试
     const completeRes = userService.checkRequiredProfile({

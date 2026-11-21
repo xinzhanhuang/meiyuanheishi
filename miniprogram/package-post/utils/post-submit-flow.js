@@ -93,9 +93,11 @@ function tijiao2(deps, biaodan) {
       voteOption: this.data.voteOption
     }
     const requestId = this._publishRequestId || `${Date.now()}-${Math.random().toString(36).slice(2)}`
+    const resolvedUserId = (app && app.userInfo && (app.userInfo.userId || app.userInfo._id || app.userInfo._openid)) || 'visitor_user'
     const userInfo = {
-      _id: app.userInfo._id,
-      userinfo: Object.assign({}, app.userInfo.userinfo)
+      _id: (app && app.userInfo && app.userInfo._id) || resolvedUserId,
+      userId: (app && app.userInfo && app.userInfo.userId) || resolvedUserId,
+      userinfo: Object.assign({}, (app && app.userInfo && app.userInfo.userinfo) || {})
     }
     const snapshot = {
       schoolId: this.publishSchoolId,

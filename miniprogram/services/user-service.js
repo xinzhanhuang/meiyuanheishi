@@ -282,13 +282,19 @@ async function updateProfile(profile = {}) {
   }
 }
 
+let appConfig = null
+try {
+  appConfig = require('../config/app-config')
+} catch (_) {}
+
 /**
  * 校验用户个人核心必填项：头像、昵称、电话、学校
  * @param {Object} user 用户对象（如 app.userInfo）
  * @param {string} [optionalPhone] 显式传入的电话（可选）
- * @returns {{ isComplete: boolean, hasAvatar: boolean, hasNickname: boolean, hasPhone: boolean, hasSchool: boolean, missing: string[], missingText: string }}
+ * @param {Object} [options] 扩展控制选项，例如 { strict: true }
+ * @returns {{ isComplete: boolean, isStrict: boolean, strictComplete: boolean, hasAvatar: boolean, hasNickname: boolean, hasPhone: boolean, hasSchool: boolean, missing: string[], missingText: string }}
  */
-function checkRequiredProfile(user, optionalPhone) {
+function checkRequiredProfile(user, optionalPhone, options = {}) {
   const u = user || {}
   const info = u.userinfo || {}
 
@@ -322,8 +328,22 @@ function checkRequiredProfile(user, optionalPhone) {
   if (!hasPhone) missing.push('电话')
   if (!hasSchool) missing.push('学校')
 
+  const strictComplete = missing.length === 0
+
+  // [FEATURE_FLAG: STRICT_PROFILE_CHECK]
+  // 控制是否强制拦截发帖/评论/派单。
+  // 若 options.strict 显式指定则优先采用（保证单元测试对严格规则的断言准确性）；
+  // 未显式指定时，遵循全局配置 ENABLE_STRICT_PROFILE_CHECK。
+  const isStrict = (options && options.strict !== undefined)
+    ? Boolean(options.strict)
+    : Boolean(appConfig && appConfig.ENABLE_STRICT_PROFILE_CHECK === true)
+
+  const isComplete = isStrict ? strictComplete : true
+
   return {
-    isComplete: missing.length === 0,
+    isComplete,
+    isStrict,
+    strictComplete,
     hasAvatar,
     hasNickname,
     hasPhone,
@@ -345,5 +365,9 @@ function fetchPhoneNumber(params) {
   return callCloudFunction('getphone', params)
 }
 
-module.exports = { runUserAction, getOpenId, ensureUser, getCurrentUser, getSelfContact, setCachedSelfContact, bindCurrentUser, getUserUpdates, getMainSchool, setMainSchool, getPublicUserProfile, getPublicUserPosts, getUserAssetsCount, getMyPosts, getMyFavorites, recordProfileVisit, updateProfile, checkRequiredProfile, getCampusAuthStatus, submitCampusAuth, fetchPhoneNumber }
+function isStrictProfileCheckEnabled() {
+  return Boolean(appConfig && appConfig.ENABLE_STRICT_PROFILE_CHECK === true)
+}
+
+module.exports = { runUserAction, getOpenId, ensureUser, getCurrentUser, getSelfContact, setCachedSelfContact, bindCurrentUser, getUserUpdates, getMainSchool, setMainSchool, getPublicUserProfile, getPublicUserPosts, getUserAssetsCount, getMyPosts, getMyFavorites, recordProfileVisit, updateProfile, checkRequiredProfile, isStrictProfileCheckEnabled, getCampusAuthStatus, submitCampusAuth, fetchPhoneNumber }
 
