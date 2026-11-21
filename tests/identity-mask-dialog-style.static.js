@@ -17,6 +17,11 @@ test('马甲管理弹窗与创建新马甲弹窗样式体系规范化与深色�
   assert.ok(commonWxss.includes('#ffa39e') || commonWxss.includes('#ffccc7'), '删除按钮必须具备边框')
   assert.ok(commonWxss.includes('border-radius'), '删除按钮必须具备圆角胶囊')
 
+  // 1.1 身份卡片中标签防挤压规范：必须设置 flex-shrink: 0 与 white-space: nowrap
+  assert.ok(commonWxss.includes('.identity-tag'), '必须定义 .identity-tag')
+  assert.ok(commonWxss.includes('flex-shrink: 0'), '身份标签必须设置 flex-shrink: 0 防长昵称挤压变形')
+  assert.ok(commonWxss.includes('white-space: nowrap'), '身份标签必须设置 white-space: nowrap 防折行')
+
   // 2. 马甲管理抽屉弹窗中的“+ 获取新马甲”按钮 (.create-mask-trigger-btn)
   // 必须拥有浅蓝卡片底色，并且其文字与图标子节点必须锁定透明背景，消除局部深色块阴影
   assert.ok(commonWxss.includes('.create-mask-trigger-btn'), '必须定义 .create-mask-trigger-btn')

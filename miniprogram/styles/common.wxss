@@ -1367,6 +1367,7 @@ scroll-view.ui-sheet-body {
 .identity-card-name-row {
   display: flex;
   align-items: center;
+  min-width: 0;
   margin-bottom: 8rpx;
 }
 
@@ -1374,7 +1375,8 @@ scroll-view.ui-sheet-body {
   font-size: 30rpx;
   font-weight: 600;
   color: #1f2937;
-  max-width: 320rpx;
+  flex: 0 1 auto;
+  min-width: 0;
   overflow: hidden;
   text-overflow: ellipsis;
   white-space: nowrap;
@@ -1386,6 +1388,12 @@ scroll-view.ui-sheet-body {
   border-radius: 8rpx;
   margin-left: 12rpx;
   font-weight: 500;
+  flex-shrink: 0 !important;
+  white-space: nowrap !important;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  line-height: 1.4;
 }
 
 .identity-tag-primary {
@@ -1421,6 +1429,8 @@ scroll-view.ui-sheet-body {
 .identity-card-actions {
   display: flex;
   align-items: center;
+  flex-shrink: 0;
+  margin-left: 16rpx;
 }
 
 /* 现代精致的删除胶囊标签，杜绝生硬发黑底块 */
