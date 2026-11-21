@@ -159,9 +159,71 @@ function createIdentityMaskMethods(options = {}) {
         selectedEmojiBg: setup.bg,
         newMaskNickname: setup.nickname,
         newMaskAvatar: setup.avatar,
+        isCustomMaskAvatar: false,
         emojiPickerList: identityService.EMOJI_LIST,
         createMaskLoading: false
       });
+    },
+
+    chooseCustomMaskAvatar() {
+      const that = this;
+      const doUpload = (tempFilePath, fileSize = 0) => {
+        if (!tempFilePath) return;
+        if (fileSize > 8 * 1024 * 1024) {
+          wx.showToast({ title: '动图或图片大小不能超过8MB', icon: 'none' });
+          return;
+        }
+        wx.showLoading({ title: '上传头像中...', mask: true });
+        let ext = 'png';
+        const dotIdx = tempFilePath.lastIndexOf('.');
+        if (dotIdx !== -1) {
+          ext = tempFilePath.slice(dotIdx + 1).toLowerCase();
+        }
+        const cloudPath = 'userphoto/mask_' + Date.now() + '_' + Math.random().toString(36).slice(2, 8) + '.' + ext;
+        wx.cloud.uploadFile({
+          cloudPath: cloudPath,
+          filePath: tempFilePath,
+          success: res => {
+            wx.hideLoading();
+            const fileID = res.fileID;
+            that.setData({
+              newMaskAvatar: fileID,
+              isCustomMaskAvatar: true
+            });
+            wx.showToast({ title: '头像已就绪', icon: 'success', duration: 1200 });
+          },
+          fail: err => {
+            wx.hideLoading();
+            console.error('上传马甲头像失败:', err);
+            wx.showToast({ title: '头像上传失败，请重试', icon: 'none' });
+          }
+        });
+      };
+
+      if (wx.chooseMedia) {
+        wx.chooseMedia({
+          count: 1,
+          mediaType: ['image'],
+          sizeType: ['original'], // 原图模式，保护动图 GIF 帧不被系统二次压缩
+          sourceType: ['album', 'camera'],
+          success: res => {
+            const file = res.tempFiles && res.tempFiles[0];
+            const tempFilePath = (file && file.tempFilePath) || '';
+            const size = (file && file.size) || 0;
+            doUpload(tempFilePath, size);
+          }
+        });
+      } else if (wx.chooseImage) {
+        wx.chooseImage({
+          count: 1,
+          sizeType: ['original'],
+          sourceType: ['album', 'camera'],
+          success: res => {
+            const tempFilePath = (res.tempFilePaths && res.tempFilePaths[0]) || '';
+            doUpload(tempFilePath);
+          }
+        });
+      }
     },
 
     randomizeMaskEmoji() {
@@ -170,7 +232,8 @@ function createIdentityMaskMethods(options = {}) {
         selectedEmoji: setup.emoji,
         selectedEmojiBg: setup.bg,
         newMaskNickname: setup.nickname,
-        newMaskAvatar: setup.avatar
+        newMaskAvatar: setup.avatar,
+        isCustomMaskAvatar: false
       });
     },
 
@@ -180,7 +243,8 @@ function createIdentityMaskMethods(options = {}) {
       const avatar = identityService.generateEmojiAvatar(emoji, this.data.selectedEmojiBg);
       this.setData({
         selectedEmoji: emoji,
-        newMaskAvatar: avatar
+        newMaskAvatar: avatar,
+        isCustomMaskAvatar: false
       });
     },
 

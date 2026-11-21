@@ -492,29 +492,42 @@
   </view>
 </view>
 
-<!-- 新建马甲弹窗 (支持系统表情包随机头像) -->
+<!-- 新建马甲弹窗 (支持相册自定义上传动图与系统表情随机头像) -->
 <view wx:if="{{showCreateMaskModal}}" class="create-mask-modal-container" catchtouchmove="preventTouchMove">
   <view class="create-mask-modal-mask" bindtap="closeCreateMaskModal"></view>
   <view class="create-mask-modal-dialog">
     <view class="create-mask-modal-title">创建新马甲</view>
-    <view class="create-mask-modal-desc">系统表情随机头像，最多拥有2个马甲</view>
 
-    <!-- 随机表情大头像展示与随机换一个 -->
+    <!-- 头像展示与操作区 (支持相册自定义上传动图与随机表情) -->
     <view class="create-mask-avatar-wrapper">
-      <view class="create-mask-avatar-box">
+      <view class="create-mask-avatar-box" bindtap="chooseCustomMaskAvatar" hover-class="avatar-box-hover">
         <image class="create-mask-avatar-preview" src="{{newMaskAvatar}}" mode="aspectFill"></image>
-        <view class="random-dice-btn" bindtap="randomizeMaskEmoji" hover-class="btn-hover">
+        <view class="avatar-camera-badge">
+          <text class="camera-badge-icon">📷</text>
+        </view>
+        <view class="random-dice-btn" catchtap="randomizeMaskEmoji" hover-class="btn-hover" aria-label="随机换一个表情">
           <text class="random-dice-icon">🎲</text>
         </view>
       </view>
-      <text class="create-mask-avatar-tip" bindtap="randomizeMaskEmoji">点击🎲随机换一个表情</text>
+
+      <!-- 双选项操作条 -->
+      <view class="create-mask-avatar-actions">
+        <view class="avatar-action-pill" bindtap="chooseCustomMaskAvatar" hover-class="pill-hover">
+          <text class="pill-icon">📷</text>
+          <text class="pill-text">上传头像(支持GIF)</text>
+        </view>
+        <view class="avatar-action-pill" bindtap="randomizeMaskEmoji" hover-class="pill-hover">
+          <text class="pill-icon">🎲</text>
+          <text class="pill-text">随机表情</text>
+        </view>
+      </view>
     </view>
 
     <!-- 表情候选选择条 -->
     <scroll-view scroll-x class="emoji-picker-scroll" enable-flex="true">
       <view class="emoji-picker-list">
         <block wx:for="{{emojiPickerList}}" wx:key="*this">
-          <view class="emoji-picker-item {{selectedEmoji === item ? 'emoji-picker-item-active' : ''}}"
+          <view class="emoji-picker-item {{selectedEmoji === item && !isCustomMaskAvatar ? 'emoji-picker-item-active' : ''}}"
                 bindtap="selectEmoji" data-emoji="{{item}}">
             <text class="emoji-char">{{item}}</text>
           </view>
