@@ -1,0 +1,109 @@
+const test = require('node:test')
+const assert = require('node:assert/strict')
+const fs = require('node:fs')
+const path = require('node:path')
+
+const rootDir = path.resolve(__dirname, '..')
+
+test('统一头像与动图选择上传工具 (avatar-uploader) 全链路验证', async (t) => {
+  await t.test('1. avatar-uploader.js 封装完善，严格采用 original 并保护扩展名与体积限制', () => {
+    const code = fs.readFileSync(path.join(rootDir, 'miniprogram/utils/avatar-uploader.js'), 'utf8')
+    assert.ok(code.includes('chooseAndUploadAvatar'), '必须导出 chooseAndUploadAvatar 函数')
+    assert.ok(code.includes("sizeType: ['original']"), '必须显式使用 original 保护动图帧')
+    assert.ok(code.includes('maxSize'), '必须支持 maxSize 配置')
+    assert.ok(code.includes('dotIdx'), '必须动态解析真实扩展名')
+  })
+
+  await t.test('2. pages/my/set/set.js 彻底复用 chooseAndUploadAvatar', () => {
+    const setJs = fs.readFileSync(path.join(rootDir, 'miniprogram/pages/my/set/set.js'), 'utf8')
+    assert.ok(setJs.includes('avatar-uploader'), 'set.js 必须引入 avatar-uploader')
+    assert.ok(setJs.includes('chooseAndUploadAvatar'), 'set.js 必须调用 chooseAndUploadAvatar')
+    assert.strictEqual(setJs.includes("Date.now() + '.png'"), false, 'set.js 不得再写死 .png 后缀')
+  })
+
+  await t.test('3. chooseAndUploadAvatar 运行时模拟：GIF动图完整保留扩展名与返回 fileID', async () => {
+    const { chooseAndUploadAvatar } = require('../miniprogram/utils/avatar-uploader.js')
+    let cloudPathSaved = ''
+
+    global.wx = {
+      chooseMedia({ count, mediaType, sizeType, success }) {
+        assert.equal(count, 1)
+        assert.deepEqual(sizeType, ['original'])
+        success({
+          tempFiles: [{
+            tempFilePath: 'wxfile://my_cool_avatar.GIF',
+            size: 1024 * 1024 * 2 // 2MB
+          }]
+        })
+      },
+      showLoading() {},
+      hideLoading() {},
+      showToast() {},
+      cloud: {
+        uploadFile({ cloudPath, filePath, success }) {
+          cloudPathSaved = cloudPath
+          success({ fileID: 'cloud://prod-env/userphoto/user_123.gif' })
+        }
+      }
+    }
+
+    const res = await chooseAndUploadAvatar({
+      prefix: 'user_',
+      folder: 'userphoto'
+    })
+
+    assert.ok(res, '应成功返回')
+    assert.equal(res.fileID, 'cloud://prod-env/userphoto/user_123.gif')
+    assert.equal(res.ext, 'gif')
+    assert.ok(cloudPathSaved.endsWith('.gif'), `云端路径必须包含正确的 .gif 后缀: ${cloudPathSaved}`)
+  })
+
+  await t.test('4. chooseAndUploadAvatar 运行时模拟：体积超限拦截 (大于8MB)', async () => {
+    const { chooseAndUploadAvatar } = require('../miniprogram/utils/avatar-uploader.js')
+    let toastShown = ''
+
+    global.wx = {
+      chooseMedia({ success }) {
+        success({
+          tempFiles: [{
+            tempFilePath: 'wxfile://too_large_avatar.gif',
+            size: 1024 * 1024 * 10 // 10MB
+          }]
+        })
+      },
+      showLoading() {},
+      hideLoading() {},
+      showToast({ title }) {
+        toastShown = title
+      },
+      cloud: {
+        uploadFile() {
+          assert.fail('超限文件绝不应该触发云存储上传')
+        }
+      }
+    }
+
+    await assert.rejects(
+      async () => {
+        await chooseAndUploadAvatar()
+      },
+      /FILE_TOO_LARGE/,
+      '超过 8MB 必须抛出异常拦截'
+    )
+
+    assert.equal(toastShown, '动图或图片大小不能超过8MB')
+  })
+
+  await t.test('5. 用户取消选图时安全返回 null 不抛异常阻断流程', async () => {
+    const { chooseAndUploadAvatar } = require('../miniprogram/utils/avatar-uploader.js')
+
+    global.wx = {
+      chooseMedia({ fail }) {
+        fail({ errMsg: 'chooseMedia:fail cancel' })
+      }
+    }
+
+    const res = await chooseAndUploadAvatar()
+    assert.equal(res, null, '用户取消选图时应安全返回 null')
+  })
+})

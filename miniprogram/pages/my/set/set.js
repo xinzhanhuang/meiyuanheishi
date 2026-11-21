@@ -6,6 +6,7 @@ const schoolSelector = require('../../../services/school-selector-service')
 const userService = require('../../../services/user-service')
 const referralService = require('../../../services/referral-service')
 const themeService = require('../../../utils/theme')
+const { chooseAndUploadAvatar } = require('../../../utils/avatar-uploader.js')
 
 const DEPARTMENT_OPTIONS = ['请选择学院', '造型艺术学院', '设计艺术学院', '中国画学院', '实验艺术学院', '人工智能学院', '影视与传媒学院', '环境建筑艺术学院', '国际艺术教育学院', '艺术与人文学院', '造型基础教育学院', '美术教育学院', '其他']
 const GRADE_OPTIONS = ['请选择年级', '2026级', '2025级', '2024级', '2023级', '2022级', '2021级', '2020级', '2019级', '2018级', '2017级', '2016级', '2015级', '古董']
@@ -128,50 +129,20 @@ Page({
     tempNickname: ''
   },
 
-  // 自定义从相册/拍照选择头像 (完全脱离微信约束)
-  chooseCustomAvatar() {
-    const that = this
-    const doUpload = (tempFilePath) => {
-      if (!tempFilePath) return
-      wx.showLoading({ title: '上传头像中...', mask: true })
-      const cloudPath = "userphoto/" + Date.now() + '.png'
-      wx.cloud.uploadFile({
-        cloudPath: cloudPath,
-        filePath: tempFilePath,
-        success: res => {
-          wx.hideLoading()
-          const fileID = res.fileID
-          that.setData({ tx: fileID, avatarUrl: fileID })
-          that.upload(fileID)
-        },
-        fail: () => {
-          wx.hideLoading()
-          wx.showToast({ title: '头像上传失败，请重试', icon: 'none' })
-        }
+  // 自定义从相册/拍照选择头像 (支持 GIF 动图与高清照片，完全脱离微信约束)
+  async chooseCustomAvatar() {
+    try {
+      const res = await chooseAndUploadAvatar({
+        prefix: 'user_',
+        folder: 'userphoto',
+        loadingTitle: '上传头像中...'
       })
-    }
-
-    if (wx.chooseMedia) {
-      wx.chooseMedia({
-        count: 1,
-        mediaType: ['image'],
-        sourceType: ['album', 'camera'],
-        camera: 'back',
-        success: res => {
-          const tempFilePath = (res.tempFiles && res.tempFiles[0] && res.tempFiles[0].tempFilePath) || ''
-          doUpload(tempFilePath)
-        }
-      })
-    } else {
-      wx.chooseImage({
-        count: 1,
-        sizeType: ['compressed'],
-        sourceType: ['album', 'camera'],
-        success: res => {
-          const tempFilePath = (res.tempFilePaths && res.tempFilePaths[0]) || ''
-          doUpload(tempFilePath)
-        }
-      })
+      if (res && res.fileID) {
+        this.setData({ tx: res.fileID, avatarUrl: res.fileID })
+        this.upload(res.fileID)
+      }
+    } catch (err) {
+      console.warn('chooseCustomAvatar error or cancelled:', err)
     }
   },
 

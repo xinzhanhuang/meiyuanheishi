@@ -20,15 +20,18 @@ test('马甲创建弹窗优化与相册/GIF动图头像支持全链路验证', a
     }
   })
 
-  await t.test('2. identity-mask-sheet.js 具备 chooseCustomMaskAvatar 并采用 original 保护 GIF 动图', () => {
+  await t.test('2. identity-mask-sheet.js 具备 chooseCustomMaskAvatar 并复用 avatar-uploader 保护动图', () => {
     const code = fs.readFileSync(path.join(rootDir, 'miniprogram/utils/identity-mask-sheet.js'), 'utf8')
     assert.ok(code.includes('chooseCustomMaskAvatar()'), '必须包含 chooseCustomMaskAvatar 方法')
-    assert.ok(code.includes("sizeType: ['original']"), '必须指定 original 原图保护 GIF 动图帧')
-    assert.ok(code.includes('8 * 1024 * 1024'), '必须包含 8MB 体积安全防爆限制')
-    assert.ok(code.includes('lastIndexOf(\'.\')'), '必须提取原始文件扩展名')
+    assert.ok(code.includes('chooseAndUploadAvatar'), '必须复用统一上传工具 chooseAndUploadAvatar')
+
+    const uploaderCode = fs.readFileSync(path.join(rootDir, 'miniprogram/utils/avatar-uploader.js'), 'utf8')
+    assert.ok(uploaderCode.includes("sizeType: ['original']"), '必须指定 original 原图保护 GIF 动图帧')
+    assert.ok(uploaderCode.includes('8 * 1024 * 1024'), '必须包含 8MB 体积安全防爆限制')
+    assert.ok(uploaderCode.includes("lastIndexOf('.')"), '必须提取原始文件扩展名')
   })
 
-  await t.test('3. chooseCustomMaskAvatar 运行时模拟：正常上传与动图扩展名保留', () => {
+  await t.test('3. chooseCustomMaskAvatar 运行时模拟：正常上传与动图扩展名保留', async () => {
     const { createIdentityMaskMethods } = require('../miniprogram/utils/identity-mask-sheet.js')
     let uploadedCloudPath = ''
     let uploadedFilePath = ''
@@ -70,7 +73,7 @@ test('马甲创建弹窗优化与相册/GIF动图头像支持全链路验证', a
     }
 
     const methods = createIdentityMaskMethods()
-    methods.chooseCustomMaskAvatar.call(mockCtx)
+    await methods.chooseCustomMaskAvatar.call(mockCtx)
 
     assert.ok(uploadedCloudPath.endsWith('.gif'), `云端路径必须保留 .gif 扩展名: ${uploadedCloudPath}`)
     assert.equal(mockCtx.data.newMaskAvatar, 'cloud://test-env/userphoto/mask_avatar.gif')
