@@ -187,10 +187,10 @@ function createIdentityMaskMethods(options = {}) {
 
     randomizeMaskEmoji() {
       const setup = identityService.getRandomEmojiSetup();
+      // 仅随机更换头像与表情背景，严格保留用户当前已输入或初始生成的昵称，绝不误触重置
       this.setData({
         selectedEmoji: setup.emoji,
         selectedEmojiBg: setup.bg,
-        newMaskNickname: setup.nickname,
         newMaskAvatar: setup.avatar,
         isCustomMaskAvatar: false
       });

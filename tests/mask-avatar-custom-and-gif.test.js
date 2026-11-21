@@ -91,4 +91,29 @@ test('马甲创建弹窗优化与相册/GIF动图头像支持全链路验证', a
     assert.ok(wxss.includes('.avatar-action-pill'), '必须包含操作胶囊样式')
     assert.ok(wxss.includes('.avatar-camera-badge'), '必须包含相机角标样式')
   })
+
+  await t.test('5. randomizeMaskEmoji 仅随机更换头像表情，绝不重置或冲掉用户已编辑的昵称', () => {
+    const { createIdentityMaskMethods } = require('../miniprogram/utils/identity-mask-sheet.js')
+    const mockCtx = {
+      data: {
+        newMaskNickname: '用户自定义昵称123',
+        newMaskAvatar: 'old_avatar_base64',
+        selectedEmoji: '🐶',
+        selectedEmojiBg: '#FFEAA7',
+        isCustomMaskAvatar: false
+      },
+      setData(patch) {
+        Object.assign(this.data, patch)
+      }
+    }
+
+    const methods = createIdentityMaskMethods()
+    methods.randomizeMaskEmoji.call(mockCtx)
+
+    // 昵称必须严格保留，不被随机重置
+    assert.equal(mockCtx.data.newMaskNickname, '用户自定义昵称123', '点击随机表情时昵称必须保持不变')
+    // 头像与表情必须已被随机刷新
+    assert.ok(mockCtx.data.newMaskAvatar, '必须生成新的头像')
+    assert.ok(mockCtx.data.selectedEmoji, '必须具备新的表情')
+  })
 })
