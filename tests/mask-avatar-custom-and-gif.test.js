@@ -12,11 +12,15 @@ test('马甲创建弹窗优化与相册/GIF动图头像支持全链路验证', a
     const userHomeWxml = fs.readFileSync(path.join(rootDir, 'miniprogram/pages/user-home/user-home.wxml'), 'utf8')
 
     for (const [name, content] of Object.entries({ postWxml, plate2Wxml, userHomeWxml })) {
+      assert.strictEqual(content.includes('create-mask-modal-title'), false, `${name} 不应再包含 create-mask-modal-title 标题`)
       assert.strictEqual(content.includes('create-mask-modal-desc'), false, `${name} 不应再包含 create-mask-modal-desc 节点`)
       assert.strictEqual(content.includes('系统表情随机头像，最多拥有2个马甲'), false, `${name} 不应再包含旧副标题文案`)
+      assert.strictEqual(content.includes('avatar-camera-badge'), false, `${name} 不应再包含头像左下角相机角标`)
+      assert.strictEqual(content.includes('random-dice-btn'), false, `${name} 不应再包含头像右下角骰子角标`)
+      assert.strictEqual(content.includes('emoji-picker-scroll'), false, `${name} 不应再包含多余表情横向滚动选择条`)
       assert.ok(content.includes('bindtap="chooseCustomMaskAvatar"'), `${name} 必须绑定相册自定义上传头像事件`)
-      assert.ok(content.includes('上传头像(支持GIF)'), `${name} 必须包含上传头像提示`)
-      assert.ok(content.includes('catchtap="randomizeMaskEmoji"'), `${name} 骰子按钮必须保留随机表情功能`)
+      assert.ok(content.includes('上传头像'), `${name} 必须包含上传头像胶囊`)
+      assert.ok(content.includes('randomizeMaskEmoji'), `${name} 必须包含随机表情胶囊`)
     }
   })
 

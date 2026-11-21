@@ -389,8 +389,8 @@ test('UserHome V2: mask management sheet and create mask modal match post page s
   // 2. WXML 包含创建新马甲弹窗
   assert.ok(userHomeWxml.includes('create-mask-modal-container'), '必须包含 create-mask-modal-container')
   assert.ok(userHomeWxml.includes('create-mask-avatar-preview'), '必须包含头像预览')
-  assert.ok(userHomeWxml.includes('random-dice-btn'), '必须包含 🎲 随机表情骰子')
-  assert.ok(userHomeWxml.includes('emoji-picker-scroll'), '必须包含表情横向滚动选择条')
+  assert.ok(userHomeWxml.includes('randomizeMaskEmoji'), '必须包含 🎲 随机表情操作')
+  assert.ok(userHomeWxml.includes('chooseCustomMaskAvatar'), '必须包含自定义上传头像操作')
 
   // 3. WXSS 包含对应类名样式
   assert.ok(userHomeWxss.includes('.identity-sheet-dialog'), 'wxss 必须定义 .identity-sheet-dialog')

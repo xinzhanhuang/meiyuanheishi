@@ -1584,12 +1584,13 @@ scroll-view.ui-sheet-body {
 }
 
 .create-mask-avatar-preview {
-  width: 140rpx;
-  height: 140rpx;
+  width: 150rpx;
+  height: 150rpx;
   border-radius: 50%;
   background: #ffffff !important;
   border: 4rpx solid #3875f6 !important;
   box-sizing: border-box;
+  box-shadow: 0 8rpx 24rpx rgba(56, 117, 246, 0.16) !important;
 }
 
 .avatar-camera-badge {
@@ -1635,19 +1636,19 @@ scroll-view.ui-sheet-body {
   display: flex;
   align-items: center;
   justify-content: center;
-  gap: 16rpx;
-  margin-top: 20rpx;
+  gap: 20rpx;
+  margin-top: 24rpx;
   width: 100%;
 }
 
 .avatar-action-pill {
   display: inline-flex;
   align-items: center;
-  padding: 8rpx 20rpx;
+  padding: 12rpx 28rpx;
   background: #f0f4ff !important;
-  border-radius: 30rpx;
+  border-radius: 36rpx;
   color: #3875f6 !important;
-  font-size: 24rpx;
+  font-size: 26rpx;
   font-weight: 500;
   transition: all 0.2s ease;
 }
