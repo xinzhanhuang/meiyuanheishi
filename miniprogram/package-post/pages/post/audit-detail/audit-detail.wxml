@@ -157,6 +157,9 @@
             maxlength="300"
             value="{{appealForm.reason}}"
             bindinput="onReasonInput"
+            always-embed="{{true}}"
+            cursor-spacing="30"
+            disable-default-padding="{{true}}"
           ></textarea>
           <view class="word-counter">{{appealForm.reason ? appealForm.reason.length : 0}}/300</view>
           <button

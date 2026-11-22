@@ -289,7 +289,7 @@
 
       <!-- 昵称输入 -->
       <view class="create-mask-input-box">
-        <input class="create-mask-input" maxlength="10" placeholder="请输入马甲昵称" value="{{newMaskNickname}}" bindinput="onMaskNicknameInput" />
+        <input class="create-mask-input" maxlength="10" placeholder="请输入马甲昵称" value="{{newMaskNickname}}" bindinput="onMaskNicknameInput" always-embed="{{true}}" cursor-spacing="20" />
       </view>
 
       <!-- 操作按钮 -->

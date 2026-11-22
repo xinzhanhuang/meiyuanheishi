@@ -25,7 +25,7 @@
               <view class="label-subtitle">仅接单人可见</view>
             </view>
             <view class="input-wrapper">
-              <input placeholder-class='phcolor' class="input-right" value="{{lianxi}}" name="lianxi" type="number" maxlength="11" placeholder="请输入电话"></input>
+              <input placeholder-class='phcolor' class="input-right" value="{{lianxi}}" name="lianxi" type="number" maxlength="11" placeholder="请输入电话" always-embed="{{true}}" cursor-spacing="30"></input>
             </view>
           </view>
           <!-- 微信 -->
@@ -35,7 +35,7 @@
               <view class="label-subtitle">仅接单人可见</view>
             </view>
             <view class="input-wrapper">
-              <input placeholder-class='phcolor' class="input-right" value="{{weixin}}" name="weixin" placeholder="请输入微信"></input>
+              <input placeholder-class='phcolor' class="input-right" value="{{weixin}}" name="weixin" placeholder="请输入微信" always-embed="{{true}}" cursor-spacing="30"></input>
             </view>
           </view>
         </view>
@@ -58,7 +58,7 @@
                 <view class="type-label">取件地点</view>
               </view>
               <view class="input-wrapper">
-                <input placeholder-class='phcolor' class="input-right" value="{{starPOINT}}" name="starPOINT" placeholder="（选填）"></input>
+                <input placeholder-class='phcolor' class="input-right" value="{{starPOINT}}" name="starPOINT" placeholder="（选填）" always-embed="{{true}}" cursor-spacing="30"></input>
               </view>
             </view>
           </view>
@@ -68,7 +68,7 @@
                 <view class="type-label">送达地点</view>
               </view>
               <view class="input-wrapper">
-                <input placeholder-class='phcolor' class="input-right" value="{{endPOINT}}" name="endPOINT" placeholder="（选填）"></input>
+                <input placeholder-class='phcolor' class="input-right" value="{{endPOINT}}" name="endPOINT" placeholder="（选填）" always-embed="{{true}}" cursor-spacing="30"></input>
               </view>
             </view>
           </view>
@@ -81,7 +81,7 @@
               <view class="type-label">标题</view>
             </view>
             <view class="input-wrapper">
-              <input placeholder-class='phcolor' class="input-right" value="{{ordertitle}}" name="ordertitle" maxlength="20" placeholder="用作转发文案 5-20字"></input>
+              <input placeholder-class='phcolor' class="input-right" value="{{ordertitle}}" name="ordertitle" maxlength="20" placeholder="用作转发文案 5-20字" always-embed="{{true}}" cursor-spacing="30"></input>
             </view>
           </view>
         </view>
@@ -94,7 +94,7 @@
             </view>
           </view>
           <view class="wd-list textarea-box">
-            <textarea placeholder-class='phcolor' name="wbnr" placeholder="{{posttitle}}" bindinput="wbnr" value='{{wbnr}}' class="textarea-full" maxlength="599" />
+            <textarea placeholder-class='phcolor' name="wbnr" placeholder="{{posttitle}}" bindinput="wbnr" value='{{wbnr}}' class="textarea-full" maxlength="599" always-embed="{{true}}" cursor-spacing="30" disable-default-padding="{{true}}" />
             <view class="zs word-count-box">
               <text class="sy word-count">{{sy}}</text>
             </view>
@@ -109,7 +109,7 @@
               <view class="price-subtitle">最少2元</view>
             </view>
             <view class="price-input-box">
-              <input placeholder-class='phcolor' class="price-input" value="{{jg}}" name="jg" type="number" maxlength="11" placeholder="请输入 "></input>
+              <input placeholder-class='phcolor' class="price-input" value="{{jg}}" name="jg" type="number" maxlength="11" placeholder="请输入 " always-embed="{{true}}" cursor-spacing="30"></input>
             </view>
           </view>
           <view class="price-unit">元</view>
@@ -240,6 +240,9 @@
                 bindinput="wbnr" 
                 value="{{wbnr}}" 
                 maxlength="599" 
+                always-embed="{{true}}"
+                cursor-spacing="30"
+                disable-default-padding="{{true}}"
               />
               <!-- 若选中了位置，在正文下方展示位置胶囊 -->
               <view wx:if="{{locationName}}" class="duo-location-badge">
@@ -321,6 +324,8 @@
                     maxlength="20"
                     placeholder="编辑选项{{optionIndex + 1}}"
                     value="{{option.text ? option.text : ''}}"
+                    always-embed="{{true}}"
+                    cursor-spacing="30"
                   />
                   <view wx:if="{{!option.image.path && !option.image.url}}" bindtap="addOptionImage" class="duo-item-image-icon-container duo-vote-item-image-all" data-option-index="{{optionIndex}}" data-index="{{optionIndex}}">
                     <image class="duo-vote-item-image-icon" src="/images/vote/vote_item_icon.png"></image>
@@ -350,7 +355,7 @@
                   <image class="duo-icon-warn-big" src="/images/vote/icon_speed_warn.png"></image>
                 </view>
                 <view class="duo-option-more-container-special">
-                  <input bindinput="bindVoteDuration" class="duo-vote-time-input" placeholder="输入有效期" type="number" value="{{voteDuration}}" />
+                  <input bindinput="bindVoteDuration" class="duo-vote-time-input" placeholder="输入有效期" type="number" value="{{voteDuration}}" always-embed="{{true}}" cursor-spacing="30" />
                   <view>天</view>
                 </view>
               </view>
@@ -374,6 +379,8 @@
                   maxlength="30"
                   value="{{lottery.prizeName}}"
                   bindinput="onLotteryPrizeInput"
+                  always-embed="{{true}}"
+                  cursor-spacing="30"
                 />
               </view>
               <!-- 中奖人数 -->
@@ -517,7 +524,7 @@
 
     <!-- 昵称输入 -->
     <view class="create-mask-input-box">
-      <input class="create-mask-input" maxlength="10" placeholder="请输入马甲昵称" value="{{newMaskNickname}}" bindinput="onMaskNicknameInput" />
+      <input class="create-mask-input" maxlength="10" placeholder="请输入马甲昵称" value="{{newMaskNickname}}" bindinput="onMaskNicknameInput" always-embed="{{true}}" cursor-spacing="20" />
     </view>
 
     <!-- 操作按钮 -->

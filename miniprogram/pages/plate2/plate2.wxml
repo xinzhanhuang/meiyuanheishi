@@ -432,7 +432,7 @@
         <!-- 描述 -->
         <view class="weui-cell">
           <view class="weui-cell__bd">
-            <textarea style="color: #474747;font-size: 28rpx; height: 400rpx; background-color: #f7f7f7; padding: 20rpx; border-radius: 10rpx; box-sizing: border-box;" class="weui-textarea" value="{{ss_xx.ss_xx.nr}}" bindinput="changewbnr" placeholder="内容" placeholder-class="weui-input__placeholder" rows="3" maxlength="599"></textarea>
+            <textarea style="color: #474747;font-size: 28rpx; height: 400rpx; background-color: #f7f7f7; padding: 20rpx; border-radius: 10rpx; box-sizing: border-box;" class="weui-textarea" value="{{ss_xx.ss_xx.nr}}" bindinput="changewbnr" placeholder="内容" placeholder-class="weui-input__placeholder" rows="3" maxlength="599" always-embed="{{true}}" cursor-spacing="30" disable-default-padding="{{true}}"></textarea>
             <view aria-role="option" class="weui-textarea-counter">{{sy}}</view>
           </view>
         </view>
@@ -655,7 +655,7 @@
 
     <!-- 昵称输入 -->
     <view class="create-mask-input-box">
-      <input class="create-mask-input" maxlength="10" placeholder="请输入马甲昵称" value="{{newMaskNickname}}" bindinput="onMaskNicknameInput" />
+      <input class="create-mask-input" maxlength="10" placeholder="请输入马甲昵称" value="{{newMaskNickname}}" bindinput="onMaskNicknameInput" always-embed="{{true}}" cursor-spacing="20" />
     </view>
 
     <!-- 操作按钮 -->
