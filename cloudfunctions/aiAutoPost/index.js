@@ -139,7 +139,7 @@ function modelRequest(messages, apiKey, maxTokens = 700) {
       messages })
     const req = https.request('https://api.deepseek.com/chat/completions', {
       method: 'POST', headers: { 'Content-Type': 'application/json',
-        Authorization: `Bearer ${apiKey}`, 'Content-Length': Buffer.byteLength(body) }, timeout: 15000
+        Authorization: `Bearer ${apiKey}`, 'Content-Length': Buffer.byteLength(body) }, timeout: 25000
     }, res => {
       let data = ''
       res.on('data', chunk => {
@@ -149,7 +149,7 @@ function modelRequest(messages, apiKey, maxTokens = 700) {
       res.on('end', () => {
         if (res.statusCode !== 200) {
           console.error('[modelRequest HTTP error]', res.statusCode, data)
-          return reject(new Error('MODEL_HTTP_ERROR'))
+          return reject(new Error(`MODEL_HTTP_ERROR_${res.statusCode}`))
         }
         try {
           const completion = JSON.parse(data)
@@ -167,8 +167,9 @@ function modelRequest(messages, apiKey, maxTokens = 700) {
           }
           if (parsed && typeof parsed.text === 'string') {
             let text = parsed.text.replace(/[。]+$/, '').trim()
-            // 中英文混排中的英文字母随手全小写（如 iPad -> ipad, Switch -> switch, PS -> ps, APP -> app）
-            text = text.replace(/[a-zA-Z]+/g, match => match.toLowerCase())
+            // 中英文混排中的英文字母随手全小写（如 iPad -> ipad, Switch -> switch, PS -> ps, APP -> app），但保留常见大写颜文字
+            const KAOMOJI_UPPER_WHITELIST = new Set(['ORZ', 'QAQ', 'TAT', 'OVO', 'QWQ', 'XD', 'T_T'])
+            text = text.replace(/[a-zA-Z_]+/g, match => KAOMOJI_UPPER_WHITELIST.has(match.toUpperCase()) ? match : match.toLowerCase())
             parsed.text = text
           }
           resolve(parsed)
@@ -197,7 +198,7 @@ async function generateComment(input) {
     output => output && output.publish === true &&
       (output.qualityOk === false || !aiComment.acceptable(autoPost.cleanText(output.text),
         [...(input.existingComments || []), ...(input.recentComments || [])]
-          .map(item => ({ text: item.content })))))
+          .map(item => ({ text: item.content })), input.existingComments)))
 }
 
 async function generateReply(input) {
@@ -222,7 +223,8 @@ async function withModelRetry(invoke, invalidContent = () => false, wait = ms =>
     try { calls++; output = await invoke() } catch (error) {
       failure++
       if (failure > 2) { error.modelAttempts = calls; throw error }
-      await wait(250 * (2 ** (failure - 1)))
+      const isRateLimit = /429/.test(String(error && error.message || ''))
+      await wait((isRateLimit ? 1200 : 250) * (2 ** (failure - 1)))
       continue
     }
     if (invalidContent(output) && !generationRetry) {
@@ -281,7 +283,7 @@ exports.main = async (event = {}) => {
         } else {
           const reqId = `timer_${sid}_${autoPost.dayKey(now)}_${now}`
           const r = await autoPost.run({ db, school: targetSchool, mode: 'timer', requestId: reqId,
-            generate, checkText, now, enforceLiveSwitch: true, allowExceedDailyLimit: true, globalRoles })
+            generate, checkText, now, enforceLiveSwitch: true, allowExceedDailyLimit: false, globalRoles })
           results.push({ schoolId: sid, ...r })
         }
       }
@@ -290,7 +292,14 @@ exports.main = async (event = {}) => {
     }
   }
 
-  const school = await schoolRecord(db, requestedSchoolId)
+  let school = await schoolRecord(db, requestedSchoolId)
+  if ((!school || !['active', 'preparing'].includes(school.status)) && event.action === 'getConfig' && !isTimer) {
+    const availableSchools = await listAllSchools(db)
+    const fallbackEntry = availableSchools.find(s => s && s.status === 'active' && s.raw) || availableSchools.find(s => s && s.raw)
+    if (fallbackEntry && fallbackEntry.raw) {
+      school = fallbackEntry.raw
+    }
+  }
   if (!school || !['active', 'preparing'].includes(school.status)) return fail('SCHOOL_UNAVAILABLE')
   const currentSchoolId = autoPost.resolveSchoolId(school, requestedSchoolId)
 
@@ -383,10 +392,12 @@ exports.main = async (event = {}) => {
             success: true, actionType: 'post', status: 'published',
             roleId: run.roleId, roleName: role ? role.name : (post && post.ss_xx && post.ss_xx.username || run.roleId),
             postId: run.postId,
-            text: autoPost.cleanText(post && post.ss_xx && post.ss_xx.nr || '').slice(0, 120)
+            boardName: String((run.diagnostics && run.diagnostics.boardName) || (post && post.ss_xx && post.ss_xx.choosetitle) || ''),
+            text: autoPost.cleanText(post && post.ss_xx && post.ss_xx.nr || '').slice(0, 200)
           }
         }
-        return { success: true, actionType: 'post', status: run.status || 'skipped', reason: run.reason || 'POST_FAILED', roleId }
+        return { success: true, actionType: 'post', status: run.status || 'skipped', reason: run.reason || 'POST_FAILED',
+          ...(run.modelError ? { modelError: run.modelError } : {}), roleId }
       } catch (err) {
         console.error('[runSimulationStep post error]', err)
         return { success: true, actionType: 'post', status: 'failed', reason: err.message || 'POST_FAILED', errorDetail: err.stack || err.message, roleId }
@@ -399,9 +410,10 @@ exports.main = async (event = {}) => {
         const currentRole = roles.find(r => r.id === roleId) || roles[0]
         let chosen = null
         const targetPostId = typeof event.targetPostId === 'string' ? event.targetPostId.trim() : (typeof event.postId === 'string' ? event.postId.trim() : '')
+        const allowSelfFollowUp = Boolean(event.allowSelfFollowUp)
         if (targetPostId) {
           const directPost = await db.collection('ss').doc(targetPostId).get().then(res => res.data).catch(() => null)
-          if (directPost && directPost.aiRoleId !== currentRole.id && (Number(directPost.aiCommentCount) || 0) < 5) {
+          if (directPost && (allowSelfFollowUp || directPost.aiRoleId !== currentRole.id) && (Number(directPost.aiCommentCount) || 0) < 5) {
             chosen = directPost
           }
         }
@@ -415,7 +427,7 @@ exports.main = async (event = {}) => {
         const commentRes = await aiComment.run({
           db, school, postId: chosen._id, roleId: currentRole.id,
           requestId, actorId: actor.userId, generate: generateComment, checkText,
-          enforceLiveSwitch: true, globalRoles
+          enforceLiveSwitch: true, globalRoles, allowSelfFollowUp
         })
         if (commentRes.status === 'published' && commentRes.commentId) {
           const commentDoc = await db.collection('post_comments').doc(commentRes.commentId).get().then(res => res.data).catch(() => null)
@@ -427,7 +439,8 @@ exports.main = async (event = {}) => {
             text: commentDoc && commentDoc.content || ''
           }
         }
-        return { success: true, actionType: 'comment', status: commentRes.status, reason: commentRes.reason, roleId: currentRole.id }
+        return { success: true, actionType: 'comment', status: commentRes.status, reason: commentRes.reason,
+          ...(commentRes.modelError ? { modelError: commentRes.modelError } : {}), roleId: currentRole.id }
       } catch (err) {
         console.error('[runSimulationStep comment error]', err)
         return { success: true, actionType: 'comment', status: 'failed', reason: err.message || 'COMMENT_FAILED', errorDetail: err.stack || err.message, roleId }
@@ -438,7 +451,8 @@ exports.main = async (event = {}) => {
       if (!commentId) return { success: true, actionType: 'reply', status: 'skipped', reason: 'NO_TARGET_COMMENT' }
       try {
         const replyRes = await aiReply.run({
-          db, school, commentId, actorId: actor.userId,
+          db, school, commentId, replyRoleId: event.replyRoleId || roleId || '',
+          parentReplyId: event.parentReplyId || '', actorId: actor.userId,
           generate: generateReply, checkText, enforceLiveSwitch: true, globalRoles
         })
         if (replyRes.status === 'published' && replyRes.replyId) {
@@ -542,50 +556,6 @@ exports.main = async (event = {}) => {
       config: autoPost.publicConfig({ ...school, aiAutoPost: latestSchoolAiAutoPost }, latestGlobalRoles)
     }
   }
-  if (event.action === 'importPreset' && !isTimer) {
-    if (!actor) return fail('UNAUTHORIZED')
-    let presetData
-    try {
-      const presetModule = require('./presets/xiamen-arts.js')
-      presetData = presetModule.XIAMEN_ARTS_PRESET
-    } catch (e) {
-      return fail('PRESET_NOT_FOUND')
-    }
-    const now = Date.now()
-    const importAsGlobal = event.scope === 'global'
-    let updatedConfig
-    let latestGlobalRoles = { ...globalRoles }
-    if (importAsGlobal && presetData.roles) {
-      for (const [rId, rVal] of Object.entries(presetData.roles)) {
-        latestGlobalRoles[rId] = { ...rVal, id: rId, scope: 'global', schoolId: 'global' }
-      }
-      await db.collection(autoPost.COLLECTION).doc(autoPost.GLOBAL_ROLES_DOC_ID).set({
-        data: { recordType: 'global_roles', roles: latestGlobalRoles, updatedAt: now, updatedBy: actor.userId }
-      })
-    }
-    await db.runTransaction(async tx => {
-      const live = (await tx.collection('schools').doc(school._id).get()).data
-      if (!live || autoPost.resolveSchoolId(live) !== currentSchoolId) throw new Error('SCHOOL_CHANGED')
-      const current = live.aiAutoPost || {}
-      updatedConfig = {
-        ...current,
-        replaceDefaultRoles: true,
-        topicBias: presetData.topicBias || current.topicBias || '',
-        roles: importAsGlobal ? (current.roles || {}) : (presetData.roles || current.roles || {}),
-        materials: Array.isArray(presetData.materials) && presetData.materials.length ? presetData.materials : (current.materials || []),
-        timeline: Array.isArray(presetData.timeline) && presetData.timeline.length ? presetData.timeline : (current.timeline || [])
-      }
-      await tx.collection('schools').doc(school._id).update({ data: { aiAutoPost: updatedConfig } })
-      await tx.collection('admin_logs').add({
-        data: {
-          action: 'importAiPreset', actorId: actor.userId, actorRole: 'hq_admin', schoolId: currentSchoolId,
-          scope: importAsGlobal ? 'global' : 'school', createdAt: now, presetName: 'xiamen-arts'
-        }
-      })
-    })
-    return { success: true, status: 'imported', schoolId: currentSchoolId,
-      config: autoPost.publicConfig({ ...school, aiAutoPost: updatedConfig }, latestGlobalRoles) }
-  }
   if (event.action === 'updateConfig' && !isTimer) {
     if (typeof event.enabled !== 'boolean') return fail('INVALID_CONFIG')
     if (event.dailyPostLimit !== undefined && (!Number.isInteger(event.dailyPostLimit) ||
@@ -598,6 +568,8 @@ exports.main = async (event = {}) => {
         event.activeEndHour < 0 || event.activeEndHour > 23)) return fail('INVALID_CONFIG')
     if (event.topicBias !== undefined && (typeof event.topicBias !== 'string' || event.topicBias.length > 800))
       return fail('INVALID_CONFIG')
+    if (event.seedCorpusRatio !== undefined && (typeof event.seedCorpusRatio !== 'number' || !Number.isFinite(event.seedCorpusRatio) || event.seedCorpusRatio < 0 || event.seedCorpusRatio > 1))
+      return fail('INVALID_CONFIG')
     const now = Date.now()
     let config
     await db.runTransaction(async tx => {
@@ -608,6 +580,7 @@ exports.main = async (event = {}) => {
       if (event.dailyPostTarget !== undefined) config.dailyPostTarget = event.dailyPostTarget
       if (event.activeStartHour !== undefined) config.activeStartHour = event.activeStartHour
       if (event.activeEndHour !== undefined) config.activeEndHour = event.activeEndHour
+      if (event.seedCorpusRatio !== undefined) config.seedCorpusRatio = event.seedCorpusRatio
       const normalized = autoPost.publicConfig({ ...school, aiAutoPost: config }, globalRoles)
       if (normalized.activeStartHour > normalized.activeEndHour) throw new Error('INVALID_ACTIVE_HOURS')
       if (event.topicBias !== undefined) config.topicBias = event.topicBias.trim()
@@ -675,7 +648,7 @@ exports.main = async (event = {}) => {
   console.log('[aiAutoPost starting]', { isTimer, triggerName: event.TriggerName, action: event.action, schoolId: currentSchoolId, requestId })
   const result = await autoPost.run({ db, school, mode: isTimer ? 'timer' : 'manual', requestId,
     roleId: isTimer ? '' : event.roleId, targetBoardId: event.targetBoardId || event.boardId, actorId: actor && actor.userId,
-    generate, checkText, now, enforceLiveSwitch: true, allowExceedDailyLimit: true, globalRoles })
+    generate, checkText, now, enforceLiveSwitch: true, allowExceedDailyLimit: !isTimer, globalRoles })
   console.log('[aiAutoPost finished]', { status: result.status, reason: result.reason, postId: result.postId })
   return result
 }

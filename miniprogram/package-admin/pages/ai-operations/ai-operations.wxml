@@ -36,28 +36,9 @@
     <view class="setting-row">
       <view class="lbl-box">
         <text class="main-lbl">本校自动发帖总开关</text>
-        <text class="sub-lbl">关闭后该校暂停自动发帖与自运营互动</text>
+        <text class="sub-lbl">开启后每天 9:00～23:00 自动发帖 16～20 篇并自然互动</text>
       </view>
       <switch checked="{{aiPostEnabled}}" bindchange="onAiPostEnabledChange" color="#2458a6" />
-    </view>
-
-    <view class="input-grid">
-      <view class="grid-item">
-        <text class="grid-lbl">每日发帖上限</text>
-        <input class="num-input" type="number" value="{{aiPostDailyLimit}}" bindinput="onAiPostDailyLimitInput" placeholder="0～100" />
-      </view>
-      <view class="grid-item">
-        <text class="grid-lbl">每日建议目标</text>
-        <input class="num-input" type="number" value="{{aiPostDailyTarget}}" bindinput="onAiPostDailyTargetInput" placeholder="0～100" />
-      </view>
-      <view class="grid-item">
-        <text class="grid-lbl">活跃开始(时)</text>
-        <input class="num-input" type="number" value="{{aiActiveStartHour}}" bindinput="onAiActiveStartHourInput" placeholder="0～23" />
-      </view>
-      <view class="grid-item">
-        <text class="grid-lbl">活跃结束(时)</text>
-        <input class="num-input" type="number" value="{{aiActiveEndHour}}" bindinput="onAiActiveEndHourInput" placeholder="0～23" />
-      </view>
     </view>
 
     <view class="field-item">
@@ -207,8 +188,6 @@
       </view>
     </view>
 
-    <button class="btn-preset" disabled="{{aiPostBusy || aiCommunityBusy}}" bindtap="importXiamenArtsPreset">一键导入 10 个预置 AI 角色与校园素材</button>
-
     <view class="context-toggle-row" bindtap="toggleAiContext">
       <text class="context-toggle-title">本校校园素材与年度节点库 ({{aiMaterials.length + aiTimeline.length}}项)</text>
       <text class="toggle-icon">{{aiContextExpanded ? '▲ 收起' : '▼ 展开管理'}}</text>
@@ -236,6 +215,15 @@
     <view class="card-title">全员交织演练 ({{selectedSchoolName || selectedSchoolId}} · 真机端测试)</view>
     <view class="warn-tip">提示：点击后将陆续唤醒角色在当前选中院校广场真实发布帖子，并自动安排其他角色前去串门、评论与原作者回复。</view>
     <button class="btn-run" type="primary" loading="{{aiCommunityBusy}}" disabled="{{aiCommunityBusy}}" bindtap="runAiCommunityCycle">立即启动一键演练</button>
+    <button class="btn-copy-logs" hover-class="btn-copy-hover" disabled="{{!simulationLogs || !simulationLogs.length}}" bindtap="copySimulationLogs">{{copyLogsBtnText || (simulationLogs && simulationLogs.length ? '一键复制演练内容（已生成 ' + simulationLogs.length + ' 条）' : '一键复制演练内容（演练后可复制）')}}</button>
+
+    <view wx:if="{{showCopyFallbackBox && copyExportText}}" class="copy-fallback-box">
+      <view class="copy-fallback-head">
+        <text class="copy-fallback-title">演练纯文本（长按下方文字可全选复制）</text>
+        <text class="copy-fallback-close" bindtap="closeCopyFallbackBox">收起</text>
+      </view>
+      <textarea class="copy-fallback-textarea" value="{{copyExportText}}" maxlength="-1" auto-height="{{false}}" />
+    </view>
 
     <view wx:if="{{simulationLogs && simulationLogs.length}}" class="simulation-stream-box">
       <view class="stream-header">实时演练动态流 ({{simulationProgressText}})</view>

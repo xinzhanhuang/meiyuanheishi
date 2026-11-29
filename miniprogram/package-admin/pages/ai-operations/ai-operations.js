@@ -46,11 +46,18 @@ function withSchoolParam(ctx, payload = {}) {
   const schoolId = ctx && ctx.data && typeof ctx.data.selectedSchoolId === 'string'
     ? ctx.data.selectedSchoolId.trim()
     : ''
-  if (schoolId && schoolId !== 'tjarts') {
+  if (schoolId) {
     return { schoolId, ...payload }
   }
   return { ...payload }
 }
+
+const FIXED_AI_SCHEDULE = Object.freeze({
+  dailyPostTarget: 16,
+  dailyPostLimit: 20,
+  activeStartHour: 9,
+  activeEndHour: 23
+})
 
 function applyConfigToState(ctx, config = {}, extra = {}) {
   const allRoles = Array.isArray(config.roles)
@@ -61,10 +68,6 @@ function applyConfigToState(ctx, config = {}, extra = {}) {
   ctx.setData({
     ...extra,
     aiPostEnabled: !!config.enabled,
-    aiPostDailyLimit: Number.isInteger(config.dailyPostLimit) ? config.dailyPostLimit : 8,
-    aiPostDailyTarget: Number.isInteger(config.dailyPostTarget) ? config.dailyPostTarget : 5,
-    aiActiveStartHour: Number.isInteger(config.activeStartHour) ? config.activeStartHour : 9,
-    aiActiveEndHour: Number.isInteger(config.activeEndHour) ? config.activeEndHour : 23,
     aiTopicBias: config.topicBias || '',
     aiMaterials: Array.isArray(config.materials) ? config.materials : [],
     aiTimeline: Array.isArray(config.timeline) ? config.timeline : [],
@@ -90,16 +93,12 @@ Page({
   data: {
     isHq: false,
     loading: true,
-    selectedSchoolId: 'tjarts',
+    selectedSchoolId: '',
     selectedSchoolName: '',
     schoolList: [],
     aiPostLoading: false,
     aiPostBusy: false,
     aiPostEnabled: false,
-    aiPostDailyLimit: 8,
-    aiPostDailyTarget: 5,
-    aiActiveStartHour: 9,
-    aiActiveEndHour: 23,
     aiTopicBias: '',
     aiMaterials: [],
     aiTimeline: [],
@@ -179,7 +178,13 @@ Page({
   async loadAiPostConfig() {
     if (!this.data.isHq || typeof adminService.aiAutoPost !== 'function') return
     this.setData({ aiPostLoading: true })
-    const schoolId = (this.data && this.data.selectedSchoolId) || 'tjarts'
+    const appInst = typeof getApp === 'function' ? getApp() : null
+    const schoolId = (this.data && this.data.selectedSchoolId)
+      || (appInst && typeof appInst.getCurrentSchoolId === 'function' ? appInst.getCurrentSchoolId() : '')
+      || ''
+    if (schoolId && !this.data.selectedSchoolId) {
+      this.setData({ selectedSchoolId: schoolId })
+    }
     try {
       const reqData = withSchoolParam(this)
       const res = await adminService.aiAutoPost(
@@ -205,10 +210,6 @@ Page({
   },
 
   onAiPostEnabledChange(e) { this.setData({ aiPostEnabled: !!e.detail.value }) },
-  onAiPostDailyLimitInput(e) { this.setData({ aiPostDailyLimit: e.detail.value }) },
-  onAiPostDailyTargetInput(e) { this.setData({ aiPostDailyTarget: e.detail.value }) },
-  onAiActiveStartHourInput(e) { this.setData({ aiActiveStartHour: e.detail.value }) },
-  onAiActiveEndHourInput(e) { this.setData({ aiActiveEndHour: e.detail.value }) },
   onAiTopicBiasInput(e) { this.setData({ aiTopicBias: e.detail.value }) },
   toggleAiContext() { this.setData({ aiContextExpanded: !this.data.aiContextExpanded }) },
   toggleRoleList() { this.setData({ roleListExpanded: !this.data.roleListExpanded }) },
@@ -390,22 +391,15 @@ Page({
 
   async saveAiPostConfig() {
     if (!this.data.isHq || this.data.aiPostBusy) return
-    const dailyPostLimit = Number(this.data.aiPostDailyLimit)
-    const dailyPostTarget = Number(this.data.aiPostDailyTarget)
-    const activeStartHour = Number(this.data.aiActiveStartHour)
-    const activeEndHour = Number(this.data.aiActiveEndHour)
-    if (!Number.isInteger(dailyPostLimit) || dailyPostLimit < 0 || dailyPostLimit > 100) {
-      return wx.showToast({ title: '上限需在 0～100 之间', icon: 'none' })
-    }
-    const schoolId = (this.data && this.data.selectedSchoolId) || 'tjarts'
+    const schoolId = (this.data && this.data.selectedSchoolId) || ''
     this.setData({ aiPostBusy: true })
     try {
       await adminService.aiAutoPost('updateConfig', withSchoolParam(this, {
         enabled: !!this.data.aiPostEnabled,
-        dailyPostLimit,
-        dailyPostTarget,
-        activeStartHour,
-        activeEndHour,
+        dailyPostLimit: FIXED_AI_SCHEDULE.dailyPostLimit,
+        dailyPostTarget: FIXED_AI_SCHEDULE.dailyPostTarget,
+        activeStartHour: FIXED_AI_SCHEDULE.activeStartHour,
+        activeEndHour: FIXED_AI_SCHEDULE.activeEndHour,
         topicBias: this.data.aiTopicBias || ''
       }))
       const nextSchools = (this.data && Array.isArray(this.data.schoolList) ? this.data.schoolList : []).map(s =>
@@ -491,37 +485,6 @@ Page({
     }
   },
 
-  async importXiamenArtsPreset() {
-    if (!this.data.isHq || this.data.aiPostBusy || this.data.aiCommunityBusy) return
-    const modalRes = await new Promise(resolve => {
-      wx.showModal({
-        title: '载入 10 个预置 AI 角色',
-        content: '是否将 10 个核心角色设为「全平台通用」（所有院校自动共享），同时为当前学校载入校园素材与校历？',
-        confirmText: '全校通用',
-        cancelText: '仅当前校',
-        success: res => resolve(res)
-      })
-    })
-    if (!modalRes || (!modalRes.confirm && !modalRes.cancel)) return
-    const scope = modalRes.confirm ? 'global' : 'school'
-    const schoolId = (this.data && this.data.selectedSchoolId) || 'tjarts'
-    this.setData({ aiPostBusy: true })
-    try {
-      const res = await adminService.aiAutoPost('importPreset', {
-        schoolId,
-        scope,
-        presetName: 'xiamen-arts'
-      })
-      if (!res.success) throw new Error(res.reason || '载入失败')
-      wx.showToast({ title: '载入成功', icon: 'success' })
-      await this.loadAiPostConfig()
-    } catch (error) {
-      this.setData({ aiPostResult: `载入失败：${error.message || '请重试'}` })
-    } finally {
-      this.setData({ aiPostBusy: false })
-    }
-  },
-
   async runAiCommunityCycle() {
     if (!this.data.isHq) return
     if (this.data.aiCommunityBusy) {
@@ -593,7 +556,7 @@ Page({
       const configRes = await adminService.aiAutoPost('getConfig', { schoolId })
       const activeRoles = (configRes.config && configRes.config.roles || []).filter(r => r.enabled !== false)
       if (!activeRoles.length) {
-        throw new Error('当前无可用的 AI 角色，请先载入预置或添加角色')
+        throw new Error('当前无可用的 AI 角色，请先在数据库配置或添加角色')
       }
 
       const steps = []
@@ -603,27 +566,103 @@ Page({
       let commentCount = 0
       let replyCount = 0
 
-      for (let i = 0; i < roleList.length; i++) {
-        steps.push({ actionType: 'post', roleId: roleList[i].id, roleName: roleList[i].name })
-        if (i >= 1) {
-          const commenter = roleList[(i + 1) % roleList.length]
-          steps.push({ actionType: 'comment', roleId: commenter.id, roleName: commenter.name })
+      if (roleList.length <= 2) {
+        for (let i = 0; i < roleList.length; i++) {
+          steps.push({ actionType: 'post', roleId: roleList[i].id, roleName: roleList[i].name })
+          if (i >= 1) {
+            const commenter = roleList[(i + 1) % roleList.length]
+            steps.push({ actionType: 'comment', roleId: commenter.id, roleName: commenter.name })
+            steps.push({ actionType: 'reply' })
+          }
+        }
+        if (roleList.length >= 2) {
+          steps.push({ actionType: 'comment', roleId: roleList[0].id, roleName: roleList[0].name })
           steps.push({ actionType: 'reply' })
         }
-      }
-      if (roleList.length >= 2) {
-        steps.push({ actionType: 'comment', roleId: roleList[0].id, roleName: roleList[0].name })
-        steps.push({ actionType: 'reply' })
+      } else {
+        const countWeights = [1, 2, 2, 3, 3, 4]
+        // 当在岗角色扩充到 20~30 人时，每轮演练随机抽取最多 10 名作者发帖（防步数过多耗时太久），评论者仍从全员池按 commentWeight 加权抽取
+        const shuffledAuthors = [...roleList]
+        for (let k = shuffledAuthors.length - 1; k > 0; k--) {
+          const j = Math.floor(Math.random() * (k + 1))
+          const tmp = shuffledAuthors[k]
+          shuffledAuthors[k] = shuffledAuthors[j]
+          shuffledAuthors[j] = tmp
+        }
+        const selectedAuthors = shuffledAuthors.slice(0, Math.min(shuffledAuthors.length, 10))
+        for (let i = 0; i < selectedAuthors.length; i++) {
+          const author = selectedAuthors[i]
+          steps.push({ actionType: 'post', roleId: author.id, roleName: author.name })
+          const rawOthers = roleList.filter(r => r.id !== author.id)
+          const plannedComments = Math.min(
+            rawOthers.length,
+            countWeights[Math.floor(Math.random() * countWeights.length)]
+          )
+          // 按 commentWeight 加权无放回抽取评论者，让高评论权重常驻角色（如活地图/吃瓜史官/嘴替）自然更常出现在评论区
+          const remainingPool = [...rawOthers]
+          const selectedCommenters = []
+          while (selectedCommenters.length < plannedComments && remainingPool.length > 0) {
+            const totalW = remainingPool.reduce((sum, r) => sum + (Number(r.commentWeight) > 0 ? Number(r.commentWeight) : 1), 0)
+            let pick = Math.random() * totalW
+            let pickedIdx = 0
+            for (let idx = 0; idx < remainingPool.length; idx++) {
+              pick -= (Number(remainingPool[idx].commentWeight) > 0 ? Number(remainingPool[idx].commentWeight) : 1)
+              if (pick <= 0) { pickedIdx = idx; break }
+            }
+            selectedCommenters.push(remainingPool.splice(pickedIdx, 1)[0])
+          }
+          for (let cIdx = 0; cIdx < selectedCommenters.length; cIdx++) {
+            const commenter = selectedCommenters[cIdx]
+            // 选择性回复：约 65% 的评论触发二级回复，35% 自然留白不回
+            const willReply = Math.random() < 0.65
+            steps.push({ actionType: 'comment', roleId: commenter.id, roleName: commenter.name, expectReply: willReply })
+            if (willReply) {
+              // 60% 概率楼主本人回复，40% 概率其他 AI 网友楼中楼接话/互怼
+              const isAuthorReply = Math.random() < 0.60
+              let replyRole = author
+              if (!isAuthorReply) {
+                const peerPool = rawOthers.filter(r => r.id !== commenter.id)
+                if (peerPool.length > 0) {
+                  replyRole = peerPool[Math.floor(Math.random() * peerPool.length)]
+                }
+              }
+              // 约 30% 概率触发楼中楼第 2 回合来回拉扯（1 楼评论者针对刚才的回复再追回一句）
+              const willSecondRound = Math.random() < 0.30
+              steps.push({
+                actionType: 'reply',
+                replyRoleId: replyRole.id,
+                roleName: replyRole.name,
+                isPeerReply: replyRole.id !== author.id,
+                expectSecondRound: willSecondRound
+              })
+              if (willSecondRound) {
+                steps.push({
+                  actionType: 'reply',
+                  replyRoleId: commenter.id,
+                  roleName: commenter.name,
+                  isPeerReply: commenter.id !== author.id,
+                  isSecondRound: true
+                })
+              }
+            }
+          }
+        }
       }
 
       const totalSteps = steps.length
       const currentLogs = []
       let lastPublishedPostId = ''
+      let lastRound1Target = null
 
       for (let stepIndex = 0; stepIndex < steps.length; stepIndex++) {
         const item = steps[stepIndex]
+        const progressLabel = item.actionType === 'post'
+          ? `${item.roleName} 发帖中`
+          : item.actionType === 'comment'
+            ? (item.allowSelfFollowUp ? `${item.roleName} 1楼自评补充` : `${item.roleName} 选帖评论`)
+            : (item.isSecondRound ? `${item.roleName} 楼中楼追回` : (item.isPeerReply ? `${item.roleName} 楼中楼接话` : `${item.roleName || '原作者'}回复`))
         this.setData({
-          simulationProgressText: `${stepIndex + 1}/${totalSteps}：${item.actionType === 'post' ? `${item.roleName} 发帖中` : item.actionType === 'comment' ? `${item.roleName} 选帖评论` : '原作者回复'}...`,
+          simulationProgressText: `${stepIndex + 1}/${totalSteps}：${progressLabel}...`,
           aiCommunitySummary: `全员交织演练进行中 (${stepIndex + 1}/${totalSteps})...`
         })
 
@@ -633,9 +672,19 @@ Page({
         } else if (item.actionType === 'comment') {
           callParams.roleId = item.roleId
           if (lastPublishedPostId) callParams.targetPostId = lastPublishedPostId
+          if (item.allowSelfFollowUp) callParams.allowSelfFollowUp = true
         } else if (item.actionType === 'reply') {
-          if (!pendingCommentIds.length) continue
-          callParams.commentId = pendingCommentIds.shift()
+          if (item.isSecondRound) {
+            if (!lastRound1Target || !lastRound1Target.commentId || !lastRound1Target.replyId) continue
+            callParams.commentId = lastRound1Target.commentId
+            callParams.parentReplyId = lastRound1Target.replyId
+            if (item.replyRoleId) callParams.replyRoleId = item.replyRoleId
+            lastRound1Target = null
+          } else {
+            if (!pendingCommentIds.length) continue
+            callParams.commentId = pendingCommentIds.shift()
+            if (item.replyRoleId) callParams.replyRoleId = item.replyRoleId
+          }
         }
 
         try {
@@ -647,14 +696,22 @@ Page({
               type: res.actionType,
               roleName: res.roleName || item.roleName || 'AI角色',
               targetRoleName: res.targetRoleName || '',
+              boardName: res.boardName || '',
               text: res.text || '',
               postId: res.postId || ''
             }
             if (res.actionType === 'post') postCount++
             else if (res.actionType === 'comment') {
               commentCount++
-              if (res.commentId) pendingCommentIds.push(res.commentId)
-            } else if (res.actionType === 'reply') replyCount++
+              if (res.commentId && item.expectReply !== false) pendingCommentIds.push(res.commentId)
+            } else if (res.actionType === 'reply') {
+              replyCount++
+              if (item.expectSecondRound && res.replyId && callParams.commentId) {
+                lastRound1Target = { commentId: callParams.commentId, replyId: res.replyId }
+              } else {
+                lastRound1Target = null
+              }
+            }
 
             currentLogs.push(logEntry)
             this.setData({
@@ -664,11 +721,12 @@ Page({
           } else {
             const reasonKey = (res && (res.reason || res.status)) || '未知原因'
             const reasonText = AI_CYCLE_REASONS[reasonKey] || reasonKey
+            const detailSuffix = res && res.modelError ? ` (${res.modelError})` : ''
             currentLogs.push({
               id: `log_${Date.now()}_${stepIndex}`,
               type: 'fail',
               roleName: item.roleName || 'AI角色',
-              text: `[${item.actionType === 'post' ? '发帖' : item.actionType === 'comment' ? '评论' : '回复'}未发布] ${reasonText}`,
+              text: `[${item.actionType === 'post' ? '发帖' : item.actionType === 'comment' ? '评论' : '回复'}未发布] ${reasonText}${detailSuffix}`,
               postId: ''
             })
             this.setData({
@@ -689,7 +747,7 @@ Page({
             simulationScrollTop: currentLogs.length * 80
           })
         }
-        await new Promise(resolve => setTimeout(resolve, 300))
+        await new Promise(resolve => setTimeout(resolve, 600))
       }
 
       this.setData({
@@ -706,6 +764,68 @@ Page({
     } finally {
       this.setData({ aiCommunityBusy: false })
     }
+  },
+
+  copySimulationLogs() {
+    const logs = (this.data && Array.isArray(this.data.simulationLogs)) ? this.data.simulationLogs : []
+    if (!logs.length) {
+      wx.showToast({ title: '暂无可复制的演练记录', icon: 'none' })
+      return
+    }
+    const schoolLabel = (this.data && (this.data.selectedSchoolName || this.data.selectedSchoolId)) || '当前学校'
+    const posts = logs.filter(item => item && item.type === 'post')
+    const comments = logs.filter(item => item && item.type === 'comment')
+    const replies = logs.filter(item => item && item.type === 'reply')
+    const fails = logs.filter(item => item && item.type === 'fail')
+
+    const lines = [
+      `【AI 演练内容汇总｜${schoolLabel}｜帖:${posts.length} 评:${comments.length} 回:${replies.length} 提示:${fails.length}】`,
+      ''
+    ]
+    let postSeq = 0
+    for (const item of logs) {
+      if (!item || item.type === 'fail') continue
+      if (item.type === 'post') {
+        postSeq += 1
+        const boardTag = item.boardName ? `｜${item.boardName}` : ''
+        if (postSeq > 1) lines.push('')
+        lines.push(`${postSeq}. [发帖${boardTag}] ${item.roleName}：${item.text}`)
+      } else if (item.type === 'comment') {
+        const target = item.targetRoleName ? `（评 ${item.targetRoleName}）` : ''
+        lines.push(`   - [评论] ${item.roleName}${target}：${item.text}`)
+      } else if (item.type === 'reply') {
+        lines.push(`     ↳ [回复] ${item.roleName}：${item.text}`)
+      }
+    }
+    if (fails.length) {
+      lines.push('')
+      lines.push('【未发布/异常提示】')
+      for (const f of fails) {
+        lines.push(`- ${f.roleName}：${f.text}`)
+      }
+    }
+    const reportText = lines.join('\n').trim()
+    this.setData({ copyExportText: reportText })
+    wx.setClipboardData({
+      data: reportText,
+      success: () => {
+        this.setData({ copyLogsBtnText: `✓ 已复制（${reportText.length} 字）`, showCopyFallbackBox: false })
+        wx.showToast({ title: '已复制演练内容', icon: 'success' })
+        setTimeout(() => {
+          this.setData({ copyLogsBtnText: '' })
+        }, 2000)
+      },
+      fail: (err) => {
+        const msg = (err && err.errMsg) || '剪贴板写入被拒绝'
+        this.setData({ showCopyFallbackBox: true, copyLogsBtnText: '已展开纯文本（请长按全选复制）' })
+        wx.showToast({ title: '已展开文本框，长按可全选复制', icon: 'none', duration: 2500 })
+        console.warn('[copySimulationLogs clipboard fail]', msg)
+      }
+    })
+  },
+
+  closeCopyFallbackBox() {
+    this.setData({ showCopyFallbackBox: false, copyLogsBtnText: '' })
   },
 
   viewAiCommentPost(e) {

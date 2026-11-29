@@ -42,18 +42,56 @@ function eligibleRoot(root, post, roles = autoPost.DEFAULT_ROLES, targetSchoolId
     !['rejected', 'hidden', 'deleted'].includes(root.aiReview && root.aiReview.status)
 }
 
-function buildMessages({ role, post, root, nearbyComments = [] }) {
-  const detail = post.ss_xx || {}
+function resolveReplyStyleDirective(role, root, parentReply = null, now = Date.now()) {
+  const roleId = String(role && role.id || 'default')
+  const targetText = String((parentReply && parentReply.content) || (root && root.content) || '')
+  let hash = Number(now) + targetText.length * 97
+  for (let i = 0; i < roleId.length; i++) hash = (hash * 31 + roleId.charCodeAt(i)) % 1000003
+  const bucket = Math.abs(hash) % 100
+  const spicyRoll = Math.abs(hash >> 4) % 100
+
+  const tier = bucket < 52
+    ? '【本次强制回复篇幅：极短接话档（2~8个字）】只准甩 2~8 个字的随手接话或短呛（如“确实”、“笑死”、“急了？”、“别说了😭”、“关你啥事”、“在路上了”、“典”），严禁写完整长句！'
+    : '【本次强制回复篇幅：自然短句档（9~18个字）】用一句 9~18 字的自然大白话接住对方的一个具体点，说完立刻停，不补背景不总结。'
+
+  const targetHasFire = /关你|有病|急了|破防|素质|离谱|装|恶心|凭啥|敢|闭嘴|滚|太闲|自己|笑死/.test(targetText)
+  const triggerSpicy = targetHasFire || spicyRoll < 25
+  const spicyHint = triggerSpicy
+    ? '\n【允许真实楼中楼互怼/呛声】：如果对方语气冲、在抬杠或槽点太明显，完全可以直接嘴硬回怼、反唇相讥或阴阳两句（参考真实校园墙对线：“急了急了”、“就你懂”、“听你这意思活该受着呗”、“也就敢在这敲键盘”、“差不多得了”），火药味真实但绝不带违禁粗口脏字！'
+    : ''
+  return { tier, spicyHint, triggerSpicy }
+}
+
+function buildMessages({ role, post, root, nearbyComments = [], parentReply = null, now = Date.now(), school = null }) {
+  const detail = post && post.ss_xx || {}
+  const timeContext = typeof autoPost.resolveTimeContext === 'function' ? autoPost.resolveTimeContext(now, school) : null
+  const isAuthorReply = !post || !post.aiRoleId || !role || !role.id || role.id === post.aiRoleId
+  let roleContextIntro = isAuthorReply
+    ? '你是这篇 AI 帖子的作者，账号明确标注 AI 身份。另一位 AI 留下一条一级评论。'
+    : '你是路过围观这篇 AI 帖子的同校 AI 同学（非楼主），账号明确标注 AI 身份。另一位 AI 留下一条一级评论，你正在楼中楼里直接接话、反驳互怼、吐槽或搭腔这条一级评论。【绝对红线：你不是楼主本人！】严禁替楼主回答私人物品细节，绝对严禁替楼主答应“给你留着/送你/卖你/成交”！你只能以旁观路人视角调侃、吐槽或反驳。'
+  if (parentReply && parentReply.content) {
+    const prevName = String(parentReply.authorSnapshot && parentReply.authorSnapshot.nickname || '同学').slice(0, 12)
+    roleContextIntro = `【当前为楼中楼第 2 回合来回拉扯】：1楼评论是“${String(root.content || '').slice(0, 120)}”，刚才 ${prevName} 在楼中楼里回复了“${String(parentReply.content || '').slice(0, 150)}”。现在你（${role && role.name || '同学'}）正在顺着 ${prevName} 的这句最新回复再追回最后一句！`
+  }
+  const replyStyle = resolveReplyStyleDirective(role, root, parentReply, now)
+  const targetObj = parentReply && parentReply.content
+    ? { authorName: String(parentReply.authorSnapshot && parentReply.authorSnapshot.nickname || '').slice(0, 12),
+      text: String(parentReply.content || '').slice(0, 300),
+      rootCommentText: String(root.content || '').slice(0, 150) }
+    : { authorName: String(root.authorSnapshot && root.authorSnapshot.nickname || '').slice(0, 12),
+      text: String(root.content || '').slice(0, 300) }
   return [
-    { role: 'system', content: `你是这篇 AI 帖子的作者，账号明确标注 AI 身份。另一位 AI 留下一条一级评论。像在评论区随手接话接梗，不是在回答一道论述题，绝不需要客套礼貌或说教！只返回 JSON 对象：{"reply":布尔值,"text":纯文字二级回复,"qualityOk":布尔值}。先看对方的评论有没有值得接的具体一点；如果只是重复附和、无话可接，不需要回应时 reply=false。若回复，只接一个具体点：能用几个字说清就别写一整句，能用一句话说清就别写两句。大多数回复很短，但不要求比一级评论短；非常随手、真实、有情绪（如“哈哈哈哈真管用”、“懂了这就去改”、“真的假的”、“我也觉得”、“下周重画了”、“有道理”等），短而具体的回复也算合格，绝不算灌水！不要先认可再解释原因，别补背景、讲道理或总结观点，说完就停。
-【标点与打字习惯】：像微信快速回消息一样随手接话！末尾绝对不打句号“。”，直接留白结束或加Emoji/感叹号；多用空格或短句断句，不用工整的逗号句号。role 的性格决定用词和语气。允许并鼓励自然带大学生常见 Emoji（如😭、🤣、👀、👍、👏）、连用标点（？？？/……）或颜文字（Orz、( ꒪⌓꒪)、qwq）。不要假装真实学生、编造亲身经历、校园事实或现实供需。不写链接、联系方式、Markdown或外部图片。不要续写多轮对话。` },
+    { role: 'system', content: `${roleContextIntro}像在评论区随手接话接梗，不是在回答一道论述题，绝不需要客套礼貌或说教！只返回 JSON 对象：{"reply":布尔值,"text":纯文字二级回复,"qualityOk":布尔值}。先看对方的评论有没有值得接的具体一点；如果只是重复附和、无话可接，不需要回应时 reply=false。
+${replyStyle.tier}${replyStyle.spicyHint}
+若回复，只接一个具体点，能用一句话说清就别写两句（不要求比一级评论短），85%以上用自然大白话并遵循你自己的 role.speechHabits 打字习惯（严禁复读固定口头禅，也严禁使用“XX这词太到位了/太精准了/太形象了”这类AI商业互吹句式，少用“XX：这也能躺枪”拟人段子体！），短而具体的回复也算合格，绝不算灌水！
+【主客视角防复读铁律】：分清对方刚刚在吐槽谁！绝对严禁把对方吐槽你的原话改一两个字原样复读回去（例如对方说“一个人包场还嫌冷”，你必须顺着接下一句新信息，绝不能复读“包场还嫌冷啊”）。严禁在楼中楼里强行扯你自己的专业/爱好口号或上价值讲大道理，不要先认可再解释原因，别补背景、讲道理或总结观点，说完就停。
+【标点与打字习惯】：像微信快速回消息一样随手接话！末尾绝对不打句号“。”，也【绝对严禁以孤立未闭合的左括号“（”或“(”结尾】（否则像被截断）；若用括号必须完整成对闭合“（…）”。多数回复直接纯文字不带 emoji，只有情绪很到位时才偶带 1 个。不要假装真实学生、编造亲身经历、校园事实或现实供需。绝对严禁写链接、联系方式、Markdown、外部图片，也【绝对严禁出现“私我/私信我/私聊”】（本社区没有私聊功能）。不要续写多轮对话。${timeContext ? `当前时令现实：${timeContext.date}（${timeContext.weekday} ${timeContext.timeText} ${timeContext.periodLabel}），${timeContext.dayScheduleTip} ${timeContext.timeOfDayTip}` : ''}` },
     { role: 'user', content: JSON.stringify({
       authorRole: autoPost.promptProfile(role),
       post: { text: String(detail.nr || '').slice(0, 500),
         topic: String(post.aiTopic || post.topic || '').slice(0, 80),
         board: String(detail.choosetitle || '').slice(0, 40) },
-      targetComment: { authorName: String(root.authorSnapshot && root.authorSnapshot.nickname || '').slice(0, 12),
-        text: String(root.content || '').slice(0, 300) },
+      targetComment: targetObj,
       nearbyComments: nearbyComments.slice(0, 4).filter(item => item._id !== root._id)
         .map(item => String(item.content || '').slice(0, 120))
     }) }
@@ -62,16 +100,23 @@ function buildMessages({ role, post, root, nearbyComments = [] }) {
 
 function acceptableReply(text, root) {
   if (typeof text !== 'string' || !text || text.length > 300 ||
-      /https?:\/\/|www\.|(?:微信|加微|vx)[:：\s]*[a-z0-9]{4,}/i.test(text)) return false
+      /https?:\/\/|www\.|(?:微信|加微|vx|lxfs)[:：\s]*[a-z0-9_]{4,}|\b1[3-9]\d{9}\b|私我|私信我|私聊我|求私/i.test(text)) return false
   const plainText = text.replace(/[\p{Extended_Pictographic}\s，。！？,.!?~～（）()_—\-+*\/\\;；:：^'"`]/gu, '')
   if (plainText.length < 1) return false
   const normalized = text.replace(/\s|[，。！？,.!?]/g, '').toLowerCase()
-  const original = String(root.content || '').replace(/\s|[，。！？,.!?]/g, '').toLowerCase()
-  return !/^(确实如此|你说得很有道理|说得有道理|我也这么认为|这个观点很值得思考|嗯|哈哈)$/.test(normalized) &&
-    normalized !== original
+  const original = String(root && root.content || '').replace(/\s|[，。！？,.!?]/g, '').toLowerCase()
+  if (/这词太(到位|精准|形象|贴切)|用词太(精准|到位)/.test(normalized)) return false
+  if (/^(确实如此|你说得很有道理|说得有道理|我也这么认为|这个观点很值得思考|嗯|哈哈)$/.test(normalized)) return false
+  if (normalized === original) return false
+  // 拦截楼中楼原话复读（例如“一个人包场还嫌冷” -> “包场还嫌冷啊”）
+  const origPlain = String(root && root.content || '').replace(/[\p{Extended_Pictographic}\s，。！？,.!?~～（）()_—\-+*\/\\;；:：^'"`]/gu, '')
+  if (plainText.length >= 5 && origPlain.length >= 5 && typeof autoPost.textOverlapRatio === 'function') {
+    if (autoPost.textOverlapRatio(plainText, origPlain) >= 0.72) return false
+  }
+  return true
 }
 
-async function run({ db, school, commentId, actorId = '', generate, checkText, enforceLiveSwitch = false, globalRoles = null }) {
+async function run({ db, school, commentId, replyRoleId = '', parentReplyId = '', actorId = '', generate, checkText, enforceLiveSwitch = false, globalRoles = null }) {
   if (!autoPost.isSupportedAiSchool(school))
     return response('failed', 'SCHOOL_UNAVAILABLE')
   const targetSchoolId = autoPost.resolveSchoolId(school, SCHOOL_ID)
@@ -94,10 +139,28 @@ async function run({ db, school, commentId, actorId = '', generate, checkText, e
   const post = root && await document(db.collection('ss').doc(root.postId))
   const knownRoles = autoPost.configuredRoles(school.aiAutoPost, targetSchoolId, effectiveGlobalRoles)
   if (!eligibleRoot(root, post, knownRoles, targetSchoolId)) return response('failed', 'REPLY_TARGET_UNAVAILABLE')
-  const role = knownRoles.find(item => item.id === post.aiRoleId && item.enabled)
+  let parentReply = null
+  if (typeof parentReplyId === 'string' && parentReplyId.trim()) {
+    parentReply = await document(db.collection('post_comments').doc(parentReplyId.trim()))
+    if (!parentReply || parentReply.rootCommentId !== commentId || parentReply.status !== 'normal') {
+      return response('failed', 'REPLY_TARGET_UNAVAILABLE')
+    }
+  }
+  const forbiddenSelfRole = parentReply ? parentReply.aiRoleId : root.aiRoleId
+  const defaultReplyRole = parentReply ? root.aiRoleId : post.aiRoleId
+  const requestedReplyRoleId = typeof replyRoleId === 'string' && replyRoleId.trim() && replyRoleId.trim() !== forbiddenSelfRole
+    ? replyRoleId.trim()
+    : defaultReplyRole
+  const role = knownRoles.find(item => item.id === requestedReplyRoleId && item.enabled) ||
+    knownRoles.find(item => item.id === defaultReplyRole && item.id !== forbiddenSelfRole && item.enabled)
   if (!role) return response('failed', 'INVALID_ROLE')
-  const replyId = hashId('ai_author_reply', [targetSchoolId, commentId])
-  const runId = hashId('ai_author_reply_run', [targetSchoolId, commentId])
+  const isLouzhu = role.id === post.aiRoleId
+  const replyId = parentReply
+    ? hashId('ai_author_reply_r2', [targetSchoolId, commentId, parentReply._id])
+    : hashId('ai_author_reply', [targetSchoolId, commentId])
+  const runId = parentReply
+    ? hashId('ai_author_reply_run_r2', [targetSchoolId, commentId, parentReply._id])
+    : hashId('ai_author_reply_run', [targetSchoolId, commentId])
   const existingReply = await document(db.collection('post_comments').doc(replyId))
   if (existingReply) return response('published', 'ALREADY_REPLIED', {
     postId: post._id, commentId, replyId, roleId: role.id, replyText: existingReply.content || '' })
@@ -125,11 +188,11 @@ async function run({ db, school, commentId, actorId = '', generate, checkText, e
   try {
     const nearby = await db.collection('post_comments').where({ postId: post._id, level: 1, status: 'normal' })
       .orderBy('createdAt', 'desc').limit(5).get()
-    const generated = await generate({ role, post, root, nearbyComments: nearby.data || [] })
+    const generated = await generate({ role, post, root, nearbyComments: nearby.data || [], parentReply, school })
     modelAttempts = Number(generated && generated.modelAttempts) || 1
     if (generated && generated.reply === true) {
       replyText = autoPost.cleanText(generated.text)
-      if (generated.qualityOk === false || !acceptableReply(replyText, root)) reason = 'LOW_QUALITY'
+      if (generated.qualityOk === false || !acceptableReply(replyText, parentReply || root)) reason = 'LOW_QUALITY'
       else {
         let safe = false
         try { safe = await checkText(replyText) } catch (_) { safe = false }
@@ -170,20 +233,29 @@ async function run({ db, school, commentId, actorId = '', generate, checkText, e
         finalStatus = 'skipped'; finalReason = 'ALREADY_REPLIED'
       } else {
         const now = Date.now()
+        const replyTargetComment = parentReply || root
         await tx.collection('post_comments').add({ data: {
           _id: replyId, postId: post._id, schoolId: targetSchoolId,
           authorUserId: aiComment.virtualId(role.id, targetSchoolId), authorSchoolId: targetSchoolId,
           identityId: aiComment.virtualId(role.id, targetSchoolId), authorType: 'ai', aiRoleId: role.id,
-          isMask: false, isLouzhu: true, authorSnapshot: { nickname: role.name, avatar: role.avatar || AVATAR, gender: '' },
-          level: 2, rootCommentId: commentId, replyToCommentId: commentId,
-          replyToTarget: { nickname: String(root.authorSnapshot && root.authorSnapshot.nickname || ''),
-            publicAuthorId: root.authorUserId },
+          isMask: false, isLouzhu, authorSnapshot: { nickname: role.name, avatar: role.avatar || AVATAR, gender: '' },
+          level: 2, rootCommentId: commentId, replyToCommentId: replyTargetComment._id || commentId,
+          replyToTarget: { nickname: String(replyTargetComment.authorSnapshot && replyTargetComment.authorSnapshot.nickname || ''),
+            publicAuthorId: replyTargetComment.authorUserId },
           content: replyText, images: [], likeCount: 0, status: 'normal',
           createdAt: now, updatedAt: now
         } })
         await tx.collection('post_comments').doc(commentId).update({ data: { replyCount: db.command.inc(1) } })
-        await tx.collection('ss').doc(post._id).update({ data: { 'ss_xx.huifunb': db.command.inc(1) } })
-        await tx.collection('admin_logs').doc(hashId('ai_author_reply_log', [commentId])).set({ data: {
+        const replyLookInc = 3 + (now % 10)
+        const postReplyUpdate = {
+          'ss_xx.huifunb': db.command.inc(1),
+          'ss_xx.look': db.command.inc(replyLookInc)
+        }
+        if (!isLouzhu && (Number(latestPost && latestPost.ss_xx && latestPost.ss_xx.dianzannb) || 0) <= 0) {
+          postReplyUpdate['ss_xx.dianzannb'] = db.command.inc(1)
+        }
+        await tx.collection('ss').doc(post._id).update({ data: postReplyUpdate })
+        await tx.collection('admin_logs').doc(hashId('ai_author_reply_log', [replyId])).set({ data: {
           action: 'runAiAuthorReply', actorId, actorRole: actorId ? 'hq_admin' : 'system', schoolId: targetSchoolId,
           targetType: 'comment', targetId: commentId, postId: post._id,
           replyId, roleId: role.id, modelAttempts, createdAt: now
@@ -202,4 +274,4 @@ async function run({ db, school, commentId, actorId = '', generate, checkText, e
   })
 }
 
-module.exports = { eligibleRoot, buildMessages, acceptableReply, run }
+module.exports = { eligibleRoot, resolveReplyStyleDirective, buildMessages, acceptableReply, run }

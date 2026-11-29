@@ -164,12 +164,29 @@ async function processOne({ db, school, id, generateComment, generateReply, chec
       return { status: 'skipped', reason: 'REPLY_TARGET_UNAVAILABLE' }
     }
     let result
-    try { result = await aiReply.run({ db, school, commentId: task.commentId,
+    try { result = await aiReply.run({ db, school, commentId: task.commentId, replyRoleId: task.replyRoleId || '',
+      parentReplyId: task.parentReplyId || '',
       generate: generateReply, checkText, enforceLiveSwitch: true, globalRoles: effectiveGlobalRoles }) } catch (error) { result = taskFailure(error, task) }
     const failures = (Number(task.failures) || 0) + (result.status === 'failed' ? 1 : 0)
     const retry = result.status === 'failed' && failures <= MAX_FAILURES
+    let nextRoundReplyTask = null
+    // 楼中楼第 2 回合来回拉扯：当第 1 回合二级回复成功时，约 30% 概率触发 1 楼评论者（或楼主）再追回一句
+    if (!task.parentReplyId && result.status === 'published' && result.replyId && random() < 0.30) {
+      const round2RoleId = (result.roleId && result.roleId !== root.aiRoleId) ? root.aiRoleId : post.aiRoleId
+      if (round2RoleId && round2RoleId !== result.roleId) {
+        nextRoundReplyTask = {
+          id: taskId('reply_r2', schoolId, result.replyId),
+          data: {
+            recordType: 'auto_interaction', kind: 'reply', schoolId, postId: task.postId, commentId: task.commentId,
+            parentReplyId: result.replyId, replyRoleId: round2RoleId,
+            status: 'pending', reason: 'WAITING', failures: 0, nextAt: now + delayMs(3, 20, random),
+            createdAt: now, updatedAt: now
+          }
+        }
+      }
+    }
     await settle(db, id, token, { status: retry ? 'pending' : result.status === 'failed' ? 'failed' : 'completed',
-      reason: result.reason, failures, nextAt: retry ? now + (2 ** failures) * 60000 : null })
+      reason: result.reason, failures, nextAt: retry ? now + (2 ** failures) * 60000 : null }, nextRoundReplyTask)
     return result
   }
   const commentsPage = await db.collection('post_comments').where({ postId: task.postId,
@@ -217,16 +234,33 @@ async function processOne({ db, school, id, generateComment, generateReply, chec
   const attempts = (Number(task.attempts) || 0) + (result.status === 'failed' ? 0 : 1)
   const retry = result.status === 'failed' && failures <= MAX_FAILURES
   const continueComments = successful && attempts < task.planned && comments.length + 1 < 5
-  const replyTask = successful ? { id: taskId('reply', schoolId, commentId), data: {
-    recordType: 'auto_interaction', kind: 'reply', schoolId, postId: task.postId, commentId,
-    status: 'pending', reason: 'WAITING', failures: 0, nextAt: now + delayMs(1, 3, random),
-    createdAt: now, updatedAt: now
-  } } : null
+  let replyTask = null
+  if (successful) {
+    const replyRoll = random()
+    if (replyRoll < 0.65) {
+      let chosenReplyRoleId = post.aiRoleId
+      if (replyRoll >= 0.39) {
+        const peerCandidates = knownRoles.filter(item => item.enabled && item.id !== post.aiRoleId && item.id !== roleId)
+        if (peerCandidates.length > 0) {
+          chosenReplyRoleId = peerCandidates[Math.floor(random() * peerCandidates.length)].id
+        }
+      }
+      replyTask = {
+        id: taskId('reply', schoolId, commentId),
+        data: {
+          recordType: 'auto_interaction', kind: 'reply', schoolId, postId: task.postId, commentId,
+          replyRoleId: chosenReplyRoleId,
+          status: 'pending', reason: 'WAITING', failures: 0, nextAt: now + delayMs(3, 20, random),
+          createdAt: now, updatedAt: now
+        }
+      }
+    }
+  }
   await settle(db, id, token, { status: retry || continueComments ? 'pending'
     : result.status === 'failed' ? 'failed' : 'completed',
     reason: result.reason, failures, attempts, successes: (Number(task.successes) || 0) + (successful ? 1 : 0),
     nextAt: retry ? now + (2 ** failures) * 60000
-      : continueComments ? now + delayMs(2, 8, random) : null,
+      : continueComments ? now + delayMs(8, 40, random) : null,
     roleId: retry ? roleId : '', requestId: '' }, replyTask)
   return result
 }

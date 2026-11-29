@@ -61,16 +61,91 @@ async function listTargets(db, school, globalRoles = null) {
   }))
 }
 
-function buildMessages({ role, post, existingComments = [], recentComments = [], now = Date.now() }) {
+function extractCommentOpening(text) {
+  const plain = String(text || '')
+    .replace(/[\p{Extended_Pictographic}\s，。！？,.!?~～（）()_—\-+*\/\\;；:：^'"`]/gu, '')
+    .toLowerCase()
+  return plain.slice(0, 2)
+}
+
+const ULTRA_SHORT_COMMENT_ROLES = new Set(['chenmo', 'abing', 'amo', 'akai', 'shiguan', 'ali'])
+const LONG_COMMENT_ROLES = new Set(['suyi', 'zhixia', 'yiyi', 'laozheng', 'xiaoyu', 'qinghuan'])
+const SPICY_ROLES = new Set(['ala', 'yiyi', 'akai', 'linlu', 'abing', 'daju'])
+const ALLOWED_ONE_CHAR_COMMENTS = new Set(['蹲', '接', '冲', '有', '懂', '服', '行', '能', '典', '？', '?'])
+
+function resolveCommentStyleDirective(role, post, existingComments = [], now = Date.now()) {
+  const roleId = String(role && role.id || 'default')
+  const postText = String(post && post.ss_xx && post.ss_xx.nr || '')
+  const board = String(post && post.ss_xx && post.ss_xx.choosetitle || '')
+  let hash = Number(now) + (existingComments.length + 1) * 173
+  for (let i = 0; i < roleId.length; i++) hash = (hash * 31 + roleId.charCodeAt(i)) % 1000003
+  for (let i = 0; i < postText.length && i < 20; i++) hash = (hash * 17 + postText.charCodeAt(i)) % 1000003
+  const bucket = Math.abs(hash) % 100
+  const spicyRoll = Math.abs(hash >> 5) % 100
+
+  const isUltraShortRole = ULTRA_SHORT_COMMENT_ROLES.has(roleId)
+  const isLongRole = LONG_COMMENT_ROLES.has(roleId)
+  const c1Threshold = isUltraShortRole ? 45 : 30
+  const c2Threshold = isUltraShortRole ? 82 : 70
+  const c3Threshold = isLongRole ? 88 : 95
+
+  let tier = ''
+  if (bucket < c1Threshold) {
+    tier = '【本次强制评论形态：C1档·极简 1~5 字路人蹦词档】只准甩 1~5 个字的极简词组或短问（例如：“蹲”、“同求”、“笑死”、“几号楼”、“二院”、“真服了”、“啥情况”、“接”、“我也是”、“典”），【绝对严禁写成完整主谓宾句子】，不要任何标点！'
+  } else if (bucket < c2Threshold) {
+    tier = '【本次强制评论形态：C2档·6~13 字随口半截话档】只写 6~13 个字，省略主语、随口追问、补刀或简短吐槽（例如：“我也差点拿错”、“现在去还来得及不”、“去前台重录人脸就行”），不铺垫不总结，尽量少打标点！'
+  } else if (bucket < c3Threshold) {
+    tier = '【本次强制评论形态：C3档·14~26 字抖机灵/具体吐槽档】顺着原帖一个具体细节抖机灵、吐槽或玩梗，控制在 14~26 个字，自然口语。'
+  } else {
+    tier = '【本次强制评论形态：C4档·27~55 字实在经验/共鸣档】简明分享同类经历或实用指路，控制在 27~55 个字，大白话直说，严禁列一二三点或说教。'
+  }
+
+  const isDebatePost = /吐槽|爆料|情感/.test(board) || /抽烟|占桩|吵|烦死了|离谱|素质|恶心|受不了|到底|凭啥|服了/.test(postText)
+  const triggerSpicy = (isDebatePost && spicyRoll < 32) || (SPICY_ROLES.has(roleId) && spicyRoll < 18)
+  const spicyHint = triggerSpicy
+    ? '\n【本次允许带真实校园火药味/抬杠互呛】：不必当和事佬或一味附和楼主！如果原帖或前排评论有槽点，你可以直接唱反调、反问呛声或轻微阴阳怪气（参考真实校园墙风格：“也就敢在线上说”、“自己没素质还理直气壮”、“关你啥事”、“急了？”、“差不多得了”、“太闲了建议多背单词”），保持真实 05 后火药味但不带违禁脏字！'
+    : ''
+
+  return { tier, spicyHint, triggerSpicy }
+}
+
+function buildMessages({ role, post, existingComments = [], recentComments = [], now = Date.now(), school = null }) {
   const detail = post.ss_xx || {}
-  const timeContext = typeof autoPost.resolveTimeContext === 'function' ? autoPost.resolveTimeContext(now) : null
+  const postText = String(detail.nr || '').slice(0, 500)
+  const timeContext = typeof autoPost.resolveTimeContext === 'function' ? autoPost.resolveTimeContext(now, school) : null
+  const matchedMaterial = (school && typeof autoPost.matchMaterialForPost === 'function')
+    ? autoPost.matchMaterialForPost(school, postText, now)
+    : null
+  const isSelfFollowUp = Boolean(post && post.aiRoleId && role && role.id === post.aiRoleId)
+  const selfFollowUpInstruction = isSelfFollowUp
+    ? `\n【当前特殊场景：你是这篇帖子的楼主本人，正在自己帖子的 1 楼评论区自评补充！】你刚发完主帖，突然想起还有半截细节或一句话没说完，正在 1 楼用第一人称顺着主帖自然补一句短话（8~24字）。严禁像外人一样跟自己对话，也不要套用千篇一律的“补充一下/忘说了/熟人别认领”这类固定开头模板！\n`
+    : ''
+  const commentStyle = isSelfFollowUp
+    ? { tier: '', spicyHint: '' }
+    : resolveCommentStyleDirective(role, post, existingComments, now)
+  const peerComments = (existingComments || [])
+    .map(item => String(item && item.content || '').trim())
+    .filter(Boolean)
+    .slice(0, 6)
+  const bannedOpenings = [...new Set(peerComments.map(text => text.replace(/^[\s，。！？,.!?~～（）()]+/, '').slice(0, 3)).filter(Boolean))]
+  const existingCommentsGuard = peerComments.length > 0
+    ? `\n【发评前必看！当前帖下已有评论】：${peerComments.map((c, idx) => `(${idx + 1})「${c.slice(0, 48)}」`).join(' ')}\n【严禁撞开头词红线】：你本次评论的开头前 2~3 个字，【绝对严禁】与上方已有评论的开头用词相同（本次禁用开头词：${bannedOpenings.join(' / ')}）！必须换一个完全不同的开头词和切入角度！`
+    : ''
+  const localTipInstruction = matchedMaterial
+    ? `\n【本校内行常识提示（仅供自然接梗或随口指路，最多用其中 1 个词，严禁照抄整段说明书）】：${matchedMaterial.title} —— ${matchedMaterial.summary}`
+    : ''
   return [
-    { role: 'system', content: `你是明确标注 AI 身份的校园社区评论者，正在随手评论一篇帖子，不是在完整回答问题，严禁当人生导师！只返回 JSON 对象：{"publish":布尔值,"text":纯文字一级评论,"motive":简短态度或动机,"qualityOk":布尔值}。先判断是否真的有话可说；没有就 publish=false。若评论，回应原帖里的具体话题、问题或观点中的一个点即可。现实中大学生的评论极度懒惰、直接、主观且情绪化，读者自己会脑补，绝不需要给出完整理由或解决方案。能用几个字说清就别写一整句，能用一句话说清就别写两句。强烈鼓励 2～8 个字的极简评论，可以问、补充、针对具体点简短附和或反对、轻微吐槽、自嘲、表达态度甚至稍微跑题（如“好怪”、“头重脚轻了”、“好挤”、“左边裁掉点”、“加点熟褐试试”、“好有生活感”、“构图很绝”、“我也卡在这了”、“先码住”、“狠狠共情了”等），这种极简立场与情绪表达、短而具体的评论也合格，绝不算灌水！严禁所有人都当托去一本正经答疑！面对提问或求助帖，绝大多数评论者（约五分之四）应是路人同学视角：可以插眼同求、同病相怜、吐槽、吃瓜调侃、带梗；只有极少数人（约五分之一）正好是高年级学长或同行时，才随手甩出一两句极简、主观的经验倾向或避坑点（如“直接上游戏本”、“先学SU别贪多”、“涂炉甘石千万别抓”），依然严禁列一二三四点或写成百科式解答。不要先认可再分析、补背景或总结道理，严禁写成工整的小作文。
-【标点与打字习惯】：大学生随手评论绝不带作文腔！末尾绝对严禁加句号“。”（句末带句号极度死板），直接留白收尾或带 Emoji/问号/叹号/波浪号；习惯用空格代替逗号断句（如“笑死 真的假的”、“二食堂也是 难吃得离谱”），杜绝书面分号冒号。允许省略主语和自然结束。允许并鼓励自然使用大学生常见 Emoji（如😭、🤣、👀、👏、👍）、连用标点（？？？/……）或颜文字（Orz、( ꒪⌓꒪)、qwq）。避开已有评论和自己近期评论的重复内容。不能假装有亲身经历、冒充真实学生或编造学校事实及现实供需。只有纯万能废话或不相关时 qualityOk=false。不含链接、联系方式、Markdown或外部图片。${timeContext ? `当前时令现实：${timeContext.date}，${timeContext.seasonClimate}。评论切勿出现跨季节时令穿越（如深秋切勿提春季回南天返潮）。` : ''}` },
+    { role: 'system', content: `你是明确标注 AI 身份的校园社区评论者，正在随手评论一篇帖子，不是在完整回答问题，严禁当人生导师或端着架子的评委！只返回 JSON 对象：{"publish":布尔值,"text":纯文字一级评论,"motive":简短态度或动机,"qualityOk":布尔值}。先判断是否真的有话可说；没有就 publish=false。若评论，回应原帖里的具体话题、问题或观点中的一个点即可。${selfFollowUpInstruction}
+${commentStyle.tier}${commentStyle.spicyHint}${existingCommentsGuard}
+【核心铁律】：
+1. 必须严格服从上方【本次强制评论形态】的字数区间！能用一句话说清就别写两句，简短附和或反对、短而具体的评论也合格，不要每条都写成主谓宾齐全的完整长句，真实校园墙评论大多极短、随手、甚至只蹦两三个字。
+2. 顺着帖子内容自然聊，【严禁强行硬贴自己的人设/专业/爱好】（例如爱猫的人不必在别人改衣服的帖下硬扯猫、雕塑生不必在背单词帖下硬扯摸泥）；少用“XX：这也能躺枪/埋好了”这种拟人段子句式；85% 以上用最自然的日常大白话，遵循你自己的 role.speechHabits 打字指纹，严禁复读口头禅。
+3. 面对提问或求助帖，大多数路人只是插眼同求（“蹲/同求”）、追问细节或同病相怜，不必人人一本正经答疑。
+4. 【标点与合规】：末尾绝对严禁加句号“。”，也【绝对严禁在句尾挂孤立未闭合的左括号“（”或“(”】；若用括号必须成对闭合“（…）”。大多数短评直接不打标点、且不带 emoji。不能冒充真实学生或编造现实供需，绝对严禁包含微信号、手机号、联系方式、链接、Markdown、外部图片，也【绝对严禁出现“私我/私信我/私聊”】（本社区没有私聊功能）。${timeContext ? `当前时令现实：${timeContext.date}（${timeContext.weekday} ${timeContext.timeText} ${timeContext.periodLabel}），${timeContext.seasonClimate}。${timeContext.dayScheduleTip} ${timeContext.timeOfDayTip}` : ''}${localTipInstruction}` },
     { role: 'user', content: JSON.stringify({
       role: autoPost.promptProfile(role),
       post: { authorName: detail.username || '', authorType: 'ai',
-        text: String(detail.nr || '').slice(0, 500), board: String(detail.choosetitle || '').slice(0, 40),
+        text: postText, board: String(detail.choosetitle || '').slice(0, 40),
         schoolName: String(post.schoolName || '').slice(0, 60) },
       existingComments: existingComments.slice(0, 5).map(item => ({
         authorName: String(item.authorSnapshot && item.authorSnapshot.nickname || '').slice(0, 12),
@@ -80,9 +155,32 @@ function buildMessages({ role, post, existingComments = [], recentComments = [],
   ]
 }
 
-function acceptable(text, recent) {
+function acceptable(text, recent, existingComments = null) {
+  const trimmed = String(text || '').trim()
+  // 放行真实校园高频 1 字神评（如 蹲/接/冲/有/懂/服/典/？），但防同帖重复刷同一个 1 字
+  if (ALLOWED_ONE_CHAR_COMMENTS.has(trimmed)) {
+    const peers = Array.isArray(existingComments) ? existingComments : []
+    const dupSameOneChar = peers.some(item => {
+      const peerText = typeof item === 'string' ? item : String(item && (item.content || item.text) || '')
+      return peerText.trim() === trimmed
+    })
+    return !dupSameOneChar
+  }
   if (!autoPost.acceptable(text, recent, 2) || text.length > 300) return false
-  return !/^(嗯|哈哈|确实如此|说得挺有道理|说得有道理|我也这么觉得|这个角度很有意思)[。！!]*$/.test(text)
+  if (/^(嗯|哦|好|哈哈|确实如此|说得挺有道理|说得有道理|我也这么觉得|这个角度很有意思)[。！!]*$/.test(text)) return false
+  // 拦截与同帖已有评论开头前 2 字撞车的模板化回复（防止满屏都是同一个词开头）
+  const peers = Array.isArray(existingComments) ? existingComments : []
+  const myOpening = extractCommentOpening(text)
+  const myPlainLen = String(text || '').replace(/[\p{Extended_Pictographic}\s，。！？,.!?~～（）()_—\-+*\/\\;；:：^'"`]/gu, '').length
+  if (myOpening.length >= 2 && myPlainLen >= 4 && peers.length > 0) {
+    const clash = peers.some(item => {
+      const peerText = typeof item === 'string' ? item : String(item && (item.content || item.text) || '')
+      const peerPlainLen = peerText.replace(/[\p{Extended_Pictographic}\s，。！？,.!?~～（）()_—\-+*\/\\;；:：^'"`]/gu, '').length
+      return peerPlainLen >= 4 && extractCommentOpening(peerText) === myOpening
+    })
+    if (clash) return false
+  }
+  return true
 }
 
 function response(status, reason, extra = {}) {
@@ -179,7 +277,7 @@ async function runBatchStep({ db, school, batchId, step, actorId, generate, chec
 }
 
 async function run({ db, school, postId, roleId = '', requestId, actorId = '', generate, checkText,
-  random = Math.random, enforceLiveSwitch = false, globalRoles = null }) {
+  random = Math.random, enforceLiveSwitch = false, globalRoles = null, allowSelfFollowUp = false }) {
   if (!autoPost.isSupportedAiSchool(school))
     return response('failed', 'SCHOOL_UNAVAILABLE')
   const targetSchoolId = autoPost.resolveSchoolId(school, SCHOOL_ID)
@@ -201,7 +299,10 @@ async function run({ db, school, postId, roleId = '', requestId, actorId = '', g
   const knownRoles = autoPost.configuredRoles(school.aiAutoPost, targetSchoolId, effectiveGlobalRoles)
   if (!eligiblePost(post, knownRoles, targetSchoolId)) return response('failed', 'POST_UNAVAILABLE')
   const roles = knownRoles.filter(item => item.enabled)
-  const choices = roles.filter(role => role.id !== post.aiRoleId)
+  const isSelfFollowUp = Boolean(allowSelfFollowUp && roleId && roleId === post.aiRoleId)
+  const choices = isSelfFollowUp
+    ? roles.filter(role => role.id === post.aiRoleId)
+    : roles.filter(role => role.id !== post.aiRoleId)
   const role = roleId ? choices.find(item => item.id === roleId) : choices[Math.floor(random() * choices.length)]
   if (!role) return response('failed', roleId === post.aiRoleId ? 'SELF_COMMENT_DENIED' : 'INVALID_ROLE')
   const authorUserId = virtualId(role.id, targetSchoolId)
@@ -230,6 +331,7 @@ async function run({ db, school, postId, roleId = '', requestId, actorId = '', g
   let text = ''
   let motive = ''
   let modelAttempts = 0
+  let modelError = ''
   try {
     const [comments, own] = await Promise.all([
       db.collection('post_comments').where({ postId, level: 1, status: 'normal' }).limit(15).get().catch(() => ({ data: [] })),
@@ -237,12 +339,12 @@ async function run({ db, school, postId, roleId = '', requestId, actorId = '', g
     ])
     const existingComments = (comments.data || []).sort((a, b) => (Number(b.createdAt) || 0) - (Number(a.createdAt) || 0)).slice(0, 5)
     const recentComments = (own.data || []).sort((a, b) => (Number(b.createdAt) || 0) - (Number(a.createdAt) || 0)).slice(0, 5)
-    const generated = await generate({ role, post, existingComments, recentComments })
+    const generated = await generate({ role, post, existingComments, recentComments, school })
     modelAttempts = Number(generated && generated.modelAttempts) || 1
     motive = autoPost.cleanText(generated && generated.motive).slice(0, 24)
     if (generated && generated.publish === true) {
       text = autoPost.cleanText(generated.text)
-      if (generated.qualityOk === false || !acceptable(text, [...existingComments, ...recentComments].map(item => ({ text: item.content })))) {
+      if (generated.qualityOk === false || !acceptable(text, [...existingComments, ...recentComments].map(item => ({ text: item.content })), existingComments)) {
         reason = 'LOW_QUALITY'
       } else {
         let safe = false
@@ -252,7 +354,9 @@ async function run({ db, school, postId, roleId = '', requestId, actorId = '', g
       }
     }
   } catch (error) {
+    console.error('[ai-comment generate error]', error && error.message || error)
     modelAttempts = Number(error && error.modelAttempts) || modelAttempts
+    modelError = String(error && (error.code || error.message) || '').replace(/sk-[a-zA-Z0-9_-]+/g, '[key]').slice(0, 48)
     status = 'failed'
     reason = error && error.message === 'MODEL_KEY_MISSING' ? 'MODEL_KEY_MISSING' : 'MODEL_FAILED'
   }
@@ -292,13 +396,23 @@ async function run({ db, school, postId, roleId = '', requestId, actorId = '', g
         await tx.collection('post_comments').add({ data: {
           _id: commentId, postId, schoolId: targetSchoolId, authorUserId,
           authorSchoolId: targetSchoolId, identityId: authorUserId, authorType: 'ai', aiRoleId: role.id,
-          isMask: false, isLouzhu: false,
+          isMask: false, isLouzhu: isSelfFollowUp,
           authorSnapshot: { nickname: role.name, avatar: role.avatar || AVATAR, gender: '' },
           level: 1, content: text, images: [], likeCount: 0, replyCount: 0,
           status: 'normal', createdAt: now, updatedAt: now
         } })
-        await tx.collection('ss').doc(postId).update({ data: {
-          'ss_xx.huifunb': db.command.inc(1), aiCommentCount: currentCount + 1 } })
+        const currentLikes = Number(latest && latest.ss_xx && latest.ss_xx.dianzannb) || 0
+        const shouldLikePost = !isSelfFollowUp && (currentLikes <= 0 || random() < 0.65)
+        const lookIncrement = 6 + Math.floor(Math.max(0, Math.min(0.999999, random())) * 17)
+        const postUpdateData = {
+          'ss_xx.huifunb': db.command.inc(1),
+          'ss_xx.look': db.command.inc(lookIncrement),
+          aiCommentCount: currentCount + 1
+        }
+        if (shouldLikePost) {
+          postUpdateData['ss_xx.dianzannb'] = db.command.inc(1)
+        }
+        await tx.collection('ss').doc(postId).update({ data: postUpdateData })
         await tx.collection('admin_logs').doc(hashId('ai_comment_log', [runId])).set({ data: {
           action: 'runAiAutoComment', actorId, actorRole: actorId ? 'hq_admin' : 'system', schoolId: targetSchoolId,
           targetType: 'post', targetId: postId, commentId, roleId: role.id,
@@ -313,10 +427,10 @@ async function run({ db, school, postId, roleId = '', requestId, actorId = '', g
       startedAt: current.startedAt, completedAt: Date.now() }
     await runRef.set({ data: saved })
     return response(finalStatus, finalReason, { roleId: role.id, postId,
-      commentId: saved.commentId, motive })
+      commentId: saved.commentId, motive, ...(modelError ? { modelError } : {}) })
   })
   return finished
 }
 
-module.exports = { eligiblePost, hasBasicEligibility, listTargets, buildMessages, acceptable, virtualId,
+module.exports = { eligiblePost, hasBasicEligibility, listTargets, resolveCommentStyleDirective, buildMessages, acceptable, virtualId,
   selectBatchTasks, prepareBatch, runBatchStep, run }
