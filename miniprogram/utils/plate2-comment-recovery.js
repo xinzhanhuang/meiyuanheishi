@@ -38,11 +38,27 @@ function handleOptimisticCommentFailure(pendingId, isReply, targetPinned, parent
       this.setData({ ss_xx: postData });
     }
 
-    // 原地秒级恢复草稿至输入框，自动调起软键盘重新聚焦
+    // 中止清空输入框的延迟定时器，避免覆盖即将恢复的草稿
+    if (this._clearWbnrTimer) {
+      clearTimeout(this._clearWbnrTimer);
+      this._clearWbnrTimer = null;
+    }
+    if (this._clearWbnrLockTimer) {
+      clearTimeout(this._clearWbnrLockTimer);
+      this._clearWbnrLockTimer = null;
+    }
+    this._isClearingWbnr = false;
+
+    const restoredImgs = (imgs && Array.isArray(imgs)) ? [...imgs] : [...(this.data.imgs || [])];
+
+    // 原地秒级恢复文字与图片草稿至输入框，自动展开并重新聚焦
     this.setData({
       wbnr: text || '',
-      tp: (imgs && Array.isArray(imgs)) ? imgs : (this.data.tp || []),
+      imgs: restoredImgs,
+      tp: restoredImgs,
       currentCursor: (text || '').length,
+      isInputExpanded: true,
+      showKeyboardMask: true,
       focus: true
     });
 

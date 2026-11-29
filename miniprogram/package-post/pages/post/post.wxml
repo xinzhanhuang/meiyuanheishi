@@ -1,5 +1,5 @@
 <page-meta page-style="{{themeStyle}}" />
-<scroll-view class="post-scroll-view" style="{{themeStyle}}" enable-flex="true" scroll-y>
+<scroll-view class="post-scroll-view" style="{{themeStyle}}" enable-flex="true" scroll-y scroll-into-view="{{scrollIntoViewId}}" scroll-with-animation="{{true}}">
   <!--内容发布页面-->
   <view class="waiceng {{isDark ? 'theme-dark' : ''}}">
     <!-- 注意 -->
@@ -153,7 +153,7 @@
           <block wx:for="{{imgs}}" wx:for-item="item0" wx:for-index="index0" wx:key="*this">
             <view class="image-container">
               <image src="{{item0}}" mode="aspectFill" class="image" />
-              <image src="/images/post/dlt.png" bindtap="deleteImg" class="delete-icon" data-index="{{index0}}" />
+              <image src="/images/post/dlt.png" bindtap="deleteImg" class="delete-icon post-delete-icon" data-index="{{index0}}" />
             </view>
           </block>
           <view bindtap="chooseImg" wx:if="{{imgs.length>=1&&imgs.length<9}}">
@@ -284,6 +284,9 @@
             </view>
           </view>
 
+          <!-- 内容区与图片区浅灰分割线 -->
+          <view class="duo-post-divider duo-post-media-divider"></view>
+
           <!-- ③ 下方媒体添加区 (仅保留添加照片) -->
           <view class="duo-post-media-wrap">
             <!-- 未选图片时，单方框：添加照片 -->
@@ -349,13 +352,13 @@
                 <view class="duo-option-more-label">可多选</view>
                 <switch bindchange="bindSwitchMulti" checked="{{vote.type === 2}}" color="#384f8f"></switch>
               </view>
-              <view class="duo-option-more-container">
+              <view class="duo-option-more-container" id="vote-duration-row">
                 <view catchtap="voteTimeTip" class="duo-vote-time-label-row">
                   <text>投票有效期</text>
                   <image class="duo-icon-warn-big" src="/images/vote/icon_speed_warn.png"></image>
                 </view>
                 <view class="duo-option-more-container-special">
-                  <input bindinput="bindVoteDuration" class="duo-vote-time-input" placeholder="输入有效期" type="number" value="{{voteDuration}}" always-embed="{{true}}" cursor-spacing="30" />
+                  <input bindinput="bindVoteDuration" bindfocus="onVoteDurationFocus" bindblur="onVoteDurationBlur" class="duo-vote-time-input" placeholder="输入有效期" type="number" maxlength="2" value="{{voteDuration}}" always-embed="{{true}}" cursor-spacing="80" />
                   <view>天</view>
                 </view>
               </view>
@@ -417,7 +420,7 @@
           </view>
 
           <!-- ⑥ 底部占位符与固定发布大按钮 (Fixed at viewport bottom) -->
-          <view class="duo-post-bottom-placeholder"></view>
+          <view class="duo-post-bottom-placeholder" style="{{keyboardHeight > 0 ? 'height: ' + (keyboardHeight + 120) + 'px;' : ''}}"></view>
           <view class="duo-post-footer-bar">
             <button form-type="submit" class="submitsend submitsend-post duo-large-publish-btn">发布</button>
           </view>

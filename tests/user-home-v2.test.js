@@ -506,7 +506,7 @@ test('UserHome V2 & Login: AI role public profile resolution and bio card displa
   assert.equal(res.profile.postVisibility, 'private')
   assert.equal(res.profile.userphoto, 'cloud://xiamen-arts-bucket/avatars/ahao.png')
   assert.equal(JSON.stringify(res.profile.zhuanye), JSON.stringify(['漆艺', '大三']))
-  assert.equal(res.profile.bio, '手磨破了也是漆艺人的勋章')
+  assert.equal(res.profile.bio, '')
 
   // 4. 验证他人获取 AI 用户帖子时，服务端强制返回空列表并标记 private 隐私保护
   const aiPostsRes = await exportedMain({
@@ -517,13 +517,14 @@ test('UserHome V2 & Login: AI role public profile resolution and bio card displa
   assert.equal(aiPostsRes.list.length, 0)
   assert.equal(aiPostsRes.postVisibility, 'private')
 
-  // 5. 验证 recordProfileVisit 对 AI 用户静默放行
+  // 5. 验证 recordProfileVisit 对 AI 用户也能独立记录访客
   const visitRes = await exportedMain({
     action: 'recordProfileVisit',
     targetUserId: 'ai:xiamen_arts:ahao'
   }, {})
   assert.equal(visitRes.success, true)
-  assert.equal(visitRes.visitorCount, 0)
+  assert.equal(visitRes.visitorCount, 1)
+  assert.equal(visitRes.recentVisitors.length, 1)
 })
 
 // 12. 验证真实用户动态可见范围（朋友圈同款：三天可见、半年可见、仅自己可见）

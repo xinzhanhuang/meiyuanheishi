@@ -56,12 +56,16 @@ async function fasong(deps) {
         showKeyboardMask: false,
         isInputExpanded: false
       });
-      setTimeout(() => {
-        if (this.data.wbnr !== "") {
+      if (this._clearWbnrTimer) clearTimeout(this._clearWbnrTimer);
+      if (this._clearWbnrLockTimer) clearTimeout(this._clearWbnrLockTimer);
+      this._clearWbnrTimer = setTimeout(() => {
+        this._clearWbnrTimer = null;
+        if (this._isClearingWbnr && this.data.wbnr !== "") {
           this.setData({ wbnr: "", currentCursor: 0 });
         }
       }, 100);
-      setTimeout(() => {
+      this._clearWbnrLockTimer = setTimeout(() => {
+        this._clearWbnrLockTimer = null;
         this._isClearingWbnr = false;
       }, 1200);
 
@@ -250,6 +254,10 @@ async function fasong(deps) {
           pinglunnr.tp = fileID;
         } catch (upErr) {
           try { if (typeof wx !== 'undefined' && typeof wx.hideLoading === 'function') wx.hideLoading(); } catch (_) {}
+          if (this._clearWbnrTimer) { clearTimeout(this._clearWbnrTimer); this._clearWbnrTimer = null; }
+          if (this._clearWbnrLockTimer) { clearTimeout(this._clearWbnrLockTimer); this._clearWbnrLockTimer = null; }
+          this._isClearingWbnr = false;
+          this.setData({ wbnr: text, imgs: [...imgs], currentCursor: text.length, isInputExpanded: true, showKeyboardMask: true, focus: true });
           wx.showToast({ title: '图片上传失败，请重试', icon: 'none' });
           return;
         }
@@ -262,6 +270,10 @@ async function fasong(deps) {
       const publishResult = await that.fbpl(pinglunnr, pd);
       try { if (typeof wx !== 'undefined' && typeof wx.hideLoading === 'function') wx.hideLoading(); } catch (_) {}
       if (!publishResult) {
+        if (this._clearWbnrTimer) { clearTimeout(this._clearWbnrTimer); this._clearWbnrTimer = null; }
+        if (this._clearWbnrLockTimer) { clearTimeout(this._clearWbnrLockTimer); this._clearWbnrLockTimer = null; }
+        this._isClearingWbnr = false;
+        this.setData({ wbnr: text, imgs: [...imgs], currentCursor: text.length, isInputExpanded: true, showKeyboardMask: true, focus: true });
         return;
       }
 

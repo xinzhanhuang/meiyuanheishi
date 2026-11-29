@@ -49,6 +49,11 @@ function createLoginSandbox(dbData) {
                   })
                 }
                 for (const k of Object.keys(query)) {
+                  if (k === 'masks.identityId') {
+                    const masks = Array.isArray(r.masks) ? r.masks : []
+                    if (!masks.some(m => m && m.identityId === query[k])) return false
+                    continue
+                  }
                   if (r[k] !== query[k]) return false
                 }
                 return true
@@ -247,4 +252,111 @@ test('4. user-home.js formats visitor relative time and handles visitor avatar t
   assert.equal(ctx.data.showVisitorSheet, false)
   assert.equal(navigations.length, 1)
   assert.match(navigations[0].url, /\/pages\/user-home\/user-home\?userId=visitor-xyz/)
+})
+
+test('5. CloudFunction login: mask profile records independent visitors without leaking main account', async () => {
+  const dbData = {
+    users: [
+      {
+        _id: 'u-owner',
+        userId: 'owner-001',
+        _openid: 'owner-openid',
+        username: '真实主账号',
+        userphoto: 'owner.png',
+        recentVisitors: [],
+        visitorCount: 0,
+        masks: [
+          {
+            identityId: 'mask-alpha',
+            nickname: '神秘小猫',
+            avatar: 'cat.png'
+          }
+        ]
+      },
+      {
+        _id: 'u-visitor',
+        userId: 'visitor-002',
+        _openid: 'visitor-openid-2',
+        username: '路人甲',
+        userphoto: 'v2.png',
+        gender: '女生♀'
+      }
+    ]
+  }
+
+  const { handler, setCallerOpenid } = createLoginSandbox(dbData)
+
+  // 1. 本人访问自己的马甲主页：不计入访客
+  setCallerOpenid('owner-openid')
+  const selfRes = await handler({
+    action: 'recordProfileVisit',
+    maskId: 'mask-alpha'
+  })
+  assert.equal(selfRes.success, true)
+  assert.equal(selfRes.isSelf, true)
+  assert.equal(dbData.users[0].masks[0].visitorCount, undefined)
+
+  // 2. 他人访问马甲主页：只记录在马甲上，不污染主账号访客
+  setCallerOpenid('visitor-openid-2')
+  const visitRes = await handler({
+    action: 'recordProfileVisit',
+    maskId: 'mask-alpha',
+    schoolId: 'S1'
+  })
+  assert.equal(visitRes.success, true)
+  assert.equal(visitRes.visitorCount, 1)
+  assert.equal(visitRes.recentVisitors[0].visitorUserId, 'visitor-002')
+  assert.equal(dbData.users[0].visitorCount, 0)
+  assert.equal(dbData.users[0].recentVisitors.length, 0)
+
+  // 3. 查询马甲公开资料：返回马甲访客，且绝不泄露主账号 userId/username
+  const profileRes = await handler({
+    action: 'getPublicProfile',
+    maskId: 'mask-alpha'
+  })
+  assert.equal(profileRes.success, true)
+  assert.equal(profileRes.profile.userId, '')
+  assert.equal(profileRes.profile.username, '神秘小猫')
+  assert.equal(profileRes.profile.visitorCount, 1)
+  assert.equal(profileRes.profile.recentVisitors.length, 1)
+
+  // 4. 主页 WXML 不展示暴露马甲身份的头像面具角标
+  const currentWxml = fs.readFileSync(path.join(__dirname, '../miniprogram/pages/user-home/user-home.wxml'), 'utf8')
+  assert.equal(currentWxml.includes('profile-avatar-badge'), false)
+})
+
+test('6. CloudFunction login: AI profile records visitors and returns them on getPublicProfile', async () => {
+  const dbData = {
+    users: [
+      {
+        _id: 'u-visitor',
+        userId: 'visitor-003',
+        _openid: 'visitor-openid-3',
+        username: '美术生小王',
+        userphoto: 'v3.png',
+        gender: '男生♂'
+      }
+    ],
+    ai_auto_post_state: []
+  }
+
+  const { handler, setCallerOpenid } = createLoginSandbox(dbData)
+  setCallerOpenid('visitor-openid-3')
+
+  const visitRes = await handler({
+    action: 'recordProfileVisit',
+    targetUserId: 'ai:xiamen_arts:akai',
+    schoolId: 'xiamen_arts'
+  })
+  assert.equal(visitRes.success, true)
+  assert.equal(visitRes.visitorCount, 1)
+  assert.equal(visitRes.recentVisitors[0].visitorName, '美术生小王')
+
+  const profileRes = await handler({
+    action: 'getPublicProfile',
+    targetUserId: 'ai:xiamen_arts:akai'
+  })
+  assert.equal(profileRes.success, true)
+  assert.equal(profileRes.profile.visitorCount, 1)
+  assert.equal(profileRes.profile.recentVisitors.length, 1)
 })

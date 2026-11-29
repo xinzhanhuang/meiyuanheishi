@@ -432,10 +432,25 @@ function publishTaskError(message, code) {
   return error
 }
 
+function resolveImageExt(filePath, fallbackFormat) {
+  if (typeof filePath === 'string') {
+    const clean = filePath.split('?')[0].split('#')[0]
+    const dotIdx = clean.lastIndexOf('.')
+    if (dotIdx !== -1) {
+      const ext = clean.substring(dotIdx + 1).toLowerCase()
+      if (/^(gif|jpg|jpeg|png|webp)$/.test(ext)) {
+        return ext
+      }
+    }
+  }
+  return fallbackFormat || 'png'
+}
+
 function uploadImages(filePaths, { userId, format }) {
   return Promise.all(filePaths.map((filePath, index) => new Promise((resolve, reject) => {
     const time = new Date().getTime()
-    const cloudPath = `ss_img1/${userId}-${time}-${index}.${format}`
+    const ext = resolveImageExt(filePath, format)
+    const cloudPath = `ss_img1/${userId}-${time}-${index}.${ext}`
     wx.cloud.uploadFile({
       cloudPath,
       filePath,

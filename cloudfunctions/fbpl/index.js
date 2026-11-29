@@ -179,17 +179,18 @@ async function handleCommentV2(event, context, wxContext, t_start, cachedPost = 
   }
   const t_school_end = Date.now()
 
-  // 5. 校验发评内容安全与格式
+  // 5. 校验发评内容安全与格式（支持纯文字、图文混合及单独发图）
   const content = typeof event.content === 'string' ? event.content.trim() : ''
-  if (!content) {
+  const rawImages = Array.isArray(event.images) ? event.images : []
+  const images = rawImages.filter(img => typeof img === 'string' && img.trim())
+
+  if (!content && images.length === 0) {
     return { success: false, errCode: 'INVALID_COMMENT', errMsg: '评论内容不能为空' }
   }
   if (content.length > 1000) {
     return { success: false, errCode: 'CONTENT_TOO_LONG', errMsg: '评论内容不能超过1000字' }
   }
-
-  const rawImages = Array.isArray(event.images) ? event.images : []
-  const images = rawImages.filter(img => typeof img === 'string' && img.trim())
+  const displayContent = content || (images.length > 0 ? '[图片]' : '')
 
   // 6. 确定发评身份（主号 vs 马甲）
   const authorSchoolId = actor.homeSchoolId || actor.schoolId || (actor.userinfo && actor.userinfo.schoolId) || ''
@@ -712,7 +713,7 @@ async function handleCommentV2(event, context, wxContext, t_start, cachedPost = 
     db.collection('users').doc(actor._id).update({
       data: {
         pinglunguode: _.push({
-          each: [{ id: postId, time: now, nr: (postDetail && postDetail.nr) || '', plnr: content }],
+          each: [{ id: postId, time: now, nr: (postDetail && postDetail.nr) || '', plnr: displayContent }],
           slice: -10
         })
       }
@@ -741,7 +742,7 @@ async function handleCommentV2(event, context, wxContext, t_start, cachedPost = 
             type: 'huifu',
             time: now,
             bhfpl: (rootCommentDoc && rootCommentDoc.content) || (replyToTarget && replyToTarget.nickname) || '',
-            plnr: content,
+            plnr: displayContent,
             name: authorSnapshot.nickname,
             photo: authorSnapshot.avatar,
             isorder: false
@@ -755,7 +756,7 @@ async function handleCommentV2(event, context, wxContext, t_start, cachedPost = 
           const replyOpenId = replyUser._openid
           const replyCount = replyUser && replyUser.msgnb ? replyUser.msgnb[1] : 0
           if (replyOpenId && replyCount > 0 && !replyUser.online && cloud.openapi && cloud.openapi.subscribeMessage) {
-            const subWbnr = sanitizeSubscribeValue(content)
+            const subWbnr = sanitizeSubscribeValue(displayContent)
             const subPlnr = sanitizeSubscribeValue(replyMsg.bhfpl || '')
             innerTasks.push(
               cloud.openapi.subscribeMessage.send({
@@ -808,7 +809,7 @@ async function handleCommentV2(event, context, wxContext, t_start, cachedPost = 
             type: 'pinglun',
             time: now,
             ywnr: (postDetail && postDetail.nr) || '',
-            plnr: content,
+            plnr: displayContent,
             name: authorSnapshot.nickname,
             photo: authorSnapshot.avatar,
             isorder: false
@@ -823,7 +824,7 @@ async function handleCommentV2(event, context, wxContext, t_start, cachedPost = 
           const count = ownerUser && ownerUser.msgnb ? ownerUser.msgnb[1] : 0
           if (targetOpenId && count > 0 && !ownerUser.online && cloud.openapi && cloud.openapi.subscribeMessage) {
             const subWbnr = sanitizeSubscribeValue((postDetail && postDetail.nr) || '')
-            const subPlnr = sanitizeSubscribeValue(content)
+            const subPlnr = sanitizeSubscribeValue(displayContent)
             innerTasks.push(
               cloud.openapi.subscribeMessage.send({
                 touser: targetOpenId,
@@ -876,7 +877,7 @@ async function handleCommentV2(event, context, wxContext, t_start, cachedPost = 
               type: 'Mazhupinglun',
               time: now,
               ywnr: (postDetail && postDetail.nr) || '',
-              plnr: content,
+              plnr: displayContent,
               name: authorSnapshot.nickname,
               photo: authorSnapshot.avatar,
               isorder: false

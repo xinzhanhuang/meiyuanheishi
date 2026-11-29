@@ -248,7 +248,7 @@ function addOptionImage(deps, e) {
         count: 1,
         mediaType: ['image'],
         sourceType: ['album', 'camera'],
-        sizeType: ['compressed'],
+        sizeType: ['original', 'compressed'],
         success: (res) => {
           const tempFiles = (res && res.tempFiles) || []
           if (!tempFiles.length) return
@@ -261,7 +261,7 @@ function addOptionImage(deps, e) {
           if (wx.chooseImage) {
             wx.chooseImage({
               count: 1,
-              sizeType: ['compressed'],
+              sizeType: ['original', 'compressed'],
               sourceType: ['album', 'camera'],
               success: (res2) => {
                 if (res2.tempFilePaths && res2.tempFilePaths.length) {
@@ -278,7 +278,7 @@ function addOptionImage(deps, e) {
     } else if (wx.chooseImage) {
       wx.chooseImage({
         count: 1,
-        sizeType: ['compressed'],
+        sizeType: ['original', 'compressed'],
         sourceType: ['album', 'camera'],
         success: (res) => {
           if (res.tempFilePaths && res.tempFilePaths.length) {
@@ -381,7 +381,7 @@ function chooseImg(deps, e) {
         count: ktj,
         mediaType: ['image'],
         sourceType: ['album', 'camera'],
-        sizeType: ['compressed'],
+        sizeType: ['original', 'compressed'],
         success: (res) => {
           processFiles(res.tempFiles || []);
         },
@@ -392,7 +392,7 @@ function chooseImg(deps, e) {
           if (wx.chooseImage) {
             wx.chooseImage({
               count: ktj,
-              sizeType: ['compressed'],
+              sizeType: ['original', 'compressed'],
               sourceType: ['album', 'camera'],
               success: (res2) => {
                 const files = (res2.tempFilePaths || []).map(p => ({ tempFilePath: p }));
@@ -408,7 +408,7 @@ function chooseImg(deps, e) {
     } else if (wx.chooseImage) {
       wx.chooseImage({
         count: ktj,
-        sizeType: ['compressed'],
+        sizeType: ['original', 'compressed'],
         sourceType: ['album', 'camera'],
         success: (res) => {
           const files = (res.tempFilePaths || []).map(p => ({ tempFilePath: p }));

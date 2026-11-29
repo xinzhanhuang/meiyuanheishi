@@ -7,7 +7,6 @@
     <view class="profile-header">
       <view class="profile-avatar-wrap">
         <image class="profile-avatar" src="{{profile.userphoto || '/images/message/touxiang1.png'}}" mode="aspectFill" bindtap="previewAvatar"></image>
-        <image class="profile-avatar-badge" wx:if="{{profile.isMask}}" src="/images/menu/menu_mask.png" mode="aspectFit"></image>
       </view>
       <view class="profile-main-info">
         <text class="profile-id-text" wx:if="{{profile.showIdOnProfile !== false && (profile.displayId || profile.userId)}}">ID: {{profile.displayId || profile.userId}}</text>
@@ -21,8 +20,8 @@
       </view>
     </view>
 
-    <!-- 个性签名 / 简介 -->
-    <view class="profile-bio-box" wx:if="{{profile.bio}}">
+    <!-- 个性签名 / 简介（AI 角色主页隐藏，与普通同学保持一致） -->
+    <view class="profile-bio-box" wx:if="{{profile.bio && !profile.isAi}}">
       <text class="profile-bio-text">“{{profile.bio}}”</text>
     </view>
 

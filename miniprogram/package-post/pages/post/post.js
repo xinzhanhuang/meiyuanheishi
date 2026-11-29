@@ -109,6 +109,8 @@ Page({
       prizeCount: 1,
       durationHours: 24
     },
+    keyboardHeight: 0,
+    scrollIntoViewId: '',
   },
 
   /**
@@ -315,6 +317,29 @@ Page({
         }
       }
     }
+
+    if (typeof wx !== 'undefined' && typeof wx.onKeyboardHeightChange === 'function') {
+      this._kbChangeHandler = (res) => {
+        const nextH = (res && Number(res.height) > 0) ? Number(res.height) : 0
+        if (nextH !== (this.data.keyboardHeight || 0)) {
+          const updateObj = { keyboardHeight: nextH }
+          if (nextH > 0 && this._isVoteDurationFocused) {
+            updateObj.scrollIntoViewId = 'vote-duration-row'
+          } else if (nextH === 0) {
+            updateObj.scrollIntoViewId = ''
+          }
+          this.setData(updateObj)
+        }
+      }
+      wx.onKeyboardHeightChange(this._kbChangeHandler)
+    }
+  },
+
+  onUnload: function () {
+    if (this._kbChangeHandler && typeof wx !== 'undefined' && typeof wx.offKeyboardHeightChange === 'function') {
+      wx.offKeyboardHeightChange(this._kbChangeHandler)
+      this._kbChangeHandler = null
+    }
   },
 
 
@@ -443,9 +468,39 @@ Page({
       days = num > 30 ? 30 : num
     }
     const duration = days ? days * 24 * 60 * 60 : 0
+    const nextVal = days === '' ? '' : String(days)
+    this.data.voteDuration = nextVal
+    if (this.data.vote) {
+      this.data.vote.duration = duration
+    }
+    // 仅当输入值被截断/清理（如输入 >30 或 0）时立刻 setData 回写，避免安卓正常敲字时高频回写 value 导致原生光标跳动漂移
+    if (nextVal !== raw) {
+      this.setData({
+        'vote.duration': duration,
+        voteDuration: nextVal
+      })
+    } else {
+      this.setData({
+        'vote.duration': duration
+      })
+    }
+  },
+
+  onVoteDurationFocus(e) {
+    this._isVoteDurationFocused = true
+    const kbH = (e && e.detail && Number(e.detail.height) > 0) ? Number(e.detail.height) : (this.data.keyboardHeight || 280)
     this.setData({
-      'vote.duration': duration,
-      voteDuration: days === '' ? '' : String(days)
+      keyboardHeight: kbH,
+      scrollIntoViewId: 'vote-duration-row'
+    })
+  },
+
+  onVoteDurationBlur() {
+    this._isVoteDurationFocused = false
+    this.setData({
+      'vote.duration': (this.data.vote && this.data.vote.duration) || 0,
+      voteDuration: this.data.voteDuration || '',
+      scrollIntoViewId: ''
     })
   },
 

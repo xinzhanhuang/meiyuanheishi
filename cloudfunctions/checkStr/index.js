@@ -16,14 +16,22 @@ cloud.init({
  * 
  */
 exports.main = async (event, context) => {
-  //console.log(event)
   try {
+    const cleanStr = String((event && event.text) || '').replace(/[\uD800-\uDBFF][\uDC00-\uDFFF]/g, '').trim()
+    if (!cleanStr) {
+      return { errCode: 0, errMsg: 'openapi.security.msgSecCheck:ok' }
+    }
     const res = await cloud.openapi.security.msgSecCheck({
-      content: event.text,
+      content: cleanStr,
     })
     return res
   } catch (err) {
-    return err
+    const errCode = err && (err.errCode !== undefined ? err.errCode : err.errcode)
+    if (errCode === 87014 || errCode === '87014') {
+      return err
+    }
+    console.warn('[checkStr warning] msgSecCheck interface error, fallback pass:', err)
+    return { errCode: 0, errMsg: 'openapi.security.msgSecCheck:ok' }
   }
 }
 

@@ -33,7 +33,7 @@
       <swiper class="broadcastList" vertical="true" autoplay="true" circular="true" interval="3000">
         <block wx:for="{{zuiress_xx1}}" wx:key="index" wx:for-item="item0" wx:for-index="index0" wx:if="{{index0<=5}}">
           <swiper-item>
-            <view class="hot-swiper-item broadcast-item" catchtap="xiangqing" data-id="{{item0._id}}" data-love="{{item0.love}}" data-index="{{index0}}" data-reping="1111">
+            <view class="hot-swiper-item broadcast-item" catchtap="xiangqing" data-id="{{item0._id}}" data-love="{{item0.love}}" data-index="{{index0}}" data-reping="1111" data-school-id="{{item0.schoolId || (item0.ss_xx && item0.ss_xx.schoolId) || schoolId}}">
               <view class="hot-swiper-index broadcast-index">
                 <image lazy-load="true" src="/images/plhotmax.gif" class="hot-icon broadcast-icon" />0{{index0+1}}
               </view>
@@ -338,19 +338,21 @@
       <!-- 底部提示 -->
       <view class="footer-tip">——— {{dibutitle}} ———</view>
 
-      <!-- 底部广告轮播图 -->
-      <view class="container1" wx:if="{{bannerList2}}">
-        <swiper hidden="{{search}}" class="swiper_wrapper" duration="400" indicator-dots autoplay circular indicator-color="{{isDark ? 'rgba(255, 255, 255, 0.32)' : 'rgba(0, 0, 0, 0.22)'}}" indicator-active-color="{{isDark ? '#6b9aff' : '#3875f6'}}">
-          <block wx:for="{{bannerList2}}" wx:key="index" wx:for-item="item">
-            <swiper-item>
-              <image class="slide-image1" src="{{item.cover}}" bindtap="toBannerDetail" data-Appid="{{item.Appid || item.appId}}" data-type="{{item.type}}" data-title="{{item.targetUrl || item.url || item.title}}" data-targeturl="{{item.targetUrl || item.url || item.title}}" />
-            </swiper-item>
-          </block>
-        </swiper>
-        <view class="ad-badge">广告</view>
-      </view>
+      <!-- 底部广告轮播图（临时关闭，后续在 plate2.js 将 showDetailBottomAd 改为 true 即可恢复） -->
+      <block wx:if="{{showDetailBottomAd}}">
+        <view class="container1" wx:if="{{bannerList2}}">
+          <swiper hidden="{{search}}" class="swiper_wrapper" duration="400" indicator-dots autoplay circular indicator-color="{{isDark ? 'rgba(255, 255, 255, 0.32)' : 'rgba(0, 0, 0, 0.22)'}}" indicator-active-color="{{isDark ? '#6b9aff' : '#3875f6'}}">
+            <block wx:for="{{bannerList2}}" wx:key="index" wx:for-item="item">
+              <swiper-item>
+                <image class="slide-image1" src="{{item.cover}}" bindtap="toBannerDetail" data-Appid="{{item.Appid || item.appId}}" data-type="{{item.type}}" data-title="{{item.targetUrl || item.url || item.title}}" data-targeturl="{{item.targetUrl || item.url || item.title}}" />
+              </swiper-item>
+            </block>
+          </swiper>
+          <view class="ad-badge">广告</view>
+        </view>
+      </block>
 
-      <view wx:else class="empty-footer"></view>
+      <view wx:if="{{!showDetailBottomAd || !bannerList2}}" class="empty-footer"></view>
 
       <!-- 预留输入框防遮挡高度与底部安全区 -->
       <view class="comment-bottom-spacer"></view>
@@ -389,7 +391,7 @@
               <view class="weui-cell__desc">仅接单人可见</view>
             </view>
             <view class="weui-cell__bd">
-              <input class="weui-input" placeholder="请输入电话" placeholder-class="weui-input__placeholder" value="{{ss_xx.ss_xx.orderdetail.lianxi}}" data-field="lianxi" bindinput="bindFieldInput" type="number" maxlength="11" />
+              <input class="weui-input" placeholder="请输入电话" placeholder-class="weui-input__placeholder" value="{{ss_xx.ss_xx.orderdetail.lianxi}}" data-field="lianxi" bindinput="bindFieldInput" type="number" maxlength="11" always-embed="{{true}}" cursor-spacing="20" />
             </view>
           </view>
 
@@ -400,7 +402,7 @@
               <view class="weui-cell__desc">仅接单人可见</view>
             </view>
             <view class="weui-cell__bd">
-              <input class="weui-input" placeholder="请输入微信" placeholder-class="weui-input__placeholder" value="{{ss_xx.ss_xx.orderdetail.weixin}}" data-field="weixin" bindinput="bindFieldInput" />
+              <input class="weui-input" placeholder="请输入微信" placeholder-class="weui-input__placeholder" value="{{ss_xx.ss_xx.orderdetail.weixin}}" data-field="weixin" bindinput="bindFieldInput" always-embed="{{true}}" cursor-spacing="20" />
             </view>
           </view>
 
@@ -411,7 +413,7 @@
               <view class="weui-cell__desc">最少2元</view>
             </view>
             <view class="weui-cell__bd">
-              <input style="color: rgb(196, 17, 17);" class="weui-input" placeholder="最少2元" placeholder-class="weui-input__placeholder" value="{{ss_xx.ss_xx.orderdetail.jg}}" data-field="jg" bindinput="bindFieldInput" type="number" maxlength="6" />
+              <input style="color: rgb(196, 17, 17);" class="weui-input" placeholder="最少2元" placeholder-class="weui-input__placeholder" value="{{ss_xx.ss_xx.orderdetail.jg}}" data-field="jg" bindinput="bindFieldInput" type="number" maxlength="6" always-embed="{{true}}" cursor-spacing="20" />
             </view>
           </view>
 
@@ -423,7 +425,7 @@
 
             </view>
             <view class="weui-cell__bd">
-              <input class="weui-input" placeholder="请输入标题" placeholder-class="weui-input__placeholder" value="{{ss_xx.ss_xx.orderdetail.ordertitle}}" data-field="ordertitle" bindinput="bindFieldInput" maxlength="20" />
+              <input class="weui-input" placeholder="请输入标题" placeholder-class="weui-input__placeholder" value="{{ss_xx.ss_xx.orderdetail.ordertitle}}" data-field="ordertitle" bindinput="bindFieldInput" maxlength="20" always-embed="{{true}}" cursor-spacing="20" />
             </view>
           </view>
 

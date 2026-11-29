@@ -102,6 +102,7 @@ test('plate2 openIdentitySheet dismisses keyboard, resets focus, hides emoji pan
 
   assert.ok(plate2Js.includes('openIdentitySheet()'), 'plate2.js must have openIdentitySheet method');
   assert.ok(plate2Js.includes('wx.hideKeyboard()'), 'openIdentitySheet must call wx.hideKeyboard()');
+  assert.ok(plate2Js.includes('isInputExpanded: false'), 'openIdentitySheet must collapse isInputExpanded');
   assert.ok(plate2Js.includes('focus: false'), 'openIdentitySheet must reset focus');
   assert.ok(plate2Js.includes('keyboardHeight: 0'), 'openIdentitySheet must reset keyboardHeight');
   assert.ok(plate2Js.includes('showEmojiPanel: false'), 'openIdentitySheet must hide emoji panel');

@@ -516,16 +516,6 @@ page {
   flex-direction: column;
   padding-bottom: calc(24rpx + env(safe-area-inset-bottom));
   box-sizing: border-box;
-  animation: visitorSlideUp 0.26s cubic-bezier(0.16, 1, 0.3, 1);
-}
-
-@keyframes visitorSlideUp {
-  from {
-    transform: translateY(100%);
-  }
-  to {
-    transform: translateY(0);
-  }
 }
 
 .visitor-sheet-header {

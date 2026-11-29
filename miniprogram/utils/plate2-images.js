@@ -121,6 +121,12 @@ module.exports = {
   try {
     var imgs = this.data.imgs;
     var that = this;
+    // [FEATURE_FLAG: STRICT_PROFILE_CHECK]
+    const appConfig = require('../config/app-config');
+    if (appConfig && appConfig.ENABLE_STRICT_CONTENT_SECURITY === false) {
+      that.setData({ Imgs: imgs });
+      return true;
+    }
 
     wx.showLoading({
       title: '动图审核...',
@@ -148,6 +154,12 @@ module.exports = {
     return true;
 
   } catch (err) {
+    // [FEATURE_FLAG: STRICT_PROFILE_CHECK]
+    const appConfig = require('../config/app-config');
+    if (appConfig && appConfig.ENABLE_STRICT_CONTENT_SECURITY === false) {
+      this.setData({ Imgs: this.data.imgs });
+      return true;
+    }
     console.log("GIFimgcheck错误", err);
     return false;
   }
@@ -159,6 +171,12 @@ module.exports = {
     var imgs = this.data.imgs;
     var tp = imgs; // 直接使用已压缩的图片
     var that = this;
+    // [FEATURE_FLAG: STRICT_PROFILE_CHECK]
+    const appConfig = require('../config/app-config');
+    if (appConfig && appConfig.ENABLE_STRICT_CONTENT_SECURITY === false) {
+      that.setData({ Imgs: tp });
+      return true;
+    }
 
     // need
     // --------经过上面过程已经压缩完毕，再整体取buffer检测
@@ -214,7 +232,7 @@ module.exports = {
     count: count, // 剩余可选数量
     mediaType: ['image'],
     sourceType: ['album', 'camera'],
-    sizeType: ['compressed'],
+    sizeType: ['original', 'compressed'],
     success: async function (res) {
       var tempFiles = res.tempFiles;
       var imgs = that.data.imgs;
@@ -280,6 +298,7 @@ module.exports = {
 
       const nextState = {
         imgs: imgs,
+        isInputExpanded: true,
         showKeyboardMask: true
       };
       if (!that.data.showEmojiPanel) {

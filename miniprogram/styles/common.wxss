@@ -709,7 +709,7 @@ scroll-view.ui-sheet-body {
   box-sizing: border-box !important;
   min-height: auto !important;
   height: auto !important;
-  padding: 16rpx 20rpx calc(16rpx + env(safe-area-inset-bottom)) 20rpx;
+  padding: 16rpx 20rpx calc(40rpx + env(safe-area-inset-bottom)) 20rpx;
   will-change: transform;
   transform: translateZ(0);
 }

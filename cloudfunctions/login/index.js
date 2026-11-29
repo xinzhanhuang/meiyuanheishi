@@ -133,7 +133,7 @@ function publicUserView(user) {
     if (Object.prototype.hasOwnProperty.call(info, key)) userinfo[key] = info[key]
   }
   const view = { userinfo }
-  for (const key of ['_id', 'userId', 'homeSchoolId', 'schoolId', 'registrationCompleted', 'createdAt', 'updatedAt', 'allow', 'online', 'logintime', 'msgnb', 'message', 'dzmessage', 'pinglunguode', 'lookhistory', 'search', 'weiguinb', 'masks', 'mbti', 'hometown', 'gender', 'showPersonalInfo', 'showIdOnProfile', 'isCampusVerified', 'campusAuthStatus', 'campusAuthRejectReason', 'hasPhone']) {
+  for (const key of ['_id', 'userId', 'homeSchoolId', 'schoolId', 'registrationCompleted', 'createdAt', 'updatedAt', 'allow', 'online', 'logintime', 'msgnb', 'message', 'dzmessage', 'pinglunguode', 'lookhistory', 'search', 'weiguinb', 'masks', 'mbti', 'hometown', 'gender', 'showPersonalInfo', 'showIdOnProfile', 'isCampusVerified', 'campusAuthStatus', 'campusAuthRejectReason', 'hasPhone', 'recentVisitors', 'visitorCount']) {
     if (Object.prototype.hasOwnProperty.call(user, key)) view[key] = user[key]
   }
   if (view.hasPhone === undefined) {
@@ -740,8 +740,49 @@ async function handleUserAction(event, openid) {
     }
   } else if (event.action === 'getPublicProfile') {
     const targetUserId = typeof event.targetUserId === 'string' ? event.targetUserId.trim() : ''
-    if (!targetUserId) {
+    const maskId = typeof event.maskId === 'string' ? event.maskId.trim() : ''
+    if (!targetUserId && !maskId) {
       return { success: false, errCode: 'INVALID_ARGUMENT' }
+    }
+
+    // 1. 马甲公开资料：只返回该马甲自身的公开信息与独立访客，严禁暴露主账号任何字段
+    if (maskId) {
+      let maskDoc = null
+      let isOwnMask = false
+      if (maskId !== 'mask') {
+        try {
+          const ownerRes = await db.collection('users').where({ 'masks.identityId': maskId }).limit(1).get()
+          const owner = ownerRes.data && ownerRes.data[0]
+          if (owner && Array.isArray(owner.masks)) {
+            maskDoc = owner.masks.find(m => m && m.identityId === maskId) || null
+            isOwnMask = Boolean(user && identity.sameActor(user, owner))
+          }
+        } catch (_) {}
+      }
+      const recentVisitors = (maskDoc && Array.isArray(maskDoc.recentVisitors)) ? maskDoc.recentVisitors.slice(0, 20) : []
+      const visitorCount = (maskDoc && typeof maskDoc.visitorCount === 'number') ? maskDoc.visitorCount : recentVisitors.length
+      const profile = {
+        userId: '',
+        maskId: maskId,
+        displayId: '',
+        showPersonalInfo: false,
+        showIdOnProfile: false,
+        isSelf: false,
+        isOwnMask: isOwnMask,
+        isMask: true,
+        username: (maskDoc && maskDoc.nickname) || (typeof event.maskName === 'string' && event.maskName.trim()) || '校园同学',
+        userphoto: (maskDoc && maskDoc.avatar) || (typeof event.maskAvatar === 'string' && event.maskAvatar.trim()) || '/images/message/touxiang1.png',
+        gender: '保密',
+        mbti: '',
+        hometown: '',
+        zhuanye: [],
+        schoolId: (typeof event.schoolId === 'string' && event.schoolId.trim()) || '',
+        role: 'user',
+        postVisibility: 'all',
+        recentVisitors: recentVisitors,
+        visitorCount: visitorCount
+      }
+      return { success: true, action: event.action, profile }
     }
 
     if (targetUserId.startsWith('ai:')) {
@@ -799,6 +840,18 @@ async function handleUserAction(event, openid) {
         return { success: false, errCode: 'USER_NOT_FOUND', profile: null }
       }
 
+      let aiRecentVisitors = []
+      let aiVisitorCount = 0
+      const aiVisitDocId = 'visit_' + targetUserId.replace(/[^a-zA-Z0-9_-]/g, '_')
+      try {
+        const vRes = await db.collection('ai_auto_post_state').doc(aiVisitDocId).get()
+        const vData = (vRes && vRes.data) || null
+        if (vData) {
+          aiRecentVisitors = Array.isArray(vData.recentVisitors) ? vData.recentVisitors.slice(0, 20) : []
+          aiVisitorCount = typeof vData.visitorCount === 'number' ? vData.visitorCount : aiRecentVisitors.length
+        }
+      } catch (_) {}
+
       const zhuanye = [role.major, role.grade].filter(Boolean)
       const profile = {
         userId: targetUserId,
@@ -814,11 +867,11 @@ async function handleUserAction(event, openid) {
         schoolId: schoolId,
         schoolName: schoolName || '福州大学厦门工艺美术学院',
         homeSchoolId: schoolId,
-        bio: role.bio || role.personality || '',
+        bio: '',
         role: 'user',
         postVisibility: 'private',
-        recentVisitors: [],
-        visitorCount: 0
+        recentVisitors: aiRecentVisitors,
+        visitorCount: aiVisitorCount
       }
       return { success: true, action: event.action, profile }
     }
@@ -1320,62 +1373,164 @@ async function handleUserAction(event, openid) {
     }
   } else if (event.action === 'recordProfileVisit') {
     const targetUserId = typeof event.targetUserId === 'string' ? event.targetUserId.trim() : ''
-    if (!targetUserId) {
+    const maskId = typeof event.maskId === 'string' ? event.maskId.trim() : ''
+    if (!targetUserId && !maskId) {
       return { success: false, errCode: 'INVALID_ARGUMENT' }
-    }
-
-    if (targetUserId.startsWith('ai:')) {
-      return {
-        success: true,
-        action: 'recordProfileVisit',
-        recentVisitors: [],
-        visitorCount: 0
-      }
     }
 
     // 获取当前访客身份
     const visitorUser = user
     if (!visitorUser) {
+      if (targetUserId.startsWith('ai:')) {
+        return {
+          success: true,
+          action: 'recordProfileVisit',
+          recentVisitors: [],
+          visitorCount: 0
+        }
+      }
       return { success: false, errCode: 'AUTH_REQUIRED' }
     }
 
     const visitorUserId = visitorUser.userId || visitorUser._id
+    const visitorInfo = visitorUser.userinfo || {}
+    const buildVisitorItem = () => ({
+      visitorUserId: visitorUserId,
+      visitorName: visitorUser.username || visitorInfo.username || '校园同学',
+      visitorAvatar: visitorUser.userphoto || visitorInfo.userphoto || '/images/message/touxiang1.png',
+      visitorGender: visitorUser.gender || visitorInfo.gender || '保密',
+      visitedAt: Date.now(),
+      schoolId: event.schoolId || visitorUser.schoolId || visitorUser.homeSchoolId || ''
+    })
+    const mergeVisitors = (existingList, existingCount) => {
+      const list = Array.isArray(existingList) ? existingList : []
+      const filteredList = list.filter(item => item && item.visitorUserId !== visitorUserId)
+      const oldItem = list.find(item => item && item.visitorUserId === visitorUserId)
+      const visitorItem = buildVisitorItem()
+      visitorItem.visitCount = (oldItem && typeof oldItem.visitCount === 'number' ? oldItem.visitCount : 0) + 1
+      const newRecentVisitors = [visitorItem, ...filteredList].slice(0, 30)
+      const newVisitorCount = (typeof existingCount === 'number' ? existingCount : list.length) + (oldItem ? 0 : 1)
+      return { visitorItem, newRecentVisitors, newVisitorCount }
+    }
+
+    // 1. 马甲主页访问：独立写入该马甲对象，绝不与主账号访客混用
+    if (maskId) {
+      if (maskId === 'mask') {
+        return { success: true, action: 'recordProfileVisit', recentVisitors: [], visitorCount: 0 }
+      }
+      // 自访排除：自己访问自己的马甲主页不计入
+      const ownMasks = Array.isArray(visitorUser.masks) ? visitorUser.masks : []
+      if (ownMasks.some(m => m && m.identityId === maskId)) {
+        return { success: true, isSelf: true }
+      }
+
+      const ownerRes = await db.collection('users').where({ 'masks.identityId': maskId }).limit(1).get()
+      const owner = ownerRes.data && ownerRes.data[0]
+      if (!owner || !Array.isArray(owner.masks)) {
+        return { success: false, errCode: 'TARGET_NOT_FOUND' }
+      }
+      if (identity.sameActor(visitorUser, owner)) {
+        return { success: true, isSelf: true }
+      }
+
+      const maskIndex = owner.masks.findIndex(m => m && m.identityId === maskId)
+      if (maskIndex === -1) {
+        return { success: false, errCode: 'TARGET_NOT_FOUND' }
+      }
+
+      const targetMask = owner.masks[maskIndex]
+      const { visitorItem, newRecentVisitors, newVisitorCount } = mergeVisitors(
+        targetMask.recentVisitors,
+        targetMask.visitorCount
+      )
+      const updatedMasks = owner.masks.slice()
+      updatedMasks[maskIndex] = Object.assign({}, targetMask, {
+        recentVisitors: newRecentVisitors,
+        visitorCount: newVisitorCount,
+        lastVisitedAt: visitorItem.visitedAt
+      })
+
+      await db.collection('users').doc(owner._id).update({
+        data: { masks: updatedMasks }
+      })
+
+      return {
+        success: true,
+        action: 'recordProfileVisit',
+        recentVisitors: newRecentVisitors.slice(0, 20),
+        visitorCount: newVisitorCount
+      }
+    }
+
+    // 2. AI 角色主页访问：独立写入 ai_auto_post_state 集合
+    if (targetUserId.startsWith('ai:')) {
+      const aiVisitDocId = 'visit_' + targetUserId.replace(/[^a-zA-Z0-9_-]/g, '_')
+      let existingDoc = null
+      try {
+        const vRes = await db.collection('ai_auto_post_state').doc(aiVisitDocId).get()
+        existingDoc = (vRes && vRes.data) || null
+      } catch (_) {}
+
+      const { visitorItem, newRecentVisitors, newVisitorCount } = mergeVisitors(
+        existingDoc && existingDoc.recentVisitors,
+        existingDoc && existingDoc.visitorCount
+      )
+      const payload = {
+        type: 'ai_profile_visit',
+        targetUserId: targetUserId,
+        recentVisitors: newRecentVisitors,
+        visitorCount: newVisitorCount,
+        lastVisitedAt: visitorItem.visitedAt
+      }
+
+      try {
+        if (existingDoc) {
+          await db.collection('ai_auto_post_state').doc(aiVisitDocId).update({ data: payload })
+        } else {
+          await db.collection('ai_auto_post_state').add({
+            data: Object.assign({ _id: aiVisitDocId }, payload)
+          })
+        }
+      } catch (_) {
+        try {
+          await db.collection('ai_auto_post_state').doc(aiVisitDocId).update({ data: payload })
+        } catch (__) {}
+      }
+
+      return {
+        success: true,
+        action: 'recordProfileVisit',
+        recentVisitors: newRecentVisitors.slice(0, 20),
+        visitorCount: newVisitorCount
+      }
+    }
+
+    // 3. 普通主账号主页访问
     // 自访排除：自己访问自己的主页，不记录
     if (visitorUserId === targetUserId || visitorUser._openid === targetUserId || visitorUser._id === targetUserId) {
       return { success: true, isSelf: true }
     }
 
-    // 查找目标用户
-    const targetRes = await db.collection('users').where(_.or([
+    // 查找目标用户（兼容 userId 字符串/数字、_id 与 _openid）
+    const targetOr = [
       { userId: targetUserId },
       { _id: targetUserId },
       { _openid: targetUserId }
-    ])).limit(1).get()
+    ]
+    if (/^\d+$/.test(targetUserId)) {
+      targetOr.push({ userId: Number(targetUserId) })
+    }
+    const targetRes = await db.collection('users').where(_.or(targetOr)).limit(1).get()
 
     const targetUser = targetRes.data && targetRes.data[0]
     if (!targetUser) {
       return { success: false, errCode: 'TARGET_NOT_FOUND' }
     }
 
-    // 准备访客基本公开资料
-    const visitorInfo = visitorUser.userinfo || {}
-    const visitorItem = {
-      visitorUserId: visitorUserId,
-      visitorName: visitorUser.username || visitorInfo.username || '校园同学',
-      visitorAvatar: visitorUser.userphoto || visitorInfo.userphoto || '/images/user/default-avatar.png',
-      visitorGender: visitorUser.gender || visitorInfo.gender || '保密',
-      visitedAt: Date.now(),
-      schoolId: event.schoolId || visitorUser.schoolId || visitorUser.homeSchoolId || ''
-    }
-
-    // 更新目标用户的 recentVisitors（按 visitorUserId 去重合并并排在最前面，保留最多 30 条）
-    const existingList = Array.isArray(targetUser.recentVisitors) ? targetUser.recentVisitors : []
-    const filteredList = existingList.filter(item => item && item.visitorUserId !== visitorUserId)
-    const oldItem = existingList.find(item => item && item.visitorUserId === visitorUserId)
-    visitorItem.visitCount = (oldItem && typeof oldItem.visitCount === 'number' ? oldItem.visitCount : 0) + 1
-
-    const newRecentVisitors = [visitorItem, ...filteredList].slice(0, 30)
-    const newVisitorCount = (typeof targetUser.visitorCount === 'number' ? targetUser.visitorCount : existingList.length) + (oldItem ? 0 : 1)
+    const { visitorItem, newRecentVisitors, newVisitorCount } = mergeVisitors(
+      targetUser.recentVisitors,
+      targetUser.visitorCount
+    )
 
     await db.collection('users').doc(targetUser._id).update({
       data: {

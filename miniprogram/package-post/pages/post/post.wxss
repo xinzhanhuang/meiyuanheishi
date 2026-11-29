@@ -66,9 +66,10 @@ scroll-view ::-webkit-scrollbar {
 
 .image-container {
   position: relative;
-  width: 30%;
-  margin-right: 3.33%; /* 控制间隔 */
-  margin-bottom: 5rpx; /* 控制下间隔 */
+  width: 220rpx;
+  height: 220rpx;
+  margin-right: var(--ui-space-sm, 16rpx);
+  margin-bottom: var(--ui-space-sm, 16rpx);
 }
 
 .image {
@@ -290,16 +291,19 @@ scroll-view ::-webkit-scrollbar {
   margin-left: 40%;
 }
 
-/* Image delete icon */
+/* Image delete icon（派单与普通发帖统一圆形半透明暗底样式） */
 .delete-icon {
-  opacity: 0.6;
-  width: 36rpx;
-  height: 36rpx;
   position: absolute;
-  right: 0;
-  top: 10rpx;
-  border-top-right-radius: 10rpx;
-  border-bottom-left-radius: 15rpx;
+  top: var(--ui-space-xs, 8rpx);
+  right: var(--ui-space-xs, 8rpx);
+  width: 38rpx;
+  height: 38rpx;
+  background: rgba(0, 0, 0, 0.55);
+  border-radius: var(--ui-radius-circle, 50%);
+  padding: 6rpx;
+  box-sizing: border-box;
+  opacity: 0.9;
+  z-index: 5;
 }
 
 .add-img-icon {
@@ -741,12 +745,17 @@ scroll-view ::-webkit-scrollbar {
   word-break: break-all;
 }
 
-/* 朵朵 1:1 浅灰分割横杆 (division-bottom: 细线 1px scaleY(0.5)，紧贴 32rpx 间距，无多余下边距) */
+/* 浅灰分割横杆 (1px scaleY(0.5)，紧贴 32rpx 左右间距) */
 .duo-post-divider {
   height: 1px;
-  background: #eeeeee;
+  background: var(--ui-border, #eeeeee);
   transform: scaleY(0.5);
-  margin: 0 32rpx 0 32rpx;
+  margin: 0 var(--ui-space-lg, 32rpx) 0 var(--ui-space-lg, 32rpx);
+}
+
+.duo-post-media-divider {
+  margin-top: var(--ui-space-xs, 8rpx);
+  margin-bottom: var(--ui-space-xs, 8rpx);
 }
 
 /* 2. 主内容区域：左侧 textarea，右侧功能条 (朵朵 1:1 text-area-wrap: 上 24rpx，左右 32rpx) */
@@ -1189,6 +1198,8 @@ scroll-view ::-webkit-scrollbar {
   align-items: center;
   display: flex;
   justify-content: space-between;
+  padding: 0 20rpx;
+  box-sizing: border-box;
 }
 
 .duo-option-more-label {
@@ -1217,6 +1228,7 @@ scroll-view ::-webkit-scrollbar {
   align-items: center;
   display: flex;
   justify-content: flex-end;
+  height: 100%;
   font-size: 28rpx;
   color: #333333;
 }
@@ -1225,9 +1237,11 @@ scroll-view ::-webkit-scrollbar {
   margin-right: 12rpx;
   text-align: right;
   width: 160rpx;
-  height: 60rpx;
+  height: 72rpx;
+  line-height: 72rpx;
   font-size: 28rpx;
   color: #333333;
+  box-sizing: border-box;
 }
 
 

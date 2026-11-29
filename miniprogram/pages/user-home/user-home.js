@@ -237,10 +237,18 @@ Page({
           }
           profile.educationText = resolveEducationText(profile)
           const visibility = profile.postVisibility || 'all'
+          const recentVisitors = (Array.isArray(profile.recentVisitors) ? profile.recentVisitors : [])
+            .map(v => this.formatVisitorItem(v))
+            .filter(Boolean)
+          const visitorCount = typeof profile.visitorCount === 'number' ? profile.visitorCount : recentVisitors.length
+          const popularity = profile.popularity || (visitorCount > 0 ? visitorCount * 2 + 5 : 7)
           this.setData({
             profile,
             postVisibility: visibility,
-            visibilityLabel: VISIBILITY_MAP[visibility] || '全部公开'
+            visibilityLabel: VISIBILITY_MAP[visibility] || '全部公开',
+            recentVisitors,
+            visitorCount,
+            popularity
           })
         }
       }).catch(() => {})
@@ -270,7 +278,7 @@ Page({
     return {
       visitorUserId: item.visitorUserId,
       visitorName: item.visitorName || '校园同学',
-      visitorAvatar: item.visitorAvatar || '/images/user/default-avatar.png',
+      visitorAvatar: item.visitorAvatar || '/images/message/touxiang1.png',
       visitorGender: item.visitorGender || '保密',
       timeText: this.formatVisitorTime(item.visitedAt),
       count: item.visitCount || 1
@@ -279,6 +287,24 @@ Page({
 
   openVisitorSheet: function () {
     this.setData({ showVisitorSheet: true })
+    const targetId = (this.data.profile && this.data.profile.userId) || this.data.userId || ''
+    const maskId = this.data.maskId || ''
+    if ((targetId || maskId) && typeof userService.getPublicUserProfile === 'function') {
+      userService.getPublicUserProfile(targetId, {
+        maskId: maskId,
+        maskName: this.data.options && this.data.options.maskName,
+        maskAvatar: this.data.options && this.data.options.maskAvatar,
+        schoolId: this.data.options && this.data.options.schoolId
+      }).then(profile => {
+        if (!profile) return
+        const recentVisitors = (Array.isArray(profile.recentVisitors) ? profile.recentVisitors : [])
+          .map(v => this.formatVisitorItem(v))
+          .filter(Boolean)
+        const visitorCount = typeof profile.visitorCount === 'number' ? profile.visitorCount : recentVisitors.length
+        const popularity = profile.popularity || (visitorCount > 0 ? visitorCount * 2 + 5 : 7)
+        this.setData({ recentVisitors, visitorCount, popularity })
+      }).catch(() => {})
+    }
   },
 
   closeVisitorSheet: function () {
@@ -389,10 +415,11 @@ Page({
           popularity
         })
 
-        // 仅在他人主页且非马甲主页时，静默记录访问足迹与校验管理处罚权限
-        if (!isOwnProfile && userId && !maskId) {
-          const currentSchoolId = (options && options.schoolId) || (app.getCurrentSchoolId && app.getCurrentSchoolId()) || ''
-          userService.recordProfileVisit(userId, currentSchoolId).then(res => {
+        const currentSchoolId = (options && options.schoolId) || (app.getCurrentSchoolId && app.getCurrentSchoolId()) || ''
+        // 非本人主页时静默记录访问足迹（包含普通主账号、AI 角色与马甲主页，各自独立统计）
+        if (!isOwnProfile && (maskId || userId)) {
+          const visitTargetUserId = maskId ? '' : ((profile && profile.userId) || userId)
+          userService.recordProfileVisit(visitTargetUserId, currentSchoolId, { maskId }).then(res => {
             if (res && res.success && Array.isArray(res.recentVisitors)) {
               const count = typeof res.visitorCount === 'number' ? res.visitorCount : res.recentVisitors.length
               this.setData({
@@ -400,9 +427,16 @@ Page({
                 visitorCount: count,
                 popularity: count > 0 ? count * 2 + 5 : 7
               })
+            } else if (res && res.success === false) {
+              console.warn('[user-home] recordProfileVisit rejected:', res.message || res)
             }
-          }).catch(() => {})
+          }).catch(err => {
+            console.warn('[user-home] recordProfileVisit failed:', err)
+          })
+        }
 
+        // 仅在他人主页且非马甲主页时，校验管理处罚权限
+        if (!isOwnProfile && userId && !maskId) {
           // 仅总部管理员或目标用户所在学校的大主持且具备 restrictUser 权限时展示【管理处罚】入口（含 AI 账号）
           const targetSchoolId = (profile && (profile.schoolId || profile.homeSchoolId)) || currentSchoolId || ''
           if (typeof adminService.getContextCached === 'function') {

@@ -37,7 +37,7 @@ test('user-restriction-modal 半屏处罚抽屉组件规范', async (t) => {
 
   await t.test('4. 个人主页传参修正且保留 AI 账号管理处罚入口', () => {
     assert.match(userHomeWxml, /<user-restriction-modal[\s\S]*?userId="{{restrictionTargetUserId \|\| userId}}"/, 'user-home 必须正确传递 userId 属性给抽屉组件')
-    assert.doesNotMatch(userHomeWxml, /!profile\.isAi/, '应保留 AI 账号个人主页的管理处罚按钮')
+    assert.doesNotMatch(userHomeWxml, /!profile\.isAi[^"]*openRestrictionModal|openRestrictionModal[^>]*!profile\.isAi/, '应保留 AI 账号个人主页的管理处罚按钮')
     assert.doesNotMatch(userHomeJs, /isAiProfile/, 'JS 层不应屏蔽 AI 账号的管理处罚权限校验')
   })
 

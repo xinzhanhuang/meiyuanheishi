@@ -60,21 +60,34 @@ async function getPublicUserProfile(targetUserId, options = {}) {
   const u = (app && app.userInfo) || {}
   const info = u.userinfo || {}
 
-  // 1. 若为马甲主页，仅返回马甲专属公开资料，绝不暴露真实主体
+  // 1. 若为马甲主页，通过云函数查询该马甲独立公开资料与访客，绝不暴露真实主体
   if (options && options.maskId) {
     const maskId = options.maskId
+    const fallbackSchoolId = options.schoolId || (app && app.getCurrentSchoolId ? app.getCurrentSchoolId() : '')
+    try {
+      const res = await runUserAction('getPublicProfile', {
+        maskId: maskId,
+        maskName: options.maskName || '',
+        maskAvatar: options.maskAvatar || '',
+        schoolId: fallbackSchoolId
+      })
+      if (res && res.success && res.profile) {
+        return Object.assign({}, res.profile, { isSelf: false })
+      }
+    } catch (_) {}
     return {
       userId: '',
       maskId: maskId,
       isMask: true,
-      username: options.maskName || '神秘同学',
-      userphoto: options.maskAvatar || '/images/user/default-mask.png',
+      username: options.maskName || '校园同学',
+      userphoto: options.maskAvatar || '/images/message/touxiang1.png',
       gender: '保密',
       mbti: '',
       hometown: '',
       zhuanye: [],
-      schoolId: options.schoolId || (app && app.getCurrentSchoolId ? app.getCurrentSchoolId() : ''),
-      badge: '马甲身份'
+      schoolId: fallbackSchoolId,
+      recentVisitors: [],
+      visitorCount: 0
     }
   }
 
@@ -193,12 +206,17 @@ async function getPublicUserProfile(targetUserId, options = {}) {
 }
 
 /**
- * 记录主页来访足迹
+ * 记录主页来访足迹（支持主账号、AI 角色与马甲主页）
  */
-async function recordProfileVisit(targetUserId, schoolId = '') {
-  if (!targetUserId) return null
+async function recordProfileVisit(targetUserId, schoolId = '', options = {}) {
+  const maskId = (options && options.maskId) || ''
+  if (!targetUserId && !maskId) return null
   try {
-    const res = await runUserAction('recordProfileVisit', { targetUserId, schoolId })
+    const res = await runUserAction('recordProfileVisit', {
+      targetUserId: targetUserId || '',
+      maskId: maskId,
+      schoolId
+    })
     return res
   } catch (err) {
     console.error('记录主页来访失败:', err)
