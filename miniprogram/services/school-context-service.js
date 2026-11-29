@@ -4,7 +4,7 @@ const {
   getSchools,
   getSchool
 } = require('../config/schools')
-const { loadSchoolCatalog } = require('./school-service')
+const { loadSchoolCatalog, preloadCommunityQrCode } = require('./school-service')
 
 // These names are reserved for future school-scoped caches. Existing user/session
 // storage (badgeCount, pendingPostTarget, user, token) is intentionally untouched.
@@ -37,6 +37,18 @@ function writeStoredSchoolId(schoolId) {
   }
 }
 
+function writeStoredSchoolName(schoolName) {
+  const api = wxApi()
+  if (!api || typeof api.setStorageSync !== 'function') return
+  try {
+    if (schoolName) {
+      api.setStorageSync('currentSchoolName', schoolName)
+    } else if (typeof api.removeStorageSync === 'function') {
+      api.removeStorageSync('currentSchoolName')
+    }
+  } catch (error) {}
+}
+
 function get(app) {
   const current = app && app.currentSchool
   if (current && current.id && list(app)[current.id]) return list(app)[current.id]
@@ -46,6 +58,15 @@ function get(app) {
 
 function list(app) {
   return app && app.schools && typeof app.schools === 'object' ? app.schools : getSchools()
+}
+
+function getSelectableSchools(app) {
+  const catalog = list(app) || {}
+  return Object.values(catalog).filter(s => s && s.id && ['active', 'preparing', 'paused'].includes(s.status))
+}
+
+function canSwitchSchool(app) {
+  return getSelectableSchools(app).length > 1
 }
 
 function clearCaches(app) {
@@ -99,6 +120,12 @@ function set(app, schoolId, options = {}) {
   app.currentSchool = selected
   app.currentSchoolId = selected.id
   writeStoredSchoolId(selected.id)
+  if (selected.status !== 'pending' && selected.name && selected.name !== selected.id) {
+    writeStoredSchoolName(selected.name)
+  }
+  if (selected.status !== 'pending' && typeof preloadCommunityQrCode === 'function') {
+    preloadCommunityQrCode(selected.id, selected.communityQrCode || '').catch(() => {})
+  }
 
   if (!previous || previous.id !== selected.id) {
     if (options.clearCache !== false) clearCaches(app)
@@ -115,11 +142,20 @@ function refresh(app) {
     const stored = readStoredSchoolId()
     // 只有云端目录成功返回，才可以据此否定分享链接中的目标学校。
     app.schoolConfigReady = result.source === 'cloud'
-    const school = stored ? set(app, stored, { reason: 'refresh' }) : null
+    let school = stored ? set(app, stored, { reason: 'refresh' }) : null
     if (!school) {
-      app.currentSchool = null
-      app.currentSchoolId = ''
-      if (app.schoolConfigReady && stored) writeStoredSchoolId('')
+      const selectable = getSelectableSchools(app)
+      if (selectable.length === 1) {
+        // 全平台只有唯一一所学校时，自动选中并预加载，无需用户手动选校
+        school = set(app, selectable[0].id, { reason: 'single-school-auto' })
+      } else {
+        app.currentSchool = null
+        app.currentSchoolId = ''
+        if (app.schoolConfigReady && stored) {
+          writeStoredSchoolId('')
+          writeStoredSchoolName('')
+        }
+      }
     }
     return Object.assign({}, result, { currentSchoolId: school ? school.id : '' })
   }).catch(error => {
@@ -142,4 +178,15 @@ function subscribe(app, listener) {
   return () => subscribers.delete(listener)
 }
 
-module.exports = { get, list, set, refresh, subscribe, clearCaches, SCHOOL_CACHE_FIELDS, SCHOOL_CACHE_KEYS }
+module.exports = {
+  get,
+  list,
+  getSelectableSchools,
+  canSwitchSchool,
+  set,
+  refresh,
+  subscribe,
+  clearCaches,
+  SCHOOL_CACHE_FIELDS,
+  SCHOOL_CACHE_KEYS
+}

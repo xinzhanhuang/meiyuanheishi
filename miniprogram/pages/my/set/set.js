@@ -366,8 +366,8 @@ Page({
   onLoad(options) {
     // 立即自动填充已选学校（优先读取本地/内存上下文，页面秒开即填充）
     const storedSchoolId = typeof wx !== 'undefined' && wx.getStorageSync && (wx.getStorageSync('userHomeSchoolId') || wx.getStorageSync('currentSchoolId'))
-    const initialSchoolId = storedSchoolId || (app.userInfo && (app.userInfo.homeSchoolId || app.userInfo.schoolId)) || app.homeSchoolId || (app.getCurrentSchoolId && app.getCurrentSchoolId()) || app.currentSchoolId || DEFAULT_SCHOOL_ID
-    const initialSchoolName = (initialSchoolId === DEFAULT_SCHOOL_ID ? '天津美术学院' : '') || (app.userInfo && app.userInfo.userinfo && app.userInfo.userinfo.schoolName) || (app.currentSchool && app.currentSchool.name) || ''
+    const initialSchoolId = storedSchoolId || (app.userInfo && (app.userInfo.homeSchoolId || app.userInfo.schoolId)) || app.homeSchoolId || (app.getCurrentSchoolId && app.getCurrentSchoolId()) || app.currentSchoolId || ''
+    const initialSchoolName = (app.userInfo && app.userInfo.userinfo && app.userInfo.userinfo.schoolName) || (app.currentSchool && app.currentSchool.name) || ''
     this.syncSelectedSchool(initialSchoolId, initialSchoolName)
 
     // 立即依据现有用户信息与本地偏好秒开填充隐私开关，杜绝闪烁或固定默认开启
@@ -497,17 +497,16 @@ Page({
   },
 
   syncSelectedSchool(schoolId, fallbackName) {
-    const targetId = schoolId || this.data.schoolId || app.homeSchoolId || app.currentSchoolId || (app.userInfo && (app.userInfo.schoolId || app.userInfo.homeSchoolId)) || DEFAULT_SCHOOL_ID
+    const targetId = schoolId || this.data.schoolId || app.homeSchoolId || app.currentSchoolId || (app.userInfo && (app.userInfo.schoolId || app.userInfo.homeSchoolId)) || ''
     let schools = this.data.schools || []
     if (!schools.length && schoolSelector && typeof schoolSelector.getActiveSchools === 'function') {
       schools = schoolSelector.getActiveSchools(app) || []
     }
-    const selected = schools.find(item => item.id === targetId)
+    const selected = targetId ? schools.find(item => item.id === targetId) : null
 
     let schoolName = ''
-    if (targetId === DEFAULT_SCHOOL_ID) {
-      // 权威全称规范，杜绝“天美术”畸形字样
-      schoolName = '天津美术学院'
+    if (!targetId) {
+      schoolName = ''
     } else if (selected && selected.name) {
       schoolName = selected.name
     } else if (fallbackName && fallbackName !== '请选择院校') {
@@ -520,14 +519,7 @@ Page({
       schoolName = this.data.selectedSchoolName
     } else {
       const catalog = (typeof app.getSchools === 'function' && app.getSchools()) || {}
-      if (catalog[targetId] && catalog[targetId].name) {
-        schoolName = catalog[targetId].name
-      } else {
-        schoolName = targetId === DEFAULT_SCHOOL_ID ? '天津美术学院' : targetId
-      }
-    }
-    if (targetId === DEFAULT_SCHOOL_ID || schoolName === '天美' || schoolName === '天美术' || (schoolName && schoolName.includes('天美'))) {
-      schoolName = '天津美术学院'
+      schoolName = (catalog[targetId] && catalog[targetId].name) || targetId
     }
 
     this.setData({
@@ -554,6 +546,12 @@ Page({
         title: '已绑定',
         icon: 'none'
       })
+      return
+    }
+    const catalog = (typeof app.getSchools === 'function' ? app.getSchools() : app.schools) || {}
+    const selectable = Object.values(catalog).filter(s => s && s.id && ['active', 'preparing', 'paused'].includes(s.status))
+    if (selectable.length === 1) {
+      this.syncSelectedSchool(selectable[0].id, selectable[0].name)
       return
     }
     wx.navigateTo({
@@ -593,14 +591,11 @@ Page({
         if (user.userinfo) {
           user.userinfo.schoolId = preferredSchoolId
           user.userinfo.homeSchoolId = preferredSchoolId
-          if (preferredSchoolId === DEFAULT_SCHOOL_ID) {
-            user.userinfo.schoolName = '天津美术学院'
-          }
         }
-        // 自动将本地确定的最新选择同步写入云端数据库，彻底纠正云端残留的旧学校 (如 hqu)
+        // 自动将本地确定的最新选择同步写入云端数据库
         this.autoSaveProfile({
           schoolId: preferredSchoolId,
-          schoolName: preferredSchoolId === DEFAULT_SCHOOL_ID ? '天津美术学院' : '',
+          schoolName: '',
           homeSchoolId: preferredSchoolId
         }).catch(() => {})
       }
@@ -615,10 +610,10 @@ Page({
         const preferredSchoolId = this.data.schoolId || storedSchoolId || app.homeSchoolId
         const resolvedSchoolId = (userData.isCampusVerified !== true && preferredSchoolId)
           ? preferredSchoolId
-          : (userData.schoolId || userData.homeSchoolId || app.homeSchoolId || app.currentSchoolId || DEFAULT_SCHOOL_ID)
-        const resolvedSchoolName = resolvedSchoolId === DEFAULT_SCHOOL_ID
-          ? '天津美术学院'
-          : (this.data.selectedSchoolName && this.data.selectedSchoolName !== '请选择院校' ? this.data.selectedSchoolName : '')
+          : (userData.schoolId || userData.homeSchoolId || app.homeSchoolId || app.currentSchoolId || '')
+        const resolvedSchoolName = (this.data.selectedSchoolName && this.data.selectedSchoolName !== '请选择院校')
+          ? this.data.selectedSchoolName
+          : ''
 
         const userInfo = userData.userinfo || {}
         const rawMajor = (userInfo && userInfo.zhuanye) || userData.zhuanye || []
@@ -846,13 +841,10 @@ Page({
     }
 
     // 确定学校：优先使用当前选中的学校或用户所属学校
-    let schoolId = that.data.schoolId || (app.userInfo && (app.userInfo.schoolId || app.userInfo.homeSchoolId)) || app.homeSchoolId || app.currentSchoolId || DEFAULT_SCHOOL_ID
+    let schoolId = that.data.schoolId || (app.userInfo && (app.userInfo.schoolId || app.userInfo.homeSchoolId)) || app.homeSchoolId || app.currentSchoolId || ''
     let schoolName = (that.data.selectedSchoolName && that.data.selectedSchoolName !== '请选择院校')
       ? that.data.selectedSchoolName
-      : (schoolId === DEFAULT_SCHOOL_ID ? '天津美术学院' : '')
-    if (schoolId === DEFAULT_SCHOOL_ID || schoolName === '天美' || schoolName === '天美术') {
-      schoolName = '天津美术学院'
-    }
+      : ''
 
     // 专业/学院/年级处理 (作为选填信息：选了则保存，未选不阻止保存)
     const zhuanye = this.getSelectedMajor()

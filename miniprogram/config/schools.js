@@ -1,13 +1,6 @@
-const DEFAULT_SCHOOL_ID = 'tjarts'
+const DEFAULT_SCHOOL_ID = ''
 
-const SCHOOLS = Object.freeze({
-  tjarts: Object.freeze({
-    id: DEFAULT_SCHOOL_ID,
-    name: '天津美术学院',
-    shortName: '天美',
-    status: 'active'
-  })
-})
+const SCHOOLS = Object.freeze({})
 
 let schoolCatalog = SCHOOLS
 
@@ -17,20 +10,14 @@ function getSchools() {
 
 function getSchool(schoolId) {
   if (!schoolId) return null
-  return schoolCatalog[schoolId] || (schoolId === DEFAULT_SCHOOL_ID ? SCHOOLS[DEFAULT_SCHOOL_ID] : null)
+  return schoolCatalog[schoolId] || null
 }
 
 function normalizeSchool(record) {
   if (!record || typeof record !== 'object') return null
   const id = String(record.id || record.schoolId || record._id || '').trim()
-  let name = String(record.name || '').trim()
-  let shortName = String(record.shortName || '').trim()
-  if (id === DEFAULT_SCHOOL_ID) {
-    if (!name || name === '天美' || name === '天美术' || name.includes('天美')) {
-      name = '天津美术学院'
-    }
-    shortName = '天美'
-  }
+  const name = String(record.name || '').trim()
+  const shortName = String(record.shortName || '').trim()
   if (!id || !name || !['active', 'preparing', 'paused'].includes(record.status)) return null
   return {
     id,

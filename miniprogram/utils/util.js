@@ -336,7 +336,7 @@ const util = {
       schools = app && typeof app.getSchools === 'function' ? app.getSchools() : null;
     } catch (error) {}
     const school = schools && schools[id];
-    return (school && (school.shortName || school.name)) || (id === DEFAULT_SCHOOL_ID ? '天美' : id);
+    return (school && (school.shortName || school.name)) || id;
   },
   normalizePost(post) {
     if (!post || typeof post !== 'object') return post;

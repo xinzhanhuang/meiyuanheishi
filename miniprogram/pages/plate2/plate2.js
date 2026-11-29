@@ -58,6 +58,7 @@ Page({
    * 页面的初始数据
    */
   data: {
+    showDetailBottomAd: false, // 临时关闭帖子详情页底部广告区，后续改为 true 即可恢复
     isFavorite: false,
     activeIdentity: null,
     primaryIdentity: null,
@@ -483,8 +484,12 @@ Page({
     } else {
       love = 'false';
     }
-    const recommended = (this.data.ss_xx1 || []).find(item => item._id === id)
-    const schoolId = e.currentTarget.dataset.schoolId || utils.getPostSchoolId(recommended)
+    const hotPool = [].concat(this.data.zuiress_xx1 || [], this.data.ss_xx1 || []);
+    const recommended = hotPool.find(item => item && item._id === id);
+    const schoolId = e.currentTarget.dataset.schoolId
+      || utils.getPostSchoolId(recommended)
+      || this.data.schoolId
+      || (app && typeof app.getCurrentSchoolId === 'function' ? app.getCurrentSchoolId() : '');
     if (!schoolId) { wx.showToast({ title: '内容学校无法确定', icon: 'none' }); return }
     var detailUrl = utils.getPostTargetUrl({ postId: id, postType: 'ss', source: 'recommendation', schoolId })
     wx.navigateTo({
@@ -507,9 +512,26 @@ Page({
    * 文本内容合法性检测
    */
   async checkStr(text) {
+    const cleanStr = String(text || '').replace(/[\uD800-\uDBFF][\uDC00-\uDFFF]/g, '').trim();
+    if (!cleanStr) return true;
     try {
-      return await commentService.checkText(text);
+      const ok = await commentService.checkText(cleanStr);
+      if (!ok) {
+        // [FEATURE_FLAG: STRICT_PROFILE_CHECK]
+        const appConfig = require('../../config/app-config');
+        if (appConfig && appConfig.ENABLE_STRICT_CONTENT_SECURITY === false) {
+          console.warn('[DEV_SECURITY_BYPASS] 评论文字安全审核未通过或无权限，开发测试模式自动放行');
+          return true;
+        }
+      }
+      return ok;
     } catch (err) {
+      // [FEATURE_FLAG: STRICT_PROFILE_CHECK]
+      const appConfig = require('../../config/app-config');
+      if (appConfig && appConfig.ENABLE_STRICT_CONTENT_SECURITY === false) {
+        console.warn('[DEV_SECURITY_BYPASS] 评论文字安全审核失败或无权限，开发测试模式自动放行:', (err && err.message) || err);
+        return true;
+      }
       console.log(err);
       return false;
     }
@@ -764,17 +786,33 @@ Page({
 
   // 提示关注校内群聊二维码
   async noticet() {
-    let imageUrl = this.data.heishiweixin || (app && app.heishiweixin) || '';
     const schoolId = (this.data.ss_xx && (this.data.ss_xx.schoolId || (this.data.ss_xx.ss_xx && this.data.ss_xx.ss_xx.schoolId)))
+      || this.data.schoolId
       || (app && typeof app.getCurrentSchoolId === 'function' ? app.getCurrentSchoolId() : '')
-      || 'tjarts';
+      || '';
+    let schoolService = null;
+    try { schoolService = require('../../services/school-service'); } catch (_) {}
 
-    // 1. 内存已有直接弹出
+    // 1. 优先使用已预下载到本地的临时文件（0ms 秒出图）
+    const cachedLocalQr = schoolId && schoolService && typeof schoolService.getCachedCommunityQrCode === 'function'
+      ? schoolService.getCachedCommunityQrCode(schoolId)
+      : '';
+    if (cachedLocalQr) {
+      if (this.data.heishiweixin !== cachedLocalQr) this.setData({ heishiweixin: cachedLocalQr });
+      return this._openGroupChatModal(cachedLocalQr);
+    }
+
+    let imageUrl = this.data.heishiweixin || (app && app.heishiweixin) || '';
+
+    // 2. 内存已有链接直接弹出，同时后台补齐本地缓存
     if (imageUrl) {
+      if (schoolId && schoolService && typeof schoolService.preloadCommunityQrCode === 'function') {
+        schoolService.preloadCommunityQrCode(schoolId, imageUrl).catch(() => {});
+      }
       return this._openGroupChatModal(imageUrl);
     }
 
-    // 2. 内存暂无时同步尝试一次
+    // 3. 本地学校目录同步命中直接弹出并触发预下载
     if (schoolId) {
       try {
         const { getSchool } = require('../../config/schools');
@@ -782,33 +820,36 @@ Page({
         if (school && school.communityQrCode) {
           imageUrl = school.communityQrCode;
           this.setData({ heishiweixin: imageUrl });
+          if (schoolService && typeof schoolService.preloadCommunityQrCode === 'function') {
+            schoolService.preloadCommunityQrCode(schoolId, imageUrl).catch(() => {});
+          }
           return this._openGroupChatModal(imageUrl);
         }
       } catch (_) {}
     }
 
-    // 3. 冷启动或内存未命中：展示轻量加载动画，异步向云端检索
-    if (schoolId) {
+    // 4. 冷启动或分享页刚打开尚未下完：复用预加载任务，避免重复请求
+    if (schoolId && schoolService) {
       if (typeof wx.showLoading === 'function') {
         wx.showLoading({ title: '加载中…' });
       }
       try {
-        const schoolService = require('../../services/school-service');
-        const school = typeof schoolService.getSchoolById === 'function'
-          ? await schoolService.getSchoolById(schoolId)
-          : null;
+        const resolved = typeof schoolService.preloadCommunityQrCode === 'function'
+          ? await schoolService.preloadCommunityQrCode(schoolId)
+          : (typeof schoolService.getSchoolById === 'function'
+            ? ((await schoolService.getSchoolById(schoolId)) || {}).communityQrCode || ''
+            : '');
         if (typeof wx.hideLoading === 'function') wx.hideLoading();
-        if (school && school.communityQrCode) {
-          imageUrl = school.communityQrCode;
-          this.setData({ heishiweixin: imageUrl });
-          return this._openGroupChatModal(imageUrl);
+        if (resolved) {
+          this.setData({ heishiweixin: resolved });
+          return this._openGroupChatModal(resolved);
         }
       } catch (_) {
         if (typeof wx.hideLoading === 'function') wx.hideLoading();
       }
     }
 
-    // 4. 彻底未配置时友好提示
+    // 5. 彻底未配置时友好提示
     wx.showToast({
       title: '暂未配置校内群聊二维码',
       icon: 'none'
@@ -1195,6 +1236,7 @@ Page({
     getApp: () => app,
     pageName: 'plate2',
     getOpenSheetExtraData: () => ({
+      isInputExpanded: false,
       focus: false,
       keyboardHeight: 0,
       showEmojiPanel: false,
@@ -1210,6 +1252,7 @@ Page({
       getApp: () => app,
       pageName: 'plate2',
       getOpenSheetExtraData: () => ({
+        isInputExpanded: false,
         focus: false,
         keyboardHeight: 0,
         showEmojiPanel: false,

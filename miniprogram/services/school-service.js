@@ -1,5 +1,87 @@
 const { DEFAULT_SCHOOL_ID, SCHOOLS, normalizeSchool, setSchoolCatalog, getSchool } = require('../config/schools')
 
+const qrLocalCache = new Map()
+const qrPendingTasks = new Map()
+
+function getCachedCommunityQrCode(schoolId, sourceUrl = '') {
+  const sid = String(schoolId || '').trim()
+  if (!sid) return ''
+  const entry = qrLocalCache.get(sid)
+  if (!entry || !entry.localPath) return ''
+  if (sourceUrl && entry.sourceUrl && entry.sourceUrl !== String(sourceUrl).trim()) return ''
+  return entry.localPath
+}
+
+function downloadQrToLocal(sid, url) {
+  const targetUrl = String(url || '').trim()
+  if (!sid || !targetUrl) return Promise.resolve('')
+  const cached = getCachedCommunityQrCode(sid, targetUrl)
+  if (cached) return Promise.resolve(cached)
+  if (!/^cloud:\/\//i.test(targetUrl)) {
+    qrLocalCache.set(sid, { sourceUrl: targetUrl, localPath: targetUrl })
+    return Promise.resolve(targetUrl)
+  }
+  if (typeof wx === 'undefined' || !wx.cloud || typeof wx.cloud.downloadFile !== 'function') {
+    return Promise.resolve(targetUrl)
+  }
+  return new Promise(resolve => {
+    try {
+      const ret = wx.cloud.downloadFile({
+        fileID: targetUrl,
+        success: res => {
+          const localPath = (res && res.tempFilePath) || ''
+          if (localPath) {
+            qrLocalCache.set(sid, { sourceUrl: targetUrl, localPath })
+            resolve(localPath)
+          } else {
+            resolve(targetUrl)
+          }
+        },
+        fail: () => resolve(targetUrl)
+      })
+      if (ret && typeof ret.then === 'function') {
+        ret.then(res => {
+          const localPath = (res && res.tempFilePath) || ''
+          if (localPath) {
+            qrLocalCache.set(sid, { sourceUrl: targetUrl, localPath })
+            resolve(localPath)
+          } else {
+            resolve(targetUrl)
+          }
+        }).catch(() => resolve(targetUrl))
+      }
+    } catch (_) {
+      resolve(targetUrl)
+    }
+  })
+}
+
+function preloadCommunityQrCode(schoolId, sourceUrl = '') {
+  const sid = String(schoolId || '').trim()
+  if (!sid) return Promise.resolve('')
+  const explicitUrl = String(sourceUrl || '').trim()
+  const cached = getCachedCommunityQrCode(sid, explicitUrl)
+  if (cached) return Promise.resolve(cached)
+  const taskKey = `${sid}::${explicitUrl}`
+  if (qrPendingTasks.has(taskKey)) return qrPendingTasks.get(taskKey)
+
+  const task = Promise.resolve()
+    .then(() => {
+      if (explicitUrl) return explicitUrl
+      const localSchool = getSchool(sid)
+      if (localSchool && localSchool.communityQrCode) return localSchool.communityQrCode
+      return getSchoolById(sid).then(school => (school && school.communityQrCode) || '')
+    })
+    .then(url => (url ? downloadQrToLocal(sid, url) : ''))
+    .catch(() => explicitUrl || '')
+    .finally(() => {
+      qrPendingTasks.delete(taskKey)
+    })
+
+  qrPendingTasks.set(taskKey, task)
+  return task
+}
+
 function localFallback(reason, error) {
   return {
     schools: SCHOOLS,
@@ -112,4 +194,10 @@ function getSchoolById(schoolId) {
     })
 }
 
-module.exports = { loadSchoolCatalog, getSchoolById, localFallback }
+module.exports = {
+  loadSchoolCatalog,
+  getSchoolById,
+  localFallback,
+  getCachedCommunityQrCode,
+  preloadCommunityQrCode
+}

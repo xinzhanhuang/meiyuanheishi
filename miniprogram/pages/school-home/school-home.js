@@ -6,6 +6,7 @@ const contributionService = require('../../services/school-contribution-service'
 Page({
   data: {
     loading: true, error: '', school: null, announcements: [], communityQrCode: '',
+    canSwitchSchool: false,
     hosts: [], hostsKnown: false, hasBigHost: false, showApplyModal: false, applyContact: 'blackmarket_admin',
     showAnnouncementModal: false, activeAnnouncement: null,
     myApplication: null, showApplyForm: false,
@@ -26,7 +27,39 @@ Page({
   loadSchool() {
     const loadId = (this._loadId || 0) + 1
     this._loadId = loadId
-    this.setData({ loading: true, error: '', school: null, announcements: [], communityQrCode: '', hosts: [], hostsKnown: false, hasBigHost: false })
+    const schoolService = require('../../services/school-service')
+    const catalogNow = (typeof app.getSchools === 'function' ? app.getSchools() : app.schools) || {}
+    const canSwitchNow = Object.values(catalogNow).filter(s => s && s.id && ['active', 'preparing', 'paused'].includes(s.status)).length > 1
+    const instantSchool = typeof schoolHomeService.currentSchool === 'function'
+      ? schoolHomeService.currentSchool(app)
+      : null
+    const cachedHome = instantSchool && app && app._schoolHomeCache && app._schoolHomeCache[instantSchool.id]
+    if (instantSchool) {
+      const rawQr = String(
+        (cachedHome && cachedHome.communityQrCode) ||
+        instantSchool.communityQrCode || instantSchool.imageUrl || instantSchool.image || instantSchool.qrCode || ''
+      ).trim()
+      const localQr = typeof schoolService.getCachedCommunityQrCode === 'function'
+        ? (schoolService.getCachedCommunityQrCode(instantSchool.id, rawQr) || rawQr)
+        : rawQr
+      const instantHosts = (cachedHome && Array.isArray(cachedHome.hosts)) ? cachedHome.hosts : []
+      this.setData({
+        loading: false,
+        error: '',
+        school: instantSchool,
+        canSwitchSchool: canSwitchNow,
+        announcements: (cachedHome && Array.isArray(cachedHome.announcements)) ? cachedHome.announcements : [],
+        communityQrCode: localQr,
+        hosts: instantHosts,
+        hostsKnown: cachedHome ? cachedHome.hostsKnown !== false : false,
+        hasBigHost: instantHosts.some(item => item.role === 'big_host')
+      })
+      if (instantSchool.name && typeof wx !== 'undefined' && typeof wx.setNavigationBarTitle === 'function') {
+        try { wx.setNavigationBarTitle({ title: instantSchool.name }).catch(() => {}) } catch (_) {}
+      }
+    } else {
+      this.setData({ loading: true, error: '', school: null, announcements: [], communityQrCode: '', hosts: [], hostsKnown: false, hasBigHost: false })
+    }
     return schoolHomeService.load(app).then(result => {
       if (loadId !== this._loadId) return
       if (result.school && result.school.id !== app.getCurrentSchoolId()) return this.loadSchool()
@@ -34,24 +67,46 @@ Page({
         this.setData({ loading: false, error: '当前学校不存在或未开放' })
         return
       }
-      let rawCommunityQr = result.communityQrCode || (result.school && (result.school.imageUrl || result.school.image || result.school.communityQrCode)) || ''
+      const rawCommunityQr = result.communityQrCode || (result.school && (result.school.imageUrl || result.school.image || result.school.communityQrCode)) || ''
+      const resolvedQr = (typeof schoolService.getCachedCommunityQrCode === 'function'
+        ? schoolService.getCachedCommunityQrCode(result.school.id, rawCommunityQr)
+        : '') || rawCommunityQr
+      if (app && typeof app === 'object') {
+        if (!app._schoolHomeCache) app._schoolHomeCache = {}
+        app._schoolHomeCache[result.school.id] = {
+          announcements: result.announcements,
+          communityQrCode: rawCommunityQr,
+          hosts: result.hosts || [],
+          hostsKnown: result.hostsKnown !== false,
+          cachedAt: Date.now()
+        }
+      }
+      const freshCatalog = (typeof app.getSchools === 'function' ? app.getSchools() : app.schools) || {}
+      const canSwitchAfter = Object.values(freshCatalog).filter(s => s && s.id && ['active', 'preparing', 'paused'].includes(s.status)).length > 1
       this.setData({
         loading: false,
         school: result.school,
+        canSwitchSchool: canSwitchAfter,
         announcements: result.announcements,
-        communityQrCode: rawCommunityQr,
+        communityQrCode: resolvedQr,
         hosts: result.hosts || [],
         hostsKnown: result.hostsKnown !== false,
         hasBigHost: (result.hosts || []).some(item => item.role === 'big_host')
       })
+      if (rawCommunityQr && resolvedQr === rawCommunityQr && typeof schoolService.preloadCommunityQrCode === 'function') {
+        schoolService.preloadCommunityQrCode(result.school.id, rawCommunityQr).then(localPath => {
+          if (localPath && localPath !== this.data.communityQrCode && loadId === this._loadId) {
+            this.setData({ communityQrCode: localPath })
+          }
+        }).catch(() => {})
+      }
       // 容错：若本地目录暂无二维码，异步向云端检索实时学校记录兜底
       if (!rawCommunityQr && result.school && result.school.id) {
         try {
-          const schoolService = require('../../services/school-service')
-          if (typeof schoolService.getSchoolById === 'function') {
-            schoolService.getSchoolById(result.school.id).then(fresh => {
-              if (fresh && (fresh.communityQrCode || fresh.imageUrl) && loadId === this._loadId) {
-                this.setData({ communityQrCode: fresh.communityQrCode || fresh.imageUrl })
+          if (typeof schoolService.preloadCommunityQrCode === 'function') {
+            schoolService.preloadCommunityQrCode(result.school.id).then(localPath => {
+              if (localPath && loadId === this._loadId) {
+                this.setData({ communityQrCode: localPath })
               }
             }).catch(() => {})
           }
@@ -64,8 +119,10 @@ Page({
     }).catch(error => {
       if (loadId !== this._loadId) return
       console.warn('加载学校主页失败', error)
-      this.setData({ loading: false, error: '学校信息加载失败，请重试' })
-      wx.showToast({ title: '学校信息加载失败', icon: 'none' })
+      if (!this.data.school) {
+        this.setData({ loading: false, error: '学校信息加载失败，请重试' })
+        wx.showToast({ title: '学校信息加载失败', icon: 'none' })
+      }
     })
   },
 
@@ -216,6 +273,9 @@ Page({
   },
   browsePosts() { wx.switchTab({ url: '/pages/index/index' }) },
   chooseSchool() {
+    const catalog = (typeof app.getSchools === 'function' ? app.getSchools() : app.schools) || {}
+    const selectableCount = Object.values(catalog).filter(s => s && s.id && ['active', 'preparing', 'paused'].includes(s.status)).length
+    if (selectableCount <= 1) return
     wx.navigateTo({ url: '/pages/school-selector/school-selector?returnUrl=pages/school-home/school-home' })
   },
   previewAnnouncementImage() {

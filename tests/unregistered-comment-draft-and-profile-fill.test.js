@@ -137,14 +137,16 @@ test('资料弹窗回填与新用户评论草稿保留综合测试', async (t) =
     const selectorJs = fs.readFileSync(selectorJsPath, 'utf8')
     const setJs = fs.readFileSync(setJsPath, 'utf8')
 
-    // 1. schools.js normalizeSchool 权威校准：tjarts 绝不出现“天美术”
-    const normalized = schoolsConfig.normalizeSchool({ id: 'tjarts', name: '天美术', status: 'active' })
-    assert.equal(normalized.name, '天津美术学院', 'tjarts 全称必须权威规范为天津美术学院')
-    assert.equal(normalized.shortName, '天美', 'tjarts 简称必须为天美')
+    // 1. schools.js 单一数据源规范：不写死静态假学校，原样保留云端校名与简称
+    assert.equal(schoolsConfig.DEFAULT_SCHOOL_ID, '', '不应硬编码默认静态学校 ID')
+    assert.deepEqual(schoolsConfig.SCHOOLS, {}, '不应硬编码静态假学校目录')
+    const normalized = schoolsConfig.normalizeSchool({ id: 'artfzu', name: '厦门工艺美术学院', shortName: '厦工艺', status: 'active' })
+    assert.equal(normalized.name, '厦门工艺美术学院', '云端全称必须原样保留')
+    assert.equal(normalized.shortName, '厦工艺', '云端简称必须原样保留')
 
-    // 2. school-selector.js 与 set.js 对 tjarts 的规范化
-    assert.match(selectorJs, /schoolId === DEFAULT_SCHOOL_ID/, 'school-selector 必须包含默认学校校准')
-    assert.match(setJs, /targetId === DEFAULT_SCHOOL_ID/, 'set.js 必须包含默认学校校准')
+    // 2. school-selector.js 与 set.js 不再硬编码天津美术学院兜底
+    assert.doesNotMatch(selectorJs, /if \(schoolId === DEFAULT_SCHOOL_ID\)/, 'school-selector 不再硬编码静态默认校')
+    assert.doesNotMatch(setJs, /if \(targetId === DEFAULT_SCHOOL_ID\)/, 'set.js 不再硬编码静态默认校')
 
     // 3. login 云函数 isActiveSchool 兜底支持 DEFAULT_SCHOOL_ID
     assert.match(loginContent, /schoolId === DEFAULT_SCHOOL_ID/, 'isActiveSchool 必须将 DEFAULT_SCHOOL_ID 兜底为合法')

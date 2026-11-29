@@ -1,4 +1,35 @@
 const { getRandomWord } = require('../../utils/dict-words')
+const { getSchool } = require('../../config/schools')
+
+function resolveSchoolNameById(schoolId) {
+  if (!schoolId) return ''
+  const fromCatalog = typeof getSchool === 'function' ? getSchool(schoolId) : null
+  if (fromCatalog && fromCatalog.name && fromCatalog.name !== schoolId) {
+    return fromCatalog.name
+  }
+  return ''
+}
+
+function resolveCachedSchoolTitle() {
+  try {
+    if (typeof wx === 'undefined' || typeof wx.getStorageSync !== 'function') return ''
+    const homeId = String(wx.getStorageSync('userHomeSchoolId') || '').trim()
+    const cachedId = String(wx.getStorageSync('currentSchoolId') || homeId || '').trim()
+    // 1. 优先读内存目录中云端最新同步的校名
+    const liveName = resolveSchoolNameById(homeId || cachedId)
+    if (liveName) return liveName
+    // 2. 其次读上一次云端同步后写入本地的真实校名（不硬编码旧校名）
+    const cachedName = String(wx.getStorageSync('currentSchoolName') || '').trim()
+    if (cachedName && cachedName !== cachedId && cachedName !== homeId) {
+      return cachedName
+    }
+    const update = wx.getStorageSync('SELECTED_SCHOOL_UPDATE')
+    if (update && update.schoolName && update.schoolName !== update.schoolId) {
+      return String(update.schoolName).trim()
+    }
+  } catch (_) {}
+  return ''
+}
 
 Component({
   properties: {
@@ -17,6 +48,17 @@ Component({
     loadingPaused: {
       type: Boolean,
       value: false
+    },
+    // 与首页左上角共享同一份校名，确保屏保与首页标题严格一致
+    schoolTitle: {
+      type: String,
+      value: '',
+      observer(newVal) {
+        const next = String(newVal || '').trim()
+        if (next && next !== this.data.splashTitle) {
+          this.setData({ splashTitle: next })
+        }
+      }
     }
   },
 
@@ -25,7 +67,8 @@ Component({
     rendered: true,
     isFading: false,
     statusBarHeight: 20,
-    navBarHeight: 44
+    navBarHeight: 44,
+    splashTitle: '集美Hi市'
   },
 
   lifetimes: {
@@ -33,6 +76,7 @@ Component({
       const word = getRandomWord()
       let statusBarHeight = 20
       let navBarHeight = 44
+      const splashTitle = String(this.properties.schoolTitle || '').trim() || resolveCachedSchoolTitle() || '集美Hi市'
 
       try {
         const cachedSys = (typeof wx !== 'undefined' && typeof wx.getStorageSync === 'function')
@@ -58,7 +102,8 @@ Component({
       this.setData({
         wordInfo: word,
         statusBarHeight,
-        navBarHeight
+        navBarHeight,
+        splashTitle
       })
     },
     detached() {

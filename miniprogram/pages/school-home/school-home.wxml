@@ -17,7 +17,7 @@
           <view class="school-status {{school.status}}">{{school.status === 'preparing' ? '筹备中' : (school.status === 'paused' ? '已暂停' : '已开放')}}</view>
         </view>
       </view>
-      <view class="school-switch-pill" bindtap="chooseSchool" hover-class="pill-hover">
+      <view wx:if="{{canSwitchSchool}}" class="school-switch-pill" bindtap="chooseSchool" hover-class="pill-hover">
         <text class="switch-pill-text">切换学校</text>
         <text class="switch-pill-arrow">›</text>
       </view>
@@ -102,7 +102,7 @@
       <view wx:else class="contact" bindtap="copySchoolContact">{{school.contact}}　点击复制</view>
     </view>
     <view class="school-home-bottom-bar">
-      <button class="school-bottom-btn btn-secondary" bindtap="chooseSchool">切换学校</button>
+      <button wx:if="{{canSwitchSchool}}" class="school-bottom-btn btn-secondary" bindtap="chooseSchool">切换学校</button>
       <button class="school-bottom-btn btn-primary" bindtap="browsePosts">浏览本校帖子</button>
     </view>
 

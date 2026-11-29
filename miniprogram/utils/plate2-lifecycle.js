@@ -24,6 +24,17 @@ module.exports = {
   if (target.source === 'share' && app.setCurrentSchoolId && app.getCurrentSchoolId() !== target.schoolId) {
     app.setCurrentSchoolId(target.schoolId, { reason: 'share' });
   }
+  // 后台静默预下载该校群聊二维码（覆盖正常进入及分享转发冷启动场景，点“进入群聊”时秒出图）
+  try {
+    const schoolService = require('../services/school-service');
+    if (typeof schoolService.preloadCommunityQrCode === 'function') {
+      schoolService.preloadCommunityQrCode(target.schoolId).then(localPath => {
+        if (localPath && this && typeof this.setData === 'function') {
+          this.setData({ heishiweixin: localPath });
+        }
+      }).catch(() => {});
+    }
+  } catch (_) {}
   this.commentId = target.replyId || target.commentId;
   this._locateTarget = {
     postId: target.postId,
@@ -360,10 +371,11 @@ module.exports = {
 
     if (nextH > 0) {
       // 若当前页面高度与状态已经完全对齐，跳过重复的大规模 setData
-      if (this.data.keyboardHeight === nextH && this.data.showKeyboardMask && !this.data.showEmojiPanel) {
+      if (this.data.isInputExpanded && this.data.keyboardHeight === nextH && this.data.showKeyboardMask && !this.data.showEmojiPanel) {
         return;
       }
       const kbUpdate = {
+        isInputExpanded: true,
         keyboardHeight: nextH,
         lastKeyboardHeight: nextH,
         keyboardwidth: true,

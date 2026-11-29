@@ -2,9 +2,9 @@
   <!-- 顶部状态栏占位 -->
   <view class="words-splash-status-bar" style="height: {{statusBarHeight}}px;"></view>
 
-  <!-- 顶部导航栏位置居中小程序名称：复刻朵朵，内容为“集美Hi市” -->
+  <!-- 顶部导航栏位置居中标题：有历史学校缓存时展示学校名称，否则展示“集美Hi市” -->
   <view class="words-splash-nav-bar" style="height: {{navBarHeight}}px;">
-    <text class="words-splash-title">集美Hi市</text>
+    <text class="words-splash-title">{{splashTitle || '集美Hi市'}}</text>
   </view>
 
   <view class="words-dictionary-card">

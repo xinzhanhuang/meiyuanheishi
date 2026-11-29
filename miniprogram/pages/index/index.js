@@ -55,6 +55,7 @@ Page({
     istrue: false,
     choosetitle: [], // 初始化热门分类数据
     bannerList2: false,
+    showFeedBannerAd: false, // 临时关闭首页信息流之间的轮播广告区，后续改为 true 即可恢复
     currentSchoolName: '',
     publishBanner: {
       visible: false,
@@ -216,7 +217,8 @@ Page({
   _tryDismissWordSplash() {
     if (!this.data.showWordSplash) return
     const hasContent = Boolean(this.data.ss_xx && this.data.ss_xx.length > 0)
-    if (this._wordSplashMinTimePassed && hasContent) {
+    const feedSettled = Boolean(this._initialFeedSettled)
+    if (this._wordSplashMinTimePassed && (hasContent || feedSettled)) {
       this.setData({
         showWordSplash: false,
         splashLoadingPaused: false
@@ -284,23 +286,32 @@ Page({
       : Promise.resolve(null)
 
     Promise.all([refreshPromise, userPromise]).then(([, user]) => {
-      const boundSchoolId = this.resolveUserBoundSchoolId(user)
-      if (boundSchoolId) {
-        // 已绑定学校：若当前未在本次会话手动切过其他学校，或当前学校为空，则自动对齐到绑定学校并加载内容
+      let boundSchoolId = this.resolveUserBoundSchoolId(user)
+      const catalog = (typeof app.getSchools === 'function' ? app.getSchools() : app.schools) || {}
+      const selectableSchools = Object.values(catalog).filter(s => s && s.id && ['active', 'preparing', 'paused'].includes(s.status))
+      const singleSchoolId = selectableSchools.length === 1 ? selectableSchools[0].id : ''
+      if (boundSchoolId && app.schoolConfigReady === true && !catalog[boundSchoolId]) {
+        boundSchoolId = ''
+      }
+      const resolvedLandingSchoolId = boundSchoolId || singleSchoolId
+      if (resolvedLandingSchoolId) {
+        // 已绑定学校，或全平台仅有一所唯一院校：自动对齐到该学校并加载内容，不跳选校页
         const currentId = typeof app.getCurrentSchoolId === 'function' ? app.getCurrentSchoolId() : ''
         if ((!currentId || !app._hasSelectedBrowseSchoolInSession) && !isSharedEntry) {
-          if (currentId !== boundSchoolId && typeof app.setCurrentSchoolId === 'function') {
-            app.setCurrentSchoolId(boundSchoolId, { reason: 'user-home-school' })
+          if (currentId !== resolvedLandingSchoolId && typeof app.setCurrentSchoolId === 'function') {
+            app.setCurrentSchoolId(resolvedLandingSchoolId, { reason: boundSchoolId ? 'user-home-school' : 'single-school-auto' })
           }
-          const activeId = (typeof app.getCurrentSchoolId === 'function' && app.getCurrentSchoolId()) || boundSchoolId
+          const activeId = (typeof app.getCurrentSchoolId === 'function' && app.getCurrentSchoolId()) || resolvedLandingSchoolId
+          this.updateSchoolSelectorState()
           if (!this._initialFeedRequested || this._lastLoadedSchoolId !== activeId) {
             this._initialFeedRequested = true
             this._lastLoadedSchoolId = activeId
-            this.updateSchoolSelectorState()
             this.getBannerList()
             this.loadHomePin()
             this.jiazai(true)
           }
+        } else {
+          this.updateSchoolSelectorState()
         }
       } else if (!app._hasSelectedBrowseSchoolInSession && !isSharedEntry) {
         // 未绑定学校：若非本次会话主动选校浏览且非分享进入，跳出选择学校页面
@@ -693,9 +704,24 @@ Page({
 
   updateSchoolSelectorState() {
     const school = app.currentSchool || {}
+    const catalog = (typeof app.getSchools === 'function' ? app.getSchools() : app.schools) || {}
+    const resolved = (school.id && catalog[school.id]) ? catalog[school.id] : school
+    const selectableCount = Object.values(catalog).filter(s => s && s.id && ['active', 'preparing', 'paused'].includes(s.status)).length
+    const canSwitchSchool = selectableCount > 1
+    let displayName = ''
+    if (resolved && resolved.status !== 'pending') {
+      displayName = resolved.shortName || resolved.name || ''
+    }
+    if (!displayName && typeof wx !== 'undefined' && typeof wx.getStorageSync === 'function') {
+      try {
+        const cached = String(wx.getStorageSync('currentSchoolName') || '').trim()
+        if (cached && cached !== resolved.id) displayName = cached
+      } catch (_) {}
+    }
     this.setData({
-      schoolSelectorVisible: schoolSelectorFeature.isEnabled(),
-      currentSchoolName: school.name || school.shortName || school.id || ''
+      schoolSelectorVisible: schoolSelectorFeature.isEnabled() && canSwitchSchool,
+      canSwitchSchool,
+      currentSchoolName: displayName || (resolved && resolved.name !== resolved.id ? resolved.name : '') || ''
     })
   },
 
@@ -887,15 +913,13 @@ Page({
       .then(async (posts) => {
         this._lastFeedLoadedAt = Date.now()
         if (!posts.length) {
-          const hasContent = Boolean(this.data.ss_xx && this.data.ss_xx.length > 0)
+          this._initialFeedSettled = true
           this.setData({
             jiazaizhong: false,
             isPostsLoading: false,
-            splashLoadingPaused: !hasContent
+            splashLoadingPaused: false
           })
-          if (hasContent) {
-            this._tryDismissWordSplash()
-          }
+          this._tryDismissWordSplash()
           wx.stopPullDownRefresh({})
           return
         }
@@ -956,6 +980,7 @@ Page({
         }
 
         // 更新数据
+        this._initialFeedSettled = true
         this.setData({
           ss_xx: ss_xx_new,
           lastReadPostId,

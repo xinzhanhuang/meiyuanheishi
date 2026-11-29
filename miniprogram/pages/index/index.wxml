@@ -2,7 +2,7 @@
 <wxs module="tools" src="/utils/filter.wxs" />
 
 <!-- 冷启动每日一词 / 首屏加载背单词遮罩 (平滑淡出，不占主包空间，极端情况动图静止且不提前关闭) -->
-<words-splash show="{{showWordSplash}}" loadingPaused="{{splashLoadingPaused}}" bind:retry="onSplashRetry" bind:dismiss="onWordSplashDismiss" />
+<words-splash show="{{showWordSplash}}" loadingPaused="{{splashLoadingPaused}}" schoolTitle="{{currentSchoolName}}" bind:retry="onSplashRetry" bind:dismiss="onWordSplashDismiss" />
 
 <!-- 发布进度：位于院校/搜索导航下方，不遮挡胶囊和院校切换。 -->
 <view wx:if="{{publishBanner.visible}}" class="publish-progress-card" style="top:{{navHeight+5}}px;">
@@ -36,10 +36,10 @@
 
       <!-- 第一行（与系统胶囊严格高度对齐）：院校切换胶囊 + 自适应搜索框 -->
       <view class="nav-top-row" style="top:{{searchMarginTop}}px;height:{{searchHeight}}px;width:{{searchWidth}}px;">
-        <!-- 1. 院校切换胶囊按钮 -->
+        <!-- 1. 院校胶囊按钮（多校时展示切换图标，单校时隐藏切换图标但仍可进入本校主页） -->
         <view class="school-capsule-pill" catchtap="openSchoolHome" hover-class="school-pill-hover" style="height:{{searchHeight}}px;">
-          <text class="school-pill-name">{{currentSchoolName || '厦门工学院'}}</text>
-          <view class="school-pill-icon-wrap">
+          <text class="school-pill-name">{{currentSchoolName || ''}}</text>
+          <view class="school-pill-icon-wrap" wx:if="{{canSwitchSchool}}">
             <image class="school-pill-icon" src="/images/home/icon_switch_school.png" mode="aspectFit"></image>
           </view>
         </view>
@@ -215,17 +215,19 @@
           <view class="last-read-action" bindtap="toHotTopic">查看各版热门内容</view>
         </view>
 
-        <!-- 广告轮播图 -->
-        <view hidden="{{!bannerList2}}" class="container1" wx:if="{{index0==5||index0==15||index0==25||index0==35||index0==35||index0==45}}">
-          <swiper class="swiper_wrapper" duration="400" indicator-dots autoplay circular indicator-color="{{isDark ? 'rgba(255, 255, 255, 0.32)' : 'rgba(0, 0, 0, 0.22)'}}" indicator-active-color="{{isDark ? '#6b9aff' : '#3875f6'}}">
-            <block wx:for="{{bannerList2}}" wx:key="index" wx:for-item="item">
-              <swiper-item>
-                <image class="slide-image1" src="{{item.cover}}" bindtap="toBannerDetail" data-Appid="{{item.Appid || item.appId}}" data-type="{{item.type}}" data-title="{{item.targetUrl || item.url || item.title}}" data-targeturl="{{item.targetUrl || item.url || item.title}}" />
-              </swiper-item>
-            </block>
-          </swiper>
-          <view class="ad-badge">广告</view>
-        </view>
+        <!-- 广告轮播图（临时关闭，后续在 index.js 将 showFeedBannerAd 改为 true 即可恢复） -->
+        <block wx:if="{{showFeedBannerAd}}">
+          <view hidden="{{!bannerList2}}" class="container1" wx:if="{{index0==5||index0==15||index0==25||index0==35||index0==35||index0==45}}">
+            <swiper class="swiper_wrapper" duration="400" indicator-dots autoplay circular indicator-color="{{isDark ? 'rgba(255, 255, 255, 0.32)' : 'rgba(0, 0, 0, 0.22)'}}" indicator-active-color="{{isDark ? '#6b9aff' : '#3875f6'}}">
+              <block wx:for="{{bannerList2}}" wx:key="index" wx:for-item="item">
+                <swiper-item>
+                  <image class="slide-image1" src="{{item.cover}}" bindtap="toBannerDetail" data-Appid="{{item.Appid || item.appId}}" data-type="{{item.type}}" data-title="{{item.targetUrl || item.url || item.title}}" data-targeturl="{{item.targetUrl || item.url || item.title}}" />
+                </swiper-item>
+              </block>
+            </swiper>
+            <view class="ad-badge">广告</view>
+          </view>
+        </block>
 
           <!-- 同上：首页卡片固定使用马住，其它信息流使用收藏 -->
 

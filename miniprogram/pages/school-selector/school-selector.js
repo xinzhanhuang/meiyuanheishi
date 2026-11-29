@@ -10,7 +10,6 @@ function returnUrl(options) {
 
 function resolveSchoolName(schools, schoolId) {
   if (!schoolId) return ''
-  if (schoolId === DEFAULT_SCHOOL_ID) return '天津美术学院'
   const item = (schools || []).find(s => s.id === schoolId)
   return item ? (item.name || item.shortName || schoolId) : schoolId
 }
@@ -180,10 +179,7 @@ Page({
    */
   openSchoolConfirmModal(schoolId, targetSchool) {
     const target = targetSchool || (this.data.schools || []).find(s => s.id === schoolId)
-    let schoolName = (target && target.name) || resolveSchoolName(this.data.schools, schoolId) || '天津美术学院'
-    if (schoolId === DEFAULT_SCHOOL_ID || schoolName === '天美' || schoolName === '天美术' || (schoolName && schoolName.includes('天美'))) {
-      schoolName = '天津美术学院'
-    }
+    const schoolName = (target && target.name) || resolveSchoolName(this.data.schools, schoolId) || ''
 
     this.clearConfirmCountdownTimer()
     this.setData({
@@ -252,10 +248,7 @@ Page({
    */
   handleSelectForSetProfile(schoolId, targetSchool) {
     const target = targetSchool || (this.data.schools || []).find(s => s.id === schoolId)
-    let schoolName = (target && target.name) || resolveSchoolName(this.data.schools, schoolId) || '天津美术学院'
-    if (schoolId === DEFAULT_SCHOOL_ID || schoolName === '天美' || schoolName === '天美术' || (schoolName && schoolName.includes('天美'))) {
-      schoolName = '天津美术学院'
-    }
+    const schoolName = (target && target.name) || resolveSchoolName(this.data.schools, schoolId) || ''
 
     // 1. 本地 Storage 写入最新选校凭据（双重保障 100% 接收）
     try {
@@ -266,6 +259,9 @@ Page({
       })
       wx.setStorageSync('userHomeSchoolId', schoolId)
       wx.setStorageSync('currentSchoolId', schoolId)
+      if (schoolName && schoolName !== schoolId) {
+        wx.setStorageSync('currentSchoolName', schoolName)
+      }
     } catch (_) {}
 
     // 2. 更新全局 App 状态
@@ -347,6 +343,10 @@ Page({
     wx.showLoading({ title: '切换中', mask: true })
     try {
       app._hasSelectedBrowseSchoolInSession = true
+      const target = (this.data.schools || []).find(s => s.id === schoolId)
+      if (target && target.name && typeof wx !== 'undefined' && typeof wx.setStorageSync === 'function') {
+        try { wx.setStorageSync('currentSchoolName', target.name) } catch (_) {}
+      }
       schoolSelector.selectBrowseSchool(app, schoolId)
       wx.hideLoading()
       wx.reLaunch({ url: this.data.returnUrl || '/pages/index/index' })
