@@ -152,12 +152,14 @@
         <view class="container">
           <block wx:for="{{imgs}}" wx:for-item="item0" wx:for-index="index0" wx:key="*this">
             <view class="image-container">
-              <image src="{{item0}}" mode="aspectFill" class="image" />
-              <image src="/images/post/dlt.png" bindtap="deleteImg" class="delete-icon post-delete-icon" data-index="{{index0}}" />
+              <image src="{{item0}}" mode="aspectFill" class="image" bindtap="previewImg" data-index="{{index0}}" />
+              <view bindtap="deleteImg" class="delete-icon post-delete-icon" data-index="{{index0}}">
+                <text class="delete-icon-x">×</text>
+              </view>
             </view>
           </block>
-          <view bindtap="chooseImg" wx:if="{{imgs.length>=1&&imgs.length<9}}">
-            <image src="/images/add.png" mode="aspectFill" class="add-img-icon" />
+          <view bindtap="chooseImg" wx:if="{{imgs.length>=1&&imgs.length<9}}" class="order-image-add-wrapper">
+            <text class="post-add-plus">+</text>
           </view>
         </view>
 
@@ -305,11 +307,13 @@
               <block wx:for="{{imgs}}" wx:for-item="item0" wx:for-index="index0" wx:key="*this">
                 <view class="image-container post-image-item">
                   <image src="{{item0}}" mode="aspectFill" class="image post-image" bindtap="previewImg" data-index="{{index0}}" />
-                  <image src="/images/post/dlt.png" bindtap="deleteImg" class="delete-icon post-delete-icon" data-index="{{index0}}" />
+                  <view bindtap="deleteImg" class="delete-icon post-delete-icon" data-index="{{index0}}">
+                    <text class="delete-icon-x">×</text>
+                  </view>
                 </view>
               </block>
               <view bindtap="chooseImg" wx:if="{{imgs.length >= 1 && imgs.length < 9}}" class="post-image-add-wrapper">
-                <image src="/images/add.png" mode="aspectFill" class="add-img-icon post-add-img-icon" />
+                <text class="post-add-plus">+</text>
               </view>
             </view>
           </view>

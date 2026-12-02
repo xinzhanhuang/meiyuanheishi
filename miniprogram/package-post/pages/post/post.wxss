@@ -287,24 +287,44 @@ scroll-view ::-webkit-scrollbar {
   margin-left: 40%;
 }
 
-/* Image delete icon（派单与普通发帖统一圆形半透明暗底样式） */
+/* Image delete icon（派单与普通发帖统一微圆角暗底小方块 + 纯白 ×） */
 .delete-icon {
   position: absolute;
   top: var(--ui-space-xs, 8rpx);
   right: var(--ui-space-xs, 8rpx);
-  width: 38rpx;
-  height: 38rpx;
-  background: rgba(0, 0, 0, 0.55);
-  border-radius: var(--ui-radius-circle, 50%);
-  padding: 6rpx;
+  width: 40rpx;
+  height: 40rpx;
+  background: rgba(0, 0, 0, 0.58);
+  border-radius: 10rpx;
+  display: flex;
+  align-items: center;
+  justify-content: center;
   box-sizing: border-box;
-  opacity: 0.9;
   z-index: 5;
 }
 
-.add-img-icon {
+.delete-icon-x {
+  color: #ffffff;
+  font-size: 28rpx;
+  line-height: 1;
+  font-weight: 400;
+}
+
+.order-image-add-wrapper {
+  position: relative;
   width: 220rpx;
   height: 220rpx;
+  border-radius: 16rpx;
+  border: 2rpx dashed #cbd5e1;
+  background: #f7f8fa;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  box-sizing: border-box;
+}
+
+.order-image-add-wrapper:active {
+  background: #edf1f8;
 }
 
 .vote-box {
@@ -488,13 +508,15 @@ scroll-view ::-webkit-scrollbar {
   position: absolute !important;
   top: 8rpx !important;
   right: 8rpx !important;
-  width: 38rpx !important;
-  height: 38rpx !important;
-  background: rgba(0, 0, 0, 0.55) !important;
-  border-radius: 50% !important;
-  padding: 6rpx !important;
+  width: 40rpx !important;
+  height: 40rpx !important;
+  background: rgba(0, 0, 0, 0.58) !important;
+  border-radius: 10rpx !important;
+  padding: 0 !important;
+  display: flex !important;
+  align-items: center !important;
+  justify-content: center !important;
   box-sizing: border-box !important;
-  opacity: 0.9 !important;
   z-index: 5 !important;
 }
 
@@ -504,8 +526,8 @@ scroll-view ::-webkit-scrollbar {
   height: 0 !important;
   padding-bottom: 100% !important; /* 保持 1:1 正方形 */
   border-radius: 16rpx !important;
-  border: 2rpx dashed #ccd3e0 !important;
-  background: #f7f9fc !important;
+  border: 2rpx dashed #cbd5e1 !important;
+  background: #f7f8fa !important;
   display: flex !important;
   align-items: center !important;
   justify-content: center !important;
@@ -517,14 +539,15 @@ scroll-view ::-webkit-scrollbar {
   background: #edf1f8 !important;
 }
 
-.post-add-img-icon {
-  position: absolute !important;
-  top: 50% !important;
-  left: 50% !important;
-  transform: translate(-50%, -50%) !important;
-  width: 68rpx !important;
-  height: 68rpx !important;
-  opacity: 0.65 !important;
+.post-add-plus {
+  position: absolute;
+  top: 50%;
+  left: 50%;
+  transform: translate(-50%, -52%);
+  font-size: 64rpx;
+  font-weight: 300;
+  color: #94a3b8;
+  line-height: 1;
 }
 
 /* 4. 投票展开卡片 (现代卡片化排版) */
