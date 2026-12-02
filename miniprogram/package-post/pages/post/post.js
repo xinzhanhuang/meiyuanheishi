@@ -110,7 +110,6 @@ Page({
       durationHours: 24
     },
     keyboardHeight: 0,
-    scrollIntoViewId: '',
   },
 
   /**
@@ -137,6 +136,12 @@ Page({
    */
   tijiao2(biaodan) {
     return postSubmit.tijiao2.call(this, { postService, userService, createIdentityMaskMethods }, biaodan)
+  },
+
+  onTextareaFocus() {
+    if (this.data.showEmojiPanel) {
+      this.setData({ showEmojiPanel: false })
+    }
   },
 
   /**
@@ -321,14 +326,16 @@ Page({
     if (typeof wx !== 'undefined' && typeof wx.onKeyboardHeightChange === 'function') {
       this._kbChangeHandler = (res) => {
         const nextH = (res && Number(res.height) > 0) ? Number(res.height) : 0
-        if (nextH !== (this.data.keyboardHeight || 0)) {
-          const updateObj = { keyboardHeight: nextH }
-          if (nextH > 0 && this._isVoteDurationFocused) {
-            updateObj.scrollIntoViewId = 'vote-duration-row'
-          } else if (nextH === 0) {
-            updateObj.scrollIntoViewId = ''
-          }
-          this.setData(updateObj)
+        // 仅在聚焦底部“投票有效期”输入框时动态撑开底部占位，避免正文 textarea 抬起键盘时触发整页 setData 重排导致 iOS 键盘瞬间回落
+        if (nextH > 0 && !this._isVoteDurationFocused) {
+          return
+        }
+        const targetH = this._isVoteDurationFocused ? nextH : 0
+        if (targetH !== (this.data.keyboardHeight || 0)) {
+          this.setData({ keyboardHeight: targetH })
+        }
+        if (targetH > 0 && this._isVoteDurationFocused && typeof wx.pageScrollTo === 'function') {
+          wx.pageScrollTo({ selector: '#vote-duration-row', duration: 250 })
         }
       }
       wx.onKeyboardHeightChange(this._kbChangeHandler)
@@ -489,10 +496,10 @@ Page({
   onVoteDurationFocus(e) {
     this._isVoteDurationFocused = true
     const kbH = (e && e.detail && Number(e.detail.height) > 0) ? Number(e.detail.height) : (this.data.keyboardHeight || 280)
-    this.setData({
-      keyboardHeight: kbH,
-      scrollIntoViewId: 'vote-duration-row'
-    })
+    this.setData({ keyboardHeight: kbH })
+    if (typeof wx !== 'undefined' && typeof wx.pageScrollTo === 'function') {
+      wx.pageScrollTo({ selector: '#vote-duration-row', duration: 250 })
+    }
   },
 
   onVoteDurationBlur() {
@@ -500,7 +507,7 @@ Page({
     this.setData({
       'vote.duration': (this.data.vote && this.data.vote.duration) || 0,
       voteDuration: this.data.voteDuration || '',
-      scrollIntoViewId: ''
+      keyboardHeight: 0
     })
   },
 

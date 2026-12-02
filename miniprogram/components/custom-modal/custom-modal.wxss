@@ -30,10 +30,10 @@
   opacity: 1;
 }
 
-/* 2. 形态 1：居中对话框 (Center Dialog - 整体视觉中心居于屏幕 40%) */
+/* 2. 形态 1：居中对话框 (Center Dialog - 整体视觉中心正居中于屏幕 50%) */
 .custom-dialog-container {
   position: absolute;
-  top: var(--ui-dialog-center-top, 40%);
+  top: var(--ui-dialog-center-top, 50%);
   left: 50%;
   transform: translate(-50%, -50%) scale(0.92);
   width: 600rpx;

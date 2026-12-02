@@ -1,5 +1,5 @@
 <page-meta page-style="{{themeStyle}}" />
-<scroll-view class="post-scroll-view" style="{{themeStyle}}" enable-flex="true" scroll-y scroll-into-view="{{scrollIntoViewId}}" scroll-with-animation="{{true}}">
+<view class="post-scroll-view" style="{{themeStyle}}">
   <!--内容发布页面-->
   <view class="waiceng {{isDark ? 'theme-dark' : ''}}">
     <!-- 注意 -->
@@ -238,9 +238,12 @@
                 placeholder="在此处输入正文" 
                 placeholder-class="duo-post-placeholder" 
                 bindinput="wbnr" 
+                bindfocus="onTextareaFocus"
+                auto-height="{{true}}"
+                adjust-position="{{true}}"
+                always-embed="{{true}}"
                 value="{{wbnr}}" 
                 maxlength="599" 
-                always-embed="{{true}}"
                 cursor-spacing="30"
                 disable-default-padding="{{true}}"
               />
@@ -433,7 +436,7 @@
 
   </view>
 
-</scroll-view>
+</view>
 
 <view class="{{isDark ? 'theme-dark' : ''}}" style="{{themeStyle}}">
 <!-- 切换账号半屏弹窗 (对齐 plate2 视觉) -->
@@ -577,7 +580,7 @@
 </view>
 
 <!-- 朵朵 1:1 表情大面板抽屉 (对齐评论区) -->
-<view class="post-emoji-mask {{showEmojiPanel ? 'show' : ''}}" bindtap="closeEmojiPanel" catchtouchmove="preventTouchMove"></view>
+<view wx:if="{{showEmojiPanel}}" class="post-emoji-mask show" bindtap="closeEmojiPanel" catchtouchmove="preventTouchMove"></view>
 <view class="post-emoji-drawer {{showEmojiPanel ? 'show' : ''}}" catchtouchmove="preventTouchMove">
   <scroll-view scroll-y class="post-emoji-scroll" enable-flex="true">
     <view class="emoji-grid">

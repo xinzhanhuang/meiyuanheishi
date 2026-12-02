@@ -45,18 +45,19 @@ test('跨设备键盘兼容: Android 软键盘同层内嵌与光标间距规范�
     assert.match(userHomeWxml, /class="create-mask-input"[^>]*always-embed="\{\{true\}\}"/, 'user-home.wxml 马甲输入框必须配置 always-embed')
   })
 
-  await t.test('5. post.wxss 滚动容器必须满足 flex: 1 弹性撑满与平滑触摸滚动', () => {
+  await t.test('5. post.wxss 外层容器使用原生页面滚动，避免 scroll-view 导致 iOS 正文键盘回落', () => {
     assert.ok(postWxss.includes('.post-scroll-view'), '必须包含 .post-scroll-view 样式定义')
-    assert.ok(postWxss.includes('flex: 1;'), '必须包含 flex: 1 适配键盘高度缩水')
-    assert.ok(postWxss.includes('-webkit-overflow-scrolling: touch;'), '必须包含 iOS 平滑滚动阻尼')
+    assert.ok(postWxss.includes('min-height: 100vh;'), '必须采用 min-height: 100vh 原生页面滚动')
+    assert.ok(!postWxml.includes('<scroll-view class="post-scroll-view"'), '外层不应再使用 scroll-view 包裹 textarea')
   })
 
-  await t.test('6. 底部投票有效期行必须具备键盘动态滚动垫片、scroll-into-view 定位与防高频覆写光标保护', () => {
+  await t.test('6. 底部投票有效期行具备键盘动态垫片与原生 pageScrollTo 定位，且不误伤正文键盘', () => {
     const postJs = fs.readFileSync(path.join(root, 'miniprogram/package-post/pages/post/post.js'), 'utf8')
-    assert.match(postWxml, /scroll-into-view="\{\{scrollIntoViewId\}\}"/, 'post-scroll-view 必须绑定 scroll-into-view')
     assert.match(postWxml, /id="vote-duration-row"/, '投票有效期行必须具备 id="vote-duration-row"')
     assert.match(postWxml, /class="duo-post-bottom-placeholder"[^>]*keyboardHeight/, '底部占位块必须随 keyboardHeight 动态撑高以提供滚动余量')
     assert.ok(postJs.includes('onVoteDurationFocus') && postJs.includes('onVoteDurationBlur'), 'post.js 必须包含投票有效期聚焦与失焦滚动保护')
+    assert.ok(postJs.includes("selector: '#vote-duration-row'"), '聚焦投票有效期时应通过 wx.pageScrollTo 定位到投票行')
+    assert.ok(postJs.includes('if (nextH > 0 && !this._isVoteDurationFocused)'), '正文输入抬起键盘时禁止 onKeyboardHeightChange 触发整页 setData 重排')
     assert.ok(postJs.includes('nextVal !== raw'), 'bindVoteDuration 仅在数值越界截断时才立刻 setData 回写 value，防止正常输入打断原生光标')
   })
 })
