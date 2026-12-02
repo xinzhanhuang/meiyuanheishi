@@ -79,15 +79,15 @@ async function fasong(deps) {
         return;
       }
 
-      if (typeof wx !== 'undefined' && typeof wx.showLoading === 'function') {
-        wx.showLoading({ title: '正在审核', mask: true });
-      }
-
-      // 对标朵朵原版：发送评论/回复时请求 SUBSCRIBE_MESSAGE 订阅
+      // 对标朵朵原版：发送评论/回复时先完成 SUBSCRIBE_MESSAGE 订阅，再弹出 loading 提交
       const subscribeBack = (typeof this.selectComponent === 'function')
         ? this.selectComponent('#subscribe_back')
         : null;
       await subscribeService.promiseRequestSubscribe([subscribeService.SUBSCRIBE_MESSAGE], subscribeBack, {}, this);
+
+      if (typeof wx !== 'undefined' && typeof wx.showLoading === 'function') {
+        wx.showLoading({ title: '正在审核', mask: true });
+      }
 
       const that = this;
       const postObj = this.data.ss_xx || {};
@@ -393,18 +393,13 @@ async function fasong(deps) {
         }
       } catch (_) {}
 
-      wx.showModal({
-        title: '提示',
-        content: '内容已发布', // 已发布，审核中
-        showCancel: false,
-        confirmText: '确定',
-        confirmColor: '#FF4D49',
-        success: (res) => {
-          if (res.confirm) {
-            that.allowup();
-          }
-        }
-      });
+      if (typeof wx !== 'undefined' && typeof wx.showToast === 'function') {
+        wx.showToast({
+          title: isReply ? '回复成功' : '评论成功',
+          icon: 'success',
+          duration: 1200
+        });
+      }
 
     } finally {
       this._fasongSubmitting = false;

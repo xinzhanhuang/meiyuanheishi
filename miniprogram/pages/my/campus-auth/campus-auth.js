@@ -311,7 +311,7 @@ Page({
     if (!targetPhoto) return
 
     this.setData({ submitting: true })
-    wx.showLoading({ title: '正在提交大主持审核...', mask: true })
+    wx.showLoading({ title: '正在提交审核...', mask: true })
 
     try {
       const result = await userService.submitCampusAuth({
@@ -327,14 +327,32 @@ Page({
         this.setData({ authStatus: 'pending' })
         wx.showModal({
           title: '认证材料已提交',
-          content: '您的校园在读证明已上传至大主持审核队列，核验通过后将即刻点亮认证标识。',
-          showCancel: false
+          content: '您的校园证明已提交至官方审核队列，核验通过后将即刻点亮认证标识。',
+          showCancel: false,
+          success: () => {
+            wx.navigateBack({
+              fail: () => {
+                wx.switchTab({ url: '/pages/my/wd/wd' })
+              }
+            })
+          }
+        })
+      } else {
+        wx.showToast({
+          title: (result && (result.errMsg || result.message)) || '提交失败，请稍后重试',
+          icon: 'none',
+          duration: 2500
         })
       }
     } catch (err) {
       wx.hideLoading()
       this.setData({ submitting: false })
       console.warn('提交认证异常', err)
+      wx.showToast({
+        title: (err && (err.errMsg || err.message)) || '提交异常，请稍后重试',
+        icon: 'none',
+        duration: 2500
+      })
     }
   },
 
@@ -347,7 +365,7 @@ Page({
     if (this.data.authStatus === 'pending') {
       wx.showModal({
         title: '正在审核中',
-        content: '您的证明材料已提交至大主持，请耐心等待核验结果。',
+        content: '您的证明材料已提交至官方审核，请耐心等待核验结果。',
         showCancel: false,
         success: () => wx.navigateBack()
       })

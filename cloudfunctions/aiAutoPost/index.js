@@ -265,14 +265,14 @@ exports.main = async (event = {}) => {
     : autoPost.SCHOOL_ID
   const globalRoles = await getGlobalRoles(db)
 
-  // 定时触发器支持多校并发/依次轮询（未传特定 schoolId 时，自动遍历所有启用 AI 的 active 院校）
+  // 定时触发器支持单校与多校轮询（未传特定 schoolId 时，自动遍历所有启用 AI 的 active 院校，不再依赖写死的 tjarts）
   if (isTimer && !event.schoolId) {
     if (event.action && event.action !== 'timer') return fail('INVALID_ACTION')
     const allSchools = await listAllSchools(db)
     const activeAiSchools = allSchools
       .map(s => s.raw)
       .filter(s => s && s.status === 'active' && s.aiAutoPost && s.aiAutoPost.enabled === true)
-    if (activeAiSchools.length > 1) {
+    if (activeAiSchools.length >= 1) {
       const results = []
       const now = Date.now()
       for (const targetSchool of activeAiSchools) {
@@ -288,7 +288,7 @@ exports.main = async (event = {}) => {
         }
       }
       const publishedItem = results.find(r => r.status === 'published') || results[0]
-      return { ...publishedItem, multiSchoolResults: results }
+      return results.length > 1 ? { ...publishedItem, multiSchoolResults: results } : publishedItem
     }
   }
 

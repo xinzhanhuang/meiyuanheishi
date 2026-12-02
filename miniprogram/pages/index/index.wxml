@@ -2,7 +2,7 @@
 <wxs module="tools" src="/utils/filter.wxs" />
 
 <!-- 冷启动每日一词 / 首屏加载背单词遮罩 (平滑淡出，不占主包空间，极端情况动图静止且不提前关闭) -->
-<words-splash show="{{showWordSplash}}" loadingPaused="{{splashLoadingPaused}}" schoolTitle="{{currentSchoolName}}" bind:retry="onSplashRetry" bind:dismiss="onWordSplashDismiss" />
+<words-splash show="{{showWordSplash}}" loadingPaused="{{splashLoadingPaused}}" schoolTitle="{{currentSchoolFullName}}" bind:retry="onSplashRetry" bind:dismiss="onWordSplashDismiss" />
 
 <!-- 发布进度：位于院校/搜索导航下方，不遮挡胶囊和院校切换。 -->
 <view wx:if="{{publishBanner.visible}}" class="publish-progress-card" style="top:{{navHeight+5}}px;">

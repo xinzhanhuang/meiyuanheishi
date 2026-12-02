@@ -293,38 +293,21 @@ async function tijiao(deps, e) {
         }
 
         var _this = this
-        var schoolName = this.data.publishSchoolName || ''
-        var schoolTip = schoolName ? ('发布到：' + schoolName + '\n') : ''
-        var tagTip = (this.data.selectedTags && this.data.selectedTags.length > 0)
-          ? ('\n关联标签：' + this.data.selectedTags.map(t => '#' + t).join(' '))
-          : ''
-        wx.showModal({
-          title: '发布确认💡',
-          content: schoolTip + '版块：“' + choosetitle + '”' + tagTip,
-          showCancel: true,
-          confirmText: '是滴',
-          confirmColor: '#FF4D49',
-          cancelText: '考虑一下',
-          cancelColor: '#8b8b8b',
-          success(res) {
-            if (res.confirm) {
-              if (typeof _this.allowup === 'function') {
-                _this.allowup()
-              } else {
-                subscribeService.promiseRequestSubscribe(
-                  [subscribeService.SUBSCRIBE_MESSAGE, subscribeService.SUBSCRIBE_CHECK],
-                  typeof _this.selectComponent === 'function' ? _this.selectComponent('#subscribe_back') : null,
-                  {},
-                  _this
-                )
-              }
-              _this.tijiao2(biaodan)
-              return true
-            } else if (res.cancel) {
-              return false
-            }
-          }
+        if (_this._publishPrompting || _this._publishStarted) return
+        _this._publishPrompting = true
+        const subPromise = typeof _this.allowup === 'function'
+          ? _this.allowup()
+          : subscribeService.promiseRequestSubscribe(
+            [subscribeService.SUBSCRIBE_MESSAGE, subscribeService.SUBSCRIBE_CHECK],
+            typeof _this.selectComponent === 'function' ? _this.selectComponent('#subscribe_back') : null,
+            {},
+            _this
+          )
+        Promise.resolve(subPromise).catch(() => {}).then(() => {
+          _this._publishPrompting = false
+          _this.tijiao2(biaodan)
         })
+        return true
 
       }
 
@@ -362,33 +345,21 @@ async function tijiao(deps, e) {
         }
 
         var _this = this
-        wx.showModal({
-          title: '提示💡',
-          content: '即将发送此帖到“' + openlocationtitle + '”',
-          showCancel: true,
-          confirmText: '是滴',
-          confirmColor: '#FF4D49',
-          cancelText: '考虑一下',
-          cancelColor: '#8b8b8b',
-          success(res) {
-            if (res.confirm) {
-              if (typeof _this.allowup === 'function') {
-                _this.allowup()
-              } else {
-                subscribeService.promiseRequestSubscribe(
-                  [subscribeService.SUBSCRIBE_ORDER],
-                  typeof _this.selectComponent === 'function' ? _this.selectComponent('#subscribe_back') : null,
-                  {},
-                  _this
-                )
-              }
-              _this.tijiao2(biaodan)
-              return true
-            } else if (res.cancel) {
-              return false
-            }
-          }
+        if (_this._publishPrompting || _this._publishStarted) return
+        _this._publishPrompting = true
+        const subPromise = typeof _this.allowup === 'function'
+          ? _this.allowup()
+          : subscribeService.promiseRequestSubscribe(
+            [subscribeService.SUBSCRIBE_ORDER],
+            typeof _this.selectComponent === 'function' ? _this.selectComponent('#subscribe_back') : null,
+            {},
+            _this
+          )
+        Promise.resolve(subPromise).catch(() => {}).then(() => {
+          _this._publishPrompting = false
+          _this.tijiao2(biaodan)
         })
+        return true
 
       }
     }

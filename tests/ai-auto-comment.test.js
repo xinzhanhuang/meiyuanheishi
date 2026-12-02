@@ -594,11 +594,11 @@ test('AI label survives public projection and view-model adaptation; virtual aut
   const feed = fs.readFileSync(path.join(root, 'miniprogram/components/post-item/post-item.wxml'), 'utf8')
   assert.match(getComments, /isAiComment: comment\.authorType === 'ai'/)
   assert.match(getPublic, /isAiComment: item\.authorType === 'ai'/)
-  assert.match(detail, /item\.isAiComment.*AI/)
-  assert.match(feed, /item1\.isAiComment.*AI/)
+  assert.doesNotMatch(detail, /wx:if="{{item\.isAiComment}}" class="author-school-tag">AI<\/text>/)
+  assert.doesNotMatch(feed, /wx:if="{{item1\.isAiComment}}" class="author-school-tag">AI<\/text>/)
   assert.match(detail, /data-isai="{{item\.isAiComment}}"/)
   assert.equal((detail.match(/data-isai="{{item1\.isAiComment}}"/g) || []).length, 3, '二级回复模板化后仅保留一份 AI 标识')
-  assert.equal((detail.match(/wx:if="{{item1\.isAiComment}}" class="author-school-tag">AI<\/text>/g) || []).length, 1, '二级回复模板化后仅保留一份 AI 标签')
+  assert.equal((detail.match(/wx:if="{{item1\.isAiComment}}" class="author-school-tag">AI<\/text>/g) || []).length, 0, '二级回复前台不展示 AI 标志')
   const view = commentService.adaptCommentToViewModel({ commentId: 'test', authorType: 'ai', isAiComment: true,
     authorSnapshot: { nickname: '小鱼' }, publicAuthorId: 'ai:tjarts:xiaoyu', content: '说具体的评论。' },
   { schoolId: 'tjarts' })

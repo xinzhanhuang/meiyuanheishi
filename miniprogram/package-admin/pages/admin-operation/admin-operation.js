@@ -80,7 +80,13 @@ Page({
   },
   async loadAuthTodos() {
     const res = await adminService.listCampusAuthTodos({ schoolId: this.data.schoolId, limit: 30 }).catch(() => ({ todos: [] }))
-    this.setData({ authTodos: (res.todos || []).map(item => Object.assign({}, item, { timeText: timeText(item.createdAt) })) })
+    const list = (res && (res.todos || (res.data && res.data.todos))) || []
+    this.setData({ authTodos: list.map(item => Object.assign({}, item, { timeText: timeText(item.createdAt) })) })
+  },
+  previewAuthPhoto(e) {
+    const url = e && e.currentTarget && e.currentTarget.dataset && e.currentTarget.dataset.url
+    if (!url) return
+    wx.previewImage({ current: url, urls: [url] })
   },
   async submitAppoint() {
     const userId = String(this.data.hostUserId || '').trim()

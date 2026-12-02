@@ -120,8 +120,8 @@ Page({
     maskId: '',
     isOwnProfile: false,
     profile: null,
-    postVisibility: 'all',
-    visibilityLabel: '全部公开',
+    postVisibility: 'private',
+    visibilityLabel: '仅自己可见',
     posts: [],
     isLoading: true,
     isLoadingMore: false,
@@ -236,7 +236,7 @@ Page({
             profile.mbtiBadgeStyle = utils.getMbtiBadgeStyle(profile.mbti)
           }
           profile.educationText = resolveEducationText(profile)
-          const visibility = profile.postVisibility || 'all'
+          const visibility = profile.postVisibility || 'private'
           const recentVisitors = (Array.isArray(profile.recentVisitors) ? profile.recentVisitors : [])
             .map(v => this.formatVisitorItem(v))
             .filter(Boolean)
@@ -402,7 +402,7 @@ Page({
 
         const popularity = profile.popularity || (visitorCount > 0 ? visitorCount * 2 + 5 : 7)
 
-        const visibility = (profile && profile.postVisibility) || 'all'
+        const visibility = (profile && profile.postVisibility) || 'private'
         const visibilityLabel = VISIBILITY_MAP[visibility] || '全部公开'
 
         this.setData({
@@ -699,7 +699,7 @@ Page({
   onShareAppMessage: function () {
     const post = this._lastSharePost
     if (post && post._id) {
-      const nr = (post.ss_xx && post.ss_xx.nr) || '梅院黑市校园动态'
+      const nr = (post.ss_xx && post.ss_xx.nr) || '集美Hi市校园动态'
       const title = nr.length > 30 ? nr.substring(0, 30) + '...' : nr
       return {
         title: title,

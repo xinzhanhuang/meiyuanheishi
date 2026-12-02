@@ -211,7 +211,7 @@ Page({
       var lianxi = ''
       var openlocationtitle = "请选择派单类型"
       // var dinyuetitle="接单提醒1次"// 订阅通知提示语
-      var tmplIds = ['ZVDufG3eOY6D9c9JOJe_81ADKqBGf0-TVuALiqUTd58']
+      var tmplIds = ['L9TfKlfq883sHctGGwwPo_XkCxpClCkV192Wc6_bEZ8']
       this.setData({
 
         tmplIds,
@@ -274,7 +274,7 @@ Page({
       var posttitle = safeDecodeParam(options.posttitle) || '说说今天的新鲜事...'
       var tctitle = safeDecodeParam(options.tctitle) || '选择发布版块'
       let publish = this.data.publish
-      var tmplIds = ['hs60e8rl8z2e_dMIRqBgT5izdt7qw_e9O3Y8xWFh9pY']
+      var tmplIds = ['x618qUyiHurNjtnixS2OqLT_pIt1a5pq_R-Hkc9lKZ4']
 
       this.setData({
         tmplIds,

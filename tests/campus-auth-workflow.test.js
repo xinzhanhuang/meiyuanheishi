@@ -51,7 +51,8 @@ const mockDb = {
   },
   collection: name => ({
     where: query => {
-      return {
+      const whereObj = {
+        field() { return whereObj },
         limit: () => ({
           get: async () => {
             const pool = name === 'users' ? users : name === 'campus_auth' ? campusAuthList : []
@@ -88,6 +89,7 @@ const mockDb = {
           return { data: JSON.parse(JSON.stringify(data)) }
         }
       }
+      return whereObj
     },
     doc: id => ({
       get: async () => {
@@ -135,7 +137,7 @@ const governance = createCampusAuthGovernance({
   actionSchool: event => (event && event.schoolId) || '',
   readAllowedSchools: async () => new Set(['school_a', 'school_b']),
   v2Context: mockV2Context,
-  appendLog: async entry => { adminLogs.push(entry) },
+  appendLog: async (txOrEntry, maybeEntry) => { adminLogs.push(maybeEntry !== undefined ? maybeEntry : txOrEntry) },
   logData: () => ({})
 })
 
@@ -442,7 +444,7 @@ test('校园学籍认证全流程 - 9. 导航栏与Banner跟随主题色、表�
 
   // 2. 验证 Banner 背景色跟随主题色且清空文字以表情包占位
   assert.ok(wxss.includes('background: var(--theme-primary, var(--color-primary, #3b82f6))'), 'Banner 背景需跟随主题色变量')
-  assert.ok(!wxml.includes('banner-brand-text'), '需清空原梅院黑市文字')
+  assert.ok(!wxml.includes('banner-brand-text'), '需清空原集美Hi市文字')
   assert.ok(!wxml.includes('Campus Auth'), '需清空原副标题文字')
   assert.ok(wxml.includes('banner-placeholder-mascot'), '需包含表情包占位容器')
   assert.ok(wxml.includes('mascot-face'), '需包含表情包节点')

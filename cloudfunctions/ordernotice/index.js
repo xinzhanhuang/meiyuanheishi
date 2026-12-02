@@ -167,20 +167,20 @@ exports.main = async (event = {}) => {
 
   let subscriptionSent = false
   if (!owner.online && Array.isArray(owner.msgnb) && owner.msgnb[0] > 0 && owner._openid) {
-    const now = new Date()
-    const dateText = `${now.getFullYear()}年${String(now.getMonth() + 1).padStart(2, '0')}月${String(now.getDate()).padStart(2, '0')}日`
+    const bjNow = new Date(Date.now() + 8 * 3600 * 1000)
+    const dateText = `${bjNow.getUTCFullYear()}年${String(bjNow.getUTCMonth() + 1).padStart(2, '0')}月${String(bjNow.getUTCDate()).padStart(2, '0')}日 ${String(bjNow.getUTCHours()).padStart(2, '0')}:${String(bjNow.getUTCMinutes()).padStart(2, '0')}`
     try {
       await cloud.openapi.subscribeMessage.send({
         touser: owner._openid,
         page: `pages/plate2/plate2?id=${event.orderid}&fenxiang=true&schoolId=${encodeURIComponent(schoolId)}`,
         lang: 'zh_CN',
         data: {
-          thing1: { value: ordertitle.slice(0, 20) },
-          thing6: { value: takeordername.slice(0, 20) },
-          phone_number5: { value: takeorderphone },
-          time2: { value: dateText }
+          thing10: { value: (ordertitle || '校园派单').slice(0, 20) },
+          thing11: { value: (takeordername || '校园同学').slice(0, 20) },
+          phone_number12: { value: takeorderphone },
+          time5: { value: dateText }
         },
-        templateId: 'ZVDufG3eOY6D9c9JOJe_81ADKqBGf0-TVuALiqUTd58',
+        templateId: 'L9TfKlfq883sHctGGwwPo_XkCxpClCkV192Wc6_bEZ8',
         miniprogramState: 'formal'
       })
       await db.collection('users').doc(owner._id).update({ data: { 'msgnb.0': _.inc(-1) } })

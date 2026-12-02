@@ -52,13 +52,32 @@
       <admin-empty-state wx:if="{{authTodos.length === 0}}" title="暂无待审认证" />
       <admin-card wx:for="{{authTodos}}" wx:key="_id">
         <view class="op-row">
-          <view class="op-info">
-            <text class="op-name">{{item.realName || '学生'}}</text>
-            <text class="op-meta">{{item.studentId || item.userId}} · {{item.educationLevel || '在读'}}</text>
+          <view class="op-user" data-userid="{{item.userId}}" bindtap="viewApplicant">
+            <image class="op-avatar" src="{{item.applicantAvatar || '/images/default-avatar.png'}}" mode="aspectFill"></image>
+            <view class="op-info">
+              <text class="op-name">{{item.applicantName || item.realName || '认证同学'}}</text>
+              <text class="op-meta">ID: {{item.userId || '-'}} · {{item.timeText}}</text>
+            </view>
           </view>
           <text class="op-pill">待认证</text>
         </view>
-        <text class="op-meta">学校：{{item.schoolName || item.schoolId}}</text>
+
+        <view class="op-auth-details">
+          <text class="op-auth-line">认证院校：{{item.schoolName || item.schoolId || '-'}}</text>
+          <text class="op-auth-line">身份状态：{{item.educationLevel || '本科在读'}}<text wx:if="{{item.department}}"> · {{item.department}}</text></text>
+          <text class="op-auth-line" wx:if="{{item.studentId && item.studentId !== '待核验'}}">学号/姓名：{{item.realName || '-'}} / {{item.studentId}}</text>
+          <view class="op-contact-row" wx:if="{{item.applicantPhone}}" data-contact="{{item.applicantPhone}}" bindtap="copyApplicantContact">
+            <text class="op-auth-line">绑定手机：{{item.applicantPhone}}</text>
+            <text class="op-copy">复制</text>
+          </view>
+        </view>
+
+        <view class="op-auth-photo-box" wx:if="{{item.idCardPhoto}}" data-url="{{item.idCardPhoto}}" bindtap="previewAuthPhoto">
+          <image class="op-auth-photo" src="{{item.idCardPhoto}}" mode="aspectFill"></image>
+          <text class="op-auth-photo-tip">点击查看大图核验材料</text>
+        </view>
+        <text class="op-meta" wx:else>未上传证明图片</text>
+
         <view class="op-actions">
           <button class="op-primary" size="mini" data-id="{{item._id}}" data-decision="approve" bindtap="reviewAuth">通过</button>
           <button class="op-danger" size="mini" data-id="{{item._id}}" data-decision="reject" bindtap="reviewAuth">驳回</button>

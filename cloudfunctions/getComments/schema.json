@@ -1,7 +1,7 @@
 {
   "$schema": "http://json-schema.org/draft-07/schema#",
   "title": "BlackMarket2_Comments_Schema",
-  "description": "梅院黑市 2.0 独立评论存储 (post_comments & comment_likes) 集合 Schema 约定与索引规范",
+  "description": "集美Hi市 2.0 独立评论存储 (post_comments & comment_likes) 集合 Schema 约定与索引规范",
   "collections": {
     "post_comments": {
       "description": "一级评论与二级回复独立文档集合",

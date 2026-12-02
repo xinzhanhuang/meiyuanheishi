@@ -1,10 +1,10 @@
 const userService = require('./user-service')
 
-// 核心订阅模板 ID 映射（兼容朵朵原版常量命名与梅院黑市 2.0 业务模板）
-const SUBSCRIBE_ORDER = 'ZVDufG3eOY6D9c9JOJe_81ADKqBGf0-TVuALiqUTd58'
+// 核心订阅模板 ID 映射（兼容朵朵原版常量命名与集美Hi市 2.0 业务模板）
+const SUBSCRIBE_ORDER = 'L9TfKlfq883sHctGGwwPo_XkCxpClCkV192Wc6_bEZ8'
 const SUBSCRIBE_PAO_ORDER = SUBSCRIBE_ORDER
-const SUBSCRIBE_MESSAGE = 'hs60e8rl8z2e_dMIRqBgT5izdt7qw_e9O3Y8xWFh9pY'
-const SUBSCRIBE_CHECK = 'hs60e8rl8z2e_dMIRqBgT5izdt7qw_e9O3Y8xWFh9pY'
+const SUBSCRIBE_MESSAGE = 'x618qUyiHurNjtnixS2OqLT_pIt1a5pq_R-Hkc9lKZ4'
+const SUBSCRIBE_CHECK = 'bPS1fnwzH5YsUQ8mYF_SELy7f15mFwNQXvJ62V2EFBw'
 
 const DEFAULT_MODAL_CONFIG = {
   title: '内容发布中',

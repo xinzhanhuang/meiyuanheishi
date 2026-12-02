@@ -32,9 +32,9 @@ test('2. set.wxml contains DuoDuo 1:1 list cells and switchers', () => {
   assert.ok(wxml.includes('展示个人信息'))
   assert.ok(wxml.includes('个人主页展示 ID'))
 
-  // Core bindings (custom avatar & nickname)
-  assert.ok(wxml.includes('bindtap="chooseCustomAvatar"'))
-  assert.ok(wxml.includes('bindtap="openNicknameModal"'))
+  // Core bindings (native chooseAvatar & inline nickname)
+  assert.ok(wxml.includes('open-type="chooseAvatar" bindchooseavatar="onChooseAvatar"'))
+  assert.ok(wxml.includes('type="nickname"'))
   assert.ok(wxml.includes('bindchange="onTogglePersonalInfo"'))
   assert.ok(wxml.includes('bindchange="onToggleShowId"'))
   assert.ok(wxml.includes('bindtap="openEditDetailModal"'))
@@ -59,6 +59,8 @@ test('4. set.js methods handle switch toggles, custom nickname and modal lifecyc
 
   vm.runInNewContext(setJs, {
     Page: def => { pageDef = def },
+    setTimeout,
+    clearTimeout,
     getApp: () => ({ userInfo: { userinfo: { username: '测试' } } }),
     require: name => {
       if (name.includes('util')) return {}
@@ -113,14 +115,12 @@ test('4. set.js methods handle switch toggles, custom nickname and modal lifecyc
   pageDef.closeEditDetailModal.call(ctx)
   assert.equal(ctx.data.showEditDetailModal, false)
 
-  // 4. Custom nickname dialog
-  pageDef.openNicknameModal.call(ctx)
-  assert.equal(ctx.data.showNicknameModal, true)
-  pageDef.onNicknameInput.call(ctx, { detail: { value: '邱志杰' } })
-  assert.equal(ctx.data.tempNickname, '邱志杰')
-  pageDef.saveCustomNickname.call(ctx)
+  // 4. Inline nickname editing
+  ctx.autoSaveProfile = pageDef.autoSaveProfile
+  pageDef.onNicknameDirectInput.call(ctx, { detail: { value: '邱志杰' } })
   assert.equal(ctx.data.nickname, '邱志杰')
-  assert.equal(ctx.data.showNicknameModal, false)
+  pageDef.onNicknameBlur.call(ctx, { detail: { value: '邱志杰' } })
+  assert.equal(ctx.data.nickname, '邱志杰')
 })
 
 test('5. login cloudfunction saves showPersonalInfo & showIdOnProfile and redacts on getPublicProfile', async () => {
@@ -258,6 +258,7 @@ test('6. set.js tijiao seamlessly saves without blocking on school or major sele
     userInfo: {
       schoolId: 'tjarts',
       homeSchoolId: 'tjarts',
+      registrationCompleted: true,
       userinfo: {
         username: '邱志杰',
         gender: '男生♂'
@@ -313,15 +314,24 @@ test('6. set.js tijiao seamlessly saves without blocking on school or major sele
       ...pageDef.data,
       nickname: '邱志杰',
       gender: '男生♂',
+      tx: 'cloud://test-avatar.png',
+      phone: '13800138000',
       schoolId: 'tjarts',
       selectedSchoolName: '天津美术学院',
+      isSchoolLocked: true,
       // multiIndex保持默认[0, 0]，即未选学院和年级
       multiIndex: [0, 0]
     },
     setData(patch) { Object.assign(this.data, patch) },
     getSelectedMajor: pageDef.getSelectedMajor,
-    validateFirstRegistrationQuiz: pageDef.validateFirstRegistrationQuiz
+    validateFirstRegistrationQuiz: pageDef.validateFirstRegistrationQuiz,
+    _doSubmitProfile: pageDef._doSubmitProfile,
+    openSubmitConfirmModal: pageDef.openSubmitConfirmModal,
+    clearSubmitConfirmTimer: pageDef.clearSubmitConfirmTimer
   }
+
+  // 模拟已注册用户修改资料直接提交（跳过首次 3 秒绑定确认）
+  ctx.data.registrationCompleted = true
 
   // 1. 测试未选学院年级时 getSelectedMajor 返回空数组，不包含“请选择学院”
   const major = pageDef.getSelectedMajor.call(ctx)

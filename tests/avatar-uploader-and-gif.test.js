@@ -14,10 +14,10 @@ test('统一头像与动图选择上传工具 (avatar-uploader) 全链路验证'
     assert.ok(code.includes('dotIdx'), '必须动态解析真实扩展名')
   })
 
-  await t.test('2. pages/my/set/set.js 彻底复用 chooseAndUploadAvatar', () => {
+  await t.test('2. pages/my/set/set.js 彻底复用 avatar-uploader 的 uploadAvatarFile', () => {
     const setJs = fs.readFileSync(path.join(rootDir, 'miniprogram/pages/my/set/set.js'), 'utf8')
     assert.ok(setJs.includes('avatar-uploader'), 'set.js 必须引入 avatar-uploader')
-    assert.ok(setJs.includes('chooseAndUploadAvatar'), 'set.js 必须调用 chooseAndUploadAvatar')
+    assert.ok(setJs.includes('uploadAvatarFile'), 'set.js 必须调用 uploadAvatarFile 上传 chooseAvatar 头像')
     assert.strictEqual(setJs.includes("Date.now() + '.png'"), false, 'set.js 不得再写死 .png 后缀')
   })
 

@@ -44,10 +44,12 @@ Component({
 
   methods: {
     show() {
-      this.setData({ showBack: true })
+      // 保持与现有调用方接口兼容，不再弹出叠加遮罩，交由微信原生订阅弹窗干净展示
     },
     hide() {
-      this.setData({ showBack: false })
+      if (this.data.showBack) {
+        this.setData({ showBack: false })
+      }
     }
   }
 })

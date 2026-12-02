@@ -28,7 +28,18 @@ Page({
     orderCountArr: [0],
     favCountArr: [0],
     allNum: [0, 1, 2, 3, 4, 5, 6, 7, 8, 9],
-    schoolLabel: ''
+    schoolLabel: '',
+    schoolLogo: ''
+  },
+
+  resolveSchoolLogo() {
+    const homeSchoolId = (app.getMainSchoolId && app.getMainSchoolId()) ||
+      (app.userInfo && (app.userInfo.homeSchoolId || app.userInfo.schoolId)) || ''
+    const currentSchoolId = (app.getCurrentSchoolId && app.getCurrentSchoolId()) || ''
+    const catalog = typeof app.getSchools === 'function' ? (app.getSchools() || {}) : {}
+    const homeSchool = homeSchoolId ? catalog[homeSchoolId] : null
+    const browseSchool = (currentSchoolId && catalog[currentSchoolId]) || app.currentSchool || null
+    return (homeSchool && homeSchool.logo) || (browseSchool && browseSchool.logo) || ''
   },
 
   resumePendingPost() {
@@ -244,7 +255,8 @@ Page({
       const homeSchool = homeSchoolId && (catalog[homeSchoolId] || null)
       const browseSchool = app.currentSchool || null
       const schoolLabel = (homeSchool && (homeSchool.shortName || homeSchool.name)) ||
-        (browseSchool && (browseSchool.shortName || browseSchool.name)) || '梅院'
+        (browseSchool && (browseSchool.shortName || browseSchool.name)) || ''
+      const schoolLogo = this.resolveSchoolLogo()
 
       const postCount = stats.postCount || 0
       const orderCount = stats.orderCount || 0
@@ -259,6 +271,7 @@ Page({
         orderCount,
         favCount,
         schoolLabel,
+        schoolLogo,
         postCountArr: targetPostArr,
         orderCountArr: targetOrderArr,
         favCountArr: targetFavArr
@@ -367,6 +380,7 @@ Page({
 
     // 更新页面数据
     this.setData({
+      schoolLogo: this.resolveSchoolLogo(),
       messagenumber: interactiveWeidu > 0 ? interactiveWeidu.toString() : 0,
       ordermessagenumber: orderWeidu > 0 ? orderWeidu.toString() : 0,
       systemmessagenumber: systemWeidu > 0 ? systemWeidu.toString() : 0,
@@ -394,6 +408,41 @@ Page({
     try {
       wx.removeTabBarBadge({ index: app.myTabIndex || 2 })
     } catch (e) {}
+  },
+
+  resolveShareSchool() {
+    const homeSchoolId = (app.getMainSchoolId && app.getMainSchoolId()) ||
+      (app.userInfo && (app.userInfo.homeSchoolId || app.userInfo.schoolId)) || ''
+    const currentSchoolId = (app.getCurrentSchoolId && app.getCurrentSchoolId()) || ''
+    const catalog = typeof app.getSchools === 'function' ? (app.getSchools() || {}) : {}
+    const school = (homeSchoolId && catalog[homeSchoolId]) ||
+      (currentSchoolId && catalog[currentSchoolId]) ||
+      app.currentSchool || null
+    const schoolId = (school && (school.id || school.schoolId)) || homeSchoolId || currentSchoolId || ''
+    const schoolName = (school && (school.fullName || school.name || school.shortName)) || ''
+    return { schoolId, schoolName }
+  },
+
+  /**
+   * 邀请校友 / 右上角转发给朋友
+   */
+  onShareAppMessage() {
+    const { schoolId, schoolName } = this.resolveShareSchool()
+    const query = ['source=invite']
+    if (schoolId) {
+      query.push(`schoolId=${encodeURIComponent(schoolId)}`)
+    }
+    const userId = app.userInfo && app.userInfo.userId
+    if (userId && /^usr_[0-9a-f]{32}$/.test(userId)) {
+      query.push(`inviterUserId=${encodeURIComponent(userId)}`)
+    }
+    const title = schoolName
+      ? `邀你加入${schoolName}校园墙，一起逛逛本校日常～`
+      : '邀你加入校园社区，一起逛逛校园日常～'
+    return {
+      title,
+      path: `/pages/index/index?${query.join('&')}`
+    }
   },
 
   /**

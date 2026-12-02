@@ -83,10 +83,13 @@ test('资料弹窗回填与新用户评论草稿保留综合测试', async (t) =
     assert.ok(emptyRes.missing.includes('电话'))
     assert.ok(emptyRes.missing.includes('学校'))
 
-    // 开发/测试免拦截模式测试：未指定 strict 时默认放行畅通体验
-    const devEmptyRes = userService.checkRequiredProfile({}, '')
-    assert.equal(devEmptyRes.isComplete, true, '开发测试免拦截模式下必须放行体验')
-    assert.equal(devEmptyRes.strictComplete, false, '底层的严格完整度状态仍准确记录')
+    // 默认正式上线严格模式：未指定 strict 时未完善资料必须拦截
+    const defaultEmptyRes = userService.checkRequiredProfile({}, '')
+    assert.equal(defaultEmptyRes.isComplete, false, '正式上线严格模式下未完善必填资料必须拦截')
+    assert.equal(defaultEmptyRes.strictComplete, false, '底层的严格完整度状态仍准确记录')
+    // 显式关闭严格模式时才放行
+    const devBypassRes = userService.checkRequiredProfile({}, '', { strict: false })
+    assert.equal(devBypassRes.isComplete, true, '显式传入 strict: false 时放行')
 
     // 完整资料测试
     const completeRes = userService.checkRequiredProfile({

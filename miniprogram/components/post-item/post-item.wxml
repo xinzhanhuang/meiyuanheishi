@@ -25,7 +25,6 @@
 
         <view class="name user-name-container" wx:else>
           <text class="author-name-text">{{item.ss_xx.username}}</text>
-          <text wx:if="{{item.isAiPost}}" class="author-school-tag">AI</text>
           <text class="gender-icon-text gender-icon-female" wx:if="{{item.ss_xx.gender=='女生⚢'}}">⚢</text>
           <text class="gender-icon-text gender-icon-male" wx:if="{{item.ss_xx.gender=='男生⚣'}}">⚣</text>
           <image wx:if="{{item.ss_xx.gender=='女生♀'}}" lazy-load="true" src="/images/icon/women.png" class="gender-icon-img" />
@@ -168,7 +167,6 @@
             <!-- 第一行：昵称 + 性别 + 楼主标识 + 时间 + 热评标记 -->
             <view class="comment-header-row">
               <text class="comment-user">{{tools.getCommentDisplayName(item1.name, item)}}</text>
-              <text wx:if="{{item1.isAiComment}}" class="author-school-tag">AI</text>
               <text class="comment-gender-text gender-icon-female" wx:if="{{tools.getCommentGender(item1, item)=='女生⚢'}}">⚢</text>
               <text class="comment-gender-text gender-icon-male" wx:if="{{tools.getCommentGender(item1, item)=='男生⚣'}}">⚣</text>
               <image wx:if="{{tools.getCommentGender(item1, item)=='女生♀'}}" lazy-load="true" src="/images/icon/women.png" class="comment-gender-img" />

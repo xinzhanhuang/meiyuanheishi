@@ -375,7 +375,7 @@ Page({
   onShareAppMessage: function () {
     const post = this._lastSharePost
     if (post && post._id) {
-      const nr = (post.ss_xx && post.ss_xx.nr) || '梅院黑市校园动态'
+      const nr = (post.ss_xx && post.ss_xx.nr) || '集美Hi市校园动态'
       const title = nr.length > 30 ? nr.substring(0, 30) + '...' : nr
       return {
         title: title,
@@ -383,7 +383,7 @@ Page({
       }
     }
     return {
-      title: `梅院黑市搜索：${this.data.searchedKeyword || '校园内容'}`,
+      title: `集美Hi市搜索：${this.data.searchedKeyword || '校园内容'}`,
       path: `/pages/search-result/search-result?keyword=${encodeURIComponent(this.data.searchedKeyword || '')}`
     }
   },

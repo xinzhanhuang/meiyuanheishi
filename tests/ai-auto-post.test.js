@@ -578,8 +578,8 @@ test('public projection exposes AI label on cards and detail, never the bot as a
   assert.match(source, /if \(row\.authorType === 'ai'\) result\.isAiPost = true/)
   const card = require('node:fs').readFileSync(path.resolve(__dirname, '../miniprogram/components/post-item/post-item.wxml'), 'utf8')
   const detail = require('node:fs').readFileSync(path.resolve(__dirname, '../miniprogram/pages/plate2/plate2.wxml'), 'utf8')
-  assert.match(card, /item\.isAiPost.*AI/)
-  assert.match(detail, /ss_xx\.isAiPost.*AI/)
+  assert.doesNotMatch(card, /wx:if="{{item\.isAiPost}}" class="author-school-tag">AI<\/text>/)
+  assert.doesNotMatch(detail, /wx:if="{{ss_xx\.isAiPost}}" class="author-school-tag">AI<\/text>/)
 })
 
 test('school-scoped seed corpus enforces school isolation, weekend filtering, anti-copy check and usedCount increment', async () => {
@@ -803,4 +803,8 @@ test('timer pacing cooldown, instant manual testing, batch role query, automatic
   assert.equal(auto.resolvePostStyleDirective(role0, t0, 0, { content: '小猫到楼里可能是冷可能是馋也可能就单纯翻进来找吃的，但要是给它开宿舍门喂东西它就会一直来了，它们有猫窝有人定时喂饭过得很舒服，不用对它们太纵容，老是来容易影响别人休息' }).tier, 'D')
   const msgs = auto.buildGenerationMessages({ role: role0, school: schoolObj, now: t0, seedCorpus: { content: '手脚好冰啊' } })
   assert.match(msgs[0].content, /严禁动不动在句尾挂圆括号/)
+  assert.equal(auto.formatDisplayGender('男'), '男生♂')
+  assert.equal(auto.formatDisplayGender('女'), '女生♀')
+  assert.equal(auto.formatDisplayGender('女生⚢'), '女生⚢')
+  assert.equal(auto.formatDisplayGender(''), '')
 })

@@ -621,7 +621,9 @@ Page({
           if (!subSetting) return
           const mainSwitch = subSetting.mainSwitch !== false
           const itemSettings = subSetting.itemSettings || {}
-          const isCoreRejected = itemSettings['hs60e8rl8z2e_dMIRqBgT5izdt7qw_e9O3Y8xWFh9pY'] === 'reject' || itemSettings['ZVDufG3eOY6D9c9JOJe_81ADKqBGf0-TVuALiqUTd58'] === 'reject'
+          const isCoreRejected = itemSettings['x618qUyiHurNjtnixS2OqLT_pIt1a5pq_R-Hkc9lKZ4'] === 'reject' ||
+            itemSettings['L9TfKlfq883sHctGGwwPo_XkCxpClCkV192Wc6_bEZ8'] === 'reject' ||
+            itemSettings['bPS1fnwzH5YsUQ8mYF_SELy7f15mFwNQXvJ62V2EFBw'] === 'reject'
 
           if (!mainSwitch || isCoreRejected) {
             this.setData({ showSubscribeTip: true })

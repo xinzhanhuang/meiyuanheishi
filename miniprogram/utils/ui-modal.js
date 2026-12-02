@@ -1,6 +1,6 @@
 /**
  * miniprogram/utils/ui-modal.js
- * 梅院黑市 2.0 全局统一弹窗调度与拦截管理服务 (Global UI Modal Service)
+ * 集美Hi市 2.0 全局统一弹窗调度与拦截管理服务 (Global UI Modal Service)
  * 恪守 KISS 原则，提供中心化弹窗调度、全局 API 代理与无缝深浅色自适应。
  */
 const themeService = require('./theme');

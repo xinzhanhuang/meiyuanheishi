@@ -52,14 +52,14 @@ test('Post 发帖页面 UI 2.0 优化与派单隔离专项测试', async (t) => 
     assert.match(wxml, /(duo-vote-module-container|vote-box-post)/, '投票卡片发帖专有类必须存在')
     assert.match(wxml, /submitsend-post/, '发布按钮发帖专有类必须存在')
 
-    // 发布到xxx学院提示已移至发布确认弹窗中
+    // 发帖提交直接唤起订阅并进入发布流程（不再弹二次确认弹窗）
     const jsContent = [
       '../miniprogram/package-post/pages/post/post.js',
       '../miniprogram/package-post/utils/post-submit-flow.js',
       '../miniprogram/package-post/utils/post-image-flow.js'
     ].map(rel => fs.readFileSync(path.resolve(__dirname, rel), 'utf8')).join('\n')
-    assert.match(jsContent, /publishSchoolName/, '发布确认弹窗中必须读取 publishSchoolName')
-    assert.match(jsContent, /schoolTip \+ '版块：“' \+ choosetitle/, '发布确认弹窗中必须包含发布到目标学校提示')
+    assert.match(jsContent, /publishSchoolName/, '发帖页仍保留 publishSchoolName 状态')
+    assert.match(jsContent, /Promise\.resolve\(subPromise\)/, '点击发布后应等待订阅完成再触发 tijiao2 提交')
 
     // 派单字段与结构完全未被破坏
     assert.match(wxml, /name="lianxi"/, '派单联系电话字段保留')

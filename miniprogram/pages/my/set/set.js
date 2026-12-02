@@ -6,7 +6,7 @@ const schoolSelector = require('../../../services/school-selector-service')
 const userService = require('../../../services/user-service')
 const referralService = require('../../../services/referral-service')
 const themeService = require('../../../utils/theme')
-const { chooseAndUploadAvatar } = require('../../../utils/avatar-uploader.js')
+const { uploadAvatarFile } = require('../../../utils/avatar-uploader.js')
 
 const DEPARTMENT_OPTIONS = ['请选择学院', '造型艺术学院', '设计艺术学院', '中国画学院', '实验艺术学院', '人工智能学院', '影视与传媒学院', '环境建筑艺术学院', '国际艺术教育学院', '艺术与人文学院', '造型基础教育学院', '美术教育学院', '其他']
 const GRADE_OPTIONS = ['请选择年级', '2026级', '2025级', '2024级', '2023级', '2022级', '2021级', '2020级', '2019级', '2018级', '2017级', '2016级', '2015级', '古董']
@@ -116,6 +116,9 @@ Page({
     schoolIndex: -1,
     selectedSchoolName: '请选择院校',
     isSchoolLocked: false,
+    showSubmitConfirmModal: false,
+    submitConfirmCountdown: 0,
+    pendingBindSchoolName: '',
     multiArray: [['请选择学院'], ['请选择年级']],
     multiIndex: [0, 0],
     selectionPanel: '',
@@ -124,15 +127,16 @@ Page({
     userId: '',
     showPersonalInfo: true,
     showIdOnProfile: true,
-    showEditDetailModal: false,
-    showNicknameModal: false,
-    tempNickname: ''
+    showEditDetailModal: false
   },
 
-  // 自定义从相册/拍照选择头像 (支持 GIF 动图与高清照片，完全脱离微信约束)
-  async chooseCustomAvatar() {
+  // 微信原生 chooseAvatar 回调（支持一键使用微信头像 / 相册 / 拍照）
+  async onChooseAvatar(e) {
+    const tempFilePath = e && e.detail && e.detail.avatarUrl
+    if (!tempFilePath) return
+    this.setData({ tx: tempFilePath, avatarUrl: tempFilePath })
     try {
-      const res = await chooseAndUploadAvatar({
+      const res = await uploadAvatarFile(tempFilePath, {
         prefix: 'user_',
         folder: 'userphoto',
         loadingTitle: '上传头像中...'
@@ -142,17 +146,14 @@ Page({
         this.upload(res.fileID)
       }
     } catch (err) {
-      console.warn('chooseCustomAvatar error or cancelled:', err)
+      console.warn('onChooseAvatar upload error:', err)
     }
   },
 
   // 行内直接修改昵称输入响应
   onNicknameDirectInput(e) {
     const val = (e.detail.value || '').slice(0, 10)
-    this.setData({
-      nickname: val,
-      tempNickname: val
-    })
+    this.setData({ nickname: val })
     if (app.userInfo && app.userInfo.userinfo) {
       app.userInfo.userinfo.username = val
     }
@@ -169,7 +170,7 @@ Page({
     const val = ((e && e.detail && e.detail.value) || this.data.nickname || '').slice(0, 10).trim()
     if (this._nicknameTimer) clearTimeout(this._nicknameTimer)
     if (val && val !== '微信用户' && val !== '请设置昵称') {
-      this.setData({ nickname: val, tempNickname: val })
+      this.setData({ nickname: val })
       this.autoSaveProfile({ username: val })
       wx.showToast({ title: '已保存', icon: 'none', duration: 800 })
     }
@@ -219,50 +220,6 @@ Page({
     wx.showToast({ title: '已保存', icon: 'success', duration: 1000 })
   },
 
-  // 自定义昵称修改弹窗管理 (兼容保留)
-  openNicknameModal() {
-    this.setData({
-      showNicknameModal: true,
-      tempNickname: this.data.nickname || ''
-    })
-  },
-
-  closeNicknameModal() {
-    this.setData({ showNicknameModal: false })
-  },
-
-  onNicknameInput(e) {
-    this.setData({
-      tempNickname: (e.detail.value || '').slice(0, 10)
-    })
-  },
-
-  saveCustomNickname() {
-    const trimmed = (this.data.tempNickname || '').trim().slice(0, 10)
-    if (!trimmed) {
-      wx.showToast({ title: '昵称不能为空', icon: 'none' })
-      return
-    }
-    if (trimmed.length > 10) {
-      wx.showToast({ title: '昵称不能超过10个字', icon: 'none' })
-      return
-    }
-    this.setData({
-      nickname: trimmed,
-      showNicknameModal: false
-    })
-    if (app.userInfo && app.userInfo.userinfo) {
-      app.userInfo.userinfo.username = trimmed
-    }
-    userService.updateProfile({ username: trimmed }).then(() => {
-      wx.showToast({ title: '昵称已修改', icon: 'success' })
-    }).catch(err => {
-      console.error('修改昵称失败', err)
-    })
-  },
-
-
-
   onAvatarLoadError() {
     this.setData({ tx: '' })
   },
@@ -302,7 +259,6 @@ Page({
           if (app && app.userInfo) {
             app.userInfo.phone = inputPhone
             app.userInfo.hasPhone = true
-            app.userInfo.registrationCompleted = true
             if (app.userInfo.userinfo) {
               app.userInfo.userinfo.phone = inputPhone
               app.userInfo.userinfo.hasPhone = true
@@ -452,14 +408,19 @@ Page({
           selectedSchoolName: update.schoolName
         })
         try {
-          wx.setStorageSync('userHomeSchoolId', update.schoolId)
           wx.setStorageSync('currentSchoolId', update.schoolId)
+          if (update.schoolName && update.schoolName !== update.schoolId) {
+            wx.setStorageSync('currentSchoolName', update.schoolName)
+          }
         } catch (_) {}
-        this.autoSaveProfile({
-          schoolId: update.schoolId,
-          schoolName: update.schoolName,
-          homeSchoolId: update.schoolId
-        })
+        // 未完成首次提交保存前不提前写入云端 homeSchoolId，确保真正提交成功前仍可反复改校并弹确认窗
+        if (this.data.isSchoolLocked) {
+          this.autoSaveProfile({
+            schoolId: update.schoolId,
+            schoolName: update.schoolName,
+            homeSchoolId: update.schoolId
+          })
+        }
       }
     } catch (_) {}
 
@@ -582,17 +543,17 @@ Page({
     userService.ensureUser().then(user => {
       if (!user || !user._id) throw new Error('USER_NOT_FOUND')
 
-      // 防回弹安全屏障：优先认准用户主动选定的学校
+      // 防回弹安全屏障：仅对已完成注册的未认证老用户，才同步本地主动选定的学校；新用户在点击提交保存前不提前写入或锁死母校
+      const alreadyRegistered = user.registrationCompleted === true
       const storedSchoolId = typeof wx !== 'undefined' && wx.getStorageSync && (wx.getStorageSync('userHomeSchoolId') || wx.getStorageSync('currentSchoolId'))
       const preferredSchoolId = this.data.schoolId || storedSchoolId || app.homeSchoolId
-      if (preferredSchoolId && user.isCampusVerified !== true && user.schoolId !== preferredSchoolId) {
+      if (alreadyRegistered && preferredSchoolId && user.isCampusVerified !== true && user.schoolId !== preferredSchoolId) {
         user.schoolId = preferredSchoolId
         user.homeSchoolId = preferredSchoolId
         if (user.userinfo) {
           user.userinfo.schoolId = preferredSchoolId
           user.userinfo.homeSchoolId = preferredSchoolId
         }
-        // 自动将本地确定的最新选择同步写入云端数据库
         this.autoSaveProfile({
           schoolId: preferredSchoolId,
           schoolName: '',
@@ -604,7 +565,7 @@ Page({
       return Promise.all([Promise.resolve(user), userService.getSelfContact()])
     })
       .then(([userData, phone]) => {
-        const hasCompletedRegistration = !!(userData.registrationCompleted === true || userData.schoolId || userData.homeSchoolId)
+        const hasCompletedRegistration = userData.registrationCompleted === true
         const isFirstRegistration = !hasCompletedRegistration
         const storedSchoolId = typeof wx !== 'undefined' && wx.getStorageSync && (wx.getStorageSync('userHomeSchoolId') || wx.getStorageSync('currentSchoolId'))
         const preferredSchoolId = this.data.schoolId || storedSchoolId || app.homeSchoolId
@@ -636,7 +597,8 @@ Page({
         ]
 
         const isCampusVerified = userData.isCampusVerified === true
-        const isSchoolLocked = Boolean(userData.registrationCompleted === true || (!isFirstRegistration && (userData.homeSchoolId || userData.schoolId)))
+        // 朵朵标准流程：仅在真正提交保存完成注册（或校园认证通过）后才锁定母校；首次完善资料保存前允许自由改选
+        const isSchoolLocked = Boolean(userData.registrationCompleted === true || isCampusVerified)
         const campusAuthStatus = userData.campusAuthStatus || (isCampusVerified ? 'verified' : 'unverified')
         const campusAuthStatusText = {
           verified: '已认证',
@@ -846,8 +808,91 @@ Page({
       ? that.data.selectedSchoolName
       : ''
 
+    if (!schoolId) {
+      wx.showToast({
+        title: '请先选择所属院校',
+        icon: 'none',
+        duration: 2000
+      })
+      return false
+    }
+
     // 专业/学院/年级处理 (作为选填信息：选了则保存，未选不阻止保存)
     const zhuanye = this.getSelectedMajor()
+
+    const proceedSubmit = () => {
+      that._doSubmitProfile({ nickname, gender, schoolId, schoolName, zhuanye })
+    }
+
+    // 首次绑定母校保存前弹出朵朵同款 3 秒倒计时确认弹窗，防止误绑外校
+    if (!that.data.isSchoolLocked) {
+      that._pendingSubmitPayload = { nickname, gender, schoolId, schoolName, zhuanye }
+      that.openSubmitConfirmModal(schoolName || schoolId)
+      return true
+    }
+
+    proceedSubmit()
+  },
+
+  clearSubmitConfirmTimer() {
+    if (this._submitConfirmTimer) {
+      clearInterval(this._submitConfirmTimer)
+      this._submitConfirmTimer = null
+    }
+  },
+
+  openSubmitConfirmModal(schoolName) {
+    this.clearSubmitConfirmTimer()
+    this.setData({
+      showSubmitConfirmModal: true,
+      pendingBindSchoolName: schoolName || '',
+      submitConfirmCountdown: 3
+    })
+    if (typeof setInterval === 'function') {
+      this._submitConfirmTimer = setInterval(() => {
+        const next = (this.data.submitConfirmCountdown || 0) - 1
+        if (next <= 0) {
+          this.clearSubmitConfirmTimer()
+          this.setData({ submitConfirmCountdown: 0 })
+        } else {
+          this.setData({ submitConfirmCountdown: next })
+        }
+      }, 1000)
+    }
+  },
+
+  closeSubmitConfirmModal() {
+    this.clearSubmitConfirmTimer()
+    this.setData({
+      showSubmitConfirmModal: false,
+      submitConfirmCountdown: 0
+    })
+  },
+
+  onModifySchoolFromSubmitModal() {
+    this.closeSubmitConfirmModal()
+    this._pendingSubmitPayload = null
+    if (typeof this.openSchoolOptions === 'function') {
+      this.openSchoolOptions()
+    }
+  },
+
+  onConfirmSubmitSchoolModal() {
+    if ((this.data.submitConfirmCountdown || 0) > 0) return
+    const payload = this._pendingSubmitPayload
+    this._pendingSubmitPayload = null
+    this.closeSubmitConfirmModal()
+    if (payload) {
+      this._doSubmitProfile(payload)
+    }
+  },
+
+  onUnload() {
+    this.clearSubmitConfirmTimer()
+  },
+
+  _doSubmitProfile({ nickname, gender, schoolId, schoolName, zhuanye }) {
+    const that = this
 
     wx.showLoading({
       title: '正在保存',

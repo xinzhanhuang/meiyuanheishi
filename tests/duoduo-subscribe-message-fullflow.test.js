@@ -14,16 +14,10 @@ test('维度 1：subscribe-back 组件结构、文案与样式 1:1 对标朵朵�
   const wxss = readText('miniprogram/components/subscribe-back/subscribe-back.wxss')
   const json = JSON.parse(readText('miniprogram/components/subscribe-back/subscribe-back.json'))
 
-  await t.test('1.1 WXML 节点类名、文案与引导动图 1:1 匹配朵朵 subscribeBack', () => {
+  await t.test('1.1 WXML 已移除朵朵外链引导动图与叠层遮罩，避免与原生弹窗冲突', () => {
     assert.equal(json.component, true)
-    assert.ok(wxml.includes('wx:if="{{showBack}}"'), '必须受 showBack 控制显隐')
-    assert.ok(wxml.includes('class="back-transparent"'), '外层遮罩类名必须为 back-transparent')
-    assert.ok(wxml.includes('catchtouchmove="hide"'), '必须绑定 catchtouchmove="hide" 阻止穿透并提供手势关闭')
-    assert.ok(wxml.includes('class="back-wrapper"'), '内层容器类名必须为 back-wrapper')
-    assert.ok(wxml.includes('padding-top:{{topHeight - 10}}px'), '顶部留白计算必须为 topHeight - 10 px')
-    assert.ok(wxml.includes('打开通知才可以即时获取回复'), '主提示文案必须与朵朵原版一致')
-    assert.ok(wxml.includes('除他人评论与私聊回复外，没有任何推送打扰'), '副提示文案必须与朵朵原版一致')
-    assert.ok(wxml.includes('https://img.uboxs.net/b1f6834610f940f38e36eb670641c1db.gif'), '引导手势动图地址必须对齐朵朵')
+    assert.ok(!wxml.includes('img.uboxs.net'), '不得再外链朵朵图床动图')
+    assert.ok(!wxml.includes('back-transparent'), '不再渲染叠加半透明遮罩')
   })
 
   await t.test('1.2 WXSS 遮罩透明度、层级与尺寸 1:1 匹配朵朵 subscribeBack', () => {
@@ -56,10 +50,10 @@ test('维度 1：subscribe-back 组件结构、文案与样式 1:1 对标朵朵�
       assert.equal(inst.data.topHeight, 88, '应优先从 sysInfo 读取 topHeight')
 
       compDef.methods.show.call(inst)
-      assert.equal(inst.data.showBack, true, 'show() 应将 showBack 设为 true')
+      assert.equal(inst.data.showBack, false, 'show() 保持静默不弹出叠加遮罩')
 
       compDef.methods.hide.call(inst)
-      assert.equal(inst.data.showBack, false, 'hide() 应将 showBack 设为 false')
+      assert.equal(inst.data.showBack, false, 'hide() 保持 showBack 为 false')
     } finally {
       global.Component = prevComponent
       global.wx = prevWx

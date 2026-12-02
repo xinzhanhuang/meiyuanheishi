@@ -69,21 +69,43 @@ function createCampusAuthGovernance(deps) {
       .count()
       .catch(() => ({ total: 0 }))
 
-    const todos = (listRes.data || []).map(item => ({
-      _id: item._id,
-      authId: item._id,
-      userId: item.userId,
-      realName: item.realName,
-      studentId: item.studentId,
-      schoolId: item.schoolId,
-      schoolName: item.schoolName,
-      department: item.department,
-      educationLevel: item.educationLevel,
-      idCardPhoto: item.idCardPhoto,
-      status: item.status,
-      createdAt: item.createdAt,
-      updatedAt: item.updatedAt
-    }))
+    const rawList = listRes.data || []
+    const userIds = Array.from(new Set(rawList.map(item => item && item.userId).filter(Boolean)))
+    const userMap = {}
+    if (userIds.length > 0) {
+      const usersRes = await db.collection('users')
+        .where({ userId: _.in(userIds) })
+        .field({ userId: true, username: true, phone: true, userinfo: true })
+        .limit(50)
+        .get()
+        .catch(() => ({ data: [] }))
+      ;(usersRes.data || []).forEach(u => {
+        if (u && u.userId) userMap[u.userId] = u
+      })
+    }
+
+    const todos = rawList.map(item => {
+      const u = userMap[item.userId] || {}
+      const info = u.userinfo || {}
+      return {
+        _id: item._id,
+        authId: item._id,
+        userId: item.userId,
+        applicantName: info.username || u.username || item.realName || '',
+        applicantAvatar: info.userphoto || '',
+        applicantPhone: u.phone || '',
+        realName: item.realName,
+        studentId: item.studentId,
+        schoolId: item.schoolId,
+        schoolName: item.schoolName,
+        department: item.department,
+        educationLevel: item.educationLevel,
+        idCardPhoto: item.idCardPhoto,
+        status: item.status,
+        createdAt: item.createdAt,
+        updatedAt: item.updatedAt
+      }
+    })
 
     return ok({
       todos,
@@ -172,7 +194,7 @@ function createCampusAuthGovernance(deps) {
         now
       })
 
-      await appendLog({
+      await appendLog(db, {
         action: 'reviewCampusAuth:approve',
         actorId: actor.userId,
         actorRole: reviewerRole,
@@ -231,7 +253,7 @@ function createCampusAuthGovernance(deps) {
       now
     })
 
-    await appendLog({
+    await appendLog(db, {
       action: 'reviewCampusAuth:reject',
       actorId: actor.userId,
       actorRole: reviewerRole,

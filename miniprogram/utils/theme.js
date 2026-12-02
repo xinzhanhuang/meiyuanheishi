@@ -1,6 +1,6 @@
 /**
  * miniprogram/utils/theme.js
- * 梅院黑市 2.0 主题颜色系统核心服务 (Theme Service)
+ * 集美Hi市 2.0 主题颜色系统核心服务 (Theme Service)
  * 恪守 KISS 原则与现代 CSS 变量驱动架构，支持 TabBar/原生导航栏动态联动与跨页面即时广播。
  */
 

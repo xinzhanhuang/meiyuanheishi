@@ -14,6 +14,12 @@ function resolveSchoolName(schools, schoolId) {
   return item ? (item.name || item.shortName || schoolId) : schoolId
 }
 
+function resolveSchoolLogo(schools, schoolId) {
+  if (!schoolId) return ''
+  const item = (schools || []).find(s => s.id === schoolId)
+  return item ? (item.logo || item.badge || item.icon || '') : ''
+}
+
 Page({
   data: {
     enabled: false,
@@ -23,6 +29,7 @@ Page({
     searchKeyword: '',
     currentSchoolId: '',
     currentSchoolName: '',
+    currentSchoolLogo: '',
     homeSchoolId: '',
     homeSchoolName: '',
     returnUrl: '/pages/index/index',
@@ -77,6 +84,7 @@ Page({
         filteredSchools: schools,
         currentSchoolId: curId,
         currentSchoolName: resolveSchoolName(schools, curId),
+        currentSchoolLogo: resolveSchoolLogo(schools, curId),
         homeSchoolId: homeId,
         homeSchoolName: resolveSchoolName(schools, homeId),
         loading: false
@@ -101,6 +109,7 @@ Page({
         schools,
         filteredSchools: schools,
         currentSchoolName: resolveSchoolName(schools, this.data.currentSchoolId),
+        currentSchoolLogo: resolveSchoolLogo(schools, this.data.currentSchoolId),
         homeSchoolName: resolveSchoolName(schools, this.data.homeSchoolId)
       })
     })
@@ -144,33 +153,13 @@ Page({
       return
     }
 
-    // 1. 如果是从设置/个人信息页面进入选择学校（弹出朵朵同款倒计时确认弹窗，确认后返回个人信息页）
+    // 1. 如果是从设置/个人信息页面进入选择学校：直接回填并返回资料页（统一在资料页点击“提交保存”时弹一次 3 秒倒计时确认）
     if (this.data.fromSet) {
-      this.openSchoolConfirmModal(schoolId, targetSchool)
+      this.handleSelectForSetProfile(schoolId, targetSchool)
       return
     }
 
-    if (schoolId === this.data.currentSchoolId && this.data.currentSchoolId) {
-      wx.showToast({ title: '当前已在浏览该院校', icon: 'none' })
-      return
-    }
-
-    // 尚未绑定主校且该校非暂停状态 -> 提供轻量选择
-    if (!this.data.homeSchoolId && targetSchool.status !== 'paused') {
-      wx.showActionSheet({
-        itemList: [`设为主校并进入【${targetSchool.name}】`, `仅切换浏览视角`],
-        success: (res) => {
-          if (res.tapIndex === 0) {
-            this.executeSetMainSchool(schoolId, true)
-          } else if (res.tapIndex === 1) {
-            this.executeSelectSchool(schoolId)
-          }
-        }
-      })
-      return
-    }
-
-    // 已绑定主校或普通切换 -> 秒切
+    // 朵朵标准流程：非个人资料页绑定场景下，点选学校（含当前已选院校）直接进入首页浏览
     this.executeSelectSchool(schoolId)
   },
 
@@ -281,7 +270,7 @@ Page({
     app.userInfo.userinfo.schoolName = schoolName
     app.userInfo.userinfo.homeSchoolId = schoolId
 
-    // 3. 直接更新上一页（pages/my/set/set）并触发自动保存
+    // 3. 直接更新上一页（pages/my/set/set）选中的院校；未提交保存完成注册前不提前写死云端 homeSchoolId
     const pages = (typeof getCurrentPages === 'function' && getCurrentPages()) || []
     const prevPage = pages.length >= 2 ? pages[pages.length - 2] : null
     if (prevPage) {
@@ -291,7 +280,7 @@ Page({
           selectedSchoolName: schoolName
         })
       }
-      if (typeof prevPage.autoSaveProfile === 'function') {
+      if (prevPage.data && prevPage.data.isSchoolLocked && typeof prevPage.autoSaveProfile === 'function') {
         prevPage.autoSaveProfile({
           schoolId: schoolId,
           schoolName: schoolName,
@@ -300,17 +289,6 @@ Page({
           console.warn('保存选定院校提示:', err)
         })
       }
-    } else {
-      try {
-        const userService = require('../../services/user-service')
-        if (userService && typeof userService.updateProfile === 'function') {
-          userService.updateProfile({
-            schoolId: schoolId,
-            schoolName: schoolName,
-            homeSchoolId: schoolId
-          }).catch(() => {})
-        }
-      } catch (_) {}
     }
 
     wx.showToast({

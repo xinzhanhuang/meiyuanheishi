@@ -3,7 +3,10 @@
   <!-- 顶部个人身份卡片 (朵朵同款纯净大卡片) -->
   <view class="profile-header-card">
     <view class="profile-top-row">
-      <image class="user-avatar" bindtap="chakantouxiang" src="{{userphoto || '/images/message/touxiang1.png'}}" mode="aspectFill"></image>
+      <view class="user-avatar-wrap" bindtap="chakantouxiang">
+        <image class="user-avatar" src="{{userphoto || '/images/message/touxiang1.png'}}" mode="aspectFill"></image>
+        <image wx:if="{{schoolLogo}}" class="user-avatar-school-badge" src="{{schoolLogo}}" mode="aspectFill"></image>
+      </view>
       <view class="user-info">
         <view class="user-name-line">
           <text bindtap="getather" wx:if="{{username === '未登陆' || !login}}" class="user-name unlogged">点击登录</text>
@@ -97,6 +100,15 @@
       </view>
       <image class="menu-arrow" src="/images/icon/you.png" mode="widthFix"></image>
     </navigator>
+
+    <!-- 邀请校友 -->
+    <button open-type="share" data-source="invite_alumni" class="menu-item menu-btn-item">
+      <view class="menu-left">
+        <image class="menu-icon-img" src="/images/menu/menu_invite.png" mode="aspectFit"></image>
+        <text class="menu-label">邀请校友</text>
+      </view>
+      <image class="menu-arrow" src="/images/icon/you.png" mode="widthFix"></image>
+    </button>
 
     <!-- 联系我们 -->
     <button open-type="contact" class="menu-item menu-btn-item">

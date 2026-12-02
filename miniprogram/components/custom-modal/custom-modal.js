@@ -1,6 +1,6 @@
 /**
  * miniprogram/components/custom-modal/custom-modal.js
- * 梅院黑市 2.0 全局统一自定义弹窗组件
+ * 集美Hi市 2.0 全局统一自定义弹窗组件
  */
 const themeService = require('../../utils/theme');
 

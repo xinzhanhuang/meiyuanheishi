@@ -610,7 +610,7 @@ Page({
     const choosetitle1 = this.data.choosetitlezhuanfa || ''
     const choosetitle = this.data.choosetitle || ''
     return {
-      title: choosetitle ? (choosetitle + '...合集') : '梅院黑市 · 校园互动',
+      title: choosetitle ? (choosetitle + '...合集') : '集美Hi市 · 校园互动',
       path: '/pages/plate1/plate1?choosetitle1=' + encodeURIComponent(choosetitle1) + '&choosetitle=' + encodeURIComponent(choosetitle) + '&fenxiang=true'
     }
   }

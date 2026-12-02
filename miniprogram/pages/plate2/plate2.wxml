@@ -67,7 +67,6 @@
             <view class="qian post-author-row">
               <view class="user-name">
                 <text class="user-name-text">{{ss_xx.ss_xx.username}}</text>
-                <text wx:if="{{ss_xx.isAiPost}}" class="author-school-tag">AI</text>
                 <text wx:if="{{authorSchoolVisible}}" class="author-school-tag">来自{{authorSchoolLabel}}</text>
                 <image wx:if="{{ss_xx.ss_xx.gender=='女生♀'}}" lazy-load="true" src="/images/icon/women.png" class="gender-icon" />
                 <image wx:if="{{ss_xx.ss_xx.gender=='男生♂'}}" lazy-load="true" src="/images/icon/man.png" class="gender-icon" />
@@ -799,7 +798,6 @@
         <view class="sub-reply-body">
           <view class="sub-reply-header-row">
             <text class="sub-reply-user" catchtap="checkuser" data-isai="{{item1.isAiComment}}" data-id="{{item1.isMask ? (item1.identityId || item1.maskId) : item1.plrid}}" data-maskid="{{item1.identityId || item1.maskId}}" data-ismask="{{item1.isMask}}" data-niming="{{item1.niming || item1.niming1}}" data-name="{{tools.processSubReplyName(item1.name, 'from', ss_xx)}}" data-photo="{{item1.photo || '/images/message/touxiang1.png'}}">{{tools.processSubReplyName(item1.name, 'from', ss_xx)}}</text>
-            <text wx:if="{{item1.isAiComment}}" class="author-school-tag">AI</text>
             <text class="gender-text-female sub-reply-gender-text" wx:if="{{!item1.isPlaceholder && tools.getCommentGender(item1, ss_xx)=='女生⚢'}}">⚢</text>
             <text class="gender-text-male sub-reply-gender-text" wx:if="{{!item1.isPlaceholder && tools.getCommentGender(item1, ss_xx)=='男生⚣'}}">⚣</text>
             <image wx:if="{{!item1.isPlaceholder && tools.getCommentGender(item1, ss_xx)=='女生♀'}}" lazy-load="true" src="/images/icon/women.png" class="gender-icon-small sub-reply-gender-icon" />
@@ -839,7 +837,6 @@
         <view class="name-text-container">
           <view class="comment-user-box" bindtap="checkuser" data-isai="{{item.isAiComment}}" data-id="{{item.isMask ? (item.identityId || item.maskId) : item.plrid}}" data-maskid="{{item.identityId || item.maskId}}" data-ismask="{{item.isMask}}" data-niming="{{item.niming || item.niming1}}" data-name="{{tools.getCommentDisplayName(item.name, ss_xx)}}" data-photo="{{item.photo || '/images/message/touxiang1.png'}}">
             <text class="comment-user-name">{{tools.getCommentDisplayName(item.name, ss_xx)}}</text>
-            <text wx:if="{{item.isAiComment}}" class="author-school-tag">AI</text>
             <text class="gender-text-female" wx:if="{{!item.isPlaceholder && item.gender=='女生⚢'}}">⚢</text>
             <text class="gender-text-male" wx:if="{{!item.isPlaceholder && item.gender=='男生⚣'}}">⚣</text>
             <image wx:if="{{!item.isPlaceholder && item.gender=='女生♀'}}" lazy-load="true" src="/images/icon/women.png" class="gender-icon-small" />

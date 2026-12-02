@@ -360,3 +360,44 @@ test('6. CloudFunction login: AI profile records visitors and returns them on ge
   assert.equal(profileRes.profile.visitorCount, 1)
   assert.equal(profileRes.profile.recentVisitors.length, 1)
 })
+
+test('7. CloudFunction login: AI profile mixes 4-9 deterministic peer AI visitors with real visitors', async () => {
+  const roles = {}
+  for (let i = 1; i <= 12; i++) {
+    roles[`r${i}`] = {
+      name: `同学${i}`,
+      gender: i % 2 === 0 ? '女' : '男',
+      avatar: `cloud://env/ai_avatars/ai_avatar_0${i}.png`,
+      enabled: true
+    }
+  }
+  const dbData = {
+    users: [
+      {
+        _id: 'u-real-1',
+        _openid: 'real-openid-1',
+        userId: 'u_real_1',
+        homeSchoolId: 'artfzu',
+        userinfo: { username: '真人访客', userphoto: '/img/real.png', gender: '女生♀' }
+      }
+    ],
+    schools: [
+      { _id: 'artfzu', schoolId: 'artfzu', name: '厦门工艺美术学院', status: 'active', aiAutoPost: { roles } }
+    ],
+    ai_auto_post_state: []
+  }
+
+  const { handler, setCallerOpenid } = createLoginSandbox(dbData)
+  setCallerOpenid('real-openid-1')
+
+  const p1 = await handler({ action: 'getPublicProfile', targetUserId: 'ai:artfzu:r1' })
+  assert.equal(p1.success, true)
+  assert.ok(p1.profile.recentVisitors.length >= 4 && p1.profile.recentVisitors.length <= 9)
+  assert.equal(p1.profile.recentVisitors.some(v => v.visitorUserId === 'ai:artfzu:r1'), false)
+  assert.ok(['男生♂', '女生♀'].includes(p1.profile.recentVisitors[0].visitorGender))
+
+  const v1 = await handler({ action: 'recordProfileVisit', targetUserId: 'ai:artfzu:r1', schoolId: 'artfzu' })
+  assert.equal(v1.success, true)
+  assert.equal(v1.recentVisitors[0].visitorName, '真人访客')
+  assert.equal(v1.visitorCount, p1.profile.visitorCount + 1)
+})

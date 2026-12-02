@@ -115,9 +115,9 @@
     <template wx:else is="emptyState" data="{{wrapClass: 'message-empty', iconClass: 'empty-icon-img', titleClass: 'empty-text', descClass: 'empty-subtext', title: '暂无追踪动态', desc: '在帖子中点击“马住”，新回复动态将在此提醒'}}" />
   </view>
 
-  <!-- 朵朵同款：未开启订阅消息权限时的底部悬浮提示条 -->
+  <!-- 朵朵 1:1 同款：未开启订阅消息权限时的底部悬浮提示条 -->
   <view class="subscribe-tip-bar" wx:if="{{showSubscribeTip}}">
-    <text class="subscribe-tip-bell">🔔</text>
+    <image class="subscribe-tip-bell-img" src="/images/message/icon_subscribe_bell.png" mode="aspectFit" />
     <text class="subscribe-tip-text">开启微信通知权限，不再错过互动消息</text>
     <view class="subscribe-tip-open-btn" bindtap="openSubscribeSetting">开启</view>
     <view class="subscribe-tip-close-btn" bindtap="closeSubscribeTip">×</view>

@@ -135,7 +135,7 @@ Page({
     // 订阅通知
     msgnb: [0, 0],
     // gao:750,
-    tmplIds: ['hs60e8rl8z2e_dMIRqBgT5izdt7qw_e9O3Y8xWFh9pY'],
+    tmplIds: ['x618qUyiHurNjtnixS2OqLT_pIt1a5pq_R-Hkc9lKZ4'],
 
     alldibutitle: ['发帖前先搜索，是黑市的基本礼仪哦～', '遇到感兴趣的帖子可以先马住～', '评论可以发图，甚至是GIF动图哦～', '举报到一定数值，帖子自动粉碎哦～',]
   },

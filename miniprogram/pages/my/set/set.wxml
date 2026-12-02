@@ -5,21 +5,21 @@
 
   <!-- 第一组卡片：核心个人信息 -->
   <view class="duo-card-group">
-    <!-- 头像行 (自定义相册/拍照选择 + 靠最右对齐，必填*) -->
-    <view class="duo-cell-item duo-cell-avatar-row" bindtap="chooseCustomAvatar">
+    <!-- 头像行 (微信官方 chooseAvatar：支持使用微信头像 / 相册 / 拍照，必填*) -->
+    <button class="duo-cell-item duo-cell-avatar-row duo-avatar-btn" open-type="chooseAvatar" bindchooseavatar="onChooseAvatar">
       <text class="duo-cell-label">头像<text class="duo-required-star">*</text></text>
       <view class="duo-cell-right">
         <image wx:if="{{tx}}" class="duo-avatar-img" src="{{tx}}" mode="aspectFill" binderror="onAvatarLoadError"></image>
         <image wx:else class="duo-avatar-img" src="/images/message/touxiang1.png" mode="aspectFill"></image>
         <image class="duo-arrow-icon" src="/images/icon/you.png" mode="widthFix"></image>
       </view>
-    </view>
+    </button>
 
-    <!-- 昵称行 (行内直接填写修改，改完立即自动保存，必填*) -->
+    <!-- 昵称行 (微信官方 type="nickname"：支持一键填充微信昵称或手打，必填*) -->
     <view class="duo-cell-item">
       <text class="duo-cell-label">昵称<text class="duo-required-star">*</text></text>
       <view class="duo-cell-right">
-        <input class="duo-nickname-input" type="text" value="{{nickname}}" bindinput="onNicknameDirectInput" bindblur="onNicknameBlur" bindconfirm="onNicknameBlur" placeholder="请设置昵称" maxlength="10" />
+        <input class="duo-nickname-input" type="nickname" value="{{nickname}}" bindinput="onNicknameDirectInput" bindchange="onNicknameBlur" bindblur="onNicknameBlur" bindconfirm="onNicknameBlur" placeholder="请设置昵称" maxlength="10" />
       </view>
     </view>
 
@@ -152,20 +152,30 @@
     </view>
   </view>
 
-  <!-- 兼容入口: 昵称已升级为页面内直接填写 -->
-  <view style="display:none;" bindtap="openNicknameModal"></view>
-
-  <!-- 自定义昵称修改弹窗 (朵朵同款) -->
-  <view class="duo-modal-mask" wx:if="{{showNicknameModal}}" bindtap="closeNicknameModal">
-    <view class="duo-modal-box" catchtap="noop">
-      <view class="duo-modal-title">修改昵称</view>
-      <view class="duo-modal-input-wrap">
-        <input class="duo-modal-input" type="text" value="{{tempNickname}}" bindinput="onNicknameInput" placeholder="请输入自定义昵称" maxlength="10" focus="{{showNicknameModal}}" />
-        <text class="duo-modal-counter">{{tempNickname.length || 0}}/10</text>
+  <!-- 首次保存院校绑定 3 秒倒计时确认弹窗 (复用 school-selector 朵朵同款弹窗样式) -->
+  <view class="popup-back" wx:if="{{showSubmitConfirmModal}}" catchtouchmove="noop">
+    <view class="popup-container" catchtap="noop">
+      <view class="popup-title">院校确认</view>
+      <view class="topic-popup-text">
+        <text class="topic-popup-bold" decode="{{true}}">请确认【{{pendingBindSchoolName}}】是本人就读的院校\n</text>
+        <text class="topic-popup-desc" decode="{{true}}">提交绑定以后无法更改，院校决定您的身份标识、发帖归属及派单权限</text>
       </view>
-      <view class="duo-modal-actions">
-        <button class="duo-modal-btn cancel" bindtap="closeNicknameModal">取消</button>
-        <button class="duo-modal-btn confirm" bindtap="saveCustomNickname">确定</button>
+      <view class="popup-btn-container">
+        <view
+          class="popup-component-btn popup-component-btn-default"
+          hover-class="hover-item-opacity"
+          bindtap="onModifySchoolFromSubmitModal"
+        >去修改</view>
+        <view
+          wx:if="{{submitConfirmCountdown > 0}}"
+          class="popup-component-btn popup-component-btn-default btn-disabled"
+        >请阅读 ({{submitConfirmCountdown}}s)</view>
+        <view
+          wx:else
+          class="popup-component-btn popup-component-btn-primary"
+          hover-class="hover-item-opacity"
+          bindtap="onConfirmSubmitSchoolModal"
+        >确认并提交</view>
       </view>
     </view>
   </view>

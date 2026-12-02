@@ -238,7 +238,7 @@ async function run({ db, school, commentId, replyRoleId = '', parentReplyId = ''
           _id: replyId, postId: post._id, schoolId: targetSchoolId,
           authorUserId: aiComment.virtualId(role.id, targetSchoolId), authorSchoolId: targetSchoolId,
           identityId: aiComment.virtualId(role.id, targetSchoolId), authorType: 'ai', aiRoleId: role.id,
-          isMask: false, isLouzhu, authorSnapshot: { nickname: role.name, avatar: role.avatar || AVATAR, gender: '' },
+          isMask: false, isLouzhu, authorSnapshot: { nickname: role.name, avatar: role.avatar || AVATAR, gender: autoPost.formatDisplayGender(role.gender) },
           level: 2, rootCommentId: commentId, replyToCommentId: replyTargetComment._id || commentId,
           replyToTarget: { nickname: String(replyTargetComment.authorSnapshot && replyTargetComment.authorSnapshot.nickname || ''),
             publicAuthorId: replyTargetComment.authorUserId },

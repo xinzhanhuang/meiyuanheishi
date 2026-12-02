@@ -1,6 +1,6 @@
-# 梅院黑市 2.0｜问题与潜在风险清单 (ISSUES_AND_RISKS.md)
+# 集美Hi市 2.0｜问题与潜在风险清单 (ISSUES_AND_RISKS.md)
 
-> **文档定位**：梅院黑市 2.0 阶段性技术审计所识别的缺陷、数据兼容隐患与系统级风险清单。  
+> **文档定位**：集美Hi市 2.0 阶段性技术审计所识别的缺陷、数据兼容隐患与系统级风险清单。  
 > **审计时间**：2026-10-21  
 > **严重级标准**：
 > - **P0 (阻断级)**：阻断系统核心业务链路（如登录、发帖、发单、核心互动完全不可用）或产生严重安全漏洞（数据越权、资金/隐私外泄）。
@@ -102,7 +102,7 @@
 - **严重级**：**P2 (数据设计与长期迁移隐患)**
 - **问题分类**：数据设计隐患与待验证疑点
 - **问题描述**：
-  在《梅院黑市 2.0 施工规则》与数据字典中明确规定：2.0 必须以服务端永久业务用户 ID `users.userId` 作为关联主键。但在 `cloudfunctions/adminAction/index.js` 与 `docs/ARCHITECTURE_DATA_DICTIONARY.md` 记载中，目前 `admin_roles`、`user_restrictions`、`moderation_requests` 等历史管理集合的 `userId` 字段，实际存入的值仍然是 MongoDB 自动生成的 `users._id`（即旧文档 ID）。
+  在《集美Hi市 2.0 施工规则》与数据字典中明确规定：2.0 必须以服务端永久业务用户 ID `users.userId` 作为关联主键。但在 `cloudfunctions/adminAction/index.js` 与 `docs/ARCHITECTURE_DATA_DICTIONARY.md` 记载中，目前 `admin_roles`、`user_restrictions`、`moderation_requests` 等历史管理集合的 `userId` 字段，实际存入的值仍然是 MongoDB 自动生成的 `users._id`（即旧文档 ID）。
 - **证据位置**：
   - [docs/ARCHITECTURE_DATA_DICTIONARY.md](file:///Users/xiyunhui/Desktop/升级2.0/docs/ARCHITECTURE_DATA_DICTIONARY.md#L87-L91)
   - [cloudfunctions/adminAction/index.js](file:///Users/xiyunhui/Desktop/升级2.0/cloudfunctions/adminAction/index.js#L20-L30)

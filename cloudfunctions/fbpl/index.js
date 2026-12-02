@@ -756,19 +756,23 @@ async function handleCommentV2(event, context, wxContext, t_start, cachedPost = 
           const replyOpenId = replyUser._openid
           const replyCount = replyUser && replyUser.msgnb ? replyUser.msgnb[1] : 0
           if (replyOpenId && replyCount > 0 && !replyUser.online && cloud.openapi && cloud.openapi.subscribeMessage) {
-            const subWbnr = sanitizeSubscribeValue(displayContent)
-            const subPlnr = sanitizeSubscribeValue(replyMsg.bhfpl || '')
+            const subAuthor = sanitizeSubscribeValue((authorSnapshot && authorSnapshot.nickname) || '校园同学')
+            const subReplyContent = sanitizeSubscribeValue(displayContent)
+            const subOriginContent = sanitizeSubscribeValue(replyMsg.bhfpl || '')
+            const bjNow = new Date(Date.now() + 8 * 3600 * 1000)
+            const timeText = `${bjNow.getUTCFullYear()}年${String(bjNow.getUTCMonth() + 1).padStart(2, '0')}月${String(bjNow.getUTCDate()).padStart(2, '0')}日 ${String(bjNow.getUTCHours()).padStart(2, '0')}:${String(bjNow.getUTCMinutes()).padStart(2, '0')}`
             innerTasks.push(
               cloud.openapi.subscribeMessage.send({
                 touser: replyOpenId,
                 page: noticePath,
                 lang: 'zh_CN',
                 data: {
-                  phrase1: { value: '梅院黑市' },
-                  thing2: { value: subPlnr },
-                  thing8: { value: subWbnr }
+                  thing1: { value: subAuthor },
+                  thing5: { value: subReplyContent },
+                  thing6: { value: subOriginContent },
+                  time2: { value: timeText }
                 },
-                templateId: 'hs60e8rl8z2e_dMIRqBgT5izdt7qw_e9O3Y8xWFh9pY',
+                templateId: 'x618qUyiHurNjtnixS2OqLT_pIt1a5pq_R-Hkc9lKZ4',
                 miniprogramState: 'formal'
               }).then(() => {
                 return db.collection('users').where({
@@ -823,19 +827,23 @@ async function handleCommentV2(event, context, wxContext, t_start, cachedPost = 
           const targetOpenId = ownerUser._openid || post._openid
           const count = ownerUser && ownerUser.msgnb ? ownerUser.msgnb[1] : 0
           if (targetOpenId && count > 0 && !ownerUser.online && cloud.openapi && cloud.openapi.subscribeMessage) {
-            const subWbnr = sanitizeSubscribeValue((postDetail && postDetail.nr) || '')
-            const subPlnr = sanitizeSubscribeValue(displayContent)
+            const subAuthor = sanitizeSubscribeValue((authorSnapshot && authorSnapshot.nickname) || '校园同学')
+            const subCommentContent = sanitizeSubscribeValue(displayContent)
+            const subPostContent = sanitizeSubscribeValue((postDetail && postDetail.nr) || '')
+            const bjNow = new Date(Date.now() + 8 * 3600 * 1000)
+            const timeText = `${bjNow.getUTCFullYear()}年${String(bjNow.getUTCMonth() + 1).padStart(2, '0')}月${String(bjNow.getUTCDate()).padStart(2, '0')}日 ${String(bjNow.getUTCHours()).padStart(2, '0')}:${String(bjNow.getUTCMinutes()).padStart(2, '0')}`
             innerTasks.push(
               cloud.openapi.subscribeMessage.send({
                 touser: targetOpenId,
                 page: noticePath,
                 lang: 'zh_CN',
                 data: {
-                  phrase1: { value: '梅院黑市' },
-                  thing2: { value: subPlnr },
-                  thing8: { value: subWbnr }
+                  thing1: { value: subAuthor },
+                  thing5: { value: subCommentContent },
+                  thing6: { value: subPostContent },
+                  time2: { value: timeText }
                 },
-                templateId: 'hs60e8rl8z2e_dMIRqBgT5izdt7qw_e9O3Y8xWFh9pY',
+                templateId: 'x618qUyiHurNjtnixS2OqLT_pIt1a5pq_R-Hkc9lKZ4',
                 miniprogramState: 'formal'
               }).then(() => {
                 return db.collection('users').where({

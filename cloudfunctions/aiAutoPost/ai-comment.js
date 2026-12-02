@@ -397,7 +397,7 @@ async function run({ db, school, postId, roleId = '', requestId, actorId = '', g
           _id: commentId, postId, schoolId: targetSchoolId, authorUserId,
           authorSchoolId: targetSchoolId, identityId: authorUserId, authorType: 'ai', aiRoleId: role.id,
           isMask: false, isLouzhu: isSelfFollowUp,
-          authorSnapshot: { nickname: role.name, avatar: role.avatar || AVATAR, gender: '' },
+          authorSnapshot: { nickname: role.name, avatar: role.avatar || AVATAR, gender: autoPost.formatDisplayGender(role.gender) },
           level: 1, content: text, images: [], likeCount: 0, replyCount: 0,
           status: 'normal', createdAt: now, updatedAt: now
         } })

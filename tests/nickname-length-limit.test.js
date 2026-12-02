@@ -17,10 +17,9 @@ test('主账号与马甲昵称长度限制专项：不能超过10个字', async 
     assert.ok(userHomeWxml.includes('class="create-mask-input" maxlength="10"'), '个人主页马甲输入框 maxlength 必须为 10')
     assert.ok(plate2Wxml.includes('class="create-mask-input" maxlength="10"'), '详情页马甲输入框 maxlength 必须为 10')
 
-    // 主账号设置资料输入框
-    assert.ok(setWxml.includes('class="duo-nickname-input" type="text" value="{{nickname}}" bindinput="onNicknameDirectInput" bindblur="onNicknameBlur" bindconfirm="onNicknameBlur" placeholder="请设置昵称" maxlength="10"'), '主账号行内昵称输入框 maxlength 必须为 10')
-    assert.ok(setWxml.includes('class="duo-modal-input" type="text" value="{{tempNickname}}" bindinput="onNicknameInput" placeholder="请输入自定义昵称" maxlength="10"'), '主账号弹窗昵称输入框 maxlength 必须为 10')
-    assert.ok(setWxml.includes('{{tempNickname.length || 0}}/10'), '主账号弹窗计数器必须展示 /10')
+    // 主账号设置资料输入框（已统一为微信原生 type="nickname" 行内输入，不再保留废弃弹窗）
+    assert.ok(setWxml.includes('class="duo-nickname-input" type="nickname" value="{{nickname}}" bindinput="onNicknameDirectInput" bindchange="onNicknameBlur" bindblur="onNicknameBlur" bindconfirm="onNicknameBlur" placeholder="请设置昵称" maxlength="10"'), '主账号行内昵称输入框 maxlength 必须为 10')
+    assert.ok(!setWxml.includes('showNicknameModal'), '废弃的昵称弹窗应已移除')
   })
 
   await t.test('2. login 云函数对主账号与马甲昵称进行 10 字符截断与保护', async () => {

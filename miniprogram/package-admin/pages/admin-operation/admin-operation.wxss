@@ -32,5 +32,10 @@
 .op-label { margin-top: 6rpx; font-size: 20rpx; color: #64748b; }
 
 .op-contact-row { display: flex; align-items: center; justify-content: space-between; gap: 12rpx; margin-top: 6rpx; padding: 8rpx 0; }
-.op-contact-row .op-meta { margin: 0; min-width: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.op-contact-row .op-meta, .op-contact-row .op-auth-line { margin: 0; min-width: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
 .op-copy { flex-shrink: 0; font-size: 20rpx; color: #2563eb; font-weight: 600; }
+.op-auth-details { margin-top: 12rpx; padding: 14rpx 16rpx; border-radius: 12rpx; background: #f8fafc; }
+.op-auth-line { display: block; font-size: 23rpx; line-height: 1.65; color: #334155; word-break: break-all; }
+.op-auth-photo-box { margin-top: 14rpx; position: relative; border-radius: 12rpx; overflow: hidden; background: #f1f5f9; border: 1rpx solid #e2e8f0; }
+.op-auth-photo { display: block; width: 100%; height: 320rpx; }
+.op-auth-photo-tip { display: block; text-align: center; padding: 10rpx 0; font-size: 21rpx; color: #2563eb; background: #eff6ff; font-weight: 500; }

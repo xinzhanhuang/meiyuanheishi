@@ -70,14 +70,14 @@ test('2. plate2Lifecycle onLoad restores draftText to input and focuses cursor',
   assert.equal(draftSetData.input, '修改草稿后发送...')
 })
 
-test('3. plate2.js fasong triggers modal "内容已发布" and invokes allowup on confirm', () => {
+test('3. plate2.js fasong uses lightweight showToast instead of blocking publish modal', () => {
   const plate2Source = [
     '../miniprogram/pages/plate2/plate2.js',
     '../miniprogram/utils/plate2-comment-send.js',
     '../miniprogram/utils/plate2-comment-manage.js'
   ].map(rel => fs.readFileSync(path.join(__dirname, rel), 'utf8')).join('\n')
-  assert.ok(plate2Source.includes("content: '内容已发布'"), 'Must show modal "内容已发布"')
-  assert.ok(plate2Source.includes('that.allowup()'), 'Must call allowup on modal confirm')
+  assert.ok(!plate2Source.includes("content: '内容已发布'"), 'Blocking modal "内容已发布" should be removed')
+  assert.ok(plate2Source.includes("title: isReply ? '回复成功' : '评论成功'"), 'Must show lightweight success toast')
   assert.ok(plate2Source.includes('_handleOptimisticCommentFailure'), 'Must handle async failure')
   assert.ok(plate2Source.includes('_handleOptimisticCommentSuccess'), 'Must handle async success')
   assert.ok(!plate2Source.includes("type: 'comment_audit_fail'"), 'Dead comment_audit_fail notice construction should be removed')

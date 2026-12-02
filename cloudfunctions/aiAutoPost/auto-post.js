@@ -1083,6 +1083,15 @@ function pickRole(roles, savedRoles, now, random, mode) {
   return choices.find(item => (position -= item.role.postWeight) < 0)?.role || null
 }
 
+function formatDisplayGender(gender) {
+  const raw = String(gender || '').trim()
+  if (!raw) return ''
+  if (['男生♂', '女生♀', '男生⚣', '女生⚢'].includes(raw)) return raw
+  if (raw === '男' || raw.toLowerCase() === 'male') return '男生♂'
+  if (raw === '女' || raw.toLowerCase() === 'female') return '女生♀'
+  return ''
+}
+
 function cleanText(value) {
   if (typeof value !== 'string') return ''
   return value
@@ -1305,6 +1314,7 @@ async function run({ db, school, mode, requestId, roleId, boardId, targetBoardId
         ss_xx: { schoolId: targetSchoolId, authorSchoolId: targetSchoolId, firsttime: publishedAt,
           lzid: authorId, identityId: authorId, isMask: false, commentStorageVersion: 2,
           username: role.name, userphoto: role.avatar || '/images/message/touxiang1.png',
+          gender: formatDisplayGender(role.gender),
           nr: text, tp: [], choosetitle: board.name, orderdetail: { openlocationtitle: '', takeorder: false },
           huifunr: [], huifunb: 0, dianzannb: 0, jubao: [[], 0], look: 0 }
       } })
@@ -1340,4 +1350,4 @@ module.exports = { SCHOOL_ID, COLLECTION, SEED_CORPUS_COLLECTION, GLOBAL_ROLES_D
   wakeProbability, computeMinPostIntervalMs, pickRole, detectClimateRegion, resolveTimeContext, selectAtomicMaterials, matchMaterialForPost, schoolContext,
   textOverlapRatio, extractContentKeywords, countSharedKeywords, mapSeedBoardToOfficial, loadSavedRoles,
   pickSeedCorpusForSchool, markSeedCorpusUsed,
-  availableBoards, selectBoard, boardDecision, pickTargetBoard, cleanText, publicConfig, buildGenerationMessages, acceptable, run }
+  availableBoards, selectBoard, boardDecision, pickTargetBoard, formatDisplayGender, cleanText, publicConfig, buildGenerationMessages, acceptable, run }

@@ -293,7 +293,11 @@ Page({
       if (boundSchoolId && app.schoolConfigReady === true && !catalog[boundSchoolId]) {
         boundSchoolId = ''
       }
-      const resolvedLandingSchoolId = boundSchoolId || singleSchoolId
+      const rawCurrentId = (typeof app.getCurrentSchoolId === 'function' ? app.getCurrentSchoolId() : '') || ''
+      const cachedBrowseSchoolId = (rawCurrentId && (app.schoolConfigReady !== true || catalog[rawCurrentId]))
+        ? rawCurrentId
+        : ''
+      const resolvedLandingSchoolId = boundSchoolId || cachedBrowseSchoolId || singleSchoolId
       if (resolvedLandingSchoolId) {
         // 已绑定学校，或全平台仅有一所唯一院校：自动对齐到该学校并加载内容，不跳选校页
         const currentId = typeof app.getCurrentSchoolId === 'function' ? app.getCurrentSchoolId() : ''
@@ -709,19 +713,25 @@ Page({
     const selectableCount = Object.values(catalog).filter(s => s && s.id && ['active', 'preparing', 'paused'].includes(s.status)).length
     const canSwitchSchool = selectableCount > 1
     let displayName = ''
+    let fullName = ''
     if (resolved && resolved.status !== 'pending') {
       displayName = resolved.shortName || resolved.name || ''
+      fullName = resolved.name || resolved.shortName || ''
     }
-    if (!displayName && typeof wx !== 'undefined' && typeof wx.getStorageSync === 'function') {
+    if ((!displayName || !fullName) && typeof wx !== 'undefined' && typeof wx.getStorageSync === 'function') {
       try {
         const cached = String(wx.getStorageSync('currentSchoolName') || '').trim()
-        if (cached && cached !== resolved.id) displayName = cached
+        if (cached && cached !== resolved.id) {
+          if (!displayName) displayName = cached
+          if (!fullName) fullName = cached
+        }
       } catch (_) {}
     }
     this.setData({
       schoolSelectorVisible: schoolSelectorFeature.isEnabled() && canSwitchSchool,
       canSwitchSchool,
-      currentSchoolName: displayName || (resolved && resolved.name !== resolved.id ? resolved.name : '') || ''
+      currentSchoolName: displayName || (resolved && resolved.name !== resolved.id ? resolved.name : '') || '',
+      currentSchoolFullName: fullName || (resolved && resolved.name !== resolved.id ? resolved.name : '') || ''
     })
   },
 
@@ -803,7 +813,7 @@ Page({
         title = cleanText.length > 32 ? cleanText.substring(0, 32) + '...' : cleanText;
       }
       if (!title) {
-        title = '在梅院黑市发现了一条动态，快来看看！';
+        title = '在集美Hi市发现了一条动态，快来看看！';
       }
 
       let imageUrl = '';
@@ -829,7 +839,7 @@ Page({
     }
 
     return {
-      title: "刚刚在梅院黑市看到个帖子，真是绝了！",
+      title: "刚刚在集美Hi市看到个帖子，真是绝了！",
       path: "/pages/index/index"
     };
   },
@@ -850,7 +860,7 @@ Page({
         title = cleanText.length > 32 ? cleanText.substring(0, 32) + '...' : cleanText;
       }
       if (!title) {
-        title = '在梅院黑市发现了一条动态，快来看看！';
+        title = '在集美Hi市发现了一条动态，快来看看！';
       }
       const imageUrl = (Array.isArray(postDetail.tp) && postDetail.tp.length > 0) ? postDetail.tp[0] : '';
       return {

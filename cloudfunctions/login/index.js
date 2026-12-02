@@ -27,6 +27,82 @@ function normalizeSchoolId(value) {
   return schoolId && schoolId.length <= 64 ? schoolId : ''
 }
 
+function normalizeAiVisitorGender(gender) {
+  const raw = String(gender || '').trim()
+  if (raw === '男') return '男生♂'
+  if (raw === '女') return '女生♀'
+  return raw
+}
+
+function buildSeededAiVisitors(schoolId, targetRoleId, schoolRolesMap, now = Date.now()) {
+  if (!schoolId || !targetRoleId || !schoolRolesMap || typeof schoolRolesMap !== 'object') return []
+  const candidates = Object.entries(schoolRolesMap)
+    .filter(([rId, r]) => rId && rId !== targetRoleId && r && r.enabled !== false && r.name)
+    .map(([rId, r]) => ({ id: rId, role: r }))
+  if (!candidates.length) return []
+
+  const seedStr = `${schoolId}:${targetRoleId}`
+  let h = 2166136261
+  for (let i = 0; i < seedStr.length; i++) {
+    h ^= seedStr.charCodeAt(i)
+    h = Math.imul(h, 16777619)
+  }
+  const nextRand = () => {
+    h = (Math.imul(h, 1664525) + 1013904223) >>> 0
+    return h / 4294967296
+  }
+
+  const targetCount = Math.min(candidates.length, 4 + Math.floor(nextRand() * 6)) // 4 ~ 9 位同校 AI 访客
+  const pool = candidates.slice()
+  const picked = []
+  for (let i = 0; i < targetCount && pool.length > 0; i++) {
+    const idx = Math.floor(nextRand() * pool.length)
+    picked.push(pool.splice(idx, 1)[0])
+  }
+
+  const anchor = Math.floor(now / (30 * 60000)) * (30 * 60000)
+  let offsetMinutes = 35 + Math.floor(nextRand() * 55)
+  return picked.map(({ id, role }) => {
+    const visitedAt = anchor - offsetMinutes * 60000
+    offsetMinutes += 45 + Math.floor(nextRand() * 360)
+    return {
+      visitorUserId: `ai:${schoolId}:${id}`,
+      visitorName: role.name || '校园同学',
+      visitorAvatar: role.avatar || '/images/message/touxiang1.png',
+      visitorGender: normalizeAiVisitorGender(role.gender),
+      visitedAt,
+      count: nextRand() < 0.25 ? 2 : 1
+    }
+  })
+}
+
+function mergeAiSeededVisitors(realVisitors, realCount, schoolId, targetRoleId, schoolRolesMap) {
+  const realList = Array.isArray(realVisitors) ? realVisitors : []
+  const seeded = buildSeededAiVisitors(schoolId, targetRoleId, schoolRolesMap)
+  if (!seeded.length) {
+    return {
+      recentVisitors: realList.slice(0, 20),
+      visitorCount: typeof realCount === 'number' ? realCount : realList.length
+    }
+  }
+  const seen = new Set(realList.map(v => v && v.visitorUserId).filter(Boolean))
+  const combined = realList.slice()
+  let added = 0
+  for (const item of seeded) {
+    if (!seen.has(item.visitorUserId)) {
+      seen.add(item.visitorUserId)
+      combined.push(item)
+      added++
+    }
+  }
+  combined.sort((a, b) => (Number(b && b.visitedAt) || 0) - (Number(a && a.visitedAt) || 0))
+  const baseCount = typeof realCount === 'number' ? realCount : realList.length
+  return {
+    recentVisitors: combined.slice(0, 20),
+    visitorCount: baseCount + added
+  }
+}
+
 async function isActiveSchool(schoolId) {
   if (schoolId === DEFAULT_SCHOOL_ID) return true
   try {
@@ -118,7 +194,9 @@ const USER_ACTIONS = new Set([
   'getMyPosts',
   'getMyAssetsCount',
   'recordProfileVisit',
-  'removeTrackMessages'
+  'removeTrackMessages',
+  'submitCampusAuth',
+  'getCampusAuthStatus'
 ])
 
 async function getUser(openid) {
@@ -183,6 +261,7 @@ async function createUser(openid) {
       logintime: now, msgnb: [0, 0], allow: true, online: true,
       message: [], dzmessage: [], pinglunguode: [], weiguinb: 0,
       phone: '', registrationCompleted: false,
+      postVisibility: 'private',
       masks: [],
       userinfo: {
         userphoto: '/images/message/touxiang1.png', username: '校园用户', gender: '',
@@ -243,7 +322,7 @@ async function handleUserAction(event, openid) {
     }
     return { success: true, action: event.action, user: view }
   }
-  if (['getSelfContact', 'getPublicProfile', 'getUserPublicPosts', 'getMyFavorites', 'getMyFavoritesCount', 'recordProfileVisit'].includes(event.action) && !user) user = await createUser(openid)
+  if (['getSelfContact', 'getPublicProfile', 'getUserPublicPosts', 'getMyFavorites', 'getMyFavoritesCount', 'recordProfileVisit', 'getCampusAuthStatus'].includes(event.action) && !user) user = await createUser(openid)
   if (!user) return { success: false, errCode: 'USER_NOT_FOUND' }
 
   if (event.action === 'getSelfContact') {
@@ -792,14 +871,18 @@ async function handleUserAction(event, openid) {
       let role = null
       let schoolName = ''
 
+      let schoolRolesMap = null
       if (schoolId) {
         try {
           const sRes = await db.collection('schools').doc(schoolId).get()
           const sData = (sRes && sRes.data) || null
           if (sData) {
             schoolName = sData.name || ''
-            if (sData.aiAutoPost && sData.aiAutoPost.roles && sData.aiAutoPost.roles[roleId]) {
-              role = sData.aiAutoPost.roles[roleId]
+            if (sData.aiAutoPost && sData.aiAutoPost.roles && typeof sData.aiAutoPost.roles === 'object') {
+              schoolRolesMap = sData.aiAutoPost.roles
+              if (schoolRolesMap[roleId]) {
+                role = schoolRolesMap[roleId]
+              }
             }
           }
         } catch (_) {}
@@ -852,6 +935,14 @@ async function handleUserAction(event, openid) {
         }
       } catch (_) {}
 
+      const mergedAiVisitors = mergeAiSeededVisitors(
+        aiRecentVisitors,
+        aiVisitorCount,
+        schoolId,
+        roleId,
+        schoolRolesMap
+      )
+
       const zhuanye = [role.major, role.grade].filter(Boolean)
       const profile = {
         userId: targetUserId,
@@ -865,13 +956,13 @@ async function handleUserAction(event, openid) {
         gender: role.gender === '男' ? '男生♂' : (role.gender === '女' ? '女生♀' : (role.gender || '保密')),
         zhuanye: zhuanye,
         schoolId: schoolId,
-        schoolName: schoolName || '福州大学厦门工艺美术学院',
+        schoolName: schoolName || '',
         homeSchoolId: schoolId,
         bio: '',
         role: 'user',
         postVisibility: 'private',
-        recentVisitors: aiRecentVisitors,
-        visitorCount: aiVisitorCount
+        recentVisitors: mergedAiVisitors.recentVisitors,
+        visitorCount: mergedAiVisitors.visitorCount
       }
       return { success: true, action: event.action, profile }
     }
@@ -940,7 +1031,7 @@ async function handleUserAction(event, openid) {
       schoolId: !showPersonalInfo ? '' : (raw.schoolId || raw.homeSchoolId || ''),
       homeSchoolId: raw.homeSchoolId || '',
       role: raw.role || 'user',
-      postVisibility: raw.postVisibility || 'all',
+      postVisibility: raw.postVisibility || 'private',
       recentVisitors: recentVisitors,
       visitorCount: typeof raw.visitorCount === 'number' ? raw.visitorCount : recentVisitors.length
     }
@@ -1079,7 +1170,7 @@ async function handleUserAction(event, openid) {
       }
 
       const isSelf = !!(user && (user.userId === targetUserId || user._id === targetUserId || (u && (user.userId === u.userId || user._id === u._id))))
-      const targetVisibility = (u && u.postVisibility) || 'all'
+      const targetVisibility = (u && u.postVisibility) || 'private'
 
       if (!isSelf && targetVisibility === 'private') {
         return { success: true, action: event.action, list: [], postVisibility: 'private' }
@@ -1497,11 +1588,32 @@ async function handleUserAction(event, openid) {
         } catch (__) {}
       }
 
+      let aiSchoolRoles = null
+      const aiParts = targetUserId.split(':')
+      const aiSchoolId = aiParts.length >= 3 ? aiParts[1] : ''
+      const aiRoleId = aiParts.length >= 3 ? aiParts.slice(2).join(':') : ''
+      if (aiSchoolId) {
+        try {
+          const sRes = await db.collection('schools').doc(aiSchoolId).get()
+          const sData = (sRes && sRes.data) || null
+          if (sData && sData.aiAutoPost && sData.aiAutoPost.roles && typeof sData.aiAutoPost.roles === 'object') {
+            aiSchoolRoles = sData.aiAutoPost.roles
+          }
+        } catch (_) {}
+      }
+      const mergedVisitResp = mergeAiSeededVisitors(
+        newRecentVisitors,
+        newVisitorCount,
+        aiSchoolId,
+        aiRoleId,
+        aiSchoolRoles
+      )
+
       return {
         success: true,
         action: 'recordProfileVisit',
-        recentVisitors: newRecentVisitors.slice(0, 20),
-        visitorCount: newVisitorCount
+        recentVisitors: mergedVisitResp.recentVisitors,
+        visitorCount: mergedVisitResp.visitorCount
       }
     }
 

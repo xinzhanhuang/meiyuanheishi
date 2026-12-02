@@ -55,7 +55,7 @@
     <view class="lottery-rules-title font-bold">抽奖说明：</view>
     <view class="lottery-rules-text">中奖用户将从所有评论本帖的用户中随机抽取。</view>
     <view class="lottery-rules-text">本次抽奖由发帖人<text class="lottery-author-link">@{{authorName || '发帖人'}}</text>发起，并承诺活动真实有效。</view>
-    <view class="lottery-rules-text">梅院黑市平台不对奖品的最终发放负责。</view>
+    <view class="lottery-rules-text">集美Hi市平台不对奖品的最终发放负责。</view>
     <view class="lottery-rules-text">开奖后中奖名单将在本页公布。</view>
     <view class="lottery-rules-text">若发生拒绝发放奖品等行为，经举证查实后，平台会对当事账户处罚乃至封号。</view>
   </view>

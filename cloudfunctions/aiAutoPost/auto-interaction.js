@@ -141,6 +141,12 @@ async function processOne({ db, school, id, generateComment, generateReply, chec
     await settle(db, id, token, { status: 'completed', reason: 'POST_UNAVAILABLE' })
     return { status: 'skipped', reason: 'POST_UNAVAILABLE' }
   }
+  // 限制只评论/回复当天发布的帖子，隔夜或历史积压老帖直接结束任务，避免挖坟
+  const postCreatedAt = Number(post.time) || Number(post.createdAt) || Number(post.ss_xx && post.ss_xx.firsttime) || 0
+  if (postCreatedAt > 0 && autoPost.dayKey(postCreatedAt) !== autoPost.dayKey(now)) {
+    await settle(db, id, token, { status: 'completed', reason: 'POST_NOT_TODAY', nextAt: null })
+    return { status: 'skipped', reason: 'POST_NOT_TODAY' }
+  }
   if (!post.aiReview || !post.aiReview.status) {
     await settle(db, id, token, { status: 'failed', reason: 'REVIEW_STATUS_UNKNOWN' })
     return { status: 'failed', reason: 'REVIEW_STATUS_UNKNOWN' }

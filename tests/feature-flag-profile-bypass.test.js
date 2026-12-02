@@ -8,13 +8,13 @@ test('特性开关: 开发测试模式放开手机号/资料严格拦截与微�
   const appConfig = require('../miniprogram/config/app-config')
   const userService = require('../miniprogram/services/user-service')
 
-  await t.test('1. app-config.js 默认开启测试免拦截模式 (ENABLE_STRICT_PROFILE_CHECK === false)', () => {
+  await t.test('1. app-config.js 默认开启正式严格资料校验 (ENABLE_STRICT_PROFILE_CHECK === true)', () => {
     assert.equal(typeof appConfig, 'object', 'app-config 必须是对象')
-    assert.equal(appConfig.ENABLE_STRICT_PROFILE_CHECK, false, '默认必须设为 false 以便测试用户零门槛畅通体验')
+    assert.equal(appConfig.ENABLE_STRICT_PROFILE_CHECK, true, '线上正式模式必须开启严格资料校验')
     assert.equal(appConfig.ENABLE_STRICT_CONTENT_SECURITY, false, '微信安全审核默认容错')
   })
 
-  await t.test('2. userService.checkRequiredProfile 在免拦截模式下对空用户直接返回 isComplete: true', () => {
+  await t.test('2. userService.checkRequiredProfile 显式传入 strict: false 时对空用户直接返回 isComplete: true', () => {
     // 模拟一个新进来的空白用户（无头像、无自定义昵称、无电话）
     const blankUser = {
       userinfo: {
@@ -22,8 +22,8 @@ test('特性开关: 开发测试模式放开手机号/资料严格拦截与微�
         userphoto: '/images/message/touxiang1.png'
       }
     }
-    const res = userService.checkRequiredProfile(blankUser, '')
-    assert.equal(res.isComplete, true, '测试模式下必须直接放行')
+    const res = userService.checkRequiredProfile(blankUser, '', { strict: false })
+    assert.equal(res.isComplete, true, '显式免拦截模式下必须直接放行')
     assert.equal(res.isStrict, false, 'isStrict 必须标记为 false')
     assert.equal(res.strictComplete, false, '底层的严格完整度仍准确标记缺失')
     assert.ok(res.missing.length > 0, '缺失项列表仍可供展示参考')

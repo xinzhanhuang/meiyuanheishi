@@ -102,15 +102,6 @@
           <view class="check-circle active" wx:if="{{item.id === currentSchoolId}}">
             <text class="check-mark">✓</text>
           </view>
-          <!-- 未绑定常驻主校时，提供快速绑为主校气泡 -->
-          <view
-            class="set-main-bubble"
-            wx:elif="{{!homeSchoolId && item.status !== 'paused'}}"
-            catchtap="setMainSchool"
-            data-school-id="{{item.id}}"
-          >
-            <text>设为主校</text>
-          </view>
           <!-- 默认状态显示右箭头 -->
           <image class="cell-arrow" wx:else src="/images/icon/you.png" mode="aspectFit"></image>
         </view>
