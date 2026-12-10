@@ -7,13 +7,9 @@ const schoolContext = require('./services/school-context-service')
 const messageService = require('./services/message-service')
 const referralService = require('./services/referral-service')
 const themeService = require('./utils/theme')
-const uiModal = require('./utils/ui-modal')
 try {
   if (themeService && typeof themeService.installGlobalPageThemeHook === 'function') {
     themeService.installGlobalPageThemeHook()
-  }
-  if (uiModal && typeof uiModal.installGlobalModalProxy === 'function') {
-    uiModal.installGlobalModalProxy()
   }
 } catch (_) {}
 App({
@@ -21,9 +17,6 @@ App({
     try {
       if (themeService && typeof themeService.installGlobalPageThemeHook === 'function') {
         themeService.installGlobalPageThemeHook()
-      }
-      if (uiModal && typeof uiModal.installGlobalModalProxy === 'function') {
-        uiModal.installGlobalModalProxy()
       }
       themeService.applySystemTabBar()
     } catch (e) {}
@@ -111,18 +104,22 @@ App({
     // 消息来自服务端当前用户白名单，按用户身份缓存。
     this._messageSource = { message: [], dzmessage: [] }
     schoolContext.subscribe(this, () => this.refreshVisibleMessages())
+    this._lastUserSyncAt = Date.now()
     this.ensureCurrentUser({ create: true }).catch(err => console.warn('静默建立用户身份失败', err))
   },
   onShow() {
-    this.ensureCurrentUser({ create: true, refresh: true }).catch(err => console.warn('刷新当前用户失败', err))
+    const now = Date.now()
+    // 60 秒内切回前台不再重复触发 login 云函数（冷启动已在 onLaunch 同步过）
+    if (!this._lastUserSyncAt || now - this._lastUserSyncAt >= 60000) {
+      this._lastUserSyncAt = now
+      this.ensureCurrentUser({ create: true, refresh: true }).catch(err => console.warn('刷新当前用户失败', err))
+    }
     this.checkUpdate()
-    this.updateOnlineState(true)
   },
 
-  //不在小程序中就下线
+  // 切到后台时主动断开实时监听，节省实时推送连接额度
   onHide() {
     this.stopUserWatcher()
-    this.updateOnlineState(false)
   },
 
   onReady() {

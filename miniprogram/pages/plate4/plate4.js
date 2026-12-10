@@ -275,19 +275,10 @@ Page({
     const schoolId = (app.currentSchool && (app.currentSchool.schoolId || app.currentSchool.name)) ||
       (typeof app.getCurrentSchoolId === 'function' ? app.getCurrentSchoolId() : '')
 
-    // 优先调用云端真实搜索聚合接口
+    // 优先调用云端真实搜索聚合接口（无数据时直接回落默认推荐词，避免重复回退扫库）
     contentListService.getHotKeywords({ schoolId, limit: 10 }).then(list => {
       const normalized = normalizeHotList(list)
-      if (normalized.length > 0) {
-        this.setData({ hotKeywords: normalized })
-      } else {
-        // 尝试旧版 homeService
-        const since = Date.now() - 90 * 24 * 60 * 60 * 1000
-        return homeService.getHotSearches(since, 15).then(res => {
-          const fallbackList = normalizeHotList(res)
-          this.setData({ hotKeywords: fallbackList.length > 0 ? fallbackList : DEFAULT_HOT_KEYWORDS })
-        })
-      }
+      this.setData({ hotKeywords: normalized.length > 0 ? normalized : DEFAULT_HOT_KEYWORDS })
     }).catch(err => {
       console.warn('获取热门搜索失败，使用默认数据填充:', err)
       this.setData({ hotKeywords: DEFAULT_HOT_KEYWORDS })

@@ -178,11 +178,19 @@ var isLouzhu = function(item, post) {
   return false;
 }
 
+var normalizeGenderValue = function(g) {
+  if (!g) return '';
+  if (g === '女生⚢' || g === '男生⚣' || g === '女生♀' || g === '男生♂') return g;
+  if (g === '女' || g === '女生' || g === 'female' || g === 'F') return '女生♀';
+  if (g === '男' || g === '男生' || g === 'male' || g === 'M') return '男生♂';
+  return g;
+}
+
 var getCommentGender = function(comment, post) {
   if (!comment) return '';
-  if (comment.gender) return comment.gender;
+  if (comment.gender) return normalizeGenderValue(comment.gender);
   if (isLouzhu(comment, post) && post && post.ss_xx && post.ss_xx.gender) {
-    return post.ss_xx.gender;
+    return normalizeGenderValue(post.ss_xx.gender);
   }
   return '';
 }

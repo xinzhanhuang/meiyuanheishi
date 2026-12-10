@@ -3,7 +3,7 @@
     {
       "name": "retry_ai_review_minutely",
       "type": "timer",
-      "config": "0 * * * * * *"
+      "config": "0 */5 * * * * *"
     }
   ]
 }

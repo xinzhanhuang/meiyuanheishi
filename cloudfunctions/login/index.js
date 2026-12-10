@@ -196,7 +196,9 @@ const USER_ACTIONS = new Set([
   'recordProfileVisit',
   'removeTrackMessages',
   'submitCampusAuth',
-  'getCampusAuthStatus'
+  'getCampusAuthStatus',
+  'getSchoolPetitionStatus',
+  'supportSchoolPetition'
 ])
 
 async function getUser(openid) {
@@ -322,7 +324,7 @@ async function handleUserAction(event, openid) {
     }
     return { success: true, action: event.action, user: view }
   }
-  if (['getSelfContact', 'getPublicProfile', 'getUserPublicPosts', 'getMyFavorites', 'getMyFavoritesCount', 'recordProfileVisit', 'getCampusAuthStatus'].includes(event.action) && !user) user = await createUser(openid)
+  if (['getSelfContact', 'getPublicProfile', 'getUserPublicPosts', 'getMyFavorites', 'getMyFavoritesCount', 'recordProfileVisit', 'getCampusAuthStatus', 'getSchoolPetitionStatus', 'supportSchoolPetition'].includes(event.action) && !user) user = await createUser(openid)
   if (!user) return { success: false, errCode: 'USER_NOT_FOUND' }
 
   if (event.action === 'getSelfContact') {
@@ -536,7 +538,12 @@ async function handleUserAction(event, openid) {
     }
 
     if (!Object.keys(data).length) return { success: false, errCode: 'INVALID_ARGUMENT' }
+    const oldUserPhoto = (user.userinfo && typeof user.userinfo.userphoto === 'string') ? user.userinfo.userphoto.trim() : ''
+    const nextUserPhoto = typeof data['userinfo.userphoto'] === 'string' ? data['userinfo.userphoto'].trim() : ''
     await db.collection('users').doc(user._id).update({ data })
+    if (nextUserPhoto && oldUserPhoto && oldUserPhoto !== nextUserPhoto && oldUserPhoto.startsWith('cloud://') && typeof cloud.deleteFile === 'function') {
+      cloud.deleteFile({ fileList: [oldUserPhoto] }).catch(() => {})
+    }
     if (registrationSchoolId && data.pendingReferral) {
       try { await settlePendingReferral(db, { ...user, ...data }) }
       catch (error) { console.warn('分享归因已暂存，稍后重试', error && error.code || 'UNKNOWN') }
@@ -788,6 +795,7 @@ async function handleUserAction(event, openid) {
     const avatar = typeof event.avatar === 'string' && event.avatar.trim()
       ? event.avatar.trim().slice(0, 2048)
       : currentMasks[index].avatar
+    const oldMaskAvatar = typeof currentMasks[index].avatar === 'string' ? currentMasks[index].avatar.trim() : ''
     const updatedMask = Object.assign({}, currentMasks[index], {
       nickname,
       avatar,
@@ -798,6 +806,9 @@ async function handleUserAction(event, openid) {
     await db.collection('users').doc(user._id).update({
       data: { masks: updatedMasks }
     })
+    if (avatar && oldMaskAvatar && oldMaskAvatar !== avatar && oldMaskAvatar.startsWith('cloud://') && typeof cloud.deleteFile === 'function') {
+      cloud.deleteFile({ fileList: [oldMaskAvatar] }).catch(() => {})
+    }
     return {
       success: true,
       action: event.action,
@@ -808,10 +819,15 @@ async function handleUserAction(event, openid) {
     const identityId = typeof event.identityId === 'string' ? event.identityId.trim() : ''
     if (!identityId) return { success: false, errCode: 'INVALID_ARGUMENT', errMsg: '缺少 identityId' }
     const currentMasks = Array.isArray(user.masks) ? user.masks : []
+    const removedMask = currentMasks.find(m => m.identityId === identityId)
+    const removedAvatar = removedMask && typeof removedMask.avatar === 'string' ? removedMask.avatar.trim() : ''
     const updatedMasks = currentMasks.filter(m => m.identityId !== identityId)
     await db.collection('users').doc(user._id).update({
       data: { masks: updatedMasks }
     })
+    if (removedAvatar && removedAvatar.startsWith('cloud://') && typeof cloud.deleteFile === 'function') {
+      cloud.deleteFile({ fileList: [removedAvatar] }).catch(() => {})
+    }
     return {
       success: true,
       action: event.action,
@@ -1657,6 +1673,88 @@ async function handleUserAction(event, openid) {
       action: 'recordProfileVisit',
       recentVisitors: newRecentVisitors.slice(0, 20),
       visitorCount: newVisitorCount
+    }
+  }
+
+  if (event.action === 'getSchoolPetitionStatus') {
+    const schoolId = normalizeSchoolId(event.schoolId)
+    if (!schoolId) return { success: false, errCode: 'INVALID_SCHOOL_ID', errMsg: '缺少学校标识' }
+    const actorUserId = user.userId || user._id || openid
+    const docId = `${schoolId}__${actorUserId}`
+    let realCount = 0
+    let existing = null
+    try {
+      const countRes = await db.collection('school_petitions').where({ schoolId }).count()
+      realCount = Number(countRes && countRes.total) || 0
+    } catch (_) {}
+    try {
+      const docRes = await db.collection('school_petitions').doc(docId).get()
+      existing = docRes && docRes.data
+    } catch (_) {}
+    return {
+      success: true,
+      action: event.action,
+      schoolId,
+      realCount,
+      hasSupported: Boolean(existing),
+      subscribed: Boolean(existing && existing.subscribed)
+    }
+  }
+
+  if (event.action === 'supportSchoolPetition') {
+    const schoolId = normalizeSchoolId(event.schoolId)
+    if (!schoolId) return { success: false, errCode: 'INVALID_SCHOOL_ID', errMsg: '缺少学校标识' }
+    const schoolName = typeof event.schoolName === 'string' ? event.schoolName.trim().slice(0, 64) : schoolId
+    const subscribed = Boolean(event.subscribed)
+    const actorUserId = user.userId || user._id || openid
+    const docId = `${schoolId}__${actorUserId}`
+    const now = Date.now()
+
+    let existing = null
+    try {
+      const docRes = await db.collection('school_petitions').doc(docId).get()
+      existing = docRes && docRes.data
+    } catch (_) {}
+
+    const finalSubscribed = Boolean((existing && existing.subscribed) || subscribed)
+    if (existing) {
+      await db.collection('school_petitions').doc(docId).update({
+        data: {
+          schoolName: schoolName || existing.schoolName || schoolId,
+          openid,
+          subscribed: finalSubscribed,
+          updatedAt: now
+        }
+      })
+    } else {
+      await db.collection('school_petitions').doc(docId).set({
+        data: {
+          schoolId,
+          schoolName: schoolName || schoolId,
+          userId: actorUserId,
+          openid,
+          subscribed: finalSubscribed,
+          notified: false,
+          createdAt: now,
+          updatedAt: now
+        }
+      })
+    }
+
+    let realCount = 1
+    try {
+      const countRes = await db.collection('school_petitions').where({ schoolId }).count()
+      realCount = Number(countRes && countRes.total) || 1
+    } catch (_) {}
+
+    return {
+      success: true,
+      action: event.action,
+      schoolId,
+      realCount,
+      hasSupported: true,
+      subscribed: finalSubscribed,
+      alreadySupported: Boolean(existing)
     }
   }
 

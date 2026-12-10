@@ -127,7 +127,7 @@ test('ThemeService: 统一保持标准浅色与个性化主题色体系', () => 
   const themeService = require('../miniprogram/utils/theme');
   assert.equal(themeService.isDarkMode(), false, 'isDarkMode() 恒为 false');
 
-  const defaultTheme = themeService.getThemeById('meiyuan_blue');
+  const defaultTheme = themeService.getThemeById('theme_game');
   assert.ok(defaultTheme.primary, '主题包含基础主色 primary');
 
   const lightCssVars = themeService.getThemeCssVariables(defaultTheme);

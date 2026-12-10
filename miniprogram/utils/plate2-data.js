@@ -27,7 +27,23 @@ module.exports = {
 
     const t_req_start = Date.now();
 
-    postService.getPost(ku, id, this.data.schoolId).then(async (post) => {
+    // 并行预发评论请求：进入详情页时已确定 postId 与 schoolId，不必等待 getPost 返回和主帖 setData 完成再发起网络请求
+    const initialSchoolId = this.data.schoolId || '';
+    const initialSortBy = this.data.sortMethod ? 'like' : 'time';
+    let prefetchedCommentsPromise = null;
+    if (initialSchoolId && commentService && typeof commentService.getComments === 'function') {
+      prefetchedCommentsPromise = commentService.getComments({
+        postId: id,
+        schoolId: initialSchoolId,
+        sortBy: initialSortBy,
+        pageSize: 20
+      }).then(
+        res => ({ ok: true, res }),
+        err => ({ ok: false, err })
+      );
+    }
+
+    postService.getPost(ku, id, this.data.schoolId, { countView: !isSilent }).then(async (post) => {
       const t_detail_req_ms = Date.now() - t_req_start;
       if (this._isPageUnloaded || readVersion !== this._detailReadVersion) return;
 
@@ -187,12 +203,20 @@ module.exports = {
 
           try {
             const sortBy = this.data.sortMethod ? 'like' : 'time';
-            const res = await commentService.getComments({
-              postId: id,
-              schoolId: this.data.schoolId || (ss_xx.ss_xx && ss_xx.ss_xx.schoolId),
-              sortBy,
-              pageSize: 20
-            });
+            const resolvedSchoolId = this.data.schoolId || (ss_xx.ss_xx && ss_xx.ss_xx.schoolId) || '';
+            let res;
+            if (prefetchedCommentsPromise && resolvedSchoolId === initialSchoolId && sortBy === initialSortBy) {
+              const prefetched = await prefetchedCommentsPromise;
+              if (!prefetched.ok) throw prefetched.err;
+              res = prefetched.res;
+            } else {
+              res = await commentService.getComments({
+                postId: id,
+                schoolId: resolvedSchoolId,
+                sortBy,
+                pageSize: 20
+              });
+            }
 
             if (this._isPageUnloaded || readVersion !== this._detailReadVersion) return;
 

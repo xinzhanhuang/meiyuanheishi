@@ -1311,11 +1311,118 @@ async function main(event = {}, context) {
           { schoolId, status: newStatus, reason }, { status: current.status }, { status: newStatus, reason }, schoolId, { success: true }))
       })
 
-      return ok({ schoolId, previousStatus: current.status, status: newStatus, success: true }, requestId)
+      let petitionNotifySummary = null
+      if (newStatus === 'active' && current.status !== 'active') {
+        petitionNotifySummary = await notifySchoolPetitionSupporters(
+          schoolId,
+          current.name || current.shortName || schoolId,
+          now
+        )
+      }
+
+      return ok({ schoolId, previousStatus: current.status, status: newStatus, petitionNotifySummary, success: true }, requestId)
     }
   }
 
   return fail('UNKNOWN_ACTION', '不支持的管理操作', requestId)
+}
+
+const SCHOOL_OPEN_SUBSCRIBE_TEMPLATE_ID = 'ebUHCFuOGkhmbttvJh65_tnczgOBli5UvSyns00tX_I'
+
+function formatPetitionNotifyTime(timestamp) {
+  const date = new Date((Number(timestamp) || Date.now()) + 8 * 60 * 60 * 1000)
+  const pad = n => String(n).padStart(2, '0')
+  return `${date.getUTCFullYear()}年${pad(date.getUTCMonth() + 1)}月${pad(date.getUTCDate())}日 ${pad(date.getUTCHours())}:${pad(date.getUTCMinutes())}`
+}
+
+function truncateWechatThing(str, maxLen = 20) {
+  const clean = String(str || '').replace(/[\r\n]+/g, ' ').trim()
+  if (clean.length <= maxLen) return clean
+  return clean.slice(0, Math.max(1, maxLen - 1)) + '…'
+}
+
+async function notifySchoolPetitionSupporters(schoolId, schoolName, now) {
+  const summary = { total: 0, sent: 0, failed: 0, skipped: 0 }
+  try {
+    const timeStr = formatPetitionNotifyTime(now)
+    const activityName = truncateWechatThing(`${schoolName}众筹开校`, 20)
+    const targetPage = `pages/index/index?schoolId=${encodeURIComponent(schoolId)}`
+    const batchSize = 50
+    let rounds = 0
+
+    while (rounds < 20) {
+      rounds++
+      const res = await db.collection('school_petitions')
+        .where({ schoolId, notified: false })
+        .limit(batchSize)
+        .get()
+        .catch(() => ({ data: [] }))
+      const rows = (res && res.data) || []
+      if (!rows.length) break
+
+      for (const row of rows) {
+        summary.total++
+        let sendStatus = 'skipped'
+        if (row.subscribed && row.openid && cloud.openapi && cloud.openapi.subscribeMessage) {
+          try {
+            await cloud.openapi.subscribeMessage.send({
+              touser: row.openid,
+              templateId: SCHOOL_OPEN_SUBSCRIBE_TEMPLATE_ID,
+              page: targetPage,
+              miniprogramState: 'formal',
+              data: {
+                thing1: { value: activityName },
+                thing2: { value: '已正式开通，欢迎入驻' },
+                thing3: { value: '你助力的校友圈已开校，点击进入' },
+                time5: { value: timeStr }
+              }
+            })
+            sendStatus = 'sent'
+            summary.sent++
+          } catch (err) {
+            sendStatus = 'failed'
+            summary.failed++
+            console.warn('[setSchoolStatus] subscribeMessage.send failed for petition:', row._id, err && (err.errCode || err.message))
+          }
+        } else {
+          summary.skipped++
+        }
+
+        // 同步写入站内系统通知，确保未订阅用户也能在消息页看到开校提醒
+        if (row.userId) {
+          try {
+            await db.collection('notifications').add({
+              data: {
+                recipientUserId: row.userId,
+                schoolId,
+                type: 'system',
+                subType: 'school_opened',
+                title: `${schoolName}已正式开校`,
+                content: `感谢你的助力！${schoolName}校友圈现已正式开通，欢迎入驻发帖交流。`,
+                read: false,
+                createdAt: now
+              }
+            })
+          } catch (_) {}
+        }
+
+        try {
+          await db.collection('school_petitions').doc(row._id).update({
+            data: {
+              notified: true,
+              notifiedAt: now,
+              subscribeSendStatus: sendStatus
+            }
+          })
+        } catch (_) {}
+      }
+
+      if (rows.length < batchSize) break
+    }
+  } catch (err) {
+    console.warn('[setSchoolStatus] notifySchoolPetitionSupporters error:', err && err.message)
+  }
+  return summary
 }
 
 // 统一入口：把未捕获异常转成 INTERNAL_ERROR，行为与原 index.js 一致

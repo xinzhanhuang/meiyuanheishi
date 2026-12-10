@@ -1774,7 +1774,7 @@ scroll-view.ui-sheet-body {
 
 .create-mask-btn.submit-btn,
 .submit-btn {
-  background: #3875f6 !important;
+  background: var(--color-primary, var(--ui-primary, #ec7a77)) !important;
   color: #ffffff !important;
   font-weight: 600;
 }

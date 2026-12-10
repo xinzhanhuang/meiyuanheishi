@@ -19,20 +19,36 @@ function finiteInteger(value, min, max) { return Number.isInteger(value) && valu
 function escapeRegex(value) { return value.replace(/[.*+?^${}()|[\]\\]/g, '\\$&') }
 function safeText(value, max) { return typeof value === 'string' ? value.trim().slice(0, max) : '' }
 
+const SCHOOL_AVAILABLE_CACHE_TTL_MS = 5 * 60 * 1000
+const schoolAvailableCache = new Map()
+
 async function schoolAvailable(schoolId) {
+  const cached = schoolAvailableCache.get(schoolId)
+  if (cached && cached.expiresAt > Date.now()) {
+    return cached.ok
+  }
+  let ok = false
   try {
     const result = await db.collection('schools').doc(schoolId).get()
     const school = result.data || {}
-    if ((school.id || school.schoolId || school._id) === schoolId && ['active', 'preparing', 'paused'].includes(school.status)) return true
+    if ((school.id || school.schoolId || school._id) === schoolId && ['active', 'preparing', 'paused'].includes(school.status)) ok = true
   } catch (_) {}
-  try {
-    const result = await db.collection('schools').where({ id: schoolId, status: _.in(['active', 'preparing', 'paused']) }).limit(1).get()
-    if (result.data && result.data.length) return true
-  } catch (_) {}
-  try {
-    const result = await db.collection('schools').where({ schoolId, status: _.in(['active', 'preparing', 'paused']) }).limit(1).get()
-    return !!(result.data && result.data.length)
-  } catch (_) { return false }
+  if (!ok) {
+    try {
+      const result = await db.collection('schools').where({ id: schoolId, status: _.in(['active', 'preparing', 'paused']) }).limit(1).get()
+      if (result.data && result.data.length) ok = true
+    } catch (_) {}
+  }
+  if (!ok) {
+    try {
+      const result = await db.collection('schools').where({ schoolId, status: _.in(['active', 'preparing', 'paused']) }).limit(1).get()
+      ok = !!(result.data && result.data.length)
+    } catch (_) { ok = false }
+  }
+  if (ok) {
+    schoolAvailableCache.set(schoolId, { ok: true, expiresAt: Date.now() + SCHOOL_AVAILABLE_CACHE_TTL_MS })
+  }
+  return ok
 }
 
 async function actorIdentity(openid) {
@@ -229,9 +245,16 @@ function publicPost(row, actorId, scope, postCommentsMap, voteResultMap, relatio
     result.userId = publicUserId
     result.ss_xx = pick(detail, [
       'schoolId', 'authorSchoolId', 'firsttime', 'nr', 'tp', 'tuswiper', 'userphoto',
-      'username', 'gender', 'zhuanye', 'niming1', 'choosetitle', 'isover', 'look',
-      'dianzannb', 'huifunb', 'sharenb', 'lzid'
+      'username', 'gender', 'zhuanye', 'niming1', 'choosetitle', 'subTopic', 'isover', 'look',
+      'dianzannb', 'huifunb', 'sharenb', 'lzid', 'location', 'locationName'
     ])
+    if (result.ss_xx.location && result.ss_xx.location.name) {
+      result.location = result.ss_xx.location
+    } else if (row.location && row.location.name) {
+      result.location = row.location
+      result.ss_xx.location = row.location
+      if (!result.ss_xx.locationName) result.ss_xx.locationName = row.location.name
+    }
     result.ss_xx.lzid = publicUserId
     result.ss_xx.isMask = isMask
     result.ss_xx.identityId = isMask ? maskId : ''
@@ -361,9 +384,17 @@ function detailPost(row, actorId, edit, relations) {
   result.userId = publicAuthorId
   result.ss_xx = pick(detail, [
     'schoolId', 'authorSchoolId', 'firsttime', 'nr', 'tp', 'tuswiper', 'userphoto',
-    'username', 'gender', 'zhuanye', 'niming1', 'choosetitle', 'isover', 'look',
-    'dianzannb', 'huifunb', 'sharenb', 'lzid', 'sstype', 'urltitle', 'zoubianlook'
+    'username', 'gender', 'zhuanye', 'niming1', 'choosetitle', 'subTopic', 'isover', 'look',
+    'dianzannb', 'huifunb', 'sharenb', 'lzid', 'sstype', 'urltitle', 'zoubianlook',
+    'location', 'locationName'
   ])
+  if (result.ss_xx.location && result.ss_xx.location.name) {
+    result.location = result.ss_xx.location
+  } else if (row.location && row.location.name) {
+    result.location = row.location
+    result.ss_xx.location = row.location
+    if (!result.ss_xx.locationName) result.ss_xx.locationName = row.location.name
+  }
   result.ss_xx.lzid = publicAuthorId
   // 黑市 2.0 评论统一由 getComments (post_comments) 独立加载，详情接口不再返回旧版内嵌评论
   result.ss_xx.huifunr = []
@@ -446,31 +477,69 @@ async function detail(event, openid) {
     projected.moderationAction = row.moderationStatus || row.status || 'active'
   }
 
-  if (actorId && event.action !== 'edit') {
-    try {
-      const favId = `fav:${actorId}:${row._id}`
-      const favDoc = await db.collection('user_favorites').doc(favId).get().catch(() => ({ data: null }))
-      projected.isFavorite = !!(favDoc && favDoc.data)
-    } catch (_) {
-      projected.isFavorite = false
-    }
-    if (projected.vote) {
-      try {
-        const voteRecRes = await db.collection('VoteRecord').where({ voteItemId: row._id, voterId: actorId }).get().catch(() => ({ data: [] }))
-        const rec = voteRecRes && Array.isArray(voteRecRes.data) && voteRecRes.data[0]
-        if (rec) {
-          projected.voteResult = Array.isArray(rec.voteValue)
-            ? rec.voteValue
-            : (Number.isInteger(rec.colorIndex) ? [rec.colorIndex] : [])
+  const shouldCountView = event.action === 'detail' && event.countView === true && !postUnavailable
+  const viewUpdateTask = shouldCountView
+    ? db.collection(collection).doc(row._id).update({ data: { 'ss_xx.look': _.inc(1) } })
+      .then(() => {
+        if (projected && projected.ss_xx) {
+          projected.ss_xx.look = (Number(projected.ss_xx.look) || 0) + 1
         }
-      } catch (_) {}
-    }
+      })
+      .catch(() => {})
+    : Promise.resolve()
+
+  if (actorId && event.action !== 'edit') {
+    const favId = `fav:${actorId}:${row._id}`
+    const favTask = db.collection('user_favorites').doc(favId).get()
+      .then(favDoc => { projected.isFavorite = !!(favDoc && favDoc.data) })
+      .catch(() => { projected.isFavorite = false })
+    const voteTask = projected.vote
+      ? db.collection('VoteRecord').where({ voteItemId: row._id, voterId: actorId }).get()
+        .then(voteRecRes => {
+          const rec = voteRecRes && Array.isArray(voteRecRes.data) && voteRecRes.data[0]
+          if (rec) {
+            projected.voteResult = Array.isArray(rec.voteValue)
+              ? rec.voteValue
+              : (Number.isInteger(rec.colorIndex) ? [rec.colorIndex] : [])
+          }
+        })
+        .catch(() => {})
+      : Promise.resolve()
+    await Promise.all([viewUpdateTask, favTask, voteTask])
   } else {
     projected.isFavorite = false
+    await viewUpdateTask
   }
 
-
   return { success: true, post: projected }
+}
+
+async function newPostCount(event) {
+  if (!validSchoolId(event.schoolId)) return fail('INVALID_SCHOOL')
+  if (!await schoolAvailable(event.schoolId)) return fail('INVALID_SCHOOL')
+  const since = Number(event.since)
+  if (!Number.isFinite(since) || since <= 0 || since > Date.now() + 86400000) {
+    return { success: true, count: 0 }
+  }
+  const where = {
+    schoolId: event.schoolId,
+    status: _.nin(['hidden', 'deleted']),
+    moderationStatus: _.nin(['hidden', 'deleted']),
+    'ss_xx.sstype': _.neq(true),
+    'ss_xx.orderdetail.openlocationtitle': _.neq('111'),
+    time: _.gt(since)
+  }
+  let queryWhere = where
+  if (typeof _.or === 'function' && typeof _.and === 'function') {
+    queryWhere = _.and([
+      where,
+      _.or([{ 'ss_xx.jubao.1': _.lte(9) }, { restoredAt: _.gt(0) }])
+    ])
+  } else {
+    where['ss_xx.jubao.1'] = _.lte(9)
+  }
+  const res = await db.collection('ss').where(queryWhere).count()
+  return { success: true, count: Math.min(Number(res && res.total) || 0, 999) }
 }
 
 
@@ -748,11 +817,27 @@ async function list(event, openid) {
   return { success: true, list, hasMore: rows.length === limit }
 }
 
+const PUBLIC_AGG_CACHE_TTL_MS = 5 * 60 * 1000
+const publicAggCache = new Map()
+
+function getCachedAgg(key) {
+  const entry = publicAggCache.get(key)
+  return (entry && entry.expiresAt > Date.now()) ? entry.payload : null
+}
+
+function setCachedAgg(key, payload) {
+  publicAggCache.set(key, { payload, expiresAt: Date.now() + PUBLIC_AGG_CACHE_TTL_MS })
+  return payload
+}
+
 async function hotBoards(event, openid) {
   if (!validSchoolId(event.schoolId)) return fail('INVALID_SCHOOL')
   if (!await schoolAvailable(event.schoolId)) return fail('INVALID_SCHOOL')
   const schoolId = event.schoolId
   const limit = Math.min(Math.max(Number(event.limit) || 10, 1), 20)
+  const cacheKey = `hotBoards:${schoolId}:${limit}`
+  const cached = getCachedAgg(cacheKey)
+  if (cached) return cached
 
   let list = []
   try {
@@ -853,7 +938,7 @@ async function hotBoards(event, openid) {
     }
   }
 
-  return { success: true, list }
+  return setCachedAgg(cacheKey, { success: true, list })
 }
 
 async function recordSearch(event, openid) {
@@ -881,6 +966,9 @@ async function getHotKeywords(event, openid) {
   if (!validSchoolId(event.schoolId)) return fail('INVALID_SCHOOL')
   const schoolId = event.schoolId
   const limit = Math.min(Math.max(Number(event.limit) || 10, 1), 20)
+  const cacheKey = `hotKeywords:${schoolId}:${limit}`
+  const cached = getCachedAgg(cacheKey)
+  if (cached) return cached
   const since = Date.now() - 90 * 24 * 60 * 60 * 1000
 
   try {
@@ -902,18 +990,21 @@ async function getHotKeywords(event, openid) {
         .end()
 
       const list = ((aggRes && aggRes.list) || []).map(item => item._id).filter(Boolean)
-      if (list.length > 0) return { success: true, list }
+      if (list.length > 0) return setCachedAgg(cacheKey, { success: true, list })
     }
   } catch (err) {
     console.warn('聚合热门搜索词失败:', err)
   }
 
-  return { success: true, list: [] }
+  return setCachedAgg(cacheKey, { success: true, list: [] })
 }
 
 async function getBoardPostCounts(event, openid) {
   if (!validSchoolId(event.schoolId)) return fail('INVALID_SCHOOL')
   const schoolId = event.schoolId
+  const cacheKey = `boardCounts:${schoolId}`
+  const cached = getCachedAgg(cacheKey)
+  if (cached) return cached
 
   try {
     const $ = db.command.aggregate
@@ -938,7 +1029,7 @@ async function getBoardPostCounts(event, openid) {
       for (const item of (aggRes && aggRes.list) || []) {
         if (item._id) map[item._id] = item.postCount || 0
       }
-      return { success: true, counts: map }
+      return setCachedAgg(cacheKey, { success: true, counts: map })
     }
   } catch (err) {
     console.warn('聚合板块发帖数量失败，尝试常规降级:', err)
@@ -986,44 +1077,47 @@ async function getSearchSuggestions(event) {
   }
 }
 
+const HOME_EXTRAS_CACHE_TTL_MS = 5 * 60 * 1000
+const homeExtrasCache = new Map()
+
 async function homeExtras(event) {
   const schoolId = safeText(event.schoolId, 64)
   if (!validSchoolId(schoolId)) return fail('INVALID_ARGUMENT')
   if (!await schoolAvailable(schoolId)) return fail('INVALID_SCHOOL')
+  const cached = homeExtrasCache.get(schoolId)
+  if (cached && cached.expiresAt > Date.now()) {
+    return cached.payload
+  }
   const hotSince = Number(event.hotSince) > 0 ? Number(event.hotSince) : (Date.now() - 90 * 24 * 60 * 60 * 1000)
-  const onlineSince = Number(event.onlineSince) > 0 ? Number(event.onlineSince) : (Date.now() - 18e6)
   const schoolName = safeText(event.schoolName, 60)
-  let hotSearches = []
-  let onlineCount = 0
-  let banner = null
-  try {
-    const $ = db.command.aggregate
-    if ($ && typeof $.sum === 'function') {
-      const result = await db.collection('searchLogs').aggregate()
-        .match({ schoolId, timestamp: _.gte(hotSince) })
-        .group({ _id: '$searchText', count: $.sum(1) })
-        .sort({ count: -1 }).limit(15).end()
-      hotSearches = (result && result.list) || []
+
+  const hotSearchTask = (async () => {
+    try {
+      const $ = db.command.aggregate
+      if ($ && typeof $.sum === 'function') {
+        const result = await db.collection('searchLogs').aggregate()
+          .match({ schoolId, timestamp: _.gte(hotSince) })
+          .group({ _id: '$searchText', count: $.sum(1) })
+          .sort({ count: -1 }).limit(15).end()
+        return (result && result.list) || []
+      }
+    } catch (error) {
+      console.warn('homeExtras 热搜聚合失败:', error && error.message || error)
     }
-  } catch (error) {
-    console.warn('homeExtras 热搜聚合失败:', error && error.message || error)
-  }
-  try {
-    const result = await db.collection('users').where({ schoolId, logintime: _.gte(onlineSince) }).count()
-    onlineCount = Number(result && result.total) || 0
-  } catch (error) {
-    console.warn('homeExtras 在线人数统计失败:', error && error.message || error)
-  }
-  if (schoolId || schoolName) {
+    return []
+  })()
+
+  const bannerTask = (async () => {
+    if (!schoolId && !schoolName) return null
     try {
       // 统一运营位 announcements 集合：读取本校或全局激活的 banner 记录
-      const annQuery = schoolId 
+      const annQuery = schoolId
         ? _.and([{ type: 'banner', status: 'active' }, _.or([{ schoolId }, { schoolId: 'global' }])])
         : { type: 'banner', status: 'active' }
       const annRes = await db.collection('announcements').where(annQuery).orderBy('order', 'asc').limit(1).get()
       if (annRes && Array.isArray(annRes.data) && annRes.data.length > 0) {
         const item = annRes.data[0]
-        banner = {
+        return {
           _id: item._id || item.id,
           id: item._id || item.id,
           schoolId: item.schoolId || schoolId,
@@ -1039,13 +1133,21 @@ async function homeExtras(event) {
     } catch (error) {
       console.warn('homeExtras 统一公告/横幅表读取降级:', error && error.message || error)
     }
-  }
-  return { success: true, hotSearches, onlineCount, banner }
+    return null
+  })()
+
+  const [hotSearches, banner] = await Promise.all([hotSearchTask, bannerTask])
+  const payload = { success: true, hotSearches, onlineCount: 0, banner }
+  homeExtrasCache.set(schoolId, { payload, expiresAt: Date.now() + HOME_EXTRAS_CACHE_TTL_MS })
+  return payload
 }
 
 async function getOperationSlots(event) {
   const schoolId = String(event.schoolId || '').trim()
   const slot = String(event.slot || 'post_detail_footer').trim()
+  const cacheKey = `opSlots:${schoolId}:${slot}`
+  const cached = getCachedAgg(cacheKey)
+  if (cached) return cached
   const now = Date.now()
 
   try {
@@ -1121,7 +1223,7 @@ async function getOperationSlots(event) {
       }
     })
 
-    return { success: true, schoolId, slot, slots }
+    return setCachedAgg(cacheKey, { success: true, schoolId, slot, slots })
   } catch (err) {
     console.warn('getOperationSlots 读取失败:', err)
     return { success: true, schoolId, slot, slots: [] }
@@ -1311,8 +1413,11 @@ async function drawLottery(event, openid) {
 }
 
 exports.main = async (event = {}) => {
-  if (!['list', 'detail', 'edit', 'hotBoards', 'recordSearch', 'getHotKeywords', 'getBoardPostCounts', 'getSearchSuggestions', 'homeExtras', 'getOperationSlots', 'joinLottery', 'drawLottery'].includes(event.action)) return fail('INVALID_ACTION')
+  if (!['list', 'detail', 'edit', 'newPostCount', 'hotBoards', 'recordSearch', 'getHotKeywords', 'getBoardPostCounts', 'getSearchSuggestions', 'homeExtras', 'getOperationSlots', 'joinLottery', 'drawLottery'].includes(event.action)) return fail('INVALID_ACTION')
   try {
+    if (event.action === 'newPostCount') {
+      return await newPostCount(event)
+    }
     if (event.action === 'joinLottery') {
       return await joinLottery(event, cloud.getWXContext().OPENID)
     }
@@ -1352,6 +1457,6 @@ exports.main = async (event = {}) => {
   }
 }
 
-exports._private = { list, detail, hotBoards, recordSearch, getHotKeywords, getBoardPostCounts, getSearchSuggestions, publicPost, detailPost, publicComment, escapeRegex, isPostUnavailable, isPostExplicitlyRestored, formatV2CommentPreview, joinLottery, drawLottery }
+exports._private = { list, detail, newPostCount, hotBoards, recordSearch, getHotKeywords, getBoardPostCounts, getSearchSuggestions, publicPost, detailPost, publicComment, escapeRegex, isPostUnavailable, isPostExplicitlyRestored, formatV2CommentPreview, joinLottery, drawLottery, clearSchoolCache: () => schoolAvailableCache.clear() }
 
 

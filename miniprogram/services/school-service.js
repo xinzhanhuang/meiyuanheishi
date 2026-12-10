@@ -2,14 +2,26 @@ const { DEFAULT_SCHOOL_ID, SCHOOLS, normalizeSchool, setSchoolCatalog, getSchool
 
 const qrLocalCache = new Map()
 const qrPendingTasks = new Map()
+const QR_TEMP_URL_TTL_MS = 50 * 60 * 1000
 
 function getCachedCommunityQrCode(schoolId, sourceUrl = '') {
   const sid = String(schoolId || '').trim()
   if (!sid) return ''
   const entry = qrLocalCache.get(sid)
   if (!entry || !entry.localPath) return ''
+  if (entry.expiresAt && Date.now() > entry.expiresAt) {
+    qrLocalCache.delete(sid)
+    return ''
+  }
   if (sourceUrl && entry.sourceUrl && entry.sourceUrl !== String(sourceUrl).trim()) return ''
   return entry.localPath
+}
+
+function warmImageCache(httpsUrl) {
+  if (!httpsUrl || typeof wx === 'undefined' || typeof wx.getImageInfo !== 'function') return
+  try {
+    wx.getImageInfo({ src: httpsUrl, success: () => {}, fail: () => {} })
+  } catch (_) {}
 }
 
 function downloadQrToLocal(sid, url) {
@@ -18,40 +30,46 @@ function downloadQrToLocal(sid, url) {
   const cached = getCachedCommunityQrCode(sid, targetUrl)
   if (cached) return Promise.resolve(cached)
   if (!/^cloud:\/\//i.test(targetUrl)) {
-    qrLocalCache.set(sid, { sourceUrl: targetUrl, localPath: targetUrl })
+    qrLocalCache.set(sid, { sourceUrl: targetUrl, localPath: targetUrl, expiresAt: 0 })
+    warmImageCache(targetUrl)
     return Promise.resolve(targetUrl)
   }
-  if (typeof wx === 'undefined' || !wx.cloud || typeof wx.cloud.downloadFile !== 'function') {
+  if (typeof wx === 'undefined' || !wx.cloud || typeof wx.cloud.getTempFileURL !== 'function') {
     return Promise.resolve(targetUrl)
   }
   return new Promise(resolve => {
+    let settled = false
+    const finish = (resolvedUrl) => {
+      if (settled) return
+      settled = true
+      resolve(resolvedUrl || targetUrl)
+    }
+    const handleSuccess = (res) => {
+      const item = res && Array.isArray(res.fileList) ? res.fileList[0] : null
+      const tempUrl = (item && item.tempFileURL && String(item.tempFileURL).trim()) || ''
+      if (tempUrl) {
+        qrLocalCache.set(sid, {
+          sourceUrl: targetUrl,
+          localPath: tempUrl,
+          expiresAt: Date.now() + QR_TEMP_URL_TTL_MS
+        })
+        warmImageCache(tempUrl)
+        finish(tempUrl)
+      } else {
+        finish(targetUrl)
+      }
+    }
     try {
-      const ret = wx.cloud.downloadFile({
-        fileID: targetUrl,
-        success: res => {
-          const localPath = (res && res.tempFilePath) || ''
-          if (localPath) {
-            qrLocalCache.set(sid, { sourceUrl: targetUrl, localPath })
-            resolve(localPath)
-          } else {
-            resolve(targetUrl)
-          }
-        },
-        fail: () => resolve(targetUrl)
+      const ret = wx.cloud.getTempFileURL({
+        fileList: [targetUrl],
+        success: handleSuccess,
+        fail: () => finish(targetUrl)
       })
       if (ret && typeof ret.then === 'function') {
-        ret.then(res => {
-          const localPath = (res && res.tempFilePath) || ''
-          if (localPath) {
-            qrLocalCache.set(sid, { sourceUrl: targetUrl, localPath })
-            resolve(localPath)
-          } else {
-            resolve(targetUrl)
-          }
-        }).catch(() => resolve(targetUrl))
+        ret.then(handleSuccess).catch(() => finish(targetUrl))
       }
     } catch (_) {
-      resolve(targetUrl)
+      finish(targetUrl)
     }
   })
 }

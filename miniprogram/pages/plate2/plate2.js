@@ -560,8 +560,8 @@ Page({
       if (targetPinned && this.data.pinnedComment && Array.isArray(this.data.pinnedComment.huifu)) {
         const pinnedVm = Object.assign({}, this.data.pinnedComment);
         pinnedVm.huifu = pinnedVm.huifu.map(r => {
-          if (r.commentId === pendingId || r._id === pendingId) {
-            return Object.assign({}, r, { commentId: serverCommentId, _id: serverCommentId, status: 'normal' });
+          if (r.commentId === pendingId || r._id === pendingId || r.pinglunID === pendingId) {
+            return Object.assign({}, r, { commentId: serverCommentId, _id: serverCommentId, pinglunID: serverCommentId, status: 'normal' });
           }
           return r;
         });
@@ -569,8 +569,8 @@ Page({
       } else if (parentIdx !== undefined && currentList[parentIdx] && Array.isArray(currentList[parentIdx].huifu)) {
         const parentVm = Object.assign({}, currentList[parentIdx]);
         parentVm.huifu = parentVm.huifu.map(r => {
-          if (r.commentId === pendingId || r._id === pendingId) {
-            return Object.assign({}, r, { commentId: serverCommentId, _id: serverCommentId, status: 'normal' });
+          if (r.commentId === pendingId || r._id === pendingId || r.pinglunID === pendingId) {
+            return Object.assign({}, r, { commentId: serverCommentId, _id: serverCommentId, pinglunID: serverCommentId, status: 'normal' });
           }
           return r;
         });
@@ -579,8 +579,8 @@ Page({
       }
     } else {
       const updated = currentList.map(c => {
-        if (c.commentId === pendingId || c._id === pendingId) {
-          return Object.assign({}, c, { commentId: serverCommentId, _id: serverCommentId, status: 'normal' });
+        if (c.commentId === pendingId || c._id === pendingId || c.pinglunID === pendingId) {
+          return Object.assign({}, c, { commentId: serverCommentId, _id: serverCommentId, pinglunID: serverCommentId, status: 'normal' });
         }
         return c;
       });
@@ -804,28 +804,34 @@ Page({
 
     let imageUrl = this.data.heishiweixin || (app && app.heishiweixin) || '';
 
-    // 2. 内存已有链接直接弹出，同时后台补齐本地缓存
-    if (imageUrl) {
-      if (schoolId && schoolService && typeof schoolService.preloadCommunityQrCode === 'function') {
-        schoolService.preloadCommunityQrCode(schoolId, imageUrl).catch(() => {});
-      }
-      return this._openGroupChatModal(imageUrl);
-    }
-
-    // 3. 本地学校目录同步命中直接弹出并触发预下载
-    if (schoolId) {
+    // 2. 内存未命中时从本地学校目录读取
+    if (!imageUrl && schoolId) {
       try {
         const { getSchool } = require('../../config/schools');
         const school = getSchool(schoolId);
         if (school && school.communityQrCode) {
           imageUrl = school.communityQrCode;
-          this.setData({ heishiweixin: imageUrl });
-          if (schoolService && typeof schoolService.preloadCommunityQrCode === 'function') {
-            schoolService.preloadCommunityQrCode(schoolId, imageUrl).catch(() => {});
-          }
-          return this._openGroupChatModal(imageUrl);
         }
       } catch (_) {}
+    }
+
+    // 3. 若已有链接：如果是尚未下完的 cloud://，先复用后台预下载任务拿到本地临时文件再弹抽屉，杜绝先弹空白再跳高度
+    if (imageUrl) {
+      const isCloudUrl = typeof imageUrl === 'string' && /^cloud:\/\//i.test(imageUrl);
+      if (isCloudUrl && schoolId && schoolService && typeof schoolService.preloadCommunityQrCode === 'function') {
+        if (typeof wx.showLoading === 'function') wx.showLoading({ title: '加载中…' });
+        try {
+          const localPath = await schoolService.preloadCommunityQrCode(schoolId, imageUrl);
+          if (localPath) imageUrl = localPath;
+        } catch (_) {}
+        if (typeof wx.hideLoading === 'function') wx.hideLoading();
+      } else if (schoolId && schoolService && typeof schoolService.preloadCommunityQrCode === 'function') {
+        schoolService.preloadCommunityQrCode(schoolId, imageUrl).catch(() => {});
+      }
+      if (this.data.heishiweixin !== imageUrl) {
+        this.setData({ heishiweixin: imageUrl });
+      }
+      return this._openGroupChatModal(imageUrl);
     }
 
     // 4. 冷启动或分享页刚打开尚未下完：复用预加载任务，避免重复请求

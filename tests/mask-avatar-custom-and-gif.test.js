@@ -30,8 +30,8 @@ test('马甲创建弹窗优化与相册/GIF动图头像支持全链路验证', a
     assert.ok(code.includes('chooseAndUploadAvatar'), '必须复用统一上传工具 chooseAndUploadAvatar')
 
     const uploaderCode = fs.readFileSync(path.join(rootDir, 'miniprogram/utils/avatar-uploader.js'), 'utf8')
-    assert.ok(uploaderCode.includes("sizeType: ['original']"), '必须指定 original 原图保护 GIF 动图帧')
-    assert.ok(uploaderCode.includes('8 * 1024 * 1024'), '必须包含 8MB 体积安全防爆限制')
+    assert.ok(uploaderCode.includes("sizeType: ['original']"), '必须使用单选项 original 保住 GIF 动图帧且隐藏原图勾选框')
+    assert.ok(uploaderCode.includes('512 * 1024'), '必须包含 512KB GIF 体积限制')
     assert.ok(uploaderCode.includes("lastIndexOf('.')"), '必须提取原始文件扩展名')
   })
 

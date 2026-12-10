@@ -13,6 +13,29 @@ function getSchool(schoolId) {
   return schoolCatalog[schoolId] || null
 }
 
+function normalizeHomeBanners(raw) {
+  if (!Array.isArray(raw)) return []
+  return raw.map(item => {
+    if (typeof item === 'string') {
+      const img = item.trim()
+      return img ? { image: img, title: '', targetUrl: '', postId: '', appId: '', type: '' } : null
+    }
+    if (item && typeof item === 'object') {
+      const img = String(item.image || item.cover || item.img || item.src || '').trim()
+      if (!img) return null
+      return {
+        image: img,
+        title: String(item.title || '').trim(),
+        targetUrl: String(item.targetUrl || item.url || '').trim(),
+        postId: String(item.postId || '').trim(),
+        appId: String(item.appId || item.Appid || '').trim(),
+        type: String(item.type || '').trim()
+      }
+    }
+    return null
+  }).filter(Boolean)
+}
+
 function normalizeSchool(record) {
   if (!record || typeof record !== 'object') return null
   const id = String(record.id || record.schoolId || record._id || '').trim()
@@ -31,6 +54,7 @@ function normalizeSchool(record) {
     communityQrCode: (typeof record.communityQrCode === 'string' && record.communityQrCode.trim())
       ? record.communityQrCode.trim()
       : (typeof record.imageUrl === 'string' ? record.imageUrl.trim() : (typeof record.image === 'string' ? record.image.trim() : '')),
+    homeBanners: normalizeHomeBanners(record.homeBanners),
     enabledTopics: Array.isArray(record.enabledTopics) ? record.enabledTopics.map(String) : []
   }
 }

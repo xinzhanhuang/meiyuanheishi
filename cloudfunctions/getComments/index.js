@@ -60,19 +60,38 @@ async function getActor(db, openid) {
   }
 }
 
+const SCHOOL_NAME_CACHE_TTL_MS = 5 * 60 * 1000
+const _schoolNameCache = new Map()
+
 async function getSchoolNameMap(db, schoolIds) {
   const map = {}
   if (!Array.isArray(schoolIds) || schoolIds.length === 0) return map
   const uniqueIds = [...new Set(schoolIds.filter(Boolean))]
   if (uniqueIds.length === 0) return map
+
+  const now = Date.now()
+  const missingIds = []
+  for (const sid of uniqueIds) {
+    const cached = _schoolNameCache.get(sid)
+    if (cached && cached.expiresAt > now) {
+      map[sid] = cached.name
+    } else {
+      missingIds.push(sid)
+    }
+  }
+  if (missingIds.length === 0) return map
+
   try {
     const res = await db.collection('schools').where({
-      _id: db.command.in(uniqueIds)
+      _id: db.command.in(missingIds)
     }).limit(100).get().catch(() => ({ data: [] }))
     for (const doc of (res.data || [])) {
       const sid = doc._id || doc.schoolId || doc.id
       const sname = doc.shortName || doc.name || doc.schoolName || sid
-      if (sid) map[sid] = sname
+      if (sid) {
+        map[sid] = sname
+        _schoolNameCache.set(sid, { name: sname, expiresAt: now + SCHOOL_NAME_CACHE_TTL_MS })
+      }
     }
   } catch (_) {}
   return map
@@ -123,9 +142,9 @@ function formatComment(comment, postInfo, likedSet, schoolNameMap) {
 
   const authorSchoolId = (comment.authorSchoolId || '').trim()
   const authorSchoolLabel = schoolNameMap[authorSchoolId] || authorSchoolId || ''
-  // 规则：一级评论仅外校显示标签，二级回复无论如何不显示
+  // 规则：一级评论与二级回复均在外校发评时显示学校标签，本校不显示
   const authorSchoolVisible = Boolean(
-    comment.level === 1 && authorSchoolId && authorSchoolId !== postSchoolId
+    authorSchoolId && authorSchoolId !== postSchoolId
   )
 
   const authorSnapshot = comment.authorSnapshot || {}
@@ -242,16 +261,18 @@ exports.main = async (event = {}, context) => {
     return { success: false, errCode: 'INVALID_ARGUMENT', errMsg: 'postId 不能为空' }
   }
 
-  // 1. 验证主贴及学校状态与访问权限
-  let post = null
+  // 1. 并行拉取主帖、当前请求者与目标学校状态（3 轮串行压为 1 轮并行）
   const postCol = 'ss'
-  try {
-    const postRes = await db.collection(postCol).doc(postId).get()
-    post = postRes.data || null
-  } catch (err) {
-    return { success: false, errCode: 'POST_NOT_FOUND', errMsg: '帖子不存在' }
-  }
+  const hintSchoolId = typeof event.schoolId === 'string' ? event.schoolId.trim() : ''
+  const [postResult, actor, hintedSchoolDoc] = await Promise.all([
+    db.collection(postCol).doc(postId).get().then(r => ({ ok: true, data: r && r.data || null })).catch(() => ({ ok: false, data: null })),
+    getActor(db, wxContext.OPENID),
+    hintSchoolId
+      ? db.collection('schools').doc(hintSchoolId).get().then(r => (r && r.data) || null).catch(() => null)
+      : Promise.resolve(null)
+  ])
 
+  const post = postResult.ok ? postResult.data : null
   if (!post) {
     return { success: false, errCode: 'POST_NOT_FOUND', errMsg: '帖子不存在' }
   }
@@ -261,34 +282,40 @@ exports.main = async (event = {}, context) => {
     return { success: false, errCode: 'SCHOOL_MISMATCH', errMsg: '学校上下文不匹配' }
   }
 
-  // 获取当前请求者信息
-  const actor = await getActor(db, wxContext.OPENID)
   const actorUserId = (actor && actor.userId) || ''
 
-  // 判定当前用户是否为原帖作者或管理员
+  // 判定当前用户是否为原帖作者；仅在帖子已下架且非作者本人时才查管理员权限，避免正常帖子白查 admin_roles
   const rowOwnerId = (post.ss_xx && post.ss_xx.lzid) || post.authorId || post.userId || ''
   const rowOpenId = post._openid || (post.ss_xx && post.ss_xx._openid) || ''
   const isOwner = identity.isActor(actor, rowOwnerId) ||
     identity.isActor(actor, post.userId) ||
     identity.isActor(actor, post.ss_xx && post.ss_xx.lzid) ||
     identity.isActor(actor, rowOpenId)
-  const isAdmin = await isUserAdmin(db, actorUserId, postSchoolId)
 
   const isUnavailable = isPostUnavailable(post, postCol)
-  if (isUnavailable && !isOwner && !isAdmin) {
-    return { success: false, code: 'POST_UNAVAILABLE', errCode: 'POST_UNAVAILABLE', errMsg: '内容已被下架或删除' }
+  if (isUnavailable && !isOwner) {
+    const isAdmin = await isUserAdmin(db, actorUserId, postSchoolId)
+    if (!isAdmin) {
+      return { success: false, code: 'POST_UNAVAILABLE', errCode: 'POST_UNAVAILABLE', errMsg: '内容已被下架或删除' }
+    }
   }
 
-  // 验证学校运营状态
-  let schoolDoc = null
-  try {
-    const sRes = await db.collection('schools').doc(postSchoolId).get().catch(() => null)
-    if (sRes && sRes.data) schoolDoc = sRes.data
-  } catch (_) {}
+  // 验证学校运营状态（命中预查结果直接复用，避免二次查询）
+  let schoolDoc = (hintSchoolId && hintSchoolId === postSchoolId) ? hintedSchoolDoc : null
+  if (!schoolDoc && postSchoolId) {
+    try {
+      const sRes = await db.collection('schools').doc(postSchoolId).get().catch(() => null)
+      if (sRes && sRes.data) schoolDoc = sRes.data
+    } catch (_) {}
+  }
 
   const schoolStatus = resolveSchoolStatus(schoolDoc)
   if (schoolStatus !== 'active') {
     return { success: false, errCode: 'SCHOOL_NOT_ACTIVE', errMsg: '该校区尚未开放或已暂停运营' }
+  }
+  if (schoolDoc && postSchoolId) {
+    const sname = schoolDoc.shortName || schoolDoc.name || schoolDoc.schoolName || postSchoolId
+    _schoolNameCache.set(postSchoolId, { name: sname, expiresAt: Date.now() + SCHOOL_NAME_CACHE_TTL_MS })
   }
 
   // 提取帖子公开身份与马甲属性
@@ -746,6 +773,20 @@ exports.main = async (event = {}, context) => {
   if (pinnedDoc) allRootComments.push(pinnedDoc)
   allRootComments.push(...rawComments)
 
+  // 0 条评论直接短路返回，跳过二级回复、学校字典和点赞状态 3 次查库
+  if (allRootComments.length === 0) {
+    return {
+      success: true,
+      pinnedComment: null,
+      list: [],
+      comments: [],
+      featuredComments: [],
+      hasMore: false,
+      nextCursor: null,
+      sortBy
+    }
+  }
+
   // 对齐朵朵：所有一级根评论统一拉取 previewReplies，不论其 replyCount 计数是否为 0，确保已删除占位回复刷新不消失
   const rootIds = [...new Set(allRootComments.map(c => c && c._id).filter(Boolean))]
 
@@ -824,17 +865,17 @@ exports.main = async (event = {}, context) => {
     }
   }
 
-  // 4. 批量查询学校字典
+  // 4 & 5. 并行批量查询学校字典与当前用户的点赞状态
   const allCommentsForSchool = [...allRootComments]
   for (const replies of previewRepliesMap.values()) {
     allCommentsForSchool.push(...replies)
   }
   const schoolIdsToFetch = [postSchoolId, ...allCommentsForSchool.map(c => c.authorSchoolId)]
-  const schoolNameMap = await getSchoolNameMap(db, schoolIdsToFetch)
-
-  // 5. 批量查询当前用户的点赞状态
   const allCommentIds = allCommentsForSchool.map(c => c._id)
-  const likedSet = await batchCheckLikes(db, actor && actor.userId, allCommentIds)
+  const [schoolNameMap, likedSet] = await Promise.all([
+    getSchoolNameMap(db, schoolIdsToFetch),
+    batchCheckLikes(db, actor && actor.userId, allCommentIds)
+  ])
 
   // 6. 格式化装载 previewReplies
   postInfo.pinnedCommentId = validPinnedCommentId

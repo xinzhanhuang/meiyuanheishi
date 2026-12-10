@@ -37,7 +37,7 @@
         "useCompilerPlugins": false,
         "ignoreUploadUnusedFiles": false,
         "useStaticServer": true,
-        "condition": false,
+        "condition": true,
         "compileWorklet": false,
         "localPlugins": false,
         "swc": false,

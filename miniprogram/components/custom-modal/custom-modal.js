@@ -4,6 +4,22 @@
  */
 const themeService = require('../../utils/theme');
 
+const CUSTOM_NAV_ROUTES = new Set([
+  'pages/index/index',
+  'pages/plate1/plate1',
+  'pages/plate4/plate4',
+  'pages/search-result/search-result'
+]);
+
+const TAB_BAR_ROUTES = new Set([
+  'pages/index/index',
+  'pages/message/index/index',
+  'pages/my/wd/wd'
+]);
+
+// 全站弹窗中心统一对齐手机物理屏幕 46.5% 处（1:1 对齐朵朵/微信原生弹窗视觉中心），消除不同页面导航栏/TabBar 差异造成的高度漂移
+const DIALOG_SCREEN_CENTER_RATIO = 0.465;
+
 Component({
   properties: {},
 
@@ -12,6 +28,7 @@ Component({
     animateShow: false,
     isDark: false,
     mode: 'modal', // 'modal' | 'actionSheet' | 'drawer'
+    dialogTopStyle: '',
 
     // Modal 参数
     title: '',
@@ -32,6 +49,8 @@ Component({
     itemColor: '',
 
     // Drawer 参数
+    isPureImage: false,
+    drawerImageStyle: '',
     showDrawerFooter: false,
     showClose: true,
     tapClose: false,
@@ -60,6 +79,10 @@ Component({
       if (this._closeTimer) {
         clearTimeout(this._closeTimer);
         this._closeTimer = null;
+      }
+      if (this._showTimer) {
+        clearTimeout(this._showTimer);
+        this._showTimer = null;
       }
     },
 
@@ -93,15 +116,58 @@ Component({
       } catch (_) {}
     },
 
+    _computeDialogTopStyle() {
+      try {
+        if (typeof wx === 'undefined') return '';
+        const winInfo = typeof wx.getWindowInfo === 'function'
+          ? wx.getWindowInfo()
+          : (typeof wx.getSystemInfoSync === 'function' ? wx.getSystemInfoSync() : null);
+        if (!winInfo || !winInfo.screenHeight || !winInfo.windowHeight) return '';
+
+        const screenHeight = Number(winInfo.screenHeight) || 0;
+        const windowHeight = Number(winInfo.windowHeight) || 0;
+        const statusBarHeight = Number(winInfo.statusBarHeight) || 0;
+        if (screenHeight <= 0 || windowHeight <= 0) return '';
+
+        const pages = typeof getCurrentPages === 'function' ? getCurrentPages() : [];
+        const currentPage = pages && pages.length > 0 ? pages[pages.length - 1] : null;
+        const route = String((currentPage && currentPage.route) || '').replace(/^\//, '');
+
+        let windowTop = 0;
+        if (CUSTOM_NAV_ROUTES.has(route)) {
+          windowTop = 0;
+        } else {
+          // 所有原生导航栏页面（无论有无 TabBar）：统一通过系统胶囊精确计算导航栏高度，消除底部安全区造成的高度偏差
+          let navHeight = statusBarHeight + 44;
+          if (typeof wx.getMenuButtonBoundingClientRect === 'function') {
+            const menuRect = wx.getMenuButtonBoundingClientRect();
+            if (menuRect && menuRect.bottom > 0 && menuRect.top >= statusBarHeight) {
+              navHeight = menuRect.bottom + (menuRect.top - statusBarHeight);
+            }
+          }
+          windowTop = navHeight;
+        }
+
+        const rawLocalTop = Math.round(screenHeight * DIALOG_SCREEN_CENTER_RATIO - windowTop);
+        const minTop = Math.round(windowHeight * 0.25);
+        const maxTop = Math.round(windowHeight * 0.75);
+        const clampedTop = Math.max(minTop, Math.min(maxTop, rawLocalTop));
+        return `top: ${clampedTop}px;`;
+      } catch (_) {
+        return '';
+      }
+    },
+
     /**
      * 打开对话框 (Modal 模式)
      */
     openModal(options = {}) {
       this.syncTheme();
       const currentSession = this._nextSession();
+      const dialogTopStyle = this._computeDialogTopStyle();
       return new Promise((resolve, reject) => {
-        const defaultConfirmColor = this.data.isDark ? '#60a5fa' : '#384f8f';
-        const defaultCancelColor = this.data.isDark ? '#9ca3af' : '#6b7280';
+        const defaultConfirmColor = this.data.isDark ? '#60a5fa' : '#576B95';
+        const defaultCancelColor = this.data.isDark ? '#9ca3af' : '#111827';
         const rawImageUrl = options.imageUrl || options.image || '';
         const isCloudUrl = typeof rawImageUrl === 'string' && rawImageUrl.startsWith('cloud://');
 
@@ -111,6 +177,7 @@ Component({
         this.setData({
           visible: true,
           mode: 'modal',
+          dialogTopStyle,
           title: options.title || '',
           content: options.content || '',
           imageUrl: initialImageUrl,
@@ -126,8 +193,11 @@ Component({
           _resolve: resolve,
           _reject: reject
         }, () => {
-          setTimeout(() => {
-            this.setData({ animateShow: true });
+          this._showTimer = setTimeout(() => {
+            this._showTimer = null;
+            if (this._sessionToken === currentSession) {
+              this.setData({ animateShow: true });
+            }
           }, 30);
 
           if (isCloudUrl) {
@@ -187,20 +257,77 @@ Component({
       });
     },
 
+    _preparePureImage(src) {
+      if (!src || typeof wx === 'undefined' || typeof wx.getImageInfo !== 'function') {
+        return Promise.resolve({ src, style: '' });
+      }
+      return new Promise(resolve => {
+        let settled = false;
+        const done = (result) => {
+          if (settled) return;
+          settled = true;
+          clearTimeout(timer);
+          resolve(result);
+        };
+        const timer = setTimeout(() => done({ src, style: '' }), 2500);
+        try {
+          wx.getImageInfo({
+            src,
+            success(info) {
+              const finalSrc = (info && info.path) || src;
+              let style = '';
+              if (info && info.width > 0 && info.height > 0) {
+                // 抽屉内图片可用宽度 = 750rpx - 左右各 20rpx padding = 710rpx
+                const targetHeightRpx = Math.round((710 * info.height) / info.width);
+                style = `height: ${targetHeightRpx}rpx;`;
+              }
+              done({ src: finalSrc, style });
+            },
+            fail() {
+              done({ src, style: '' });
+            }
+          });
+        } catch (_) {
+          done({ src, style: '' });
+        }
+      });
+    },
+
     /**
      * 打开半屏抽屉 (Drawer 模式)
      */
     openDrawer(options = {}) {
       this.syncTheme();
       const currentSession = this._nextSession();
-      return new Promise((resolve, reject) => {
+      return new Promise(async (resolve, reject) => {
         const rawImageUrl = options.imageUrl || options.image || '';
         const isCloudUrl = typeof rawImageUrl === 'string' && rawImageUrl.startsWith('cloud://');
-        const initialImageUrl = isCloudUrl ? '' : rawImageUrl;
+        const isPureImage = Boolean(!options.title && !options.content && rawImageUrl);
+
+        // 纯图片抽屉：弹出前先完成 cloud:// 解析 + getImageInfo 预解码与精确高度计算，杜绝空白和高度跳变
+        let initialImageUrl = isCloudUrl ? '' : rawImageUrl;
+        let drawerImageStyle = '';
+        let resolvedBeforeOpen = false;
+        if (isPureImage) {
+          if (isCloudUrl) {
+            initialImageUrl = await this._resolveCloudUrl(rawImageUrl).catch(() => rawImageUrl);
+            resolvedBeforeOpen = true;
+          }
+          if (initialImageUrl) {
+            const prepared = await this._preparePureImage(initialImageUrl);
+            initialImageUrl = prepared.src;
+            drawerImageStyle = prepared.style;
+          }
+          if (this._sessionToken !== currentSession) {
+            return resolve({ confirm: false, cancel: true });
+          }
+        }
 
         this.setData({
           visible: true,
           mode: 'drawer',
+          isPureImage,
+          drawerImageStyle,
           title: options.title || '',
           content: options.content || '',
           imageUrl: initialImageUrl,
@@ -212,11 +339,14 @@ Component({
           _resolve: resolve,
           _reject: reject
         }, () => {
-          setTimeout(() => {
-            this.setData({ animateShow: true });
+          this._showTimer = setTimeout(() => {
+            this._showTimer = null;
+            if (this._sessionToken === currentSession) {
+              this.setData({ animateShow: true });
+            }
           }, 30);
 
-          if (isCloudUrl) {
+          if (isCloudUrl && !resolvedBeforeOpen) {
             this._resolveCloudUrl(rawImageUrl).then(realUrl => {
               if (this.data.visible && this._sessionToken === currentSession) {
                 this.setData({ imageUrl: realUrl });

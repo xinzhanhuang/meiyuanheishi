@@ -136,9 +136,9 @@ test('School Tags Rule 2 & 4: 一级评论外校显示标签、本校不显示�
     const legacyC = comments.find(c => c.commentId === 'c_legacy')
     assert.equal(legacyC.authorSchoolVisible, false, '缺失学校字段时不猜测、不显示')
 
-    // 二级回复 (规则 4: 二级回复一律不显示学校标签)
-    assert.equal(legacyC.huifu[0].authorSchoolVisible, false, '二级回复一律不显示学校标签')
-    assert.equal(legacyC.huifu[0].authorSchoolLabel, '', '二级回复学校标签为空')
+    // 二级回复 (外校回复同样显示学校标签)
+    assert.equal(legacyC.huifu[0].authorSchoolVisible, true, '外校二级回复必须显示学校标签')
+    assert.equal(legacyC.huifu[0].authorSchoolLabel, '天美', '外校二级回复学校标签为天美')
   } finally {
     postService.getPost = originalGetPost
     commentService.getComments = origGetComments

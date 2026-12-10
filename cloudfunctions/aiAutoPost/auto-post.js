@@ -1157,7 +1157,7 @@ async function run({ db, school, mode, requestId, roleId, boardId, targetBoardId
     if (!allowExceedDailyLimit && day && Number.isFinite(Number(day.lastPublishedAt)) && Number(day.lastPublishedAt) > 0 &&
         now - Number(day.lastPublishedAt) < computeMinPostIntervalMs(now, config, publishedToday))
       return result('skipped', 'MIN_INTERVAL_COOLDOWN')
-    if (!allowExceedDailyLimit && random() >= wakeProbability(now, config, publishedToday, { ticksPerHour: 20 }))
+    if (!allowExceedDailyLimit && random() >= wakeProbability(now, config, publishedToday, { ticksPerHour: 6 }))
       return result('skipped', 'NOT_AWAKE')
   }
   const roles = config.roles.filter(item => item.enabled)

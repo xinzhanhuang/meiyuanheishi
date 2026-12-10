@@ -32,6 +32,23 @@ module.exports = {
   async yasuo(media, number, max) {
   console.log("要压缩的地址", media);
   var that = this;
+  // 优先使用微信原生 wx.compressImage（速度更快且不占 Canvas 内存）
+  if (typeof wx !== 'undefined' && typeof wx.compressImage === 'function') {
+    const nativeResult = await new Promise((resolve) => {
+      try {
+        wx.compressImage({
+          src: media,
+          quality: Math.max(30, Math.min(90, Math.round((Number(number) || 0.6) * 100))),
+          compressedWidth: Number(max) || 800,
+          success: (res) => resolve((res && res.tempFilePath) || ''),
+          fail: () => resolve('')
+        });
+      } catch (_) {
+        resolve('');
+      }
+    });
+    if (nativeResult) return nativeResult;
+  }
   return new Promise((resolve) => {
     wx.getImageInfo({
       src: media,
@@ -232,10 +249,12 @@ module.exports = {
     count: count, // 剩余可选数量
     mediaType: ['image'],
     sourceType: ['album', 'camera'],
-    sizeType: ['original', 'compressed'],
+    sizeType: ['original'],
     success: async function (res) {
       var tempFiles = res.tempFiles;
       var imgs = that.data.imgs;
+      const MAX_GIF_SIZE = 2 * 1024 * 1024;
+      let gifTooLarge = false;
 
       wx.showLoading({
         title: '图片处理中...',
@@ -247,6 +266,8 @@ module.exports = {
         if (imgs.length + tempFiles.length > 9) return null; // Simple check to avoid processing too many if initial imgs + new files exceed 9
 
         let filePath = file.tempFilePath;
+        let fileSize = Number(file && file.size) || 0;
+        let isGif = false;
         console.log("开始处理图片：", filePath);
 
         try {
@@ -257,34 +278,28 @@ module.exports = {
               fail: reject
             })
           });
-
-          if (imageInfo.type === 'gif') {
-            console.log("检测到GIF，跳过压缩");
-            return filePath;
-          } else {
-            // 非GIF图片进行压缩，质量 0.6，最大边长 800 (与post.js保持一致)
-            let compressedPath = await that.yasuo(filePath, 0.6, 800);
-            if (compressedPath != -1) {
-              return compressedPath;
-            } else {
-              console.log("压缩失败，使用原图");
-              return filePath;
-            }
-          }
+          isGif = imageInfo.type === 'gif';
         } catch (err) {
           console.error("获取图片信息失败，尝试通过扩展名判断", err);
-          let ext = filePath.substring(filePath.lastIndexOf(".") + 1).toLowerCase();
-          if (ext === 'gif') {
-            console.log("检测到GIF (扩展名)，跳过压缩");
-            return filePath;
-          } else {
-            let compressedPath = await that.yasuo(filePath, 0.6, 800);
-            if (compressedPath != -1) {
-              return compressedPath;
-            }
-            return filePath;
-          }
+          let ext = String(filePath).substring(String(filePath).lastIndexOf(".") + 1).toLowerCase();
+          isGif = ext === 'gif';
         }
+
+        if (isGif) {
+          if (fileSize > MAX_GIF_SIZE) {
+            gifTooLarge = true;
+            return null;
+          }
+          console.log("检测到GIF，跳过压缩");
+          return filePath;
+        }
+
+        // 非GIF图片进行压缩，质量 0.6，最大边长 800 (与post.js保持一致)
+        let compressedPath = await that.yasuo(filePath, 0.6, 800);
+        if (compressedPath != -1) {
+          return compressedPath;
+        }
+        return filePath;
       });
 
       const processedPaths = await Promise.all(processPromises);
@@ -307,6 +322,9 @@ module.exports = {
       that.setData(nextState);
 
       wx.hideLoading();
+      if (gifTooLarge) {
+        wx.showToast({ title: '评论动图不能超过2MB', icon: 'none' });
+      }
     },
     fail(err) {
       console.error('选择评论图片失败', err);

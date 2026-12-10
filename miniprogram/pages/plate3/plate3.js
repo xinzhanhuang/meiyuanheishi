@@ -84,6 +84,24 @@ Page({
     this.refreshList()
   },
 
+  resolveSchoolLabel(item) {
+    const schoolId = String((item && item.schoolId) || '').trim()
+    if (!schoolId) return ''
+    try {
+      const schools = (app && typeof app.getSchools === 'function' && app.getSchools()) || (app && app.schools) || null
+      const school = schools && schools[schoolId]
+      if (school) return school.shortName || school.name || schoolId
+    } catch (_) {}
+    if (item && item.schoolName) return String(item.schoolName).trim()
+    return schoolId
+  },
+
+  normalizeFavorites(rawList) {
+    return (Array.isArray(rawList) ? rawList : []).map(item => Object.assign({}, item, {
+      schoolLabel: this.resolveSchoolLabel(item)
+    }))
+  },
+
   normalizeWenzhang(rawList) {
     return (Array.isArray(rawList) ? rawList : []).map(item => {
       const postId = item.id || item.postId || ''
@@ -103,6 +121,7 @@ Page({
 
       return Object.assign({}, item, {
         postId,
+        schoolLabel: this.resolveSchoolLabel(item),
         isModeratedHidden,
         moderationReason: item.moderationReason || (isModeratedHidden ? '因违反校园社区规范被隐藏' : ''),
         formattedModeratedAt: item.moderatedAt ? formatTime(item.moderatedAt) : ''
@@ -114,7 +133,7 @@ Page({
     if (this.data.isFavoritesMode) {
       return userService.getMyFavorites().then(favorites => {
         this.setData({
-          favorites: favorites || [],
+          favorites: this.normalizeFavorites(favorites),
           isLoading: false
         })
       }).catch(err => {

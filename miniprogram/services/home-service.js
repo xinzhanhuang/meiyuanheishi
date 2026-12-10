@@ -73,13 +73,15 @@ function getPosts(options) {
 
 function checkNewPosts(sinceTime) {
   if (!sinceTime || isNaN(Number(sinceTime))) return Promise.resolve(0)
-  return contentListService.list('home', {
-    sort: 'time',
-    contentType: 'all',
-    since: Number(sinceTime),
-    skip: 0,
-    limit: 20
-  }).then(rows => Array.isArray(rows) ? rows.length : 0).catch(() => 0)
+  const app = currentApp()
+  const schoolId = (app && typeof app.getCurrentSchoolId === 'function' && app.getCurrentSchoolId()) ||
+    (app && app.currentSchool && (app.currentSchool.id || app.currentSchool.schoolId)) || ''
+  if (!schoolId) return Promise.resolve(0)
+  return callCloudFunction('getPublicContent', {
+    action: 'newPostCount',
+    schoolId,
+    since: Number(sinceTime)
+  }).then(res => (res && Number.isFinite(Number(res.count))) ? Number(res.count) : 0).catch(() => 0)
 }
 
 module.exports = { getHomeExtras, getHotSearches, getOnlineCount, getPinnedPosts, getHomePinPost, getBannerConfig, getPosts, checkNewPosts }

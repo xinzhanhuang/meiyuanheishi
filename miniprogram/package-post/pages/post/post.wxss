@@ -269,6 +269,7 @@ scroll-view ::-webkit-scrollbar {
 .type-select-box {
   color: var(--color-text-secondary, #777);
   margin-top: 15rpx;
+  padding-top: 36rpx;
   /* 「其他类型」下方留白，避免最后一项贴着弹窗底边 */
   padding-bottom: 80rpx;
 }

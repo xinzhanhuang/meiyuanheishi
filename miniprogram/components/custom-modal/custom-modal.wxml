@@ -11,6 +11,7 @@
   <view 
     class="custom-dialog-container {{animateShow ? 'dialog-show' : ''}}" 
     wx:if="{{mode === 'modal'}}" 
+    style="{{dialogTopStyle}}"
     catchtap="noop" 
     catchtouchmove="noop">
     <view class="custom-dialog-card">
@@ -48,14 +49,14 @@
           wx:if="{{showCancel}}" 
           bindtap="onCancel" 
           hover-class="custom-btn-hover"
-          style="color: {{cancelColor}}">
+          style="{{cancelColor ? 'color: ' + cancelColor : ''}}">
           {{cancelText}}
         </view>
         <view 
           class="custom-dialog-btn confirm-btn {{isDanger ? 'danger-btn' : ''}}" 
           bindtap="onConfirm" 
           hover-class="custom-btn-hover"
-          style="color: {{confirmColor}}">
+          style="{{(!isDanger && confirmColor) ? 'color: ' + confirmColor : ''}}">
           {{confirmText}}
         </view>
       </view>
@@ -107,7 +108,7 @@
     class="custom-drawer-container {{animateShow ? 'drawer-show' : ''}}" 
     wx:elif="{{mode === 'drawer'}}" 
     catchtap="noop">
-    <view class="custom-drawer-panel {{!title && !content && imageUrl ? 'panel-pure-image' : ''}}" catchtap="noop">
+    <view class="custom-drawer-panel {{isPureImage ? 'panel-pure-image' : ''}}" catchtap="noop">
       <!-- 顶部拉手条 (小横杠) -->
       <view class="sheet-drag-handle"></view>
 
@@ -120,9 +121,21 @@
         </view>
       </view>
 
-      <scroll-view class="custom-drawer-body {{!title && !content && imageUrl ? 'drawer-body-pure-image' : ''}}" scroll-y="{{!imageUrl}}">
+      <view class="custom-drawer-body drawer-body-pure-image" wx:if="{{isPureImage}}">
+        <view class="custom-drawer-image-wrapper" wx:if="{{imageUrl}}">
+          <image 
+            class="custom-drawer-image" 
+            src="{{imageUrl}}" 
+            mode="widthFix" 
+            style="{{drawerImageStyle}}"
+            show-menu-by-longpress="true"
+          />
+        </view>
+      </view>
+
+      <scroll-view class="custom-drawer-body" scroll-y="true" wx:else>
         <text class="custom-drawer-content" wx:if="{{content}}">{{content}}</text>
-        <!-- 图片/二维码展示模式 (用于纯净半屏二维码展示等场景) -->
+        <!-- 图片/二维码展示模式 -->
         <view class="custom-drawer-image-wrapper" wx:if="{{imageUrl}}">
           <image 
             class="custom-drawer-image" 

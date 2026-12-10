@@ -37,7 +37,7 @@ Page({
     zuixinorzuire: 0,
     movehight: 500,
     movehight2: 500,
-    fabX: 0,
+    fabX: 500,
     fabReady: false,
     index: -1,
     yizhou: "",
@@ -55,6 +55,7 @@ Page({
     istrue: false,
     choosetitle: [], // 初始化热门分类数据
     bannerList2: false,
+    schoolHomeBanners: [],
     showFeedBannerAd: false, // 临时关闭首页信息流之间的轮播广告区，后续改为 true 即可恢复
     currentSchoolName: '',
     publishBanner: {
@@ -556,16 +557,18 @@ Page({
       }
     } catch (e) {}
     var shuaxin = true
-    this.loadHomePin()
+    this._homePinFetchedAt = 0
+    this.loadHomePin({ force: true })
     this.jiazai(shuaxin)
   },
 
-  loadHomePin() {
+  loadHomePin(options = {}) {
+    const force = Boolean(options && options.force)
     const schoolId = app.getCurrentSchoolId ? app.getCurrentSchoolId() : app.currentSchool && app.currentSchool.id
     if (!schoolId) { this.setData({ homePinPost: null }); return Promise.resolve(null) }
-    // onLoad 与 onShow 在首次进入时会连续触发两次；同校 5 秒内复用结果，避免重复请求
-    if (this._homePinInFlight && this._homePinSchoolId === schoolId) return this._homePinInFlight
-    if (this._homePinFetchedAt && this._homePinSchoolId === schoolId && Date.now() - this._homePinFetchedAt < 5000) {
+    // 同校 3 分钟内复用结果，下拉刷新或管理员置顶/取消置顶时传 { force: true } 强制更新
+    if (!force && this._homePinInFlight && this._homePinSchoolId === schoolId) return this._homePinInFlight
+    if (!force && this._homePinFetchedAt && this._homePinSchoolId === schoolId && Date.now() - this._homePinFetchedAt < 180000) {
       return Promise.resolve(this.data.homePinPost || null)
     }
     if (this._homePinSchoolId !== schoolId) {
@@ -666,8 +669,13 @@ Page({
       app.shuaxin = false
     }
 
-    // onLoad 的 jiazai 刚结束时无需立刻重复探测；轮询节奏（60 秒）不受影响
-    if (!this._lastFeedLoadedAt || Date.now() - this._lastFeedLoadedAt >= 5000) this.checkNewPosts()
+    // 距上次列表加载或新帖探测超过 60 秒才在 onShow 自动探测，避免频繁进出详情页重复查库
+    const nowTs = Date.now()
+    const lastCheckAnchor = Math.max(this._lastFeedLoadedAt || 0, this._lastNewPostCheckedAt || 0)
+    if (!lastCheckAnchor || nowTs - lastCheckAnchor >= 60000) {
+      this._lastNewPostCheckedAt = nowTs
+      this.checkNewPosts()
+    }
     clearInterval(this._newPostTimer)
     // 新帖角标轮询：3 分钟一次。用户下拉刷新、切回前台、点 Tab 时仍会立即取最新数据，
     // 这里只影响"停在首页时红点出现的延迟"，不改变任何数据与交互。
@@ -715,8 +723,8 @@ Page({
     let displayName = ''
     let fullName = ''
     if (resolved && resolved.status !== 'pending') {
-      displayName = resolved.shortName || resolved.name || ''
       fullName = resolved.name || resolved.shortName || ''
+      displayName = fullName
     }
     if ((!displayName || !fullName) && typeof wx !== 'undefined' && typeof wx.getStorageSync === 'function') {
       try {
@@ -727,11 +735,45 @@ Page({
         }
       } catch (_) {}
     }
+    const schoolHomeBanners = Array.isArray(resolved && resolved.homeBanners) ? resolved.homeBanners : []
     this.setData({
       schoolSelectorVisible: schoolSelectorFeature.isEnabled() && canSwitchSchool,
       canSwitchSchool,
       currentSchoolName: displayName || (resolved && resolved.name !== resolved.id ? resolved.name : '') || '',
-      currentSchoolFullName: fullName || (resolved && resolved.name !== resolved.id ? resolved.name : '') || ''
+      currentSchoolFullName: fullName || (resolved && resolved.name !== resolved.id ? resolved.name : '') || '',
+      schoolHomeBanners
+    })
+  },
+
+  onTapSchoolBanner(e) {
+    const idx = Number(e && e.currentTarget && e.currentTarget.dataset && e.currentTarget.dataset.index)
+    const list = Array.isArray(this.data.schoolHomeBanners) ? this.data.schoolHomeBanners : []
+    const item = list[idx]
+    if (!item || !item.image) return
+    if (item.postId) {
+      const schoolId = (app.getCurrentSchoolId && app.getCurrentSchoolId()) || (app.currentSchool && app.currentSchool.id) || ''
+      wx.navigateTo({
+        url: utils.getPostTargetUrl({ postId: item.postId, postType: 'ss', source: 'index', schoolId })
+      })
+      return
+    }
+    if (item.appId || item.targetUrl) {
+      this.toBannerDetail({
+        currentTarget: {
+          dataset: {
+            appid: item.appId,
+            targeturl: item.targetUrl,
+            title: item.title || item.targetUrl,
+            type: item.type || '1'
+          }
+        }
+      })
+      return
+    }
+    const urls = list.map(b => b && b.image).filter(Boolean)
+    wx.previewImage({
+      current: item.image,
+      urls: urls.length ? urls : [item.image]
     })
   },
 
@@ -1128,15 +1170,10 @@ Page({
   },
 
   /**
-   * 上传此次登陆的时间
+   * 在线人数功能已下线，保留空方法兼容历史调用
    */
   logintime() {
-    var now = new Date().getTime()
-    // 在线人数按 5 小时窗口统计，30 分钟内重复上报没有意义；合并为本地节流，少一次云函数调用
-    var last = Number(wx.getStorageSync('lastLogintimeSync') || 0)
-    if (last > 0 && now - last < 30 * 60 * 1000) return Promise.resolve(null)
-    try { wx.setStorageSync('lastLogintimeSync', now) } catch (e) {}
-    return callCloudFunction('login', { action: 'setLoginTime', logintime: now })
+    return Promise.resolve(null)
   },
 
   async resolveActiveUser() {

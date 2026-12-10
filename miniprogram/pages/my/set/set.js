@@ -18,7 +18,7 @@ const getSafeTheme = () => {
       return themeService.getCurrentTheme()
     }
   } catch (_) {}
-  return { id: 'meiyuan_blue', name: '梅院蓝', primary: '#384f8f', primaryLight: '#eef2fa' }
+  return { id: 'theme_pixel', name: '像素游戏', primary: '#bc6574', primaryLight: '#faf1f3' }
 }
 
 

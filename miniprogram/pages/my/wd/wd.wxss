@@ -312,20 +312,25 @@ page {
   font-weight: 600;
 }
 
-/* 官方公众号卡片 */
+/* 官方加入群聊卡片（白底 + 与上方 .section-card 一致的 24rpx 圆角） */
 .official-card {
-  margin-top: 20rpx;
-  text-align: center;
+  background-color: var(--ui-bg-card, #ffffff);
+  border-radius: var(--ui-radius-lg, 24rpx);
+  padding: var(--ui-space-sm, 16rpx) var(--ui-space-md, 24rpx);
+  box-shadow: 0 4rpx 16rpx rgba(0, 0, 0, 0.03);
+  box-sizing: border-box;
+  overflow: hidden;
 }
 
 .official-account-img {
+  display: block;
   width: 100%;
-  border-radius: 20rpx;
 }
 
 /* 登录按钮 */
 .login-box {
   margin-top: 60rpx;
+  margin-bottom: var(--ui-space-md, 24rpx);
   padding: 0 40rpx;
 }
 

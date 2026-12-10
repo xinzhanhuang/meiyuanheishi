@@ -198,10 +198,11 @@ async function handleCommentV2(event, context, wxContext, t_start, cachedPost = 
 
   let isMask = false
   let identityId = actor.userId
+  const actorGender = (actor.userinfo && actor.userinfo.gender) || actor.gender || ''
   let authorSnapshot = {
     nickname: (actor.userinfo && actor.userinfo.username) || '校园用户',
     avatar: (actor.userinfo && actor.userinfo.userphoto) || '/images/message/touxiang1.png',
-    gender: (actor.userinfo && actor.userinfo.gender) || ''
+    gender: actorGender
   }
 
   if (requestedIdentityId && requestedIdentityId !== actor.userId) {
@@ -215,7 +216,7 @@ async function handleCommentV2(event, context, wxContext, t_start, cachedPost = 
     authorSnapshot = {
       nickname: matchedMask.nickname,
       avatar: matchedMask.avatar,
-      gender: matchedMask.gender || ''
+      gender: matchedMask.gender || actorGender
     }
   }
 

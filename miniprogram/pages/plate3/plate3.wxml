@@ -23,6 +23,7 @@
             <view class="B info-container">
               <view class="weigui header-row">
                 <view class="header-left">
+                  <text class="plate3-school-tag" wx:if="{{favItem.schoolLabel}}">{{favItem.schoolLabel}}</text>
                   <view class="wodetiezi post-type">帖子</view>
                   <view class="weiguibiaozhi violation-tag" wx:if="{{favItem.isUnavailable}}">{{favItem.unavailableReason || '已下架'}}</view>
                 </view>
@@ -79,6 +80,7 @@
         <view class="B info-container">
           <view class="weigui header-row">
             <view class="header-left">
+              <text class="plate3-school-tag" wx:if="{{item0.schoolLabel}}">{{item0.schoolLabel}}</text>
               <view class="wodetiezi post-type">{{item0.type=='order'?'订单：':'帖子：'}}</view>
               <view class="weiguibiaozhi violation-tag" wx:if="{{item0.isModeratedHidden}}">已封禁/已隐藏</view>
             </view>

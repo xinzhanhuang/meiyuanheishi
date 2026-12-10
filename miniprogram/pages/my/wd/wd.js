@@ -6,6 +6,7 @@ const userMethods = require('../../../utils/wd-user')
 const userService = require('../../../services/user-service')
 const adminService = require('../../../services/admin-service')
 const messageService = require('../../../services/message-service')
+const schoolService = require('../../../services/school-service')
 const themeService = require('../../../utils/theme')
 
 Page({
@@ -29,7 +30,48 @@ Page({
     favCountArr: [0],
     allNum: [0, 1, 2, 3, 4, 5, 6, 7, 8, 9],
     schoolLabel: '',
-    schoolLogo: ''
+    schoolLogo: '',
+    communityQrCode: ''
+  },
+
+  resolveCurrentSchoolId() {
+    return (app.getCurrentSchoolId && app.getCurrentSchoolId()) ||
+      (app.getMainSchoolId && app.getMainSchoolId()) ||
+      (app.userInfo && (app.userInfo.homeSchoolId || app.userInfo.schoolId)) || ''
+  },
+
+  loadCommunityQrCode() {
+    const seq = (this._qrLoadSeq || 0) + 1
+    this._qrLoadSeq = seq
+    const schoolId = this.resolveCurrentSchoolId()
+    const catalog = typeof app.getSchools === 'function' ? (app.getSchools() || {}) : {}
+    const localSchool = (schoolId && catalog[schoolId]) || app.currentSchool || null
+    const rawUrl = (localSchool && localSchool.communityQrCode) || ''
+
+    if (schoolId) {
+      const cachedLocal = typeof schoolService.getCachedCommunityQrCode === 'function'
+        ? schoolService.getCachedCommunityQrCode(schoolId, rawUrl)
+        : ''
+      const instantQr = cachedLocal || rawUrl || app.heishiweixin || ''
+      if (instantQr && instantQr !== this.data.communityQrCode) {
+        this.setData({ communityQrCode: instantQr })
+      }
+      if (typeof schoolService.preloadCommunityQrCode === 'function') {
+        schoolService.preloadCommunityQrCode(schoolId, rawUrl).then(resolved => {
+          if (seq !== this._qrLoadSeq) return
+          const nextQr = resolved || rawUrl || app.heishiweixin || ''
+          if (nextQr && nextQr !== this.data.communityQrCode) {
+            this.setData({ communityQrCode: nextQr })
+          }
+        }).catch(() => {})
+      }
+      return
+    }
+
+    const fallbackQr = app.heishiweixin || ''
+    if (fallbackQr && fallbackQr !== this.data.communityQrCode) {
+      this.setData({ communityQrCode: fallbackQr })
+    }
   },
 
   resolveSchoolLogo() {
@@ -194,6 +236,7 @@ Page({
     this.setData({
       heishiweixin
     })
+    this.loadCommunityQrCode()
 
     this.onPullDownRefresh()
     this.weidengluchongshi()
@@ -234,6 +277,7 @@ Page({
     this.checkred()
     this.getgl()
     this.loadUserAssets()
+    this.loadCommunityQrCode()
   },
 
   /**
@@ -446,13 +490,10 @@ Page({
   },
 
   /**
-   * 上传此次登陆的时间
+   * 在线人数功能已下线，保留空方法兼容历史调用
    */
   logintime() {
-    var now = new Date().getTime()
-    if (app.userInfo._id) {
-      return callCloudFunction('login', { action: 'setLoginTime', logintime: now })
-    }
+    return Promise.resolve(null)
   },
 
 })

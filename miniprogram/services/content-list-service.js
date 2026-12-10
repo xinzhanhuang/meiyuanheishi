@@ -87,15 +87,27 @@ function recordSearch(keyword, schoolId) {
   })
 }
 
+const PUBLIC_CACHE_TTL_MS = 3 * 60 * 1000
+const _publicReadCache = new Map()
+
 function getHotKeywords(options = {}) {
   const app = currentApp()
   const schoolId = options.schoolId || (app && typeof app.getCurrentSchoolId === 'function' ? app.getCurrentSchoolId() : '')
   const limit = options.limit || 10
+  const cacheKey = `hotKeywords:${schoolId}:${limit}`
+  const cached = _publicReadCache.get(cacheKey)
+  if (!options.force && cached && cached.expiresAt > Date.now()) {
+    return Promise.resolve(cached.value)
+  }
   return callCloudFunction('getPublicContent', {
     action: 'getHotKeywords',
     schoolId,
     limit
-  }).then(result => (result && Array.isArray(result.list)) ? result.list : [])
+  }).then(result => {
+    const list = (result && Array.isArray(result.list)) ? result.list : []
+    _publicReadCache.set(cacheKey, { value: list, expiresAt: Date.now() + PUBLIC_CACHE_TTL_MS })
+    return list
+  })
     .catch(err => {
       console.warn('getHotKeywords cloud call failed:', err)
       return []
@@ -105,10 +117,19 @@ function getHotKeywords(options = {}) {
 function getBoardPostCounts(options = {}) {
   const app = currentApp()
   const schoolId = options.schoolId || (app && typeof app.getCurrentSchoolId === 'function' ? app.getCurrentSchoolId() : '')
+  const cacheKey = `boardCounts:${schoolId}`
+  const cached = _publicReadCache.get(cacheKey)
+  if (!options.force && cached && cached.expiresAt > Date.now()) {
+    return Promise.resolve(cached.value)
+  }
   return callCloudFunction('getPublicContent', {
     action: 'getBoardPostCounts',
     schoolId
-  }).then(result => (result && result.counts) ? result.counts : {})
+  }).then(result => {
+    const counts = (result && result.counts) ? result.counts : {}
+    _publicReadCache.set(cacheKey, { value: counts, expiresAt: Date.now() + PUBLIC_CACHE_TTL_MS })
+    return counts
+  })
     .catch(err => {
       console.warn('getBoardPostCounts cloud call failed:', err)
       return {}

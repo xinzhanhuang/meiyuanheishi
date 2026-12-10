@@ -162,23 +162,25 @@
   vertical-align: middle;
 }
 
-/* 5. 外校来源标签：朵朵胶囊微药丸规范（18rpx、全圆角） */
+/* 5. 外校来源标签：全站统一胶囊微药丸规范（与详情页帖子/一级/二级评论 1:1 一致） */
 .author-school-tag {
   display: inline-flex;
   align-items: center;
-  margin-left: 10rpx;
-  padding: 2rpx 12rpx;
+  margin-left: 8rpx;
+  padding: 2rpx 10rpx;
   background: rgba(87, 107, 148, 0.08);
   border: 1rpx solid rgba(87, 107, 148, 0.18);
   border-radius: 20rpx;
   color: #576B94;
   font-size: 18rpx;
-  line-height: 26rpx;
+  line-height: 24rpx;
   font-weight: 500;
   vertical-align: middle;
+  flex-shrink: 0;
+  white-space: nowrap;
 }
 
-/* 6. 时间：在昵称下方展示 */
+/* 6. 时间：在昵称下方展示（个人主页等混合多校场景附带发布学校） */
 .author-time-sub {
   display: flex;
   align-items: center;
@@ -188,6 +190,15 @@
   color: #999999;
   font-weight: 400;
   line-height: 28rpx;
+  min-width: 0;
+}
+
+.post-school-sub {
+  color: #7b88a8;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+  min-width: 0;
 }
 
 .author-time-sub.time-text {
@@ -334,21 +345,23 @@
   flex-shrink: 0;
 }
 
+/* 与帖子详情页 1:1 统一的楼主标签（主题色实心底 + 白字） */
 .comment-author-tag {
   display: inline-flex;
   align-items: center;
   justify-content: center;
   margin-left: 8rpx;
-  padding: 1rpx 8rpx;
+  padding: 2rpx 12rpx;
   font-size: 18rpx;
   line-height: 24rpx;
-  font-weight: 500;
-  border-radius: 4rpx;
-  background: rgba(87, 107, 148, 0.12);
-  color: #576B94;
+  font-weight: 700;
+  border-radius: 16rpx;
+  background: var(--color-primary, var(--ui-primary, #384f8f));
+  color: #ffffff !important;
   vertical-align: middle;
   flex-shrink: 0;
   white-space: nowrap;
+  letter-spacing: 0.5rpx;
 }
 
 .comment-time {

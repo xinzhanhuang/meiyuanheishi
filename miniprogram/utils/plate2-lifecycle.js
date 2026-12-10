@@ -56,7 +56,7 @@ module.exports = {
           app.refreshMessageBadge();
         }
       }
-      if (typeof wx.cloud === 'object' && typeof wx.cloud.callFunction === 'function') {
+      if (changed && typeof wx.cloud === 'object' && typeof wx.cloud.callFunction === 'function') {
         wx.cloud.callFunction({
           name: 'login',
           data: { action: 'markMessageRead', postId: currentPostId }
@@ -191,8 +191,7 @@ module.exports = {
     var choosetitle1 = app.choosetitle1 || false;
   }
 
-  postService.incrementView(id, 'ss')
-    .catch(error => console.warn('浏览计数更新失败', error));
+  // 浏览计数已合并进 getPublicContent(action: 'detail', countView: true)，不再额外发起独立 look 云函数调用
 
   app.fxssid = id;
   app.fxSchoolId = target.schoolId;

@@ -41,6 +41,7 @@ test('1. custom-modal.js 具备 _resolveCloudUrl 并能将 cloud:// 安全解析
       _clearCloseTimer: capturedComponent.methods._clearCloseTimer,
       syncTheme: capturedComponent.methods.syncTheme,
       _resolveCloudUrl: capturedComponent.methods._resolveCloudUrl,
+      _computeDialogTopStyle: capturedComponent.methods._computeDialogTopStyle,
       setData(update, cb) {
         Object.assign(this.data, update)
         if (typeof cb === 'function') cb()

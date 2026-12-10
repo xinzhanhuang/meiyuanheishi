@@ -71,26 +71,26 @@
   },
   "tabBar": {
     "color": "#a1a1a1",
-    "selectedColor": "#384f8f",
+    "selectedColor": "#bc6574",
     "backgroundColor": "#ffffff",
     "list": [
       {
         "pagePath": "pages/index/index",
         "text": "首页",
         "iconPath": "images/tabBar/tab_btn_alumni_no.png",
-        "selectedIconPath": "images/tabBar/tab_btn_alumni_blue.png"
+        "selectedIconPath": "images/tabBar/tab_btn_alumni_pixel.png"
       },
       {
         "pagePath": "pages/message/index/index",
         "text": "消息",
         "iconPath": "images/tabBar/tab_btn_message_no.png",
-        "selectedIconPath": "images/tabBar/tab_btn_message_blue.png"
+        "selectedIconPath": "images/tabBar/tab_btn_message_pixel.png"
       },
       {
         "pagePath": "pages/my/wd/wd",
         "text": "我的",
         "iconPath": "images/tabBar/tab_btn_my_no.png",
-        "selectedIconPath": "images/tabBar/tab_btn_my_blue.png"
+        "selectedIconPath": "images/tabBar/tab_btn_my_pixel.png"
       }
     ]
   },

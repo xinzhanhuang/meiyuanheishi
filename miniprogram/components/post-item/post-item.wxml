@@ -20,7 +20,7 @@
       <view class="author-info-col">
         <view class="name user-name-container" wx:if="{{item.ss_xx.niming1}}">
           <text class="author-name-text">匿名</text>
-          <text wx:if="{{authorSchoolVisible}}" class="author-school-tag">来自{{authorSchoolLabel}}</text>
+          <text wx:if="{{authorSchoolVisible}}" class="author-school-tag">{{authorSchoolLabel}}</text>
         </view>
 
         <view class="name user-name-container" wx:else>
@@ -29,11 +29,12 @@
           <text class="gender-icon-text gender-icon-male" wx:if="{{item.ss_xx.gender=='男生⚣'}}">⚣</text>
           <image wx:if="{{item.ss_xx.gender=='女生♀'}}" lazy-load="true" src="/images/icon/women.png" class="gender-icon-img" />
           <image wx:if="{{item.ss_xx.gender=='男生♂'}}" lazy-load="true" src="/images/icon/man.png" class="gender-icon-img" />
-          <text wx:if="{{authorSchoolVisible}}" class="author-school-tag">来自{{authorSchoolLabel}}</text>
+          <text wx:if="{{authorSchoolVisible}}" class="author-school-tag">{{authorSchoolLabel}}</text>
         </view>
 
         <view class="author-time-sub time-text">
           <text>{{tools.timeChn.when(item.ss_xx.firsttime || item.time)}}</text>
+          <text wx:if="{{postSchoolLabel}}" class="post-school-sub"> · {{postSchoolLabel}}</text>
         </view>
       </view>
 
@@ -107,14 +108,14 @@
     <view class="B23" wx:if="{{!item.ss_xx.tuswiper && item.ss_xx.tp && item.ss_xx.tp.length > 0}}">
       <!-- 第一种 -->
       <view wx:if="{{item.ss_xx.tp.length==1}}" class="img1 single-img-container">
-        <image catchtap="previewImg" data-tp-index="{{0}}" data-tp-images="{{item.ss_xx.tp}}" hidden="{{!item.ss_xx.tp2 || !item.ss_xx.tp2[0] || !item.ss_xx.tp2[0].loaded}}" src="{{item.ss_xx.tp[0]}}" class="single-img" mode="heightFix" bindload="imageOnLoad2" binderror="imageOnLoadError" data-index0="{{index}}" data-index1="{{0}}"></image>
+        <image lazy-load="true" catchtap="previewImg" data-tp-index="{{0}}" data-tp-images="{{item.ss_xx.tp}}" hidden="{{!item.ss_xx.tp2 || !item.ss_xx.tp2[0] || !item.ss_xx.tp2[0].loaded}}" src="{{item.ss_xx.tp[0]}}" class="single-img" mode="heightFix" bindload="imageOnLoad2" binderror="imageOnLoadError" data-index0="{{index}}" data-index1="{{0}}"></image>
         <image lazy-load="true" src="{{'/images/loading8.gif'}}" wx:if="{{!item.ss_xx.tp2 || !item.ss_xx.tp2[0] || !item.ss_xx.tp2[0].loaded}}" mode="widthFix" class="loading-img-small"></image>
       </view>
 
       <!-- 大于4张 -->
       <view wx:if="{{item.ss_xx.tp.length>1 && item.ss_xx.tp.length!=4}}" class="img2 multi-img-container">
         <view class="xunhuan multi-img-item" wx:for="{{item.ss_xx.tp}}" wx:key="index" wx:for-item="item1" wx:for-index="index1">
-          <image catchtap="previewImg" data-tp-index="{{index1}}" data-tp-images="{{item.ss_xx.tp}}" hidden="{{!item.ss_xx.tp2 || !item.ss_xx.tp2[0] || !item.ss_xx.tp2[0].loaded}}" src="{{item1}}" class="multi-img" mode="aspectFill" bindload="imageOnLoad2" binderror="imageOnLoadError" data-index0="{{index}}" data-index1="{{index1}}"></image>
+          <image lazy-load="true" catchtap="previewImg" data-tp-index="{{index1}}" data-tp-images="{{item.ss_xx.tp}}" hidden="{{!item.ss_xx.tp2 || !item.ss_xx.tp2[0] || !item.ss_xx.tp2[0].loaded}}" src="{{item1}}" class="multi-img" mode="aspectFill" bindload="imageOnLoad2" binderror="imageOnLoadError" data-index0="{{index}}" data-index1="{{index1}}"></image>
           <image lazy-load="true" src="{{'/images/loading8.gif'}}" wx:if="{{!item.ss_xx.tp2 || !item.ss_xx.tp2[0] || !item.ss_xx.tp2[0].loaded}}" class="loading-img-multi" mode="aspectFill"></image>
         </view>
       </view>
@@ -122,7 +123,7 @@
       <!-- 图片=4张 -->
       <view wx:if="{{item.ss_xx.tp.length==4}}" class="img2 multi-img-container grid-2x2">
         <view class="xunhuan multi-img-item-4" wx:for="{{item.ss_xx.tp}}" wx:key="index" wx:for-item="item1" wx:for-index="index1">
-          <image catchtap="previewImg" data-tp-index="{{index1}}" data-tp-images="{{item.ss_xx.tp}}" hidden="{{!item.ss_xx.tp2 || !item.ss_xx.tp2[0] || !item.ss_xx.tp2[0].loaded}}" src="{{item1}}" class="multi-img-4" mode="aspectFill" bindload="imageOnLoad2" binderror="imageOnLoadError" data-index0="{{index}}" data-index1="{{index1}}"></image>
+          <image lazy-load="true" catchtap="previewImg" data-tp-index="{{index1}}" data-tp-images="{{item.ss_xx.tp}}" hidden="{{!item.ss_xx.tp2 || !item.ss_xx.tp2[0] || !item.ss_xx.tp2[0].loaded}}" src="{{item1}}" class="multi-img-4" mode="aspectFill" bindload="imageOnLoad2" binderror="imageOnLoadError" data-index0="{{index}}" data-index1="{{index1}}"></image>
           <image lazy-load="true" src="{{'/images/loading8.gif'}}" wx:if="{{!item.ss_xx.tp2 || !item.ss_xx.tp2[0] || !item.ss_xx.tp2[0].loaded}}" class="loading-img-multi-4" mode="aspectFill"></image>
         </view>
       </view>
@@ -172,6 +173,7 @@
               <image wx:if="{{tools.getCommentGender(item1, item)=='女生♀'}}" lazy-load="true" src="/images/icon/women.png" class="comment-gender-img" />
               <image wx:if="{{tools.getCommentGender(item1, item)=='男生♂'}}" lazy-load="true" src="/images/icon/man.png" class="comment-gender-img" />
               <text class="comment-author-tag" wx:if="{{tools.isLouzhu(item1, item)}}">楼主</text>
+              <text class="author-school-tag comment-school-tag" wx:if="{{!item1.isPlaceholder && item1.status !== 'deleted_by_user' && commentSchools[index1] && commentSchools[index1].visible}}">{{commentSchools[index1].label}}</text>
               <text class="comment-time" wx:if="{{item1.time || item1.firsttime || item1.riqi || item1.createdAt}}">· {{tools.timeChn.when(item1.time || item1.firsttime || item1.riqi || item1.createdAt)}}</text>
               <view class="hot-comment-badge" wx:if="{{index1==0&&item1.pldianzannb>9 && !item1.isPlaceholder && item1.status !== 'deleted_by_user'}}">
                 <image lazy-load="true" src="/images/plhotmax.gif" class="hot-comment-icon" />

@@ -563,7 +563,8 @@ test('6. 本校与外校公开标签：一级外校显示，二级回复不显�
   assert.equal(local.authorSchoolVisible, false, '一级评论来自本校不显示标签')
 
   const replyRes = await api.main({ action: 'getReplies', postId: 'post-100', rootCommentId: 'c_outside' })
-  assert.equal(replyRes.list[0].authorSchoolVisible, false, '二级回复无论如何不显示学校标签')
+  assert.equal(replyRes.list[0].authorSchoolVisible, true, '二级回复来自外校同样显示学校标签')
+  assert.equal(replyRes.list[0].authorSchoolLabel, '天美')
 })
 
 test('7. 匿名和马甲隐私隔离与楼主标记保护', async () => {

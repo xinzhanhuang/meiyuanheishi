@@ -303,8 +303,14 @@ async function tijiao(deps, e) {
             {},
             _this
           )
-        Promise.resolve(subPromise).catch(() => {}).then(() => {
+        Promise.resolve(subPromise).catch(() => ({})).then((subRes) => {
           _this._publishPrompting = false
+          if (subRes && subRes.openedSetting) {
+            if (subRes.enabled && typeof wx !== 'undefined' && typeof wx.showToast === 'function') {
+              wx.showToast({ title: '通知已开启，请再次点击发布', icon: 'none', duration: 2000 })
+            }
+            return
+          }
           _this.tijiao2(biaodan)
         })
         return true
@@ -355,8 +361,14 @@ async function tijiao(deps, e) {
             {},
             _this
           )
-        Promise.resolve(subPromise).catch(() => {}).then(() => {
+        Promise.resolve(subPromise).catch(() => ({})).then((subRes) => {
           _this._publishPrompting = false
+          if (subRes && subRes.openedSetting) {
+            if (subRes.enabled && typeof wx !== 'undefined' && typeof wx.showToast === 'function') {
+              wx.showToast({ title: '通知已开启，请再次点击发布', icon: 'none', duration: 2000 })
+            }
+            return
+          }
           _this.tijiao2(biaodan)
         })
         return true

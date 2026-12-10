@@ -97,9 +97,76 @@ module.exports = {
   handleHostPinAction() {
     const postId = this.data.id
     const schoolId = this.data.schoolId
+    const mode = this.data.hostPinMenuMode
     if (!this.data.hostCanPin || !postId || !schoolId) return
     this.setData({ show: false })
+
+    const openCancelConfirm = () => {
+      wx.showModal({
+        title: '取消置顶',
+        content: '取消后该帖不再置顶；已使用的本周次数不退还。',
+        success: confirm => {
+          if (!confirm.confirm) return
+          if (typeof wx.showLoading === 'function') wx.showLoading({ title: '处理中...', mask: true })
+          adminService.cancelHostPin(postId, schoolId).then(() => {
+            if (typeof wx.hideLoading === 'function') wx.hideLoading()
+            if (this.data.id !== postId || this.data.schoolId !== schoolId) return
+            app.shuaxin = true
+            this._hostPinMenuVersion = (this._hostPinMenuVersion || 0) + 1
+            this.setData({ hostPinMenuMode: 'pin' })
+            wx.showToast({ title: '已取消置顶', icon: 'success' })
+          }).catch(error => {
+            if (typeof wx.hideLoading === 'function') wx.hideLoading()
+            wx.showToast({ title: errorMessage(error, '取消置顶失败'), icon: 'none' })
+          })
+        }
+      })
+    }
+
+    const openDurationPicker = () => {
+      const hours = [1, 3, 6, 12, 24]
+      wx.showActionSheet({
+        itemList: hours.map(hour => `${hour}小时`),
+        success: choice => {
+          const selected = hours[choice.tapIndex]
+          if (!selected) return
+          setTimeout(() => {
+            wx.showModal({
+              title: '确认置顶',
+              content: `置顶本校首页 ${selected} 小时。成功后本周次数不退还。`,
+              success: confirm => {
+                if (!confirm.confirm) return
+                if (typeof wx.showLoading === 'function') wx.showLoading({ title: '置顶中...', mask: true })
+                adminService.pinHostPost(postId, schoolId, selected).then(result => {
+                  if (typeof wx.hideLoading === 'function') wx.hideLoading()
+                  if (this.data.id !== postId || this.data.schoolId !== schoolId) return
+                  app.shuaxin = true
+                  this._hostPinMenuVersion = (this._hostPinMenuVersion || 0) + 1
+                  this.setData({ hostPinMenuMode: 'cancel' })
+                  wx.showToast({ title: result.duplicate ? '该帖已置顶' : '置顶成功', icon: 'success' })
+                }).catch(error => {
+                  if (typeof wx.hideLoading === 'function') wx.hideLoading()
+                  wx.showToast({ title: errorMessage(error, '置顶失败'), icon: 'none' })
+                })
+              }
+            })
+          }, 150)
+        }
+      })
+    }
+
+    if (mode === 'cancel') {
+      openCancelConfirm()
+      return
+    }
+    if (mode === 'pin') {
+      openDurationPicker()
+      return
+    }
+
+    if (typeof wx.showLoading === 'function') wx.showLoading({ title: '查询中...', mask: true })
     adminService.getHostPinStatus(postId, schoolId).then(status => {
+      if (typeof wx.hideLoading === 'function') wx.hideLoading()
       if (this.data.id !== postId || this.data.schoolId !== schoolId) return
       if (status.occupiedUntil) {
         if (status.currentPostId === postId) {
@@ -107,17 +174,7 @@ module.exports = {
             wx.showToast({ title: '仅置顶人或总部可取消', icon: 'none' })
             return
           }
-          wx.showModal({ title: '取消置顶', content: '取消后该帖不再置顶；已使用的本周次数不退还。',
-            success: confirm => {
-              if (!confirm.confirm) return
-              adminService.cancelHostPin(postId, schoolId).then(() => {
-                if (this.data.id !== postId || this.data.schoolId !== schoolId) return
-                app.shuaxin = true
-                this._hostPinMenuVersion = (this._hostPinMenuVersion || 0) + 1
-                this.setData({ hostPinMenuMode: 'pin' })
-                wx.showToast({ title: '已取消置顶', icon: 'success' })
-              }).catch(error => wx.showToast({ title: errorMessage(error, '取消置顶失败'), icon: 'none' }))
-            } })
+          openCancelConfirm()
           return
         }
         const until = new Date(status.occupiedUntil)
@@ -128,23 +185,11 @@ module.exports = {
         wx.showToast({ title: '本周置顶次数已用完', icon: 'none' })
         return
       }
-      const hours = [1, 3, 6, 12, 24]
-      wx.showActionSheet({ itemList: hours.map(hour => `${hour}小时`), success: choice => {
-        const selected = hours[choice.tapIndex]
-        if (!selected) return
-        wx.showModal({ title: '确认置顶', content: `置顶本校首页 ${selected} 小时。成功后本周次数不退还。`,
-          success: confirm => {
-            if (!confirm.confirm) return
-            adminService.pinHostPost(postId, schoolId, selected).then(result => {
-              if (this.data.id !== postId || this.data.schoolId !== schoolId) return
-              app.shuaxin = true
-              this._hostPinMenuVersion = (this._hostPinMenuVersion || 0) + 1
-              this.setData({ hostPinMenuMode: 'cancel' })
-              wx.showToast({ title: result.duplicate ? '该帖已置顶' : '置顶成功', icon: 'success' })
-            }).catch(error => wx.showToast({ title: errorMessage(error, '置顶失败'), icon: 'none' }))
-          } })
-      } })
-    }).catch(error => wx.showToast({ title: errorMessage(error, '无法获取置顶状态'), icon: 'none' }))
+      openDurationPicker()
+    }).catch(error => {
+      if (typeof wx.hideLoading === 'function') wx.hideLoading()
+      wx.showToast({ title: errorMessage(error, '无法获取置顶状态'), icon: 'none' })
+    })
   },
 
   loadHostHiddenPreview(force) {

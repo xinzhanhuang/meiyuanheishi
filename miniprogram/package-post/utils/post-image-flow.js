@@ -248,7 +248,7 @@ function addOptionImage(deps, e) {
         count: 1,
         mediaType: ['image'],
         sourceType: ['album', 'camera'],
-        sizeType: ['original', 'compressed'],
+        sizeType: ['original'],
         success: (res) => {
           const tempFiles = (res && res.tempFiles) || []
           if (!tempFiles.length) return
@@ -261,7 +261,7 @@ function addOptionImage(deps, e) {
           if (wx.chooseImage) {
             wx.chooseImage({
               count: 1,
-              sizeType: ['original', 'compressed'],
+              sizeType: ['original'],
               sourceType: ['album', 'camera'],
               success: (res2) => {
                 if (res2.tempFilePaths && res2.tempFilePaths.length) {
@@ -278,7 +278,7 @@ function addOptionImage(deps, e) {
     } else if (wx.chooseImage) {
       wx.chooseImage({
         count: 1,
-        sizeType: ['original', 'compressed'],
+        sizeType: ['original'],
         sourceType: ['album', 'camera'],
         success: (res) => {
           if (res.tempFilePaths && res.tempFilePaths.length) {
@@ -314,10 +314,15 @@ function chooseImg(deps, e) {
         mask: true
       });
 
+      const MAX_GIF_SIZE = 2 * 1024 * 1024;
+      let gifTooLargeSkipped = false;
+
       for (var i = 0; i < tempFiles.length; i++) {
         if (curImgs.length >= 9) break;
 
         let filePath = tempFiles[i].tempFilePath || tempFiles[i].path || tempFiles[i];
+        let fileSize = Number(tempFiles[i] && tempFiles[i].size) || 0;
+        let isGif = false;
 
         try {
           const imageInfo = await new Promise((resolve, reject) => {
@@ -328,19 +333,21 @@ function chooseImg(deps, e) {
             });
           });
 
-          if (imageInfo.type !== 'gif') {
-            let compressedPath = await that.yasuo(filePath, 0.6, 800);
-            if (compressedPath != -1) {
-              filePath = compressedPath;
-            }
-          }
+          isGif = imageInfo.type === 'gif';
         } catch (err) {
-          let ext = filePath.substring(filePath.lastIndexOf(".") + 1).toLowerCase();
-          if (ext !== 'gif') {
-            let compressedPath = await that.yasuo(filePath, 0.6, 800);
-            if (compressedPath != -1) {
-              filePath = compressedPath;
-            }
+          let ext = String(filePath).substring(String(filePath).lastIndexOf(".") + 1).toLowerCase();
+          isGif = ext === 'gif';
+        }
+
+        if (isGif) {
+          if (fileSize > MAX_GIF_SIZE) {
+            gifTooLargeSkipped = true;
+            continue;
+          }
+        } else {
+          let compressedPath = await that.yasuo(filePath, 0.6, 800);
+          if (compressedPath != -1) {
+            filePath = compressedPath;
           }
         }
 
@@ -351,6 +358,9 @@ function chooseImg(deps, e) {
         imgs: curImgs
       });
       wx.hideLoading();
+      if (gifTooLargeSkipped) {
+        wx.showToast({ title: '单张动图不能超过2MB，已自动跳过', icon: 'none' });
+      }
     };
 
     const handleAuthFail = (err) => {
@@ -381,7 +391,7 @@ function chooseImg(deps, e) {
         count: ktj,
         mediaType: ['image'],
         sourceType: ['album', 'camera'],
-        sizeType: ['original', 'compressed'],
+        sizeType: ['original'],
         success: (res) => {
           processFiles(res.tempFiles || []);
         },
@@ -392,7 +402,7 @@ function chooseImg(deps, e) {
           if (wx.chooseImage) {
             wx.chooseImage({
               count: ktj,
-              sizeType: ['original', 'compressed'],
+              sizeType: ['original'],
               sourceType: ['album', 'camera'],
               success: (res2) => {
                 const files = (res2.tempFilePaths || []).map(p => ({ tempFilePath: p }));
@@ -408,7 +418,7 @@ function chooseImg(deps, e) {
     } else if (wx.chooseImage) {
       wx.chooseImage({
         count: ktj,
-        sizeType: ['original', 'compressed'],
+        sizeType: ['original'],
         sourceType: ['album', 'camera'],
         success: (res) => {
           const files = (res.tempFilePaths || []).map(p => ({ tempFilePath: p }));
@@ -423,6 +433,23 @@ async function yasuo(deps, media, number, max) {
   const app = getApp()
   const {  } = deps || {}
     var that = this
+    // 优先使用微信原生 wx.compressImage（C++ 层压缩，比 Canvas 2D 快 5~10 倍且更省内存）
+    if (typeof wx !== 'undefined' && typeof wx.compressImage === 'function') {
+      const nativeResult = await new Promise((resolve) => {
+        try {
+          wx.compressImage({
+            src: media,
+            quality: Math.max(30, Math.min(90, Math.round((Number(number) || 0.6) * 100))),
+            compressedWidth: Number(max) || 800,
+            success: (res) => resolve((res && res.tempFilePath) || ''),
+            fail: () => resolve('')
+          })
+        } catch (_) {
+          resolve('')
+        }
+      })
+      if (nativeResult) return nativeResult
+    }
     return new Promise((resolve) => {
       wx.getImageInfo({
         src: media,

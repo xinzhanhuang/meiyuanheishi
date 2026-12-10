@@ -6,12 +6,12 @@
     {
       "name": "ai_auto_post_hourly",
       "type": "timer",
-      "config": "0 */3 * * * * *"
+      "config": "0 */10 8-23 * * * *"
     },
     {
       "name": "ai_auto_interaction_minutely",
       "type": "timer",
-      "config": "0 * * * * * *"
+      "config": "0 */3 8-23 * * * *"
     }
   ]
 }

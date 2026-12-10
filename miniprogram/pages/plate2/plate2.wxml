@@ -67,11 +67,12 @@
             <view class="qian post-author-row">
               <view class="user-name">
                 <text class="user-name-text">{{ss_xx.ss_xx.username}}</text>
-                <text wx:if="{{authorSchoolVisible}}" class="author-school-tag">来自{{authorSchoolLabel}}</text>
                 <image wx:if="{{ss_xx.ss_xx.gender=='女生♀'}}" lazy-load="true" src="/images/icon/women.png" class="gender-icon" />
                 <image wx:if="{{ss_xx.ss_xx.gender=='男生♂'}}" lazy-load="true" src="/images/icon/man.png" class="gender-icon" />
                 <text class="gender-text-female" wx:if="{{ss_xx.ss_xx.gender=='女生⚢'}}">⚢</text>
                 <text class="gender-text-male" wx:if="{{ss_xx.ss_xx.gender=='男生⚣'}}">⚣</text>
+                <text wx:if="{{authorSchoolVisible}}" class="author-school-tag">{{authorSchoolLabel}}</text>
+
               </view>
               <view class="time time-text">
                 <text>{{tools.timeChn.when(ss_xx.ss_xx.firsttime || ss_xx.time)}}</text>
@@ -803,7 +804,7 @@
             <image wx:if="{{!item1.isPlaceholder && tools.getCommentGender(item1, ss_xx)=='女生♀'}}" lazy-load="true" src="/images/icon/women.png" class="gender-icon-small sub-reply-gender-icon" />
             <image wx:if="{{!item1.isPlaceholder && tools.getCommentGender(item1, ss_xx)=='男生♂'}}" lazy-load="true" src="/images/icon/man.png" class="gender-icon-small sub-reply-gender-icon" />
             <text class="sub-reply-author-tag" wx:if="{{!item1.isPlaceholder && tools.isLouzhu(item1, ss_xx)}}">楼主</text>
-            <text class="sub-reply-school-tag" wx:if="{{!item1.isPlaceholder && item1.authorSchoolVisible}}">来自{{item1.authorSchoolLabel}}</text>
+            <text class="sub-reply-school-tag" wx:if="{{!item1.isPlaceholder && item1.authorSchoolVisible}}">{{item1.authorSchoolLabel}}</text>
             <text class="sub-reply-time-inline" wx:if="{{!item1.isPlaceholder && (item1.riqi || item1.time)}}">· {{tools.timeChn.when(item1.riqi || item1.time)}}</text>
           </view>
           <view class="sub-reply-content-row">
@@ -837,13 +838,13 @@
         <view class="name-text-container">
           <view class="comment-user-box" bindtap="checkuser" data-isai="{{item.isAiComment}}" data-id="{{item.isMask ? (item.identityId || item.maskId) : item.plrid}}" data-maskid="{{item.identityId || item.maskId}}" data-ismask="{{item.isMask}}" data-niming="{{item.niming || item.niming1}}" data-name="{{tools.getCommentDisplayName(item.name, ss_xx)}}" data-photo="{{item.photo || '/images/message/touxiang1.png'}}">
             <text class="comment-user-name">{{tools.getCommentDisplayName(item.name, ss_xx)}}</text>
-            <text class="gender-text-female" wx:if="{{!item.isPlaceholder && item.gender=='女生⚢'}}">⚢</text>
-            <text class="gender-text-male" wx:if="{{!item.isPlaceholder && item.gender=='男生⚣'}}">⚣</text>
-            <image wx:if="{{!item.isPlaceholder && item.gender=='女生♀'}}" lazy-load="true" src="/images/icon/women.png" class="gender-icon-small" />
-            <image wx:if="{{!item.isPlaceholder && item.gender=='男生♂'}}" lazy-load="true" src="/images/icon/man.png" class="gender-icon-small" />
+            <text class="gender-text-female comment-gender-text" wx:if="{{!item.isPlaceholder && tools.getCommentGender(item, ss_xx)=='女生⚢'}}">⚢</text>
+            <text class="gender-text-male comment-gender-text" wx:if="{{!item.isPlaceholder && tools.getCommentGender(item, ss_xx)=='男生⚣'}}">⚣</text>
+            <image wx:if="{{!item.isPlaceholder && tools.getCommentGender(item, ss_xx)=='女生♀'}}" lazy-load="true" src="/images/icon/women.png" class="gender-icon-small comment-gender-icon" />
+            <image wx:if="{{!item.isPlaceholder && tools.getCommentGender(item, ss_xx)=='男生♂'}}" lazy-load="true" src="/images/icon/man.png" class="gender-icon-small comment-gender-icon" />
           </view>
           <text class="comment-author-tag" wx:if="{{!item.isPlaceholder && tools.isLouzhu(item, ss_xx)}}">楼主</text>
-          <text class="author-school-tag comment-school-tag" wx:if="{{!item.isPlaceholder && item.authorSchoolVisible}}">来自{{item.authorSchoolLabel}}</text>
+          <text class="author-school-tag comment-school-tag" wx:if="{{!item.isPlaceholder && item.authorSchoolVisible}}">{{item.authorSchoolLabel}}</text>
           <text class="comment-time-inline" wx:if="{{!item.isPlaceholder && (item.riqi || item.time)}}">· {{tools.timeChn.when(item.riqi || item.time)}}</text>
         </view>
       </view>

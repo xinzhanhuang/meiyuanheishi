@@ -17,13 +17,15 @@ test('Theme Color System - 核心服务与色卡定义规范', (t) => {
 
   // 1. 预设色卡完整性
   assert.ok(Array.isArray(themeService.PRESET_THEMES), 'PRESET_THEMES 必须为数组');
-  assert.equal(themeService.PRESET_THEMES.length, 30, '必须提供全部 30 款朵朵同款精选预设主题');
+  assert.equal(themeService.PRESET_THEMES.length, 25, '精简后保留 25 款精选预设主题');
 
   const presetIds = themeService.PRESET_THEMES.map(p => p.id);
-  assert.ok(presetIds.includes('meiyuan_blue'), '必须包含默认梅院蓝');
-  assert.ok(presetIds.includes('duoduo_pink'), '必须包含朵朵初恋粉');
-  assert.ok(presetIds.includes('sunset_orange'), '必须包含活力橙');
-  assert.ok(presetIds.includes('mint_green'), '必须包含薄荷绿');
+  assert.equal(presetIds[0], 'theme_game', '默认首项必须为复古游戏');
+  assert.ok(!presetIds.includes('meiyuan_blue'), '梅院蓝已移除');
+  assert.ok(!presetIds.includes('sunset_orange'), '活力橙已移除');
+  assert.ok(!presetIds.includes('mint_green'), '薄荷绿已移除');
+  assert.ok(!presetIds.includes('theme_cyan'), '云天青已移除');
+  assert.ok(!presetIds.includes('theme_navy'), '我太蓝已移除');
   assert.ok(presetIds.includes('dark_gold'), '必须包含暗金黑');
   assert.ok(presetIds.includes('theme_icecream'), '必须包含清凉一夏');
   assert.ok(presetIds.includes('theme_sushi'), '必须包含爱吃寿司');
@@ -44,7 +46,7 @@ test('Theme Color System - 核心服务与色卡定义规范', (t) => {
 
   // 3. 兜底回退机制
   const fallback = themeService.getThemeById('unknown_invalid_id');
-  assert.equal(fallback.id, 'meiyuan_blue', '非法 ID 查询必须安全回退至默认梅院蓝');
+  assert.equal(fallback.id, 'theme_game', '非法 ID 查询必须安全回退至默认复古游戏');
 
   const pink = themeService.getThemeById('duoduo_pink');
   assert.equal(pink.name, '初恋粉', '正确根据 ID 获取主题');
@@ -85,7 +87,7 @@ test('Theme Color System - CSS 变量生成与 Storage 读写切换', (t) => {
 
   // 2. 初始读取默认主题
   const initialTheme = themeService.getCurrentTheme();
-  assert.equal(initialTheme.id, 'meiyuan_blue', '默认在无缓存时应返回梅院蓝');
+  assert.equal(initialTheme.id, 'theme_game', '默认在无缓存时应返回复古游戏');
 
   // 3. 订阅与切换主题
   let notifiedTheme = null;
@@ -105,12 +107,12 @@ test('Theme Color System - CSS 变量生成与 Storage 读写切换', (t) => {
   assert.equal(lastTabBarItems[1] && lastTabBarItems[1].selectedIconPath, 'images/tabBar/tab_btn_message_pink.png', '消息高亮图标必须切换为粉色');
   assert.equal(lastTabBarItems[2] && lastTabBarItems[2].selectedIconPath, 'images/tabBar/tab_btn_my_pink.png', '我的高亮图标必须切换为粉色');
 
-  // 5. 切换到活力橙验证图标随之变为橙色
+  // 5. 切换到左牵黄验证图标随之变为黄色，且取消订阅后不再触发旧监听
   unsubscribe();
-  themeService.setTheme('sunset_orange');
-  assert.equal(lastTabBarItems[0] && lastTabBarItems[0].selectedIconPath, 'images/tabBar/tab_btn_alumni_orange.png', '首页高亮图标必须切换为橙色');
-  assert.equal(lastTabBarItems[1] && lastTabBarItems[1].selectedIconPath, 'images/tabBar/tab_btn_message_orange.png', '消息高亮图标必须切换为橙色');
-  assert.equal(lastTabBarItems[2] && lastTabBarItems[2].selectedIconPath, 'images/tabBar/tab_btn_my_orange.png', '我的高亮图标必须切换为橙色');
+  themeService.setTheme('theme_yellow');
+  assert.equal(lastTabBarItems[0] && lastTabBarItems[0].selectedIconPath, 'images/tabBar/tab_btn_alumni_yellow.png', '首页高亮图标必须切换为黄色');
+  assert.equal(lastTabBarItems[1] && lastTabBarItems[1].selectedIconPath, 'images/tabBar/tab_btn_message_yellow.png', '消息高亮图标必须切换为黄色');
+  assert.equal(lastTabBarItems[2] && lastTabBarItems[2].selectedIconPath, 'images/tabBar/tab_btn_my_yellow.png', '我的高亮图标必须切换为黄色');
   assert.equal(notifiedTheme.id, 'duoduo_pink', '取消订阅后不应再触发旧监听');
 
   // 6. 切换到新增的“清凉一夏”与“爱吃寿司”验证全链路无缝

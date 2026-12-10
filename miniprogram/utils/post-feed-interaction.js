@@ -1006,18 +1006,32 @@ function createFeedInteraction(options = {}) {
         return
       }
 
-      wx.showModal({
-        title: '置顶帖子',
-        content: '确定将这篇帖子设为本校首页置顶吗？',
-        success: async (res) => {
-          if (!res.confirm) return
-          try {
-            await adminService.pinHostPost(ssid, schoolId)
-            wx.showToast({ title: '置顶成功', icon: 'success' })
-            postService.notifyPostState(ssid, { isPinned: true })
-          } catch (err) {
-            wx.showToast({ title: (err && err.message) || '置顶失败', icon: 'none' })
-          }
+      const hours = [1, 3, 6, 12, 24]
+      wx.showActionSheet({
+        itemList: hours.map(h => `${h}小时`),
+        success: (choice) => {
+          const selected = hours[choice.tapIndex]
+          if (!selected) return
+          setTimeout(() => {
+            wx.showModal({
+              title: '确认置顶',
+              content: `置顶本校首页 ${selected} 小时。成功后本周次数不退还。`,
+              success: async (res) => {
+                if (!res.confirm) return
+                if (typeof wx.showLoading === 'function') wx.showLoading({ title: '置顶中...', mask: true })
+                try {
+                  const result = await adminService.pinHostPost(ssid, schoolId, selected)
+                  if (typeof wx.hideLoading === 'function') wx.hideLoading()
+                  app.shuaxin = true
+                  wx.showToast({ title: (result && result.duplicate) ? '该帖已置顶' : '置顶成功', icon: 'success' })
+                  postService.notifyPostState(ssid, { isPinned: true })
+                } catch (err) {
+                  if (typeof wx.hideLoading === 'function') wx.hideLoading()
+                  wx.showToast({ title: (err && err.message) || '置顶失败', icon: 'none' })
+                }
+              }
+            })
+          }, 150)
         }
       })
     }

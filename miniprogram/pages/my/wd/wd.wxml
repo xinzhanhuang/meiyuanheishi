@@ -120,14 +120,14 @@
     </button>
   </view>
 
-  <!-- 官方公众号入口 -->
-  <view wx:if="{{heishiweixin}}" class="official-card">
-    <image class="official-account-img" show-menu-by-longpress="true" src="{{heishiweixin}}"></image>
-  </view>
-
   <!-- 登录按钮 (未登录态) -->
   <view class="login-box" wx:if="{{login === false}}">
     <button class="primary-login-btn" bindtap="getather">授权登录校园账号</button>
+  </view>
+
+  <!-- 官方加入群聊入口（白底圆角卡片，圆角与上方列表卡片一致） -->
+  <view wx:if="{{communityQrCode || heishiweixin}}" class="official-card">
+    <image class="official-account-img" mode="widthFix" show-menu-by-longpress="true" src="{{communityQrCode || heishiweixin}}"></image>
   </view>
 </view>
 

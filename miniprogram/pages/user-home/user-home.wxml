@@ -116,6 +116,7 @@
         index="{{index}}" 
         openid="{{item._openid}}"
         hideComments="{{true}}"
+        schoolTagMode="postSchool"
         bind:itemtap="onPostTap"
         bind:topictap="onPostTopicTap"
         bind:like="onPostLike"

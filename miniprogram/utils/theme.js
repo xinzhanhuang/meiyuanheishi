@@ -4,105 +4,28 @@
  * 恪守 KISS 原则与现代 CSS 变量驱动架构，支持 TabBar/原生导航栏动态联动与跨页面即时广播。
  */
 
-// 预设主题池 (Preset Themes) - 原生导航栏背景色直接与主题主色呼应，覆盖朵朵全部30款精美主题
+// 预设主题池 (Preset Themes) - 底部有定制图标的主题置前（默认：像素游戏），纯色主题置后
 const PRESET_THEMES = [
   {
-    id: 'meiyuan_blue',
-    name: '梅院蓝',
-    desc: '经典校园蓝，沉稳典雅',
-    primary: '#384f8f',
-    primaryLight: '#eef2fa',
-    primaryHover: '#2e4178',
-    tabSelected: '#384f8f',
-    navBg: '#384f8f',
+    id: 'theme_pixel',
+    name: '像素游戏',
+    desc: '复古洋红色，回忆童年',
+    primary: '#bc6574',
+    primaryLight: '#faf1f3',
+    primaryHover: '#aa5463',
+    tabSelected: '#bc6574',
+    navBg: '#bc6574',
     navText: 'white'
   },
   {
-    id: 'duoduo_pink',
-    name: '初恋粉',
-    desc: '朵朵同款粉，温柔元气',
-    primary: '#ec7a77',
-    primaryLight: '#fdf2f2',
-    primaryHover: '#e36c68',
-    tabSelected: '#ec7a77',
-    navBg: '#ec7a77',
-    navText: 'white'
-  },
-  {
-    id: 'sunset_orange',
-    name: '活力橙',
-    desc: '温暖晚霞橙，明亮热烈',
-    primary: '#f3764c',
-    primaryLight: '#fff7ed',
-    primaryHover: '#de643c',
-    tabSelected: '#f3764c',
-    navBg: '#f3764c',
-    navText: 'white'
-  },
-  {
-    id: 'mint_green',
-    name: '薄荷绿',
-    desc: '清新初夏绿，自然舒适',
-    primary: '#01a968',
-    primaryLight: '#ecfdf5',
-    primaryHover: '#02985d',
-    tabSelected: '#01a968',
-    navBg: '#01a968',
-    navText: 'white'
-  },
-  {
-    id: 'dark_gold',
-    name: '暗金黑',
-    desc: '高级质感黑，内敛深邃',
-    primary: '#30363e',
-    primaryLight: '#f1f5f9',
-    primaryHover: '#292e36',
-    tabSelected: '#30363e',
-    navBg: '#30363e',
-    navText: 'white'
-  },
-  {
-    id: 'theme_yellow',
-    name: '左牵黄',
-    desc: '暖阳明媚黄，充满朝气',
-    primary: '#ebab52',
-    primaryLight: '#fef9ee',
-    primaryHover: '#e59e3d',
-    tabSelected: '#ebab52',
-    navBg: '#ebab52',
-    navText: 'white'
-  },
-  {
-    id: 'theme_cyan',
-    name: '云天青',
-    desc: '雨过天晴云破处，清透纯粹',
-    primary: '#41b8b3',
-    primaryLight: '#edf9f9',
-    primaryHover: '#39aaa5',
-    tabSelected: '#41b8b3',
-    navBg: '#41b8b3',
-    navText: 'white'
-  },
-  {
-    id: 'theme_navy',
-    name: '我太蓝',
-    desc: '静谧深邃蓝，从容内敛',
-    primary: '#006ba9',
-    primaryLight: '#eef6fc',
-    primaryHover: '#036096',
-    tabSelected: '#006ba9',
-    navBg: '#006ba9',
-    navText: 'white'
-  },
-  {
-    id: 'theme_purple',
-    name: '韵味紫',
-    desc: '优雅丁香紫，沉静温和',
-    primary: '#564d5e',
-    primaryLight: '#f3f1f5',
-    primaryHover: '#4b4352',
-    tabSelected: '#564d5e',
-    navBg: '#564d5e',
+    id: 'theme_game',
+    name: '复古游戏',
+    desc: '经典游戏灰，情怀历久',
+    primary: '#706e6e',
+    primaryLight: '#f4f4f4',
+    primaryHover: '#616060',
+    tabSelected: '#706e6e',
+    navBg: '#706e6e',
     navText: 'white'
   },
   {
@@ -194,17 +117,6 @@ const PRESET_THEMES = [
     navText: 'white'
   },
   {
-    id: 'theme_pixel',
-    name: '像素游戏',
-    desc: '复古洋红色，回忆童年',
-    primary: '#bc6574',
-    primaryLight: '#faf1f3',
-    primaryHover: '#aa5463',
-    tabSelected: '#bc6574',
-    navBg: '#bc6574',
-    navText: 'white'
-  },
-  {
     id: 'theme_eve',
     name: '新年红',
     desc: '张灯结彩红，满堂欢喜',
@@ -249,17 +161,6 @@ const PRESET_THEMES = [
     navText: 'white'
   },
   {
-    id: 'theme_game',
-    name: '复古游戏',
-    desc: '经典游戏灰，情怀历久',
-    primary: '#706e6e',
-    primaryLight: '#f4f4f4',
-    primaryHover: '#616060',
-    tabSelected: '#706e6e',
-    navBg: '#706e6e',
-    navText: 'white'
-  },
-  {
     id: 'theme_simple_warm',
     name: '极简暖',
     desc: '温润落樱粉，柔和纯净',
@@ -293,17 +194,6 @@ const PRESET_THEMES = [
     navText: 'white'
   },
   {
-    id: 'theme_break',
-    name: '岁岁平安',
-    desc: '福运喜庆粉，迎祥纳福',
-    primary: '#ec7a78',
-    primaryLight: '#fdf3f3',
-    primaryHover: '#d96e6c',
-    tabSelected: '#ec7a78',
-    navBg: '#ec7a78',
-    navText: 'white'
-  },
-  {
     id: 'theme_sihua',
     name: '纵享丝滑',
     desc: '醇厚摩卡棕，丝滑柔顺',
@@ -334,6 +224,61 @@ const PRESET_THEMES = [
     primaryHover: '#202a54',
     tabSelected: '#2a366b',
     navBg: '#2a366b',
+    navText: 'white'
+  },
+  {
+    id: 'duoduo_pink',
+    name: '初恋粉',
+    desc: '朵朵同款粉，温柔元气',
+    primary: '#ec7a77',
+    primaryLight: '#fdf2f2',
+    primaryHover: '#e36c68',
+    tabSelected: '#ec7a77',
+    navBg: '#ec7a77',
+    navText: 'white'
+  },
+  {
+    id: 'dark_gold',
+    name: '暗金黑',
+    desc: '高级质感黑，内敛深邃',
+    primary: '#30363e',
+    primaryLight: '#f1f5f9',
+    primaryHover: '#292e36',
+    tabSelected: '#30363e',
+    navBg: '#30363e',
+    navText: 'white'
+  },
+  {
+    id: 'theme_yellow',
+    name: '左牵黄',
+    desc: '暖阳明媚黄，充满朝气',
+    primary: '#ebab52',
+    primaryLight: '#fef9ee',
+    primaryHover: '#e59e3d',
+    tabSelected: '#ebab52',
+    navBg: '#ebab52',
+    navText: 'white'
+  },
+  {
+    id: 'theme_purple',
+    name: '韵味紫',
+    desc: '优雅丁香紫，沉静温和',
+    primary: '#564d5e',
+    primaryLight: '#f3f1f5',
+    primaryHover: '#4b4352',
+    tabSelected: '#564d5e',
+    navBg: '#564d5e',
+    navText: 'white'
+  },
+  {
+    id: 'theme_break',
+    name: '岁岁平安',
+    desc: '福运喜庆粉，迎祥纳福',
+    primary: '#ec7a78',
+    primaryLight: '#fdf3f3',
+    primaryHover: '#d96e6c',
+    tabSelected: '#ec7a78',
+    navBg: '#ec7a78',
     navText: 'white'
   }
 ];
@@ -380,7 +325,7 @@ PRESET_THEMES.forEach(item => {
   }
 });
 
-const DEFAULT_THEME_ID = 'meiyuan_blue';
+const DEFAULT_THEME_ID = 'theme_pixel';
 const THEME_STORAGE_KEY = 'app_theme_id';
 const APPEARANCE_STORAGE_KEY = 'settingThemeType'; // 'light' | 'dark'
 
@@ -511,16 +456,11 @@ function getThemeCssVariables(theme) {
   ].join(' ');
 }
 
-// 主题 ID 与朵朵 TabBar 图标切图后缀映射（覆盖全部30款主题）
+// 主题 ID 与朵朵 TabBar 图标切图后缀映射
 const THEME_ICON_SUFFIX = {
-  meiyuan_blue: 'blue',
   duoduo_pink: 'pink',
-  sunset_orange: 'orange',
-  mint_green: 'green',
   dark_gold: 'black',
   theme_yellow: 'yellow',
-  theme_cyan: 'cyan',
-  theme_navy: 'navy',
   theme_purple: 'purple',
   theme_icecream: 'icecream',
   theme_seaside: 'seaside',
@@ -557,7 +497,7 @@ const TAB_BAR_ITEMS = [
  */
 function applySystemTabBar(theme) {
   const t = theme || getCurrentTheme();
-  const themeSuffix = (t && THEME_ICON_SUFFIX[t.id]) || 'blue';
+  const themeSuffix = (t && THEME_ICON_SUFFIX[t.id]) || 'game';
 
   if (typeof wx !== 'undefined') {
     // 1. 动态设置 TabBar 选中文字颜色与底色（统一为精致清爽的纯白色底）

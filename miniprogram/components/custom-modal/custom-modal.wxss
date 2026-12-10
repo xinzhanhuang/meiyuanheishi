@@ -19,9 +19,9 @@
   left: 0;
   right: 0;
   bottom: 0;
-  background-color: rgba(0, 0, 0, 0.55);
+  background-color: var(--ui-mask, rgba(0, 0, 0, 0.6));
   opacity: 0;
-  transition: opacity var(--ui-popup-duration, 240ms) var(--ui-popup-ease, ease-out);
+  transition: opacity var(--ui-popup-duration, 280ms) var(--ui-popup-ease, cubic-bezier(0.22, 1, 0.36, 1));
   backdrop-filter: none;
   -webkit-backdrop-filter: none;
 }
@@ -30,16 +30,16 @@
   opacity: 1;
 }
 
-/* 2. 形态 1：居中对话框 (Center Dialog - 整体视觉中心正居中于屏幕 50%) */
+/* 2. 形态 1：居中对话框 (1:1 复刻微信原生/朵朵弹窗比例、字号与十字分割线白底通栏按钮) */
 .custom-dialog-container {
   position: absolute;
   top: var(--ui-dialog-center-top, 50%);
   left: 50%;
   transform: translate(-50%, -50%) scale(0.92);
-  width: 600rpx;
-  max-width: 86vw;
+  width: var(--ui-dialog-width, 640rpx);
+  max-width: 400px;
   opacity: 0;
-  transition: transform var(--ui-popup-duration, 240ms) var(--ui-popup-ease, ease-out), opacity var(--ui-popup-duration, 240ms) var(--ui-popup-ease, ease-out);
+  transition: transform var(--ui-popup-duration, 280ms) var(--ui-popup-ease, cubic-bezier(0.22, 1, 0.36, 1)), opacity var(--ui-popup-duration, 280ms) var(--ui-popup-ease, cubic-bezier(0.22, 1, 0.36, 1));
   will-change: transform, opacity;
   box-sizing: border-box;
 }
@@ -50,29 +50,30 @@
 }
 
 .custom-dialog-card {
-  background-color: #ffffff;
-  border-radius: 28rpx;
-  max-height: var(--ui-dialog-max-height, 80vh);
+  background-color: var(--ui-bg-card, #ffffff);
+  border-radius: var(--ui-radius-lg, 24rpx);
+  max-height: var(--ui-dialog-max-height, 78vh);
   overflow: hidden;
-  box-shadow: 0 16rpx 48rpx rgba(0, 0, 0, 0.16);
+  box-shadow: 0 16rpx 48rpx rgba(0, 0, 0, 0.14);
   display: flex;
   flex-direction: column;
 }
 
 .custom-dialog-header {
-  padding: 44rpx 40rpx 16rpx 40rpx;
+  padding: 56rpx 48rpx 20rpx 48rpx;
   text-align: center;
+  flex-shrink: 0;
 }
 
 .custom-dialog-title {
   font-size: 34rpx;
-  font-weight: 600;
-  color: #111827;
+  font-weight: 700;
+  color: var(--ui-text-title, #222222);
   line-height: 48rpx;
 }
 
 .custom-dialog-body {
-  padding: 16rpx 44rpx 36rpx 44rpx;
+  padding: 8rpx 48rpx 52rpx 48rpx;
   text-align: center;
   overflow-y: auto;
   flex: 1;
@@ -80,9 +81,9 @@
 }
 
 .custom-dialog-content {
-  font-size: 28rpx;
-  line-height: 44rpx;
-  color: #4b5563;
+  font-size: 30rpx;
+  line-height: 46rpx;
+  color: var(--ui-text-secondary, #777777);
   white-space: pre-line;
 }
 
@@ -124,49 +125,53 @@
 
 .custom-dialog-footer {
   display: flex;
-  border-top: 1rpx solid #e5e7eb;
+  align-items: stretch;
+  border-top: 1rpx solid var(--ui-border, #eeeeee);
   flex-shrink: 0;
 }
 
 .custom-dialog-btn {
   flex: 1;
-  height: 80rpx;
+  height: var(--ui-dialog-btn-height, 112rpx);
   line-height: 1;
-  display: flex;
+  border-radius: 0;
+  background-color: transparent !important;
+  display: inline-flex;
   align-items: center;
   justify-content: center;
   text-align: center;
-  font-size: 28rpx;
-  font-weight: 500;
-  transition: background-color 0.15s;
+  font-size: 34rpx;
+  font-weight: 600;
+  box-sizing: border-box;
+  white-space: nowrap;
+  transition: background-color 0.15s ease;
 }
 
 .custom-dialog-btn.cancel-btn {
-  color: #6b7280;
-  border-right: 1rpx solid #e5e7eb;
+  color: var(--ui-text-title, #222222);
+  border-right: 1rpx solid var(--ui-border, #eeeeee);
 }
 
 .custom-dialog-btn.confirm-btn {
-  color: var(--color-primary, #384f8f);
-  font-weight: 600;
+  color: #576B95;
 }
 
 .custom-dialog-btn.danger-btn {
-  color: #ef4444 !important;
+  color: var(--ui-danger, #dd4f4f) !important;
 }
 
 .custom-btn-hover {
-  background-color: rgba(0, 0, 0, 0.05);
+  background-color: rgba(0, 0, 0, 0.05) !important;
 }
 
-/* 3. 形态 2：底部操作菜单 (ActionSheet) */
+/* 3. 形态 2：底部操作菜单 (ActionSheet - 200ms 轻快上滑 + 严格随选项自适应高度) */
 .custom-actionsheet-container {
   position: absolute;
   left: 0;
   right: 0;
   bottom: 0;
   transform: translateY(100%);
-  transition: transform var(--ui-popup-duration, 240ms) var(--ui-popup-ease, ease-out);
+  transition: transform var(--ui-sheet-fast-duration, 200ms) var(--ui-popup-ease, cubic-bezier(0.22, 1, 0.36, 1));
   will-change: transform;
   box-sizing: border-box;
 }
@@ -176,9 +181,9 @@
 }
 
 .custom-actionsheet-panel {
-  background-color: #ffffff;
-  border-top-left-radius: 36rpx;
-  border-top-right-radius: 36rpx;
+  background-color: var(--ui-bg-card, #ffffff);
+  border-top-left-radius: var(--ui-radius-xl, 32rpx);
+  border-top-right-radius: var(--ui-radius-xl, 32rpx);
   overflow: hidden;
   box-shadow: 0 -8rpx 32rpx rgba(0, 0, 0, 0.08);
 }
@@ -186,20 +191,20 @@
 .sheet-drag-handle {
   width: 64rpx;
   height: 8rpx;
-  background-color: #e5e7eb;
-  border-radius: 4rpx;
+  background-color: var(--ui-border-dark, #dddddd);
+  border-radius: var(--ui-radius-pill, 999rpx);
   margin: 16rpx auto 4rpx auto;
 }
 
 .custom-actionsheet-header {
   padding: 24rpx 32rpx 16rpx 32rpx;
   text-align: center;
-  border-bottom: 1rpx solid #f3f4f6;
+  border-bottom: 1rpx solid var(--ui-border, #eeeeee);
 }
 
 .custom-actionsheet-title {
-  font-size: 26rpx;
-  color: #6b7280;
+  font-size: var(--ui-font-sm, 24rpx);
+  color: var(--ui-text-secondary, #777777);
 }
 
 .custom-actionsheet-menu {
@@ -208,62 +213,62 @@
 }
 
 .custom-actionsheet-item {
-  height: 104rpx;
+  height: 96rpx;
   display: flex;
   flex-direction: column;
   justify-content: center;
   align-items: center;
-  border-bottom: 1rpx solid #f3f4f6;
-  transition: background-color 0.15s;
+  border-bottom: 1rpx solid var(--ui-border, #eeeeee);
+  transition: background-color 0.15s ease;
 }
 
 .custom-actionsheet-text {
-  font-size: 32rpx;
-  color: #1f2937;
+  font-size: var(--ui-font-md, 32rpx);
+  color: var(--ui-text-main, #333333);
   font-weight: 500;
 }
 
 .custom-actionsheet-subtext {
-  font-size: 22rpx;
-  color: #9ca3af;
+  font-size: var(--ui-font-xs, 20rpx);
+  color: var(--ui-text-muted, #999999);
   margin-top: 4rpx;
 }
 
 .custom-actionsheet-item.danger-item .custom-actionsheet-text {
-  color: #ff4d4f !important;
+  color: var(--ui-danger, #dd4f4f) !important;
 }
 
 .custom-actionsheet-divider {
-  height: 16rpx;
-  background-color: #f3f4f6;
+  height: var(--ui-space-sm, 16rpx);
+  background-color: var(--ui-bg-page-soft, #f6f7fb);
 }
 
 .custom-actionsheet-cancel {
-  height: 104rpx;
+  height: 96rpx;
   display: flex;
   align-items: center;
   justify-content: center;
-  transition: background-color 0.15s;
+  transition: background-color 0.15s ease;
 }
 
 .custom-actionsheet-cancel-text {
-  font-size: 32rpx;
+  font-size: var(--ui-font-md, 32rpx);
   font-weight: 500;
-  color: #4b5563;
+  color: var(--ui-text-secondary, #777777);
 }
 
 .sheet-item-hover {
   background-color: rgba(0, 0, 0, 0.03);
 }
 
-/* 4. 形态 3：半屏内容抽屉 (Half-Screen Drawer) */
+/* 4. 形态 3：半屏内容抽屉 (Half-Screen Drawer - 三段式控高 + 280ms 平滑上滑) */
 .custom-drawer-container {
   position: absolute;
   left: 0;
   right: 0;
   bottom: 0;
   transform: translateY(100%);
-  transition: transform var(--ui-popup-duration, 240ms) var(--ui-popup-ease, ease-out);
+  transition: transform var(--ui-popup-duration, 280ms) var(--ui-popup-ease, cubic-bezier(0.22, 1, 0.36, 1));
   will-change: transform;
 }
 
@@ -272,11 +277,10 @@
 }
 
 .custom-drawer-panel {
-  background-color: #ffffff;
-  border-top-left-radius: 36rpx;
-  border-top-right-radius: 36rpx;
-  max-height: 80vh;
-  min-height: 380rpx;
+  background-color: var(--ui-bg-card, #ffffff);
+  border-top-left-radius: var(--ui-radius-xl, 32rpx);
+  border-top-right-radius: var(--ui-radius-xl, 32rpx);
+  max-height: var(--ui-sheet-max-height, 80vh);
   display: flex;
   flex-direction: column;
   overflow: hidden;
@@ -289,25 +293,28 @@
   display: flex;
   align-items: center;
   justify-content: space-between;
-  border-bottom: 1rpx solid #f3f4f6;
+  border-bottom: 1rpx solid var(--ui-border, #eeeeee);
+  flex-shrink: 0;
 }
 
 .custom-drawer-title {
-  font-size: 32rpx;
+  font-size: var(--ui-font-md, 32rpx);
   font-weight: 600;
-  color: #111827;
+  color: var(--ui-text-title, #222222);
 }
 
 .custom-drawer-close {
-  font-size: 36rpx;
-  color: #9ca3af;
-  padding: 10rpx;
+  font-size: var(--ui-font-lg, 36rpx);
+  color: var(--ui-text-muted, #999999);
+  padding: 8rpx;
 }
 
 .custom-drawer-body {
   flex: 1;
+  max-height: var(--ui-sheet-body-max-height, 62vh);
   padding: 24rpx 32rpx;
   box-sizing: border-box;
+  min-height: 0;
 }
 
 .custom-drawer-content {
@@ -356,26 +363,33 @@
   padding: 20rpx 32rpx;
   display: flex;
   gap: 20rpx;
-  border-top: 1rpx solid #f3f4f6;
+  border-top: 1rpx solid var(--ui-border, #eeeeee);
+  flex-shrink: 0;
 }
 
 .custom-drawer-btn {
   flex: 1;
   height: var(--ui-btn-height-md, 80rpx);
-  line-height: var(--ui-btn-height-md, 80rpx);
+  line-height: 1;
   border-radius: var(--ui-btn-radius-md, 16rpx);
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
   text-align: center;
-  font-size: 28rpx;
+  font-size: var(--ui-font-base, 28rpx);
   font-weight: 500;
+  box-sizing: border-box;
+  white-space: nowrap;
 }
 
 .custom-drawer-btn.cancel-btn {
-  background-color: #f3f4f6;
-  color: #4b5563;
+  background-color: var(--ui-bg-input, #f5f6fa);
+  color: var(--ui-text-secondary, #777777);
 }
 
 .custom-drawer-btn.confirm-btn {
-  color: #ffffff;
+  background-color: var(--ui-primary, #384f8f);
+  color: var(--ui-text-inverse, #ffffff);
 }
 
 .safe-area-bottom {

@@ -6,11 +6,12 @@ const path = require('node:path')
 const rootDir = path.resolve(__dirname, '..')
 
 test('统一头像与动图选择上传工具 (avatar-uploader) 全链路验证', async (t) => {
-  await t.test('1. avatar-uploader.js 封装完善，严格采用 original 并保护扩展名与体积限制', () => {
+  await t.test('1. avatar-uploader.js 封装完善，禁用原图并具备静图压缩、扩展名保护与 512KB GIF 限制', () => {
     const code = fs.readFileSync(path.join(rootDir, 'miniprogram/utils/avatar-uploader.js'), 'utf8')
     assert.ok(code.includes('chooseAndUploadAvatar'), '必须导出 chooseAndUploadAvatar 函数')
-    assert.ok(code.includes("sizeType: ['original']"), '必须显式使用 original 保护动图帧')
-    assert.ok(code.includes('maxSize'), '必须支持 maxSize 配置')
+    assert.ok(code.includes("sizeType: ['original']"), '必须使用单选项 original 保住 GIF 动图帧且隐藏原图勾选框')
+    assert.ok(code.includes('compressImage'), '静态头像必须经 wx.compressImage 压缩')
+    assert.ok(code.includes('maxGifSize'), '必须支持 GIF 512KB 体积限制')
     assert.ok(code.includes('dotIdx'), '必须动态解析真实扩展名')
   })
 
@@ -32,7 +33,7 @@ test('统一头像与动图选择上传工具 (avatar-uploader) 全链路验证'
         success({
           tempFiles: [{
             tempFilePath: 'wxfile://my_cool_avatar.GIF',
-            size: 1024 * 1024 * 2 // 2MB
+            size: 1024 * 300 // 300KB <= 512KB
           }]
         })
       },
@@ -88,10 +89,10 @@ test('统一头像与动图选择上传工具 (avatar-uploader) 全链路验证'
         await chooseAndUploadAvatar()
       },
       /FILE_TOO_LARGE/,
-      '超过 8MB 必须抛出异常拦截'
+      'GIF 超过 512KB 必须抛出异常拦截'
     )
 
-    assert.equal(toastShown, '动图或图片大小不能超过8MB')
+    assert.equal(toastShown, '动图头像不能超过512KB')
   })
 
   await t.test('5. 用户取消选图时安全返回 null 不抛异常阻断流程', async () => {

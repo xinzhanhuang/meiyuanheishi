@@ -38,12 +38,18 @@ Component({
         highlightKeyword: {
             type: String,
             value: ''
+        },
+        schoolTagMode: {
+            type: String,
+            value: 'author'
         }
     },
 
     data: {
         authorSchoolVisible: false,
         authorSchoolLabel: '',
+        postSchoolLabel: '',
+        commentSchools: [],
         likeAnim: false,
         isExpanded: false,
         isLongText: false,
@@ -61,6 +67,9 @@ Component({
             var item = this.data.item
             var nr = (item && item.ss_xx && item.ss_xx.nr) || (item && item.content) || ''
             this.updateContentSegments(nr, kw)
+        },
+        schoolTagMode: function () {
+            this.updateAuthorSchool(this.data.item)
         }
     },
 
@@ -106,19 +115,49 @@ Component({
             })
         },
         updateAuthorSchool: function (item) {
-            var authorSchoolId = utils.getAuthorSchoolId(item)
-            if (!authorSchoolId) {
-                this.setData({ authorSchoolVisible: false, authorSchoolLabel: '' })
-                return
-            }
             var app = typeof getApp === 'function' ? getApp() : null
             var currentBrowsingSchoolId = (app && typeof app.getCurrentSchoolId === 'function' && app.getCurrentSchoolId()) || ''
-            var isSameSchool = Boolean(currentBrowsingSchoolId && authorSchoolId === currentBrowsingSchoolId)
-            var visible = !isSameSchool
-            var label = visible ? utils.getSchoolLabel(authorSchoolId) : ''
+            var postSchoolId = String((item && (item.schoolId || (item.ss_xx && item.ss_xx.schoolId))) || '').trim()
+            var visible = false
+            var label = ''
+            var postSchoolLabel = ''
+
+            if (this.data.schoolTagMode === 'postSchool') {
+                // 个人主页等混合多校场景：昵称旁不再重复贴作者学校，改为在时间行展示每条帖子发布的目标学校
+                if (postSchoolId) {
+                    var schools = (app && typeof app.getSchools === 'function' && app.getSchools()) || null
+                    var schoolObj = schools && schools[postSchoolId]
+                    postSchoolLabel = (schoolObj && (schoolObj.name || schoolObj.shortName))
+                        || (item && (item.schoolName || (item.ss_xx && item.ss_xx.schoolName)))
+                        || utils.getSchoolLabel(postSchoolId)
+                }
+            } else {
+                var authorSchoolId = utils.getAuthorSchoolId(item)
+                if (authorSchoolId) {
+                    var isSameSchool = Boolean(currentBrowsingSchoolId && authorSchoolId === currentBrowsingSchoolId)
+                    visible = !isSameSchool
+                    label = visible ? utils.getSchoolLabel(authorSchoolId) : ''
+                }
+            }
+
+            // 同步计算首页预览评论（最多 3 条）的外校来源标签，与帖子详情页保持一致
+            var effectivePostSchoolId = postSchoolId || currentBrowsingSchoolId
+            var rawComments = (item && item.ss_xx && Array.isArray(item.ss_xx.huifunr)) ? item.ss_xx.huifunr.slice(0, 3) : []
+            var commentSchools = rawComments.map(function (c) {
+                var isDeleted = Boolean(c && (c.isPlaceholder || c.status === 'deleted_by_user'))
+                var cSchoolId = String((c && c.authorSchoolId) || '').trim()
+                var cVisible = !isDeleted && Boolean(cSchoolId && effectivePostSchoolId && cSchoolId !== effectivePostSchoolId)
+                return {
+                    visible: cVisible,
+                    label: cVisible ? ((c && c.authorSchoolLabel) || utils.getSchoolLabel(cSchoolId)) : ''
+                }
+            })
+
             this.setData({
                 authorSchoolVisible: visible,
-                authorSchoolLabel: label
+                authorSchoolLabel: label,
+                postSchoolLabel: postSchoolLabel,
+                commentSchools: commentSchools
             })
         },
         // Handle tap on the whole item

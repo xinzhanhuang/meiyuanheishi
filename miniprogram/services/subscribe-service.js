@@ -5,10 +5,11 @@ const SUBSCRIBE_ORDER = 'L9TfKlfq883sHctGGwwPo_XkCxpClCkV192Wc6_bEZ8'
 const SUBSCRIBE_PAO_ORDER = SUBSCRIBE_ORDER
 const SUBSCRIBE_MESSAGE = 'x618qUyiHurNjtnixS2OqLT_pIt1a5pq_R-Hkc9lKZ4'
 const SUBSCRIBE_CHECK = 'bPS1fnwzH5YsUQ8mYF_SELy7f15mFwNQXvJ62V2EFBw'
+const SUBSCRIBE_SCHOOL_OPEN = 'ebUHCFuOGkhmbttvJh65_tnczgOBli5UvSyns00tX_I'
 
 const DEFAULT_MODAL_CONFIG = {
   title: '内容发布中',
-  content: '检测到你未开启消息订阅，导致消息回复无法及时获取，可能错过相关信息，请前往“订阅消息”允许所有模板接受',
+  content: '未开启消息订阅，无法及时获取回复，前往“订阅消息”允许所有模板接受',
   cancelText: '放弃提醒',
   confirmText: '开启通知'
 }
@@ -135,26 +136,52 @@ function promiseRequestSubscribe(tmplIds, subscribeBack, modalOptions = {}, page
   let timer = 0
   const modalConfig = Object.assign({}, DEFAULT_MODAL_CONFIG, modalOptions || {})
 
-  // 对应朵朵原版 u(callback)：强引导拦截弹窗
+  // 强引导拦截弹窗：点“放弃提醒”继续提交；点“开启通知”等 openSetting 返回后交还控制权给调用方，避免后台偷发
   const showGuideModal = (done) => {
     if (modalConfig.disable) {
-      if (typeof done === 'function') done()
+      if (typeof done === 'function') done({ openedSetting: false, enabled: false })
       return
     }
     if (typeof wx !== 'undefined' && typeof wx.showModal === 'function') {
+      try { if (typeof wx.hideLoading === 'function') wx.hideLoading() } catch (_) {}
       wx.showModal(Object.assign({}, modalConfig, {
         success(res) {
           if (res && res.confirm && typeof wx.openSetting === 'function') {
-            wx.openSetting({ withSubscriptions: true })
+            wx.openSetting({
+              withSubscriptions: true,
+              complete(settingRes) {
+                let enabled = false
+                try {
+                  const subSetting = settingRes && settingRes.subscriptionsSetting
+                  if (subSetting && typeof subSetting === 'object') {
+                    const normalized = Object.assign({}, subSetting, {
+                      itemSettings: subSetting.itemSettings || {}
+                    })
+                    if (normalized.mainSwitch === undefined) normalized.mainSwitch = true
+                    if (typeof wx.setStorageSync === 'function') {
+                      try { wx.setStorageSync('subscriptionsSetting', normalized) } catch (_) {}
+                    }
+                    const items = normalized.itemSettings || {}
+                    enabled = Boolean(normalized.mainSwitch) && !list.some(id => items[id] === 'reject')
+                  } else {
+                    refreshSubscriptionsSetting()
+                  }
+                } catch (_) {
+                  refreshSubscriptionsSetting()
+                }
+                if (typeof done === 'function') done({ openedSetting: true, enabled })
+              }
+            })
+            return
           }
-          if (typeof done === 'function') done()
+          if (typeof done === 'function') done({ openedSetting: false, enabled: false })
         },
         fail() {
-          if (typeof done === 'function') done()
+          if (typeof done === 'function') done({ openedSetting: false, enabled: false })
         }
       }))
     } else {
-      if (typeof done === 'function') done()
+      if (typeof done === 'function') done({ openedSetting: false, enabled: false })
     }
   }
 
@@ -164,8 +191,8 @@ function promiseRequestSubscribe(tmplIds, subscribeBack, modalOptions = {}, page
 
       // 1. 总开关关闭拦截（mainSwitch === false）
       if (!setting.mainSwitch) {
-        showGuideModal(() => {
-          resolve({ stop: true, error: 'mainSwitch is off' })
+        showGuideModal((guideRes) => {
+          resolve(Object.assign({ stop: true, error: 'mainSwitch is off' }, guideRes || {}))
         })
         return
       }
@@ -202,14 +229,17 @@ function promiseRequestSubscribe(tmplIds, subscribeBack, modalOptions = {}, page
         tmplIds: list,
         success(res) {
           clearTimeout(timer)
-          syncUserSubscribeQuota(res, pageCtx)
 
-          const finish = () => {
+          const finish = (guideRes) => {
             if (subscribeBack && typeof subscribeBack.hide === 'function') {
               subscribeBack.hide()
             }
-            refreshSubscriptionsSetting()
-            resolve(res)
+            const payload = guideRes ? Object.assign({}, res, guideRes) : res
+            resolve(payload)
+            syncUserSubscribeQuota(res, pageCtx)
+            if (!guideRes || !guideRes.openedSetting) {
+              refreshSubscriptionsSetting()
+            }
           }
 
           // 若任一模板被用户拒绝（reject），弹出强引导 Modal
@@ -246,6 +276,7 @@ module.exports = {
   SUBSCRIBE_PAO_ORDER,
   SUBSCRIBE_MESSAGE,
   SUBSCRIBE_CHECK,
+  SUBSCRIBE_SCHOOL_OPEN,
   DEFAULT_MODAL_CONFIG,
   refreshSubscriptionsSetting,
   getSubscriptionsSetting,

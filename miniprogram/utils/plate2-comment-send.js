@@ -79,17 +79,73 @@ async function fasong(deps) {
         return;
       }
 
-      // 对标朵朵原版：发送评论/回复时先完成 SUBSCRIBE_MESSAGE 订阅，再弹出 loading 提交
+      const that = this;
+
+      // 提前弹出 loading，并立即与订阅弹窗并行启动合规审核（复用 60s 内同内容已通过的审核缓存）
+      if (typeof wx !== 'undefined' && typeof wx.showLoading === 'function') {
+        wx.showLoading({ title: '正在排队', mask: true });
+      }
+      const reviewKey = text + '|' + imgs.join(',');
+      const cachedReview = this._lastCommentReviewCache;
+      const hitReviewCache = Boolean(
+        cachedReview &&
+        cachedReview.key === reviewKey &&
+        cachedReview.passed === true &&
+        Date.now() < cachedReview.expiresAt
+      );
+      let reviewSettled = hitReviewCache;
+      const reviewAllPromise = hitReviewCache
+        ? Promise.resolve([true, true])
+        : Promise.all([
+            text.length > 0 ? that.checkStr(text) : Promise.resolve(true),
+            imgs.length > 0
+              ? (imgs[0].substring(imgs[0].lastIndexOf(".") + 1).toLowerCase() === 'gif' ? that.GIFimgcheck() : that.imgcheck())
+              : Promise.resolve(true)
+          ]).then(res => {
+            reviewSettled = true;
+            if (res[0] && res[1]) {
+              that._lastCommentReviewCache = {
+                key: reviewKey,
+                passed: true,
+                expiresAt: Date.now() + 60 * 1000
+              };
+            }
+            return res;
+          });
+
+      // 对标朵朵原版：发送评论/回复时先完成 SUBSCRIBE_MESSAGE 订阅
       const subscribeBack = (typeof this.selectComponent === 'function')
         ? this.selectComponent('#subscribe_back')
         : null;
-      await subscribeService.promiseRequestSubscribe([subscribeService.SUBSCRIBE_MESSAGE], subscribeBack, {}, this);
+      const subRes = await subscribeService.promiseRequestSubscribe([subscribeService.SUBSCRIBE_MESSAGE], subscribeBack, {}, this);
 
-      if (typeof wx !== 'undefined' && typeof wx.showLoading === 'function') {
-        wx.showLoading({ title: '正在审核', mask: true });
+      // 若用户点击“开启通知”跳去系统设置页，返回后暂停发送并恢复输入框内容，等待用户再次点击发送（下次直接复用上述并行审核缓存）
+      if (subRes && subRes.openedSetting) {
+        try { if (typeof wx !== 'undefined' && typeof wx.hideLoading === 'function') wx.hideLoading(); } catch (_) {}
+        if (this._clearWbnrTimer) { clearTimeout(this._clearWbnrTimer); this._clearWbnrTimer = null; }
+        if (this._clearWbnrLockTimer) { clearTimeout(this._clearWbnrLockTimer); this._clearWbnrLockTimer = null; }
+        this._isClearingWbnr = false;
+        this.setData({
+          wbnr: text,
+          imgs: [...imgs],
+          tp: [...imgs],
+          currentCursor: text.length,
+          keyboardHeight: 0,
+          showEmojiPanel: false,
+          isInputExpanded: false,
+          showKeyboardMask: false,
+          focus: false
+        });
+        if (subRes.enabled && typeof wx !== 'undefined' && typeof wx.showToast === 'function') {
+          wx.showToast({ title: '通知已开启，请再次点击发送', icon: 'none', duration: 2000 });
+        }
+        return;
       }
 
-      const that = this;
+      // 若订阅返回时审核尚未结束，再切为“正在审核”loading；若已结束则 0ms 直接继续
+      if (!reviewSettled && typeof wx !== 'undefined' && typeof wx.showLoading === 'function') {
+        wx.showLoading({ title: '正在审核', mask: true });
+      }
       const postObj = this.data.ss_xx || {};
       const postDetail = (postObj && postObj.ss_xx) || {};
       const postIsMask = Boolean(postObj.isMask || postDetail.isMask);
@@ -211,81 +267,36 @@ async function fasong(deps) {
       let targetPinned = false;
       let targetParentIdx = replyingParentIndex;
 
-      // 阶段一：同步合规审查（文本敏感词与图片检测）
-      const textCheckPromise = text.length > 0 ? that.checkStr(text) : Promise.resolve(true);
-      let imgCheckPromise = Promise.resolve(true);
-      if (imgs.length > 0) {
-        const index = imgs[0].lastIndexOf(".");
-        const ext = imgs[0].substring(index + 1).toLowerCase();
-        const isGif = (ext === 'gif');
-        imgCheckPromise = isGif ? that.GIFimgcheck() : that.imgcheck();
-      }
-
-      const [checkOk, imgOk] = await Promise.all([textCheckPromise, imgCheckPromise]);
-      if (!checkOk || !imgOk) {
-        try { if (typeof wx !== 'undefined' && typeof wx.hideLoading === 'function') wx.hideLoading(); } catch (_) {}
-        const failReason = !checkOk ? '含有违法违规或敏感内容' : '图片检测未通过';
-        that._handleOptimisticCommentFailure(pendingCommentId, isReply, targetPinned, targetParentIdx, text, imgs, failReason, replyContextSnapshot);
-        return;
-      }
-
-      // 阶段二：上传图片（如有）
-      let fileID = [];
-      if (rawUploadImgs.length > 0) {
-        if (typeof wx !== 'undefined' && typeof wx.showLoading === 'function') {
-          wx.showLoading({ title: '正在上传图片...', mask: true });
-        }
-        const uploadTime = Date.now();
-        const uploadPromises = rawUploadImgs.map((filePath, i) => {
-          return new Promise((resolve, reject) => {
-            let ext = filePath.substring(filePath.lastIndexOf(".") + 1).toLowerCase();
-            if (!ext || ext.length > 4) ext = "jpg";
-            const cloudPath = "ss_img1/" + (app.userInfo && app.userInfo._id || 'user') + "-" + uploadTime + "-" + i.toString() + "." + ext;
-            wx.cloud.uploadFile({
-              cloudPath: cloudPath,
-              filePath: filePath,
-              success: res => resolve(res.fileID),
-              fail: err => reject(err)
-            });
-          });
-        });
-        try {
-          fileID = await Promise.all(uploadPromises);
-          pinglunnr.tp = fileID;
-        } catch (upErr) {
-          try { if (typeof wx !== 'undefined' && typeof wx.hideLoading === 'function') wx.hideLoading(); } catch (_) {}
-          if (this._clearWbnrTimer) { clearTimeout(this._clearWbnrTimer); this._clearWbnrTimer = null; }
-          if (this._clearWbnrLockTimer) { clearTimeout(this._clearWbnrLockTimer); this._clearWbnrLockTimer = null; }
-          this._isClearingWbnr = false;
-          this.setData({ wbnr: text, imgs: [...imgs], currentCursor: text.length, isInputExpanded: true, showKeyboardMask: true, focus: true });
-          wx.showToast({ title: '图片上传失败，请重试', icon: 'none' });
-          return;
-        }
-      }
-
-      // 阶段三：云函数安全入库
-      if (typeof wx !== 'undefined' && typeof wx.showLoading === 'function') {
-        wx.showLoading({ title: '发布中..', mask: true });
-      }
-      const publishResult = await that.fbpl(pinglunnr, pd);
+      // 阶段一：等待已并行启动的合规审查结果
+      const [checkOk, imgOk] = await reviewAllPromise;
       try { if (typeof wx !== 'undefined' && typeof wx.hideLoading === 'function') wx.hideLoading(); } catch (_) {}
-      if (!publishResult) {
+      if (!checkOk || !imgOk) {
         if (this._clearWbnrTimer) { clearTimeout(this._clearWbnrTimer); this._clearWbnrTimer = null; }
         if (this._clearWbnrLockTimer) { clearTimeout(this._clearWbnrLockTimer); this._clearWbnrLockTimer = null; }
         this._isClearingWbnr = false;
-        this.setData({ wbnr: text, imgs: [...imgs], currentCursor: text.length, isInputExpanded: true, showKeyboardMask: true, focus: true });
+        const failReason = !checkOk ? '含有违法违规或敏感内容' : '图片检测未通过';
+        this.setData({
+          wbnr: text,
+          imgs: [...imgs],
+          tp: [...imgs],
+          currentCursor: text.length,
+          isInputExpanded: true,
+          showKeyboardMask: true,
+          focus: true
+        });
+        wx.showToast({ title: `内容${failReason}，已保留草稿`, icon: 'none', duration: 2600 });
         return;
       }
 
-      // 阶段四：入库成功，将已确认真实数据更新上屏并清空输入框
-      const finalCommentId = (publishResult && (publishResult.commentId || (publishResult.comment && publishResult.comment.commentId) || publishResult._id)) || pendingCommentId;
+      // 阶段二：合规通过立即乐观上屏（0ms 体感瞬发），后台静默传图与入库
       const optimisticRaw = {
-        commentId: finalCommentId,
-        _id: finalCommentId,
+        commentId: pendingCommentId,
+        _id: pendingCommentId,
+        pinglunID: pendingCommentId,
         postId: this.data.id,
         level: isReply ? 2 : 1,
         content: text,
-        images: pinglunnr.tp || imgs,
+        images: imgs,
         authorSnapshot: {
           nickname: commentName,
           avatar: commentPhoto,
@@ -383,23 +394,55 @@ async function fasong(deps) {
         this._isClearingWbnr = false;
       }, 1000);
 
-      that._handleOptimisticCommentSuccess(pendingCommentId, publishResult, isReply, targetPinned, targetParentIdx);
-
-      // 若该帖包含进行中的评论抽奖，留评成功后自动尝试入池
-      try {
-        const lotteryComp = that.selectComponent && that.selectComponent('#lottery-box');
-        if (lotteryComp && typeof lotteryComp.autoJoinAfterComment === 'function') {
-          lotteryComp.autoJoinAfterComment();
-        }
-      } catch (_) {}
-
       if (typeof wx !== 'undefined' && typeof wx.showToast === 'function') {
         wx.showToast({
           title: isReply ? '回复成功' : '评论成功',
           icon: 'success',
-          duration: 1200
+          duration: 1000
         });
       }
+
+      // 阶段三：后台静默上传图片（如有）并调云函数入库；失败自动撤回乐观评论并恢复草稿
+      (async () => {
+        try {
+          if (rawUploadImgs.length > 0) {
+            const uploadTime = Date.now();
+            const uploadPromises = rawUploadImgs.map((filePath, i) => {
+              return new Promise((resolve, reject) => {
+                let ext = filePath.substring(filePath.lastIndexOf(".") + 1).toLowerCase();
+                if (!ext || ext.length > 4) ext = "jpg";
+                const cloudPath = "ss_img1/" + (app.userInfo && app.userInfo._id || 'user') + "-" + uploadTime + "-" + i.toString() + "." + ext;
+                wx.cloud.uploadFile({
+                  cloudPath: cloudPath,
+                  filePath: filePath,
+                  success: res => resolve(res.fileID),
+                  fail: err => reject(err)
+                });
+              });
+            });
+            pinglunnr.tp = await Promise.all(uploadPromises);
+          }
+
+          const publishResult = await that.fbpl(pinglunnr, pd);
+          if (!publishResult) {
+            that._handleOptimisticCommentFailure(pendingCommentId, isReply, targetPinned, targetParentIdx, text, imgs, '发送失败', replyContextSnapshot);
+            return;
+          }
+
+          that._handleOptimisticCommentSuccess(pendingCommentId, publishResult, isReply, targetPinned, targetParentIdx);
+
+          // 若该帖包含进行中的评论抽奖，留评成功后自动尝试入池
+          try {
+            const lotteryComp = that.selectComponent && that.selectComponent('#lottery-box');
+            if (lotteryComp && typeof lotteryComp.autoJoinAfterComment === 'function') {
+              lotteryComp.autoJoinAfterComment();
+            }
+          } catch (_) {}
+        } catch (bgErr) {
+          console.error('后台评论入库异常，已自动撤回:', bgErr);
+          that._handleOptimisticCommentFailure(pendingCommentId, isReply, targetPinned, targetParentIdx, text, imgs, '发送失败', replyContextSnapshot);
+        }
+      })();
 
     } finally {
       this._fasongSubmitting = false;

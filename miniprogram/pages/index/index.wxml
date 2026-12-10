@@ -5,7 +5,7 @@
 <words-splash show="{{showWordSplash}}" loadingPaused="{{splashLoadingPaused}}" schoolTitle="{{currentSchoolFullName}}" bind:retry="onSplashRetry" bind:dismiss="onWordSplashDismiss" />
 
 <!-- 发布进度：位于院校/搜索导航下方，不遮挡胶囊和院校切换。 -->
-<view wx:if="{{publishBanner.visible}}" class="publish-progress-card" style="top:{{navHeight+5}}px;">
+<view wx:if="{{publishBanner.visible}}" class="publish-progress-card" style="top:{{navHeight}}px;">
   <image class="publish-progress-thumb" src="{{publishBanner.thumbnail}}" mode="aspectFill" />
   <view class="publish-progress-copy">
     <text class="publish-progress-message">{{publishBanner.message}}</text>
@@ -21,7 +21,7 @@
 
   <view class="add-btn-container">
     <movable-area class="movable-area" style="height:{{movehight}}px;">
-      <movable-view class="moveview movable-view" style="height:{{showSearchFab?220:'100'}}rpx;" direction="all" x="{{fabX}}" y="{{movehight2-80}}" hidden="{{istrue || !fabReady}}">
+      <movable-view wx:if="{{fabReady}}" class="moveview movable-view" style="height:{{showSearchFab?220:'100'}}rpx;" direction="all" x="{{fabX}}" y="{{movehight2-80}}" hidden="{{istrue}}">
         <image src="/images/add.png" bindtap="add" class="goTop" mode="widthFix"></image>
         <image src="/images/search_fab.png" bindtap="zhankaisearch" class="goTop" mode="widthFix" hidden="{{!showSearchFab}}"></image>
       </movable-view>
@@ -126,7 +126,31 @@
       </view>
     </view>
 
-
+    <!-- 校园首页轮播图（由 schools.homeBanners 驱动，高度 200rpx，无图时自动隐藏） -->
+    <view class="school-home-banner-wrap" hidden="{{search}}" wx:if="{{schoolHomeBanners && schoolHomeBanners.length > 0}}">
+      <swiper
+        class="school-home-banner-swiper"
+        autoplay="{{schoolHomeBanners.length > 1}}"
+        circular="{{schoolHomeBanners.length > 1}}"
+        indicator-dots="{{schoolHomeBanners.length > 1}}"
+        indicator-color="rgba(255, 255, 255, 0.55)"
+        indicator-active-color="#ffffff"
+        interval="4000"
+        duration="500"
+      >
+        <block wx:for="{{schoolHomeBanners}}" wx:key="index">
+          <swiper-item>
+            <image
+              class="school-home-banner-img"
+              src="{{item.image}}"
+              mode="aspectFill"
+              bindtap="onTapSchoolBanner"
+              data-index="{{index}}"
+            />
+          </swiper-item>
+        </block>
+      </swiper>
+    </view>
 
     <!-- 热门分类 -->
     <view class="choosetitle-container" wx:if="{{choosetitle && choosetitle.length > 0}}">

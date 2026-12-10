@@ -1,4 +1,5 @@
 const { callCloudFunction } = require('../utils/cloud-call')
+const utils = require('../utils/util')
 
 function missingSchool() {
   const error = new Error('请先选择学校')
@@ -224,6 +225,17 @@ function adaptReplyToViewModel(r, rootComment, postContext) {
   }
 
   const finalReplyContent = isDeleted ? getDeletedPlaceholder(r) : ''
+  const postSchoolId = (postContext && postContext.schoolId) || ''
+  const authorSchoolId = (r.authorSchoolId || '').trim()
+  const authorSchoolVisible = isDeleted ? false : (
+    r.authorSchoolVisible !== undefined
+      ? Boolean(r.authorSchoolVisible)
+      : Boolean(authorSchoolId && postSchoolId && authorSchoolId !== postSchoolId)
+  )
+  const resolvedSchoolLabel = authorSchoolId && typeof utils.getSchoolLabel === 'function'
+    ? utils.getSchoolLabel(authorSchoolId)
+    : authorSchoolId
+  const authorSchoolLabel = (isDeleted || !authorSchoolVisible) ? '' : (r.authorSchoolLabel || resolvedSchoolLabel || '')
 
   return {
     commentId,
@@ -249,9 +261,9 @@ function adaptReplyToViewModel(r, rootComment, postContext) {
     publicAuthorId: publicAuthorId,
     isAiComment: !isDeleted && r.isAiComment === true,
     isMask: r.isMask === true,
-    authorSchoolVisible: false,
-    authorSchoolLabel: '',
-    authorSchoolId: '',
+    authorSchoolVisible,
+    authorSchoolLabel,
+    authorSchoolId: isDeleted ? '' : authorSchoolId,
     isLouzhu: isDeleted ? false : !!r.isLouzhu,
     louzhu: isDeleted ? false : !!r.isLouzhu,
     bhfid: isDeleted ? '' : (replyToTarget.publicAuthorId || ''),
