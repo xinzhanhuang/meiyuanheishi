@@ -55,9 +55,8 @@ test('5. Hot strip and publishing banner width alignment and non-overlapping lay
   // 1. 全校热帖卡片宽度与帖子严格对齐 (width: 96%)
   assert.match(indexWxss, /\.top-hot-card-wrap[^}]*width:\s*96%/s, '全校热帖必须使用与帖子卡片一致的 96% 宽度')
 
-  // 2. 正在发布进度条宽度与帖子严格对齐 (width: 96%, left: 15rpx)
-  assert.match(indexWxss, /\.publish-progress-card[^}]*width:\s*96%/s, '发布进度条必须使用与帖子卡片一致的 96% 宽度')
-  assert.match(indexWxss, /\.publish-progress-card[^}]*left:\s*15rpx/s, '发布进度条左右对齐位置必须与帖子卡片一致')
+  // 2. 正在发布进度条使用左右通栏宽度 (width: 100%)
+  assert.match(indexWxss, /\.publish-progress-card[^}]*width:\s*100%/s, '发布进度条必须使用左右通栏 100% 宽度')
 
   // 3. 发布进度条层级高于悬浮条，防止被遮挡 (z-index: 1001 > container 990)
   assert.match(indexWxss, /\.publish-progress-card[^}]*z-index:\s*1001/s, '发布进度条层级必须达到 1001 防止被悬浮条遮挡')

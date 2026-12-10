@@ -16,7 +16,7 @@ test('plate2 handles optimistic comment failure inline without generating dead c
   // Verify that _handleOptimisticCommentFailure receives replyContext and restores draft inline
   assert.ok(plate2Js.includes('_handleOptimisticCommentFailure(pendingId, isReply, targetPinned, parentIdx, text, imgs, reason, replyContext)'));
   assert.ok(plate2Js.includes('replyContextSnapshot'));
-  assert.ok(plate2Js.includes('that._handleOptimisticCommentFailure(pendingCommentId, isReply, targetPinned, targetParentIdx, text, imgs, failReason, replyContextSnapshot)'));
+  assert.match(plate2Js, /that\._handleOptimisticCommentFailure\(pendingCommentId,\s*isReply,\s*targetPinned,\s*targetParentIdx,\s*text,\s*imgs,\s*[^,]+,\s*replyContextSnapshot\)/);
   assert.ok(!plate2Js.includes("type: 'comment_audit_fail'"));
 });
 

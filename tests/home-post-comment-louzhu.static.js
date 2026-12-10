@@ -13,6 +13,7 @@ function evalWxsFunctions() {
   const isLouzhuMatch = filterWxs.match(/var isLouzhu = function\s*\([\s\S]*?\n\}/)
   const getCommentDisplayNameMatch = filterWxs.match(/var getCommentDisplayName = function\s*\([\s\S]*?\n\}/)
   const processTopNameMatch = filterWxs.match(/var processTopName = function\s*\([\s\S]*?\n\}/)
+  const normalizeGenderValueMatch = filterWxs.match(/var normalizeGenderValue = function\s*\([\s\S]*?\n\}/)
   const getCommentGenderMatch = filterWxs.match(/var getCommentGender = function\s*\([\s\S]*?\n\}/)
   assert.ok(isLouzhuMatch, 'filter.wxs must contain isLouzhu function')
   assert.ok(getCommentDisplayNameMatch, 'filter.wxs must contain getCommentDisplayName function')
@@ -22,6 +23,7 @@ function evalWxsFunctions() {
     processTopNameMatch[0],
     getCommentDisplayNameMatch[0],
     isLouzhuMatch[0],
+    normalizeGenderValueMatch ? normalizeGenderValueMatch[0] : '',
     getCommentGenderMatch[0],
     'return { isLouzhu, getCommentDisplayName, getCommentGender };'
   ].join('\n')
@@ -37,7 +39,7 @@ test('1. post-item.wxml includes comment-author-tag with tools.isLouzhu check an
 
 test('2. post-item.wxss defines comment avatar, nickname color #777777, and author tag styling', () => {
   assert.ok(postItemWxss.includes('.comment-author-tag'), 'comment-author-tag styles must be defined')
-  assert.ok(postItemWxss.includes('background: rgba(87, 107, 148, 0.12)'), 'comment-author-tag must use Duoduo light blue-tint background')
+  assert.match(postItemWxss, /\.comment-author-tag[^}]*background(?:-color)?:\s*var\(--color-primary/s, 'comment-author-tag must follow theme primary color')
   assert.ok(postItemWxss.includes('.comment-user'), 'comment-user must exist')
   assert.ok(postItemWxss.includes('color: #777777'), 'comment-user color must match plate2 sub-reply (#777777)')
   assert.ok(postItemWxss.includes('font-size: 18rpx'), 'comment-author-tag must use 18rpx compact font size')

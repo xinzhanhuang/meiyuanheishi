@@ -34,7 +34,7 @@ test('居中弹窗与创建马甲弹窗高度统一', () => {
   assert.ok(/\.custom-dialog-card[^}]*max-height: var\(--ui-dialog-max-height/.test(custom), '居中弹窗应使用统一高度 token')
   assert.equal(/\.custom-dialog-card[^}]*min-height/.test(custom), false, '居中弹窗不应强制最小高度')
   assert.equal(/\.create-mask-modal-dialog[^}]*min-height/.test(common), false, '马甲弹窗不应强制最小高度')
-  assert.ok(/\.custom-dialog-btn[^}]*height: 80rpx/.test(custom), '居中弹窗按钮应为 80rpx')
+  assert.ok(/\.custom-dialog-btn[^}]*height:\s*var\(--ui-dialog-btn-height/.test(custom), '居中弹窗按钮应使用统一原生高度 token')
   assert.ok(/\.create-mask-btn[^}]*height: 80rpx/.test(common), '马甲弹窗按钮应为 80rpx')
 })
 
