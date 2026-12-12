@@ -45,6 +45,7 @@ const util = {
     const performScrollAndHighlight = (targetSelectorId, highlightId) => {
       if (page._isPageUnloaded || currentToken !== page._locateToken) return;
       page.hasJumpedToComment = true;
+      page._prefetchedLocate = null;
       page.setData({ activeReplyId: highlightId });
 
       if (page._highlightTimer) {
@@ -52,19 +53,37 @@ const util = {
         page._highlightTimer = null;
       }
 
-      // 约 2.5 秒淡蓝高亮后清除
-      page._highlightTimer = setTimeout(() => {
-        if (page._isPageUnloaded || currentToken !== page._locateToken) return;
-        if (page.data && page.data.activeReplyId === highlightId) {
-          page.setData({ activeReplyId: '' });
-        }
-      }, 2500);
+      // 等滚动完成后再开始 2.5 秒高亮倒计时，确保用户完整看到高亮与平滑淡出
+      let timerStarted = false;
+      const startClearTimer = (delayMs = 2500) => {
+        if (timerStarted) return;
+        timerStarted = true;
+        if (page._highlightTimer) clearTimeout(page._highlightTimer);
+        page._highlightTimer = setTimeout(() => {
+          if (page._isPageUnloaded || currentToken !== page._locateToken) return;
+          if (page.data && page.data.activeReplyId === highlightId) {
+            page.setData({ activeReplyId: '' });
+          }
+        }, delayMs);
+      };
 
-      // SelectorQuery 滚动计算，留白 80px，支持最多 2 次重试
+      // 动态计算顶部留白（自适应不同机型自定义导航栏高度 + 16px 呼吸间距）
+      const appObj = typeof getApp === 'function' ? getApp() : null;
+      const navHeight = Number(
+        (page.data && page.data.navHeight) ||
+        (appObj && appObj.globalData && appObj.globalData.navHeight) ||
+        84
+      );
+      const topOffset = Math.max(72, navHeight + 16);
+
+      // SelectorQuery 滚动计算，支持最多 2 次重试
       let retries = 0;
       const doScroll = () => {
         if (page._isPageUnloaded || currentToken !== page._locateToken) return;
-        if (typeof wx === 'undefined') return;
+        if (typeof wx === 'undefined') {
+          startClearTimer(2500);
+          return;
+        }
 
         try {
           if (wx.createSelectorQuery) {
@@ -77,21 +96,47 @@ const util = {
               const viewport = rects && rects[1];
               if (rect && typeof rect.top === 'number') {
                 const currentScrollTop = (viewport && viewport.scrollTop) || 0;
-                const targetScrollTop = Math.max(0, currentScrollTop + rect.top - 80);
+                const targetScrollTop = Math.max(0, currentScrollTop + rect.top - topOffset);
                 if (wx.pageScrollTo) {
-                  wx.pageScrollTo({ scrollTop: targetScrollTop, duration: 350 });
+                  wx.pageScrollTo({
+                    scrollTop: targetScrollTop,
+                    duration: 350,
+                    complete: () => startClearTimer(2500)
+                  });
+                  // 兜底防止极端环境 complete 不回调
+                  setTimeout(() => startClearTimer(2500), 600);
+                } else {
+                  startClearTimer(2500);
                 }
               } else if (retries < 2) {
                 retries++;
                 setTimeout(doScroll, 100);
               } else if (wx.pageScrollTo) {
-                wx.pageScrollTo({ selector: `#${targetSelectorId}`, offsetTop: -80, duration: 350 });
+                wx.pageScrollTo({
+                  selector: `#${targetSelectorId}`,
+                  offsetTop: -topOffset,
+                  duration: 350,
+                  complete: () => startClearTimer(2500)
+                });
+                setTimeout(() => startClearTimer(2500), 600);
+              } else {
+                startClearTimer(2500);
               }
             });
           } else if (wx.pageScrollTo) {
-            wx.pageScrollTo({ selector: `#${targetSelectorId}`, offsetTop: -80, duration: 350 });
+            wx.pageScrollTo({
+              selector: `#${targetSelectorId}`,
+              offsetTop: -topOffset,
+              duration: 350,
+              complete: () => startClearTimer(2500)
+            });
+            setTimeout(() => startClearTimer(2500), 600);
+          } else {
+            startClearTimer(2500);
           }
-        } catch (e) {}
+        } catch (e) {
+          startClearTimer(2500);
+        }
       };
 
       if (typeof wx !== 'undefined' && wx.nextTick) {
@@ -204,13 +249,23 @@ const util = {
     const schoolId = locateTarget.schoolId || page.data.schoolId || (page.data.ss_xx && page.data.ss_xx.schoolId);
     const commentIdParam = locateTarget.commentId || matchId;
     const replyIdParam = locateTarget.replyId || (locateTarget.commentId && locateTarget.commentId !== matchId ? matchId : '');
+    const locateKey = `${postId}|${schoolId}|${commentIdParam}|${replyIdParam}`;
 
-    return commentService.locateComment({
-      postId,
-      commentId: commentIdParam,
-      replyId: replyIdParam,
-      schoolId
-    }).then(res => {
+    // 优先消费进入详情页时已并行预拉的 locateComment 请求，避免二次串行等待
+    let locatePromise = null;
+    if (page._prefetchedLocate && page._prefetchedLocate.key === locateKey && page._prefetchedLocate.promise) {
+      locatePromise = page._prefetchedLocate.promise;
+      page._prefetchedLocate = null;
+    } else {
+      locatePromise = commentService.locateComment({
+        postId,
+        commentId: commentIdParam,
+        replyId: replyIdParam,
+        schoolId
+      });
+    }
+
+    return locatePromise.then(res => {
       if (page._isPageUnloaded || currentToken !== page._locateToken) return false;
 
       if (!res || !res.success || !res.comment) {

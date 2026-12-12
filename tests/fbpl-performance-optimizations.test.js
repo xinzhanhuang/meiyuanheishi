@@ -309,6 +309,7 @@ function getTestFixture() {
         _openid: 'author-openid',
         userId: 'u_author',
         homeSchoolId: 'tjarts',
+        phone: '13800138000',
         userinfo: { username: '主号昵称', userphoto: 'https://img.com/author.png' },
         masks: [
           {

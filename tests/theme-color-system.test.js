@@ -20,7 +20,7 @@ test('Theme Color System - 核心服务与色卡定义规范', (t) => {
   assert.equal(themeService.PRESET_THEMES.length, 25, '精简后保留 25 款精选预设主题');
 
   const presetIds = themeService.PRESET_THEMES.map(p => p.id);
-  assert.equal(presetIds[0], 'theme_game', '默认首项必须为复古游戏');
+  assert.equal(presetIds[0], 'theme_pixel', '默认首项必须为默认主题 theme_pixel');
   assert.ok(!presetIds.includes('meiyuan_blue'), '梅院蓝已移除');
   assert.ok(!presetIds.includes('sunset_orange'), '活力橙已移除');
   assert.ok(!presetIds.includes('mint_green'), '薄荷绿已移除');
@@ -46,7 +46,7 @@ test('Theme Color System - 核心服务与色卡定义规范', (t) => {
 
   // 3. 兜底回退机制
   const fallback = themeService.getThemeById('unknown_invalid_id');
-  assert.equal(fallback.id, 'theme_game', '非法 ID 查询必须安全回退至默认复古游戏');
+  assert.equal(fallback.id, 'theme_pixel', '非法 ID 查询必须安全回退至默认主题 theme_pixel');
 
   const pink = themeService.getThemeById('duoduo_pink');
   assert.equal(pink.name, '初恋粉', '正确根据 ID 获取主题');
@@ -87,7 +87,7 @@ test('Theme Color System - CSS 变量生成与 Storage 读写切换', (t) => {
 
   // 2. 初始读取默认主题
   const initialTheme = themeService.getCurrentTheme();
-  assert.equal(initialTheme.id, 'theme_game', '默认在无缓存时应返回复古游戏');
+  assert.equal(initialTheme.id, 'theme_pixel', '默认在无缓存时应返回默认主题 theme_pixel');
 
   // 3. 订阅与切换主题
   let notifiedTheme = null;

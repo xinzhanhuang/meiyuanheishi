@@ -321,24 +321,27 @@ const mockUsers = [
     userId: 'user_author_1',
     _openid: 'openid_author',
     homeSchoolId: 'tjarts',
-    userinfo: { username: '帖主' }
+    phone: '13800138001',
+    userinfo: { username: '帖主', userphoto: '/avatar.png' }
   },
   {
     _id: 'u_doc_commenter_1',
     userId: 'user_commenter_1',
     _openid: 'openid_commenter_1',
     homeSchoolId: 'tianmei',
+    phone: '13800138002',
     masks: [
       { identityId: 'mask_art_duck', nickname: '画画鸭', avatar: '/duck.png' }
     ],
-    userinfo: { username: '发评人小明' }
+    userinfo: { username: '发评人小明', userphoto: '/avatar.png' }
   },
   {
     _id: 'u_doc_commenter_2',
     userId: 'user_commenter_2',
     _openid: 'openid_commenter_2',
     homeSchoolId: 'tjarts',
-    userinfo: { username: '发评人小红' }
+    phone: '13800138003',
+    userinfo: { username: '发评人小红', userphoto: '/avatar.png' }
   }
 ]
 

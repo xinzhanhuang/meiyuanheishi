@@ -107,7 +107,8 @@ Page({
     lottery: {
       prizeName: '',
       prizeCount: 1,
-      durationHours: 24
+      durationHours: 24,
+      contact: ''
     },
     keyboardHeight: 0,
   },
@@ -548,7 +549,7 @@ Page({
     const nextState = !this.data.lotteryButton
     this.setData({
       lotteryButton: nextState,
-      lottery: nextState ? (this.data.lottery && this.data.lottery.prizeName ? this.data.lottery : { prizeName: '', prizeCount: 1, durationHours: 24 }) : { prizeName: '', prizeCount: 1, durationHours: 24 }
+      lottery: nextState ? (this.data.lottery && this.data.lottery.prizeName ? this.data.lottery : { prizeName: '', prizeCount: 1, durationHours: 24, contact: '' }) : { prizeName: '', prizeCount: 1, durationHours: 24, contact: '' }
     })
   },
 
@@ -556,6 +557,13 @@ Page({
     const val = (e && e.detail && e.detail.value) || ''
     this.setData({
       'lottery.prizeName': val
+    })
+  },
+
+  onLotteryContactInput(e) {
+    const val = (e && e.detail && e.detail.value) || ''
+    this.setData({
+      'lottery.contact': val
     })
   },
 

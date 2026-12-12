@@ -5,13 +5,18 @@
 <words-splash show="{{showWordSplash}}" loadingPaused="{{splashLoadingPaused}}" schoolTitle="{{currentSchoolFullName}}" bind:retry="onSplashRetry" bind:dismiss="onWordSplashDismiss" />
 
 <!-- 发布进度：位于院校/搜索导航下方，不遮挡胶囊和院校切换。 -->
-<view wx:if="{{publishBanner.visible}}" class="publish-progress-card" style="top:{{navHeight}}px;">
+<view wx:if="{{publishBanner.visible}}" class="publish-progress-card {{publishBanner.leaving ? 'is-leaving' : ''}}" style="top:{{navHeight}}px;">
   <image class="publish-progress-thumb" src="{{publishBanner.thumbnail}}" mode="aspectFill" />
   <view class="publish-progress-copy">
     <text class="publish-progress-message">{{publishBanner.message}}</text>
-    <text  class="publish-progress-phase">{{publishBanner.status == 'loading'?'正在处理，请稍候':'🎉'}}</text>
+    <text class="publish-progress-phase">{{publishBanner.status == 'loading' ? '正在处理，请稍候' : (publishBanner.status == 'failed' ? '已为你保存草稿' : '🎉 发布成功')}}</text>
   </view>
-  <progress class="publish-progress-line" percent="{{publishBanner.progress}}" stroke-width="3" activeColor="#6b8cff" backgroundColor="#e7edff" />
+  <view class="publish-progress-track">
+    <view
+      class="publish-progress-fill {{publishBanner.status == 'loading' ? 'is-loading' : (publishBanner.status == 'success' ? 'is-success' : (publishBanner.status == 'failed' ? 'is-failed' : ''))}}"
+      style="width: {{publishBanner.progress}}%;"
+    ></view>
+  </view>
 </view>
 
 <scroll-view enable-flex="true" hidden="{{!showList}}" class="contents fade_in {{isDark ? 'theme-dark' : ''}}" style="{{themeStyle}}">

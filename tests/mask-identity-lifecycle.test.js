@@ -227,6 +227,7 @@ test('马甲系统：普通发帖展示马甲快照，底层归属锁定真实 u
     _openid: currentOpenid,
     userId: 'user_u2_real',
     homeSchoolId: 'tjarts',
+    phone: '13800138002',
     ban: false,
     masks: [maskItem],
     userinfo: { username: '真实姓名', userphoto: '/avatar/real.png' }
@@ -273,6 +274,7 @@ test('马甲系统：评论快照支持马甲，底层 plrid 锁定真实 userId
       _openid: currentOpenid,
       userId: 'user_u3_real',
       homeSchoolId: 'tjarts',
+      phone: '13800138003',
       ban: false,
       msgnb: [0, 0],
       online: false,
@@ -383,8 +385,9 @@ test('马甲系统：历史存量用户缺少 masks 字段与楼主通知异常�
     _openid: currentOpenid,
     userId: 'user_u5_real',
     homeSchoolId: 'tjarts',
+    phone: '13800138005',
     ban: false,
-    userinfo: { username: '老黑市用户' }
+    userinfo: { username: '老黑市用户', userphoto: '/avatar/real5.png' }
     // 注意：没有 masks 字段
   }]
 
@@ -431,6 +434,7 @@ test('旧版 pd/name 二级回复载荷被拒绝，不信任客户端回复目�
     _openid: currentOpenid,
     userId: 'user_u6',
     homeSchoolId: 'tjarts',
+    phone: '13800138006',
     ban: false,
     masks: [{
       identityId: 'mask_u6_a',

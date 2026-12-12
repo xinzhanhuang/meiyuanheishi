@@ -313,18 +313,18 @@
           <view class="v2-normal-container" wx:elif="{{(ss_xx.ss_xx.huifunr && ss_xx.ss_xx.huifunr.length > 0) || pinnedComment}}">
 
             <!-- 楼主置顶评论独立卡片 (固定在普通评论流之前) -->
-            <view class="C2 comment-item comment-pinned-item" id="{{pinnedComment.commentId ? 'c_' + pinnedComment.commentId : 'comment-pinned'}}" wx:if="{{pinnedComment}}" catchlongpress="showCommentMenu" data-item="{{pinnedComment}}" data-type="pinned" data-index="pinned" data-index0="pinned"><template is="commentCardBody" data="{{item: pinnedComment, dataIndex: 'pinned', indexKey: 'pinned', isMain: false, isPinned: true, isLocated: false, index: index, activeReplyId: activeReplyId, ss_xx: ss_xx}}" /></view>
+            <view class="C2 comment-item comment-pinned-item {{activeReplyId == 'c_' + pinnedComment.commentId || activeReplyId == 'comment-content-pinned' || activeReplyId == 'comment-pinned' ? 'comment-highlight' : ''}}" id="{{pinnedComment.commentId ? 'c_' + pinnedComment.commentId : 'comment-pinned'}}" wx:if="{{pinnedComment}}" catchlongpress="showCommentMenu" data-item="{{pinnedComment}}" data-type="pinned" data-index="pinned" data-index0="pinned"><template is="commentCardBody" data="{{item: pinnedComment, dataIndex: 'pinned', indexKey: 'pinned', isMain: false, isPinned: true, isLocated: false, index: index, activeReplyId: activeReplyId, ss_xx: ss_xx}}" /></view>
 
             <!-- 跨页消息精准定位卡片 (独立展示，不污染普通分页游标) -->
             <view class="located-comment-wrap" wx:if="{{locatedComment}}">
               <view class="located-comment-tag-row">
                 <text class="located-comment-badge">📌 定位评论</text>
               </view>
-              <view class="C2 comment-item located-comment-item" id="{{locatedComment.commentId ? 'c_' + locatedComment.commentId : 'comment-located'}}" catchlongpress="showCommentMenu" data-item="{{locatedComment}}" data-type="located"><template is="commentCardBody" data="{{item: locatedComment, dataIndex: 'located', indexKey: 'located', isMain: false, isPinned: false, isLocated: true, index: index, activeReplyId: activeReplyId, ss_xx: ss_xx}}" /></view>
+              <view class="C2 comment-item located-comment-item {{activeReplyId == 'c_' + locatedComment.commentId || activeReplyId == 'comment-content-located' || activeReplyId == 'comment-located' ? 'comment-highlight' : ''}}" id="{{locatedComment.commentId ? 'c_' + locatedComment.commentId : 'comment-located'}}" catchlongpress="showCommentMenu" data-item="{{locatedComment}}" data-type="located"><template is="commentCardBody" data="{{item: locatedComment, dataIndex: 'located', indexKey: 'located', isMain: false, isPinned: false, isLocated: true, index: index, activeReplyId: activeReplyId, ss_xx: ss_xx}}" /></view>
             </view>
 
             <!-- 第二部分,遍历所有普通评论 -->
-            <view class="C2 comment-item" id="{{item0.commentId ? 'c_' + item0.commentId : 'comment-' + index0}}" wx:for="{{ss_xx.ss_xx.huifunr}}" wx:key="index0" wx:for-item="item0" wx:for-index="index0" catchlongpress="showCommentMenu" data-item="{{item0}}" data-index0="{{index0}}" data-type="main"><template is="commentCardBody" data="{{item: item0, dataIndex: index0, indexKey: index0, isMain: true, isPinned: false, isLocated: false, index: index, activeReplyId: activeReplyId, ss_xx: ss_xx}}" /></view>
+            <view class="C2 comment-item {{activeReplyId == 'c_' + item0.commentId || activeReplyId == 'comment-content-' + index0 ? 'comment-highlight' : ''}}" id="{{item0.commentId ? 'c_' + item0.commentId : 'comment-content-' + index0}}" wx:for="{{ss_xx.ss_xx.huifunr}}" wx:key="index0" wx:for-item="item0" wx:for-index="index0" catchlongpress="showCommentMenu" data-item="{{item0}}" data-index0="{{index0}}" data-type="main"><template is="commentCardBody" data="{{item: item0, dataIndex: index0, indexKey: index0, isMain: true, isPinned: false, isLocated: false, index: index, activeReplyId: activeReplyId, ss_xx: ss_xx}}" /></view>
 
             <!-- V2 一级评论加载更多 -->
             <view class="load-more-comments-bar" wx:if="{{commentHasMore}}" bindtap="loadMoreComments" style="text-align:center; padding: 24rpx; font-size: 26rpx; color: #888888;">
@@ -876,7 +876,7 @@
       </block>
     </view>
 
-    <view catchtap="{{item.isPlaceholder ? '' : 'huifu'}}" data-xx="{{item}}" data-index="{{dataIndex}}" class="comment-text-container {{item.isPlaceholder ? 'comment-text-container-deleted' : ''}} {{activeReplyId == 'c_' + item.commentId || activeReplyId == 'comment-content-' + indexKey || (isPinned && activeReplyId == 'comment-pinned') ? 'comment-highlight' : ''}}" hover-class="{{item.isPlaceholder ? '' : 'comment-hover'}}" id="{{isPinned ? 'comment-content-pinned' : (item.commentId ? 'c_' + item.commentId : 'comment-content-' + indexKey)}}">
+    <view catchtap="{{item.isPlaceholder ? '' : 'huifu'}}" data-xx="{{item}}" data-index="{{dataIndex}}" class="comment-text-container {{item.isPlaceholder ? 'comment-text-container-deleted' : ''}}" hover-class="{{item.isPlaceholder ? '' : 'comment-hover'}}">
       <view class="comment-deleted-box" wx:if="{{item.isPlaceholder}}">
         <text class="comment-deleted-text">{{item.wbnr}}</text>
       </view>

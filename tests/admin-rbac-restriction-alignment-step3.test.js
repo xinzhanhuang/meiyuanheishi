@@ -9,11 +9,11 @@ function createStep3Fixture() {
   let idSeq = 1
   const dbState = {
     users: {
-      doc_bighost: { _id: 'doc_bighost', userId: 'u_bighost', _openid: 'openid-bighost-a', schoolId: 'A', userinfo: { username: 'A大主持' } },
-      doc_smallhost: { _id: 'doc_smallhost', userId: 'u_smallhost', _openid: 'openid-smallhost-b', schoolId: 'B', userinfo: { username: 'B小主持' } },
-      doc_hq: { _id: 'doc_hq', userId: 'u_hq', _openid: 'openid-hq', schoolId: 'A', userinfo: { username: '总部' } },
-      doc_target: { _id: 'doc_target', userId: 'u_target', _openid: 'openid-target', schoolId: 'A', homeSchoolId: 'A', userinfo: { username: '违规同学' }, message: [] },
-      doc_owner_b: { _id: 'doc_owner_b', userId: 'u_owner_b', _openid: 'openid-owner-b', schoolId: 'B', homeSchoolId: 'B', userinfo: { username: 'B发单人' }, message: [] }
+      doc_bighost: { _id: 'doc_bighost', userId: 'u_bighost', _openid: 'openid-bighost-a', schoolId: 'A', phone: '13800000001', userinfo: { username: 'A大主持', userphoto: '/avatar.png' } },
+      doc_smallhost: { _id: 'doc_smallhost', userId: 'u_smallhost', _openid: 'openid-smallhost-b', schoolId: 'B', phone: '13800000002', userinfo: { username: 'B小主持', userphoto: '/avatar.png' } },
+      doc_hq: { _id: 'doc_hq', userId: 'u_hq', _openid: 'openid-hq', schoolId: 'A', phone: '13800000003', userinfo: { username: '总部', userphoto: '/avatar.png' } },
+      doc_target: { _id: 'doc_target', userId: 'u_target', _openid: 'openid-target', schoolId: 'A', homeSchoolId: 'A', phone: '13800000004', userinfo: { username: '违规同学', userphoto: '/avatar.png' }, message: [] },
+      doc_owner_b: { _id: 'doc_owner_b', userId: 'u_owner_b', _openid: 'openid-owner-b', schoolId: 'B', homeSchoolId: 'B', phone: '13800000005', userinfo: { username: 'B发单人', userphoto: '/avatar.png' }, message: [] }
     },
     schools: [
       { _id: 'A', id: 'A', schoolId: 'A', status: 'active' },

@@ -29,7 +29,7 @@ test('发帖页、详情页及 lottery-box 静态结构 1:1 对齐朵朵', () =>
   const boxWxml = fs.readFileSync(path.join(__dirname, '../miniprogram/components/lottery-box/lottery-box.wxml'), 'utf8')
   assert.ok(boxWxml.includes('开奖时间：'), '必须展示开奖时间')
   assert.ok(boxWxml.includes('抽奖条件：') && boxWxml.includes('评论本帖'), '必须展示抽奖条件')
-  assert.ok(boxWxml.includes('点此参与抽奖'), '未参与时必须展示参与按钮')
+  assert.ok(boxWxml.includes('未参与') && boxWxml.includes('待开奖'), '未开奖时必须展示参与状态角标')
   assert.ok(boxWxml.includes('查看中奖名单'), '开奖后必须展示查看中奖名单')
   assert.ok(boxWxml.includes('中奖用户将从所有评论本帖的用户中随机抽取'), '必须包含朵朵 1:1 抽奖说明')
   assert.ok(boxWxml.includes('若发生拒绝发放奖品等行为'), '必须包含履约保障与处罚声明')

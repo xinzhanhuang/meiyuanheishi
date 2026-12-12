@@ -56,6 +56,28 @@ exports.main = async (event = {}) => {
   if (!actor) return { success: false, errCode: 'USER_NOT_FOUND' }
   const collectionName = 'ss'
   if (collectionName === 'ss' && !actor.userId) return { success: false, errCode: 'USER_ID_MISSING' }
+
+  // 强制校验个人信息页 4 项带 * 号必填资料：头像、昵称、学校、手机号
+  {
+    const info = actor.userinfo || {}
+    const photo = String(info.userphoto || actor.userphoto || '').trim()
+    const hasAvatar = Boolean(photo && photo !== '/images/message/touxiang1.png' && !photo.includes('touxiang1.png'))
+    const name = String(info.username || actor.username || '').trim()
+    const invalidNames = ['校园用户', '微信用户', '未登陆', '请设置昵称']
+    const hasNickname = Boolean(name && !invalidNames.includes(name))
+    const school = String(actor.homeSchoolId || actor.schoolId || info.homeSchoolId || info.schoolId || '').trim()
+    const hasSchool = Boolean(school)
+    const phone = String(actor.phone || info.phone || '').trim()
+    const hasPhone = Boolean(phone && phone.length >= 7)
+    const missing = []
+    if (!hasAvatar) missing.push('头像')
+    if (!hasNickname) missing.push('昵称')
+    if (!hasSchool) missing.push('学校')
+    if (!hasPhone) missing.push('手机号')
+    if (missing.length > 0) {
+      return { success: false, code: 'PROFILE_INCOMPLETE', errCode: 'PROFILE_INCOMPLETE', errMsg: `请先在个人信息页完善：${missing.join('、')}` }
+    }
+  }
   const actorId = actor.userId
   if (await activeGlobalRestriction(actorId)) return { success: false, code: 'ACCOUNT_RESTRICTED', errCode: 'ACCOUNT_RESTRICTED', errMsg: '当前账号暂时受到限制' }
   const postResult = await db.collection(collectionName).doc(event.orderid).get()

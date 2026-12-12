@@ -213,7 +213,10 @@ test('首次冷启动非静默加载：评论加载完成后正常触发 jumpToC
 
   const originalGetPost = postService.getPost
   const originalGetComments = commentService.getComments
+  const originalLocateComment = commentService.locateComment
   const originalJumpToComment = utils.jumpToComment
+
+  commentService.locateComment = async () => ({ found: false })
 
   let jumpedCommentTarget = null
   utils.jumpToComment = (ctx, targetId) => {
@@ -263,6 +266,7 @@ test('首次冷启动非静默加载：评论加载完成后正常触发 jumpToC
   } finally {
     postService.getPost = originalGetPost
     commentService.getComments = originalGetComments
+    commentService.locateComment = originalLocateComment
     utils.jumpToComment = originalJumpToComment
   }
 })

@@ -386,7 +386,7 @@ test('接单安全：发单人被全局封禁（global_ban）时，接单被拦�
               return {
                 async get() {
                   if (name === 'users' && query._openid === 'taker_openid') {
-                    return { data: [{ _id: 'taker_doc_id', userId: 'taker_user_id' }] }
+                    return { data: [{ _id: 'taker_doc_id', userId: 'taker_user_id', homeSchoolId: 'tjarts', phone: '13800138000', userinfo: { username: '接单测试员', userphoto: '/avatar.png' } }] }
                   }
                   if (name === 'user_restrictions' && query.userId === 'banned_owner_user_id') {
                     // 模拟发单人存在活跃的全局封禁
@@ -477,7 +477,7 @@ test('接单凭证：接单成功向接单人写入凭证消息，若通知异�
               return {
                 async get() {
                   if (name === 'users' && query._openid === 'taker_openid') {
-                    return { data: [{ _id: 'taker_doc_id', userId: 'taker_user_id', userinfo: { username: '接单小王' } }] }
+                    return { data: [{ _id: 'taker_doc_id', userId: 'taker_user_id', homeSchoolId: 'tjarts', phone: '13800138000', userinfo: { username: '接单小王', userphoto: '/avatar.png' } }] }
                   }
                   if (name === 'users' && query.userId === 'normal_owner_id') {
                     return { data: [{ _id: 'owner_doc_id', userId: 'normal_owner_id', userinfo: { username: '发单小李' } }] }

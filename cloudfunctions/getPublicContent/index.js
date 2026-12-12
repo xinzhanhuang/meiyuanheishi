@@ -277,8 +277,9 @@ function publicPost(row, actorId, scope, postCommentsMap, voteResultMap, relatio
     }
     const lotteryData = row.lottery || detail.lottery || null
     if (lotteryData && typeof lotteryData === 'object' && (lotteryData.enabled || lotteryData.prizeName)) {
-      result.lottery = lotteryData
-      result.ss_xx.lottery = lotteryData
+      const safeLottery = sanitizeLottery(lotteryData, actorId, false, false)
+      result.lottery = safeLottery
+      result.ss_xx.lottery = safeLottery
     }
   }
   const likedSet = relations && relations.likes
@@ -417,8 +418,9 @@ function detailPost(row, actorId, edit, relations) {
   }
   const detailLottery = row.lottery || detail.lottery || null
   if (detailLottery && typeof detailLottery === 'object' && (detailLottery.enabled || detailLottery.prizeName)) {
-    result.lottery = detailLottery
-    result.ss_xx.lottery = detailLottery
+    const safeLottery = sanitizeLottery(detailLottery, actorId, owner, true)
+    result.lottery = safeLottery
+    result.ss_xx.lottery = safeLottery
   }
   return result
 }
@@ -1329,6 +1331,53 @@ async function joinLottery(event, openid) {
   }
 }
 
+function sanitizeLottery(lottery, actorId, isOwner, allowContact) {
+  const safe = Object.assign({}, lottery)
+  const winners = Array.isArray(safe.winners) ? safe.winners : []
+  const isWinner = Boolean(safe.isEnd && actorId && winners.some(w => w && w.userId === actorId))
+  const canViewContact = Boolean(allowContact && (isWinner || isOwner))
+  if (canViewContact) {
+    safe.contact = String(safe.contact || '').trim()
+  } else {
+    delete safe.contact
+  }
+  safe.isWinner = isWinner
+  safe.canViewContact = canViewContact
+  return safe
+}
+
+async function pushLotterySystemMessage(recipientUserId, notification) {
+  if (!recipientUserId || !notification || !notification.id) return
+  try {
+    const res = await db.collection('users').where({ userId: recipientUserId }).limit(1).get()
+    const owner = res && res.data && res.data[0]
+    if (!owner || !owner._id) return
+    const messages = Array.isArray(owner.message) ? owner.message.slice() : []
+    const existingIdx = messages.findIndex(m => m && m.id === notification.id)
+    if (existingIdx !== -1) {
+      messages[existingIdx] = notification
+    } else {
+      messages.push(notification)
+    }
+    await db.collection('users').doc(owner._id).update({
+      data: { message: messages.slice(-99) }
+    })
+    try {
+      await db.collection('user_notification_signals').doc(recipientUserId).update({
+        data: { version: _.inc(1), updatedAt: Date.now() }
+      })
+    } catch (_) {
+      try {
+        await db.collection('user_notification_signals').doc(recipientUserId).set({
+          data: { version: 1, updatedAt: Date.now() }
+        })
+      } catch (__) {}
+    }
+  } catch (err) {
+    console.warn('[drawLottery] pushLotterySystemMessage failed:', recipientUserId, err && err.message)
+  }
+}
+
 async function drawLottery(event, openid) {
   const postId = safeText(event.postId, 128)
   if (!postId) return fail('INVALID_ARGUMENT')
@@ -1340,21 +1389,34 @@ async function drawLottery(event, openid) {
   const lottery = post.lottery || (post.ss_xx && post.ss_xx.lottery)
   if (!lottery || !lottery.enabled) return fail('LOTTERY_NOT_FOUND')
 
-  // 若已开奖，直接返回已有中奖名单
+  const callerUser = openid ? await getUserByOpenid(openid).catch(() => null) : null
+  const callerUserId = (callerUser && callerUser.userId) || ''
+  const authorUserId = post.authorId || (post.ss_xx && post.ss_xx.lzid) || post.userId || ''
+  const isAuthor = Boolean((openid && post._openid === openid) || (callerUserId && authorUserId && callerUserId === authorUserId))
+
+  // 若已开奖，直接返回已有中奖名单（按调用者鉴权返回领奖联系方式）
   if (lottery.isEnd && Array.isArray(lottery.winners)) {
-    return { success: true, isEnd: true, winners: lottery.winners }
+    const safe = sanitizeLottery(lottery, callerUserId, isAuthor, true)
+    return {
+      success: true,
+      isEnd: true,
+      winners: lottery.winners,
+      isWinner: safe.isWinner,
+      canViewContact: safe.canViewContact,
+      contact: safe.canViewContact ? (safe.contact || '') : ''
+    }
   }
 
   const now = Date.now()
-  const authorUserId = post.authorId || ''
-  const isAuthor = Boolean(openid && post._openid === openid)
 
-  // 必须到了开奖时间，或者是发帖人提前开奖
-  if (now < lottery.drawTime && !isAuthor) {
+  // 必须到了开奖时间，或者是发帖人提前开奖（定时触发器允许 60s 整点容差）
+  const isTimerTrigger = Boolean(event && event._systemTimer === true)
+  const effectiveNow = isTimerTrigger ? (now + 60 * 1000) : now
+  if (effectiveNow < lottery.drawTime && !isAuthor) {
     return { success: false, errCode: 'NOT_TIME_YET', message: '未到开奖时间' }
   }
 
-  // 收集有效候选人池：已参与用户与评论区真实留言用户（去重，排除发帖人自己）
+  // 收集有效候选人池：已参与用户 + 旧版评论 + Comments V2 有效评论用户（去重，排除发帖人自己）
   const candidateSet = new Set(Array.isArray(lottery.joinUserIds) ? lottery.joinUserIds : [])
   const comments = (post.ss_xx && Array.isArray(post.ss_xx.huifu)) ? post.ss_xx.huifu : []
   for (const c of comments) {
@@ -1363,6 +1425,16 @@ async function drawLottery(event, openid) {
       candidateSet.add(uid)
     }
   }
+  try {
+    const statusCond = (_ && typeof _.nin === 'function') ? _.nin(['deleted', 'hidden']) : 'normal'
+    const v2Res = await db.collection('post_comments').where({ postId, status: statusCond }).limit(100).get().catch(() => ({ data: [] }))
+    for (const c of (v2Res && v2Res.data) || []) {
+      const uid = c && (c.authorUserId || c.authorId)
+      if (uid && uid !== authorUserId) {
+        candidateSet.add(uid)
+      }
+    }
+  } catch (_) {}
 
   if (authorUserId) {
     candidateSet.delete(authorUserId)
@@ -1409,12 +1481,119 @@ async function drawLottery(event, openid) {
     }
   })
 
-  return { success: true, isEnd: true, winners }
+  // 向中奖用户与发起人下发站内「系统通知」
+  const schoolId = post.schoolId || ''
+  const postSnippet = safeText((post.ss_xx && post.ss_xx.nr) || post.content || '', 60)
+  const prizeName = safeText(lottery.prizeName || '精美礼品', 50)
+  const rawContact = safeText(lottery.contact || '', 50)
+
+  const notifyTasks = []
+  for (const w of winners) {
+    if (!w || !w.userId) continue
+    const winDesc = rawContact
+      ? `恭喜中奖！你在该帖抽奖中获得了「${prizeName}」，发帖人领奖联系方式：${rawContact}（点击进入帖子查看详情）`
+      : `恭喜中奖！你在该帖抽奖中获得了「${prizeName}」，请点击前往帖子评论区联系发帖人领奖`
+    notifyTasks.push(pushLotterySystemMessage(w.userId, {
+      id: `lottery:win:${postId}:${w.userId}`,
+      type: 'lottery_win',
+      postId,
+      ssid: postId,
+      postType: 'ss',
+      schoolId,
+      time: now,
+      read: false,
+      name: '🎉 恭喜中奖',
+      prizeName,
+      contact: rawContact,
+      plnr: winDesc,
+      ywnr: postSnippet,
+      nr: postSnippet
+    }))
+  }
+
+  if (authorUserId) {
+    const winnerNames = winners.map(w => w.username || '校园同学').join('、')
+    const drawDesc = winners.length > 0
+      ? `你发起的「${prizeName}」抽奖已开奖，中奖同学：${winnerNames}（共 ${winners.length} 位），请留意联系发奖`
+      : `你发起的「${prizeName}」抽奖已到期结束，本次暂无符合条件的参与同学`
+    notifyTasks.push(pushLotterySystemMessage(authorUserId, {
+      id: `lottery:draw:${postId}`,
+      type: 'lottery_draw',
+      postId,
+      ssid: postId,
+      postType: 'ss',
+      schoolId,
+      time: now,
+      read: false,
+      name: '🎁 抽奖已开奖',
+      prizeName,
+      plnr: drawDesc,
+      ywnr: postSnippet,
+      nr: postSnippet
+    }))
+  }
+
+  if (notifyTasks.length > 0) {
+    await Promise.all(notifyTasks)
+  }
+
+  const endedLottery = Object.assign({}, lottery, { isEnd: true, endedAt: now, winners })
+  const safe = sanitizeLottery(endedLottery, callerUserId, isAuthor, true)
+  return {
+    success: true,
+    isEnd: true,
+    winners,
+    isWinner: safe.isWinner,
+    canViewContact: safe.canViewContact,
+    contact: safe.canViewContact ? (safe.contact || '') : ''
+  }
+}
+
+async function drawDueLotteries() {
+  const now = Date.now()
+  const cutoff = now + 60 * 1000
+  const dueRes = await db.collection('ss').where({
+    'lottery.enabled': true,
+    'lottery.isEnd': false,
+    'lottery.drawTime': _.lte(cutoff)
+  }).limit(100).get().catch(() => ({ data: [] }))
+
+  const rows = (dueRes && dueRes.data) || []
+  const summary = { total: rows.length, drawn: 0, failed: 0, postIds: [] }
+  for (const row of rows) {
+    if (!row || !row._id) continue
+    try {
+      const res = await drawLottery({ postId: row._id, _systemTimer: true }, '')
+      if (res && res.success && res.isEnd) {
+        summary.drawn++
+        summary.postIds.push(row._id)
+      } else {
+        summary.failed++
+      }
+    } catch (err) {
+      summary.failed++
+      console.warn('[drawDueLotteries] draw failed for post:', row._id, err && err.message)
+    }
+  }
+  console.log('[drawDueLotteries] daily 21:00 run finished:', summary)
+  return { success: true, ...summary }
 }
 
 exports.main = async (event = {}) => {
-  if (!['list', 'detail', 'edit', 'newPostCount', 'hotBoards', 'recordSearch', 'getHotKeywords', 'getBoardPostCounts', 'getSearchSuggestions', 'homeExtras', 'getOperationSlots', 'joinLottery', 'drawLottery'].includes(event.action)) return fail('INVALID_ACTION')
+  // 支持 CloudBase 每日 21:00 定时触发器批量自动开奖
+  if (event && (event.Type === 'Timer' || event.TriggerName === 'daily_lottery_draw')) {
+    try {
+      return await drawDueLotteries()
+    } catch (error) {
+      console.error('定时批量开奖失败', error)
+      return fail('TIMER_DRAW_FAILED')
+    }
+  }
+  if (!['list', 'detail', 'edit', 'newPostCount', 'hotBoards', 'recordSearch', 'getHotKeywords', 'getBoardPostCounts', 'getSearchSuggestions', 'homeExtras', 'getOperationSlots', 'joinLottery', 'drawLottery', 'drawDueLotteries'].includes(event.action)) return fail('INVALID_ACTION')
   try {
+    if (event.action === 'drawDueLotteries') {
+      return await drawDueLotteries()
+    }
     if (event.action === 'newPostCount') {
       return await newPostCount(event)
     }

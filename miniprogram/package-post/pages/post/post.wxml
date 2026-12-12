@@ -385,7 +385,7 @@
                 <input
                   class="duo-lottery-input"
                   placeholder="如：奶茶一杯 / 考研笔记"
-                  placeholder-class="duo-post-placeholder"
+                  placeholder-class="duo-lottery-placeholder"
                   maxlength="30"
                   value="{{lottery.prizeName}}"
                   bindinput="onLotteryPrizeInput"
@@ -403,7 +403,7 @@
                 </view>
               </view>
               <!-- 开奖时间 -->
-              <view class="duo-lottery-form-row">
+              <view class="duo-lottery-form-row duo-division-bottom">
                 <text class="duo-lottery-label">开奖时间</text>
                 <view class="duo-lottery-time-pills">
                   <view 
@@ -420,9 +420,23 @@
                     data-hours="{{72}}">3天后</view>
                 </view>
               </view>
+              <!-- 领奖联系方式（仅中奖者可见） -->
+              <view class="duo-lottery-form-row">
+                <text class="duo-lottery-label">领奖联系</text>
+                <input
+                  class="duo-lottery-input"
+                  placeholder="微信号或手机号（仅中奖者可见）"
+                  placeholder-class="duo-lottery-placeholder"
+                  maxlength="50"
+                  value="{{lottery.contact}}"
+                  bindinput="onLotteryContactInput"
+                  always-embed="{{true}}"
+                  cursor-spacing="30"
+                />
+              </view>
             </view>
             <view class="duo-lottery-hint">
-              中奖用户将从本帖所有有效评论用户中随机抽取，到期自动开奖并公示名单。
+              中奖用户将从本帖所有有效评论用户中随机抽取，将于开奖日 21:00 统一自动开奖并通知中奖者。
             </view>
           </view>
 

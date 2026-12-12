@@ -109,7 +109,7 @@ try {
 
 test.beforeEach(() => {
   state.posts = []; state.suggestions = []; state.users = [{ _id: 'doc-1', _openid: 'real-openid',
-    userId: 'usr-real', homeSchoolId: 'A', userinfo: { username: '测试用户' } }]
+    userId: 'usr-real', homeSchoolId: 'A', phone: '13800138000', userinfo: { username: '测试用户', userphoto: '/avatar.png' } }]
   state.dbCalls = 0; state.transactions = 0; state.failPublish = false; state.failCommit = false
   state.failSuggestion = false; state.failPostUpdate = false; state.beforeReviewWrite = null
   transactionQueue = Promise.resolve()

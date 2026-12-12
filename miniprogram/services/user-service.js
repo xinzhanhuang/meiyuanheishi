@@ -325,26 +325,24 @@ function checkRequiredProfile(user, optionalPhone, options = {}) {
   const invalidNames = ['校园用户', '微信用户', '未登陆', '请设置昵称']
   const hasNickname = Boolean(name && !invalidNames.includes(name))
 
-  // 3. 电话校验：优先传入，其次检查字段、缓存、hasPhone标记或已完成注册标识
+  // 3. 电话校验：严格核验真实手机号或服务端下发的 hasPhone 标记（不再以 registrationCompleted 代替）
   const phone = (optionalPhone != null ? optionalPhone : (u.phone || info.phone || contactCache || '')).toString().trim()
   const hasPhone = Boolean(
     (phone && phone.length >= 7) ||
     u.hasPhone === true ||
-    info.hasPhone === true ||
-    u.registrationCompleted === true ||
-    info.registrationCompleted === true
+    info.hasPhone === true
   )
 
-  // 4. 学校校验：常驻学校或当前学校
+  // 4. 学校校验：严格核验用户自身绑定的常驻学校/归属学校（不以游客浏览的 currentSchoolId 兜底）
   const appObj = typeof getApp === 'function' ? getApp() : null
-  const school = (u.homeSchoolId || u.schoolId || info.homeSchoolId || info.schoolId || (appObj && (appObj.homeSchoolId || appObj.currentSchoolId)) || '').toString().trim()
+  const school = (u.homeSchoolId || u.schoolId || info.homeSchoolId || info.schoolId || (appObj && appObj.homeSchoolId) || '').toString().trim()
   const hasSchool = Boolean(school)
 
   const missing = []
   if (!hasAvatar) missing.push('头像')
   if (!hasNickname) missing.push('昵称')
-  if (!hasPhone) missing.push('电话')
   if (!hasSchool) missing.push('学校')
+  if (!hasPhone) missing.push('手机号')
 
   const strictComplete = missing.length === 0
 

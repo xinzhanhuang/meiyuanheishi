@@ -123,9 +123,56 @@
 }
 
 .btn-winners {
-  color: #4a63ab;
+  color: var(--ui-primary, #384f8f);
   font-size: 28rpx;
   font-weight: 500;
+}
+
+/* 领奖联系方式条（仅中奖者/发帖人可见） */
+.lottery-contact-bar {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: var(--ui-space-sm, 16rpx);
+  padding: var(--ui-space-sm, 16rpx) 20rpx;
+  margin: var(--ui-space-sm, 16rpx) 0 4rpx;
+  background: var(--ui-primary-light, #eef2fa);
+  border-radius: var(--ui-radius-md, 12rpx);
+}
+
+.winners-contact-bar {
+  margin: 0 var(--ui-space-lg, 32rpx) var(--ui-space-sm, 16rpx);
+}
+
+.lottery-contact-main {
+  display: flex;
+  align-items: center;
+  gap: var(--ui-space-xs, 8rpx);
+  flex: 1;
+  min-width: 0;
+}
+
+.lottery-contact-tag {
+  font-size: 22rpx;
+  font-weight: 600;
+  color: var(--ui-primary, #384f8f);
+  white-space: nowrap;
+  flex-shrink: 0;
+}
+
+.lottery-contact-val {
+  font-size: 26rpx;
+  font-weight: 600;
+  color: var(--ui-text-title, #222222);
+  word-break: break-all;
+}
+
+.lottery-contact-copy {
+  font-size: 24rpx;
+  font-weight: 600;
+  color: var(--ui-primary, #384f8f);
+  white-space: nowrap;
+  flex-shrink: 0;
 }
 
 /* 虚线分割线 (1:1 朵朵) */

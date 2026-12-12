@@ -289,9 +289,9 @@ function getBaseDbData() {
       { _id: 'tjarts', name: '天津美院', status: 'active', allowComment: true }
     ],
     users: [
-      { _id: 'doc_user_c', userId: 'u_tester_c', _openid: 'openid_c', status: 'normal', userinfo: { username: '用户C' } },
-      { _id: 'doc_user_b', userId: 'u_author_b', _openid: 'openid_b', status: 'normal', userinfo: { username: '用户B' } },
-      { _id: 'doc_user_a', userId: 'u_author_a', _openid: 'openid_a', status: 'normal', userinfo: { username: '用户A' } }
+      { _id: 'doc_user_c', userId: 'u_tester_c', _openid: 'openid_c', homeSchoolId: 'tjarts', phone: '13800000001', status: 'normal', userinfo: { username: '用户C', userphoto: '/avatar.png' } },
+      { _id: 'doc_user_b', userId: 'u_author_b', _openid: 'openid_b', homeSchoolId: 'tjarts', phone: '13800000002', status: 'normal', userinfo: { username: '用户B', userphoto: '/avatar.png' } },
+      { _id: 'doc_user_a', userId: 'u_author_a', _openid: 'openid_a', homeSchoolId: 'tjarts', phone: '13800000003', status: 'normal', userinfo: { username: '用户A', userphoto: '/avatar.png' } }
     ],
     post_comments: [
       {

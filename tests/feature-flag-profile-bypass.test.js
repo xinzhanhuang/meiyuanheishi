@@ -35,7 +35,7 @@ test('特性开关: 开发测试模式放开手机号/资料严格拦截与微�
     assert.equal(res.isComplete, false, '严格模式下必须拦截')
     assert.equal(res.isStrict, true, 'isStrict 必须为 true')
     assert.ok(res.missing.includes('头像'))
-    assert.ok(res.missing.includes('电话'))
+    assert.ok(res.missing.includes('手机号'))
   })
 
   await t.test('4. set.js 必须具备 promptManualPhoneInput 手动输入手机号兜底', () => {

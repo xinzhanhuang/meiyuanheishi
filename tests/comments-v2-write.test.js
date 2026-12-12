@@ -230,6 +230,7 @@ const mockUsers = [
     userId: 'user_author_1',
     _openid: 'openid_author',
     homeSchoolId: 'tjarts',
+    phone: '13800138001',
     message: [],
     userinfo: { username: '帖主', userphoto: '/avatar_author.png' }
   },
@@ -238,6 +239,7 @@ const mockUsers = [
     userId: 'user_commenter_1',
     _openid: 'openid_commenter',
     homeSchoolId: 'tianmei', // 跨校用户：天美
+    phone: '13800138002',
     message: [],
     masks: [
       { identityId: 'mask_art_duck', nickname: '画画鸭', avatar: '/avatar_duck.png', gender: '女生⚢' }

@@ -7,11 +7,11 @@ const fs = require('node:fs')
 function createCloudFixture(initialRows = {}) {
   const rows = {
     users: {
-      'doc-actor-1': { _id: 'doc-actor-1', userId: 'user-actor-1', _openid: 'actor-openid', userinfo: { username: '测试接单者', userphoto: '/avatar.png', userphone: '13800000001' }, message: [] },
-      'doc-owner-1': { _id: 'doc-owner-1', userId: 'user-owner-1', _openid: 'owner-openid', userinfo: { username: '测试发单者', userphoto: '/owner.png' }, online: true, msgnb: [0, 0], message: [] },
-      'doc-banned-actor': { _id: 'doc-banned-actor', userId: 'user-banned-actor', _openid: 'banned-actor-openid', ban: true, userinfo: { username: '被封禁用户' }, message: [] },
-      'doc-banned-owner': { _id: 'doc-banned-owner', userId: 'user-banned-owner', _openid: 'banned-owner-openid', ban: true, userinfo: { username: '被封发单人' }, online: true, message: [] },
-      'doc-restricted-actor': { _id: 'doc-restricted-actor', userId: 'user-restricted-actor', _openid: 'restricted-actor-openid', userinfo: { username: '被限制用户' }, message: [] },
+      'doc-actor-1': { _id: 'doc-actor-1', userId: 'user-actor-1', _openid: 'actor-openid', homeSchoolId: 'school-A', phone: '13800000001', userinfo: { username: '测试接单者', userphoto: '/avatar.png', userphone: '13800000001' }, message: [] },
+      'doc-owner-1': { _id: 'doc-owner-1', userId: 'user-owner-1', _openid: 'owner-openid', homeSchoolId: 'school-A', phone: '13800000002', userinfo: { username: '测试发单者', userphoto: '/owner.png' }, online: true, msgnb: [0, 0], message: [] },
+      'doc-banned-actor': { _id: 'doc-banned-actor', userId: 'user-banned-actor', _openid: 'banned-actor-openid', homeSchoolId: 'school-A', phone: '13800000003', ban: true, userinfo: { username: '被封禁用户', userphoto: '/avatar.png' }, message: [] },
+      'doc-banned-owner': { _id: 'doc-banned-owner', userId: 'user-banned-owner', _openid: 'banned-owner-openid', homeSchoolId: 'school-A', phone: '13800000004', ban: true, userinfo: { username: '被封发单人', userphoto: '/avatar.png' }, online: true, message: [] },
+      'doc-restricted-actor': { _id: 'doc-restricted-actor', userId: 'user-restricted-actor', _openid: 'restricted-actor-openid', homeSchoolId: 'school-A', phone: '13800000005', userinfo: { username: '被限制用户', userphoto: '/avatar.png' }, message: [] },
       ...initialRows.users
     },
     ss: {

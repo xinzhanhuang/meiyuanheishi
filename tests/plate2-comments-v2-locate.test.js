@@ -28,7 +28,7 @@ global.wx = {
   showModal: (opts) => { if (opts.success) opts.success({ confirm: true }) },
   showLoading: () => {},
   hideLoading: () => {},
-  pageScrollTo: (opts) => { pageScrollToCalls.push(opts) },
+  pageScrollTo: (opts) => { pageScrollToCalls.push(opts); if (opts && typeof opts.complete === 'function') opts.complete() },
   createSelectorQuery: () => {
     queryExecCount++
     return {
@@ -487,10 +487,10 @@ test('15. 滚动定位留白 80px 与 2.5 秒淡蓝高亮自动清除', async ()
   await new Promise(resolve => setTimeout(resolve, 2600))
   assert.equal(page.data.activeReplyId, '', '2.5 秒后 activeReplyId 必须自动清除')
 
-  // 验证滚动留白计算：top 200, scrollTop 100 -> targetScrollTop = 100 + 200 - 80 = 220
+  // 验证滚动留白计算：默认 navHeight(84) + 16 = 100px，top 200, scrollTop 100 -> targetScrollTop = 100 + 200 - 100 = 200
   const scrollCall = pageScrollToCalls.find(c => typeof c.scrollTop === 'number')
   assert.ok(scrollCall, '必须执行 pageScrollTo')
-  assert.equal(scrollCall.scrollTop, 220, '滚动目标位置必须保留 80px 呼吸空间留白')
+  assert.equal(scrollCall.scrollTop, 200, '滚动目标位置必须保留动态导航栏高度 + 16px 呼吸空间留白')
 })
 
 test('16. 异步节点渲染重试机制：第 1 次未就绪重试后定位成功', async () => {
@@ -533,7 +533,7 @@ test('16. 异步节点渲染重试机制：第 1 次未就绪重试后定位成�
     assert.ok(attempts >= 2, '未命中时必须执行异步重试')
     const scrollCall = pageScrollToCalls.find(c => typeof c.scrollTop === 'number')
     assert.ok(scrollCall)
-    assert.equal(scrollCall.scrollTop, 50 + 300 - 80, '重试就绪后必须成功滚动到目标并预留 80px')
+    assert.equal(scrollCall.scrollTop, 50 + 300 - 100, '重试就绪后必须成功滚动到目标并预留动态留白 100px')
   } finally {
     global.wx.createSelectorQuery = origQuery
   }

@@ -175,6 +175,7 @@ test('马甲评论专项 1: 用户切换新马甲后发评，服务端与客户�
     _openid: 'openid_alice',
     userId: 'u_alice_real',
     homeSchoolId: 'tjarts',
+    phone: '13800138000',
     ban: false,
     userinfo: { username: '真实爱丽丝', userphoto: '/images/alice.png' },
     masks: [aliceMask1]

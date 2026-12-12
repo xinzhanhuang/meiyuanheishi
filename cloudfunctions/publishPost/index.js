@@ -118,6 +118,28 @@ exports.main = async (event = {}) => {
   }
   if (!actor.userId) return fail('USER_ID_MISSING', 'User identity is unavailable', requestId)
 
+  // 强制校验个人信息页 4 项带 * 号必填资料：头像、昵称、学校、手机号
+  {
+    const info = actor.userinfo || {}
+    const photo = String(info.userphoto || actor.userphoto || '').trim()
+    const hasAvatar = Boolean(photo && photo !== '/images/message/touxiang1.png' && !photo.includes('touxiang1.png'))
+    const name = String(info.username || actor.username || '').trim()
+    const invalidNames = ['校园用户', '微信用户', '未登陆', '请设置昵称']
+    const hasNickname = Boolean(name && !invalidNames.includes(name))
+    const school = String(actor.homeSchoolId || actor.schoolId || info.homeSchoolId || info.schoolId || '').trim()
+    const hasSchool = Boolean(school)
+    const phone = String(actor.phone || info.phone || '').trim()
+    const hasPhone = Boolean(phone && phone.length >= 7)
+    const missing = []
+    if (!hasAvatar) missing.push('头像')
+    if (!hasNickname) missing.push('昵称')
+    if (!hasSchool) missing.push('学校')
+    if (!hasPhone) missing.push('手机号')
+    if (missing.length > 0) {
+      return fail('PROFILE_INCOMPLETE', `请先在个人信息页完善：${missing.join('、')}`, requestId)
+    }
+  }
+
   const now = Date.now()
   const profile = actor.userinfo || {}
   const businessAuthorId = actor.userId
@@ -298,15 +320,23 @@ exports.main = async (event = {}) => {
   let lottery = null
   if (event.lottery && typeof event.lottery === 'object' && event.lottery.enabled) {
     const rawName = String(event.lottery.prizeName || '').trim().slice(0, 50)
+    const rawContact = String(event.lottery.contact || '').trim().slice(0, 50)
     const prizeCount = Math.min(Math.max(Number(event.lottery.prizeCount) || 1, 1), 10)
     const durationHours = [24, 48, 72, 168].includes(Number(event.lottery.durationHours)) ? Number(event.lottery.durationHours) : 24
+    const durationDays = Math.min(Math.max(Math.round(durationHours / 24) || 1, 1), 7)
+    // 统一按北京时间（UTC+8）固定每日 21:00:00 开奖
+    const bjOffset = 8 * 3600 * 1000
+    const bjNow = new Date(now + bjOffset)
+    const fixedDrawTime = Date.UTC(bjNow.getUTCFullYear(), bjNow.getUTCMonth(), bjNow.getUTCDate() + durationDays, 21, 0, 0, 0) - bjOffset
     if (rawName) {
       lottery = {
         enabled: true,
         prizeName: rawName,
         prizeCount,
-        durationHours,
-        drawTime: now + durationHours * 3600 * 1000,
+        durationHours: durationDays * 24,
+        durationDays,
+        contact: rawContact,
+        drawTime: fixedDrawTime,
         condition: 'comment',
         isEnd: false,
         joinUserIds: [],

@@ -1521,9 +1521,14 @@ scroll-view ::-webkit-scrollbar {
 
 .duo-lottery-input {
   flex: 1;
-  font-size: 28rpx;
-  color: #1a1a1a;
+  font-size: 26rpx;
+  color: var(--ui-text-main, #333333);
   text-align: right;
+}
+
+.duo-lottery-placeholder {
+  font-size: 26rpx;
+  color: var(--ui-text-placeholder, #bbbbbb);
 }
 
 .duo-lottery-stepper {

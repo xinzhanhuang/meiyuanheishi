@@ -947,9 +947,9 @@ test('【评论 V2 治理】七、生命周期交叉：父评论隐藏期间子�
   // 3. 父评论为 deleted_by_user 时，用户删除二级回复：正常扣减 huifunb！
   const env = createInMemoryCloud({
     users: [
-      { _id: 'u_hq', userId: 'user_hq', _openid: 'hq_openid' },
-      { _id: 'u_user_c', userId: 'user_child', _openid: 'child_openid' },
-      { _id: 'u_user_new', userId: 'user_new', _openid: 'new_openid' }
+      { _id: 'u_hq', userId: 'user_hq', _openid: 'hq_openid', homeSchoolId: 'tjarts', phone: '13800000001', userinfo: { username: '总部', userphoto: '/avatar.png' } },
+      { _id: 'u_user_c', userId: 'user_child', _openid: 'child_openid', homeSchoolId: 'tjarts', phone: '13800000002', userinfo: { username: '子评论作者', userphoto: '/avatar.png' } },
+      { _id: 'u_user_new', userId: 'user_new', _openid: 'new_openid', homeSchoolId: 'tjarts', phone: '13800000003', userinfo: { username: '新用户', userphoto: '/avatar.png' } }
     ],
     schools: [{ _id: 'tjarts', schoolId: 'tjarts', status: 'active' }],
     admin_roles: [

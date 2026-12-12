@@ -51,10 +51,10 @@ function createMemoryStore(initial = {}) {
       ...initial.schools
     },
     users: {
-      'doc-hq': { _id: 'doc-hq', userId: 'user-hq', _openid: 'openid-hq', userinfo: { username: '总部超管' } },
-      'doc-bighost': { _id: 'doc-bighost', userId: 'user-bighost', _openid: 'openid-bighost', userinfo: { username: '校园大主持' } },
-      'doc-smallhost': { _id: 'doc-smallhost', userId: 'user-smallhost', _openid: 'openid-smallhost', userinfo: { username: '校园小主持' } },
-      'doc-user': { _id: 'doc-user', userId: 'user-normal', _openid: 'openid-user', userinfo: { username: '普通同学' } },
+      'doc-hq': { _id: 'doc-hq', userId: 'user-hq', _openid: 'openid-hq', homeSchoolId: 'tjarts', phone: '13800000001', userinfo: { username: '总部超管', userphoto: '/avatar.png' } },
+      'doc-bighost': { _id: 'doc-bighost', userId: 'user-bighost', _openid: 'openid-bighost', homeSchoolId: 'tjarts', phone: '13800000002', userinfo: { username: '校园大主持', userphoto: '/avatar.png' } },
+      'doc-smallhost': { _id: 'doc-smallhost', userId: 'user-smallhost', _openid: 'openid-smallhost', homeSchoolId: 'tjarts', phone: '13800000003', userinfo: { username: '校园小主持', userphoto: '/avatar.png' } },
+      'doc-user': { _id: 'doc-user', userId: 'user-normal', _openid: 'openid-user', homeSchoolId: 'tjarts', phone: '13800000004', userinfo: { username: '普通同学', userphoto: '/avatar.png' } },
       ...initial.users
     },
     admin_roles: {

@@ -10,6 +10,8 @@ function createFixture(initialRows = {}) {
         _id: 'user_normal_doc',
         userId: 'user_normal',
         _openid: 'openid_normal',
+        homeSchoolId: 'tjarts',
+        phone: '13800000001',
         userinfo: { username: '普通学生', userphoto: '/avatar.png' },
         message: [],
         dzmessage: []

@@ -367,7 +367,7 @@ App({
     require('./services/user-service').bindCurrentUser(user._id)
     require('./services/config-service').bindCurrentUser(user._id)
     var defaults = this.userInfo || {}
-    const hasPhoneFlag = Boolean(user.hasPhone || (user.phone && user.phone.length >= 7) || user.registrationCompleted === true || defaults.hasPhone)
+    const hasPhoneFlag = Boolean(user.hasPhone === true || (user.phone && String(user.phone).trim().length >= 7) || defaults.hasPhone === true)
     this.userInfo = Object.assign({}, defaults, user, {
       hasPhone: hasPhoneFlag,
       userinfo: Object.assign({ userphoto: '/images/message/touxiang1.png', username: '校园用户' }, user.userinfo || {})

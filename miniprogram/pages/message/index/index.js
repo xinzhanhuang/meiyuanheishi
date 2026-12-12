@@ -19,7 +19,7 @@ try {
 const SYSTEM_TYPES = new Set([
   'jubao', 'post_moderation', 'user_restriction', 'announcement',
   'host_grant', 'host_assessment', 'comment_moderation',
-  'post_audit_fail', 'post_network_retry'
+  'post_audit_fail', 'post_network_retry', 'lottery_win', 'lottery_draw'
 ])
 
 function formatTime(val) {
@@ -116,6 +116,10 @@ function formatSummary(msg) {
       return `${isOrder ? '派单' : '发帖'}未完成（点击重新编辑）`
     case 'post_network_retry':
       return `${isOrder ? '派单' : '发帖'}未完成（草稿已保存，点击继续）`
+    case 'lottery_win':
+      return msg.plnr || (msg.prizeName ? `🎉 恭喜中奖！获得「${msg.prizeName}」` : '🎉 恭喜你在抽奖中获奖，点击查看领奖方式')
+    case 'lottery_draw':
+      return msg.plnr || '🎁 你发起的抽奖已开奖，点击查看中奖名单'
     default:
       if (msg.content) return msg.content
       if (msg.title) return msg.title

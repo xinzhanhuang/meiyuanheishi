@@ -95,15 +95,85 @@ Page({
   syncPublishState(state) {
     state = state || (app.getPublishState ? app.getPublishState() : { status: 'idle' })
     const visible = ['loading', 'success', 'failed'].indexOf(state.status) !== -1
+
+    // 清理上一轮退场或缓进定时器
+    if (this._publishLeaveTimer) {
+      clearTimeout(this._publishLeaveTimer)
+      this._publishLeaveTimer = null
+    }
+    if (!visible) {
+      if (this._publishTrickleTimer) {
+        clearInterval(this._publishTrickleTimer)
+        this._publishTrickleTimer = null
+      }
+      if (this.data.publishBanner && this.data.publishBanner.visible && !this.data.publishBanner.leaving) {
+        this.setData({ 'publishBanner.leaving': true })
+        this._publishLeaveTimer = setTimeout(() => {
+          this.setData({
+            publishBanner: {
+              visible: false,
+              leaving: false,
+              status: 'idle',
+              message: '',
+              progress: 0,
+              thumbnail: '/images/postnr.png'
+            }
+          })
+        }, 240)
+      } else {
+        this.setData({
+          publishBanner: {
+            visible: false,
+            leaving: false,
+            status: 'idle',
+            message: '',
+            progress: 0,
+            thumbnail: '/images/postnr.png'
+          }
+        })
+      }
+      return
+    }
+
+    const rawProgress = Math.max(0, Math.min(100, Number(state.progress) || 0))
+    const prevBanner = this.data.publishBanner || {}
+    // loading 阶段进度单调递增不回退，避免缓进动画与真实回调交叉抖动
+    const nextProgress = state.status === 'loading'
+      ? Math.max(rawProgress, prevBanner.status === 'loading' ? (Number(prevBanner.progress) || 0) : 0, 8)
+      : (state.status === 'success' ? 100 : rawProgress)
+
     this.setData({
       publishBanner: {
-        visible,
+        visible: true,
+        leaving: false,
         status: state.status || 'idle',
         message: state.message || '',
-        progress: Number(state.progress) || 0,
+        progress: nextProgress,
         thumbnail: state.thumbnail || '/images/postnr.png'
       }
     })
+
+    // loading 阶段开启微步缓进（平滑逼近 92%），避免真实回调间隙进度条长时间停滞
+    if (state.status === 'loading') {
+      if (!this._publishTrickleTimer) {
+        this._publishTrickleTimer = setInterval(() => {
+          const curBanner = this.data.publishBanner || {}
+          if (!curBanner.visible || curBanner.status !== 'loading') {
+            clearInterval(this._publishTrickleTimer)
+            this._publishTrickleTimer = null
+            return
+          }
+          const curP = Number(curBanner.progress) || 0
+          if (curP >= 92) return
+          const step = Math.max(0.8, (92 - curP) * 0.08)
+          const bumped = Math.min(92, Math.round((curP + step) * 10) / 10)
+          this.setData({ 'publishBanner.progress': bumped })
+        }, 240)
+      }
+    } else if (this._publishTrickleTimer) {
+      clearInterval(this._publishTrickleTimer)
+      this._publishTrickleTimer = null
+    }
 
     if (state.status === 'success' && this._publishPageReady && state.updatedAt !== this._lastPublishHandledAt) {
       this._lastPublishHandledAt = state.updatedAt
@@ -831,6 +901,8 @@ Page({
     if (this._unsubscribePublishState) this._unsubscribePublishState()
     if (this._unsubscribeSchoolContext) this._unsubscribeSchoolContext()
     clearTimeout(this._publishBannerTimer)
+    clearTimeout(this._publishLeaveTimer)
+    clearInterval(this._publishTrickleTimer)
     clearTimeout(this._homePinTimer)
   },
 

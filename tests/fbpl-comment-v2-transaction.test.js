@@ -286,6 +286,7 @@ function baseData() {
         _openid: 'author-openid',
         userId: 'u_author',
         homeSchoolId: 'tjarts',
+        phone: '13800138001',
         userinfo: { username: '发评人', userphoto: 'https://img.com/avatar.png' }
       },
       {
@@ -293,6 +294,7 @@ function baseData() {
         _openid: 'owner-openid',
         userId: 'u_owner',
         homeSchoolId: 'tjarts',
+        phone: '13800138002',
         userinfo: { username: '帖子楼主', userphoto: 'https://img.com/owner.png' }
       }
     ],

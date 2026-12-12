@@ -38,6 +38,7 @@ test('1. publishPost: 服务端权威写入 commentStorageVersion: 2，且防客
       userId: 'user-001',
       _openid: 'author-openid',
       schoolId: 'tjarts',
+      phone: '13800138000',
       userinfo: { username: '作者', userphoto: '/avatar.png' }
     }
   ]

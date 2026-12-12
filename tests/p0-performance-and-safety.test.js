@@ -14,6 +14,7 @@ function createCloudFixture(initialData = {}) {
         userId: 'u_100',
         _openid: 'openid_100',
         homeSchoolId: 'tjarts',
+        phone: '13800138000',
         ban: false,
         userinfo: { username: '测试小明', userphoto: '/avatar.png' },
         message: [],

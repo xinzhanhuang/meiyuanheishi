@@ -7,8 +7,8 @@ const path = require('node:path')
 function createCloudFixture() {
   const rows = {
     users: {
-      actor: { _id: 'actor', userId: 'actor-user', _openid: 'trusted-openid', userinfo: { username: '接单者', userphoto: 'avatar', userphone: 'actor-phone' } },
-      owner: { _id: 'owner', userId: 'owner-user', _openid: 'owner-openid', online: true, msgnb: [0, 0] }
+      actor: { _id: 'actor', userId: 'actor-user', _openid: 'trusted-openid', homeSchoolId: 'B', phone: '13800000001', userinfo: { username: '接单者', userphoto: 'avatar', userphone: 'actor-phone' } },
+      owner: { _id: 'owner', userId: 'owner-user', _openid: 'owner-openid', homeSchoolId: 'B', phone: '13800000002', online: true, msgnb: [0, 0] }
     },
     ss: {
       post: { _id: 'post', schoolId: 'B', ss_xx: { lzid: 'owner-user', dianzanid: [], dianzannb: 0, Mazhu: [], huifunr: [] } },

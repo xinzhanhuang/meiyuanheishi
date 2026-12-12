@@ -80,7 +80,7 @@ test('资料弹窗回填与新用户评论草稿保留综合测试', async (t) =
     assert.equal(emptyRes.strictComplete, false)
     assert.ok(emptyRes.missing.includes('头像'))
     assert.ok(emptyRes.missing.includes('昵称'))
-    assert.ok(emptyRes.missing.includes('电话'))
+    assert.ok(emptyRes.missing.includes('手机号'))
     assert.ok(emptyRes.missing.includes('学校'))
 
     // 默认正式上线严格模式：未指定 strict 时未完善资料必须拦截

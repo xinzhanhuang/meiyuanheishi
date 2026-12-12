@@ -18,42 +18,48 @@ test('publishPost: 筹备中学校（preparing）大主持与超管发布派单�
       userId: 'user_bighost',
       _openid: 'openid_bighost',
       homeSchoolId: 'school_prep',
-      userinfo: { username: '本校大主持' }
+      phone: '13800000001',
+      userinfo: { username: '本校大主持', userphoto: '/avatar.png' }
     },
     'openid_hq': {
       _id: 'doc_hq',
       userId: 'user_hq',
       _openid: 'openid_hq',
       homeSchoolId: 'school_active',
-      userinfo: { username: '总部管理员' }
+      phone: '13800000002',
+      userinfo: { username: '总部管理员', userphoto: '/avatar.png' }
     },
     'openid_legacy_hq': {
       _id: 'doc_legacy_hq',
       userId: 'user_legacy_hq',
       _openid: 'openid_legacy_hq',
       homeSchoolId: 'school_active',
-      userinfo: { username: '旧系统超管' }
+      phone: '13800000003',
+      userinfo: { username: '旧系统超管', userphoto: '/avatar.png' }
     },
     'openid_smallhost': {
       _id: 'doc_smallhost',
       userId: 'user_smallhost',
       _openid: 'openid_smallhost',
       homeSchoolId: 'school_prep',
-      userinfo: { username: '本校小主持' }
+      phone: '13800000004',
+      userinfo: { username: '本校小主持', userphoto: '/avatar.png' }
     },
     'openid_student': {
       _id: 'doc_student',
       userId: 'user_student',
       _openid: 'openid_student',
       homeSchoolId: 'school_prep',
-      userinfo: { username: '普通学生' }
+      phone: '13800000005',
+      userinfo: { username: '普通学生', userphoto: '/avatar.png' }
     },
     'openid_other_bighost': {
       _id: 'doc_other_bighost',
       userId: 'user_other_bighost',
       _openid: 'openid_other_bighost',
       homeSchoolId: 'school_active',
-      userinfo: { username: '外校大主持' }
+      phone: '13800000006',
+      userinfo: { username: '外校大主持', userphoto: '/avatar.png' }
     }
   }
 
@@ -349,7 +355,8 @@ test('publishPost: 严格RBAC模型测试：伪造角色、失效授权、未生
       userId: 'user_test',
       _openid: 'openid_test',
       homeSchoolId: 'school_prep',
-      userinfo: { username: '测试用户' }
+      phone: '13800000007',
+      userinfo: { username: '测试用户', userphoto: '/avatar.png' }
     }
   }
 

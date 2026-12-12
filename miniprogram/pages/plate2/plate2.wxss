@@ -1059,6 +1059,7 @@ progress {
 
 .comment-item {
   display: flex;
+  transition: background-color 0.45s ease;
 }
 
 .avatar-container {
@@ -1285,6 +1286,7 @@ progress {
   display: flex;
   flex-direction: column;
   padding: 12rpx 0;
+  transition: background-color 0.45s ease;
 }
 
 .sub-reply-row-wrap {
@@ -1531,9 +1533,16 @@ progress {
 
 /* 评论精准定位淡蓝高亮 (持续 2.5s 平滑淡出) */
 .comment-highlight {
-  background-color: rgba(95, 170, 255, 0.16) !important;
-  border-radius: 8rpx;
+  background-color: var(--ui-primary-light, #eef2fa) !important;
+  border-radius: var(--ui-radius-sm, 8rpx);
   transition: background-color 0.4s ease;
+}
+
+/* 一级评论整块高亮时，保留内部二级回复区自身底色，避免无关子回复被连带高亮 */
+.comment-item.comment-highlight .sub-reply-container {
+  background-color: var(--ui-bg-card, #ffffff);
+  border-radius: var(--ui-radius-sm, 8rpx);
+  padding: var(--ui-space-xs, 8rpx);
 }
 
 /* 跨页消息精准定位卡片区域 */

@@ -11,7 +11,7 @@
 <view wx:if="{{message.length>0}}">
   <view wx:for="{{message}}" wx:key="id" wx:for-item="item0" wx:for-index="index0">
     <mp-slideview buttons="{{slideButtons}}" bindbuttontap="slideButtonTap" data-ssid="{{item0.ssid}}" data-id="{{item0.id}}" data-index="{{index0}}">
-      <view class="content {{item0.read ? 'msg-read' : 'msg-unread'}} {{item0.type==='user_restriction'||item0.type==='post_moderation'||item0.type==='jubao'||item0.type==='comment_moderation'||item0.type==='post_audit_fail'||item0.type==='post_network_retry'||item0.type==='announcement'||item0.type==='host_grant'||item0.type==='host_assessment'||item0.type==='campus_auth' ? 'content-violation-card' : ''}}" bindtap="chakan" data-ssid="{{item0.ssid}}" data-id="{{item0.id}}" data-type="{{item0.type}}" data-post-id="{{item0.postId}}" data-post-type="{{item0.postType}}" data-isorder="{{item0.isorder}}" data-comment-id="{{item0.commentId}}" data-reply-id="{{item0.replyId}}" data-school-id="{{item0.schoolId}}">
+      <view class="content {{item0.read ? 'msg-read' : 'msg-unread'}} {{item0.type==='user_restriction'||item0.type==='post_moderation'||item0.type==='jubao'||item0.type==='comment_moderation'||item0.type==='post_audit_fail'||item0.type==='post_network_retry'||item0.type==='announcement'||item0.type==='host_grant'||item0.type==='host_assessment'||item0.type==='campus_auth'||item0.type==='lottery_win'||item0.type==='lottery_draw' ? 'content-violation-card' : ''}}" bindtap="chakan" data-ssid="{{item0.ssid}}" data-id="{{item0.id}}" data-type="{{item0.type}}" data-post-id="{{item0.postId}}" data-post-type="{{item0.postType}}" data-isorder="{{item0.isorder}}" data-comment-id="{{item0.commentId}}" data-reply-id="{{item0.replyId}}" data-school-id="{{item0.schoolId}}">
         
         <!-- A. 账号/内容处置、申诉结果与草稿未完成通知：极简通栏卡片 -->
         <view class="post-violation-card {{(item0.moderationAction==='restored'||item0.moderationAction==='appeal_approved'||item0.subType==='appeal_approved'||item0.subType==='unban') ? 'card-restored' : ((item0.type==='post_audit_fail'||item0.type==='post_network_retry') ? 'card-notice' : '')}}" wx:if="{{item0.type==='user_restriction'||item0.type==='post_moderation'||item0.type==='jubao'||item0.type==='comment_moderation'||item0.type==='post_audit_fail'||item0.type==='post_network_retry'}}">
@@ -95,11 +95,11 @@
           </view>
         </view>
 
-        <!-- A2. 系统通知统一卡片：公告 / 主持人权限 / 考核结果 -->
-        <view class="post-violation-card" wx:elif="{{item0.type==='announcement'||item0.type==='host_grant'||item0.type==='host_assessment'||item0.type==='campus_auth'}}">
+        <!-- A2. 系统通知统一卡片：公告 / 主持人权限 / 考核结果 / 抽奖开奖 -->
+        <view class="post-violation-card" wx:elif="{{item0.type==='announcement'||item0.type==='host_grant'||item0.type==='host_assessment'||item0.type==='campus_auth'||item0.type==='lottery_win'||item0.type==='lottery_draw'}}">
           <view class="violation-header">
             <view class="violation-title-wrap">
-              <text class="violation-title">{{item0.name || (item0.type==='announcement' ? '校园公告通知' : (item0.type==='host_grant' ? '主持人权限变动通知' : (item0.type==='campus_auth' ? '校园学籍认证通知' : '主持人月度考核通知')))}}</text>
+              <text class="violation-title">{{item0.name || (item0.type==='lottery_win' ? '🎉 恭喜中奖' : (item0.type==='lottery_draw' ? '🎁 抽奖已开奖' : (item0.type==='announcement' ? '校园公告通知' : (item0.type==='host_grant' ? '主持人权限变动通知' : (item0.type==='campus_auth' ? '校园学籍认证通知' : '主持人月度考核通知')))))}}</text>
               <text wx:if="{{!item0.read}}" class="unread-dot"></text>
             </view>
             <view class="violation-time">{{tools.timeChn.getDateTime(item0.time)}}</view>
@@ -125,7 +125,7 @@
         </view>
 
         <!-- B. 其他常规消息（保留真实用户头像与信息流展示） -->
-        <view class="left" wx:elif="{{item0.type!=='announcement' && item0.type!=='host_grant' && item0.type!=='host_assessment' && item0.type!=='campus_auth'}}">
+        <view class="left" wx:elif="{{item0.type!=='announcement' && item0.type!=='host_grant' && item0.type!=='host_assessment' && item0.type!=='campus_auth' && item0.type!=='lottery_win' && item0.type!=='lottery_draw'}}">
           <!-- 头像容器 -->
           <view class="avatar-container">
             <image class="avatar" wx:if="{{item0.type!='announcement'&&item0.type!='host_grant'&&item0.type!='host_assessment'}}" src="{{item0.photo || '/images/message/touxiang1.png'}}" />

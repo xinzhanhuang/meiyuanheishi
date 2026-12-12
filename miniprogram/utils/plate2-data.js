@@ -43,6 +43,25 @@ module.exports = {
       );
     }
 
+    // 跨页评论定位并行预拉：若从消息页带 commentId 进入，与首屏请求并发预拉 locateComment，消除两轮串行等待
+    this._prefetchedLocate = null;
+    if (!isSilent && !this.hasJumpedToComment && initialSchoolId && this.commentId && commentService && typeof commentService.locateComment === 'function') {
+      const locateTarget = this._locateTarget || {};
+      const matchId = String(this.commentId).trim();
+      const commentIdParam = locateTarget.commentId || matchId;
+      const replyIdParam = locateTarget.replyId || (locateTarget.commentId && locateTarget.commentId !== matchId ? matchId : '');
+      const locateKey = `${id}|${initialSchoolId}|${commentIdParam}|${replyIdParam}`;
+      const locatePromise = commentService.locateComment({
+        postId: id,
+        commentId: commentIdParam,
+        replyId: replyIdParam,
+        schoolId: initialSchoolId
+      });
+      // 防止首屏命中后未消费该 Promise 时触发 unhandledRejection
+      locatePromise.catch(() => {});
+      this._prefetchedLocate = { key: locateKey, promise: locatePromise };
+    }
+
     postService.getPost(ku, id, this.data.schoolId, { countView: !isSilent }).then(async (post) => {
       const t_detail_req_ms = Date.now() - t_req_start;
       if (this._isPageUnloaded || readVersion !== this._detailReadVersion) return;

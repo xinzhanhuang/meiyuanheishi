@@ -27,24 +27,23 @@
     <text class="lottery-amount-val font-bold">{{lottery.prizeCount || 1}} 份</text>
   </view>
 
-  <!-- 4. 居中操作按钮 (1:1 朵朵) -->
-  <view class="lottery-action-row">
-    <block wx:if="{{!isEnd}}">
-      <view 
-        catchtap="onJoinLotteryTap" 
-        class="lottery-action-btn {{hasJoin ? 'btn-cancel' : 'btn-join font-bold'}}"
-      >
-        {{hasJoin ? '取消参与抽奖' : '点此参与抽奖'}}
-      </view>
-    </block>
-    <block wx:else>
-      <view 
-        catchtap="onShowWinnersTap" 
-        class="lottery-action-btn btn-winners"
-      >
-        查看中奖名单 >
-      </view>
-    </block>
+  <!-- 4. 居中操作区（未开奖时评论即自动参与，不显示多余按钮；已开奖后显示中奖名单入口） -->
+  <view class="lottery-action-row" wx:if="{{isEnd}}">
+    <view
+      catchtap="onShowWinnersTap"
+      class="lottery-action-btn btn-winners"
+    >
+      查看中奖名单 >
+    </view>
+  </view>
+
+  <!-- 4.5 领奖联系方式（服务端鉴权：仅中奖者或发帖人本人可见） -->
+  <view class="lottery-contact-bar" wx:if="{{isEnd && canViewContact && contact}}" catchtap="onCopyContactTap">
+    <view class="lottery-contact-main">
+      <text class="lottery-contact-tag">{{isWinner ? '🎉 你已中奖' : '领奖联系'}}</text>
+      <text class="lottery-contact-val">{{contact}}</text>
+    </view>
+    <text class="lottery-contact-copy">复制</text>
   </view>
 
   <!-- 5. 虚线分割线 (1:1 朵朵) -->
@@ -67,7 +66,15 @@
     <view class="winners-modal-header">
       <view class="winners-modal-icon">🎉</view>
       <text class="winners-modal-title">中奖名单公布</text>
-      <text class="winners-modal-subtitle">恭喜以下幸运同学中奖！请私信发帖人凭凭证领取奖品</text>
+      <text class="winners-modal-subtitle">{{(isWinner && contact) ? '恭喜你中奖！请复制下方联系方式联系发帖人领奖' : '恭喜以下幸运同学中奖！请在评论区或通过发帖人预留方式领奖'}}</text>
+    </view>
+
+    <view class="lottery-contact-bar winners-contact-bar" wx:if="{{canViewContact && contact}}" catchtap="onCopyContactTap">
+      <view class="lottery-contact-main">
+        <text class="lottery-contact-tag">领奖联系</text>
+        <text class="lottery-contact-val">{{contact}}</text>
+      </view>
+      <text class="lottery-contact-copy">点击复制</text>
     </view>
 
     <scroll-view scroll-y class="winners-scroll-list">

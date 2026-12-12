@@ -290,6 +290,9 @@ test('Plate2 Data: jiazai preserves existing post and prevents empty-state flash
   let currentSetData = {}
   let toastMsg = ''
   global.wx.showToast = ({ title }) => { toastMsg = title }
+  global.wx.cloud = Object.assign({}, global.wx.cloud, {
+    callFunction: async () => ({ result: { success: true, list: [], hasMore: false } })
+  })
 
   // 1. 模拟用户已在详情页，页面已有有效数据
   const mockPostData = {

@@ -10,8 +10,7 @@ function formatDateTime(timestamp) {
   const d = String(date.getDate()).padStart(2, '0')
   const hh = String(date.getHours()).padStart(2, '0')
   const mm = String(date.getMinutes()).padStart(2, '0')
-  const ss = String(date.getSeconds()).padStart(2, '0')
-  return `${y}-${m}-${d} ${hh}:${mm}:${ss}`
+  return `${y}-${m}-${d} ${hh}:${mm}`
 }
 
 Component({
@@ -48,6 +47,9 @@ Component({
     formattedDrawTime: '',
     isEnd: false,
     winners: [],
+    isWinner: false,
+    canViewContact: false,
+    contact: '',
     loading: false,
     showWinnersModal: false
   },
@@ -68,12 +70,18 @@ Component({
       const hasJoin = Boolean(currentUserId && joinList.includes(currentUserId))
       const isEnd = Boolean(lottery.isEnd)
       const winners = Array.isArray(lottery.winners) ? lottery.winners : []
+      const isWinner = Boolean(lottery.isWinner || (isEnd && currentUserId && winners.some(w => w && w.userId === currentUserId)))
+      const contact = String(lottery.contact || '').trim()
+      const canViewContact = Boolean(lottery.canViewContact || (contact && (isWinner || this.data.isAuthor)))
       const formattedDrawTime = formatDateTime(lottery.drawTime)
 
       this.setData({
         hasJoin,
         isEnd,
         winners,
+        isWinner,
+        canViewContact,
+        contact: canViewContact ? contact : '',
         formattedDrawTime
       })
 
@@ -152,8 +160,19 @@ Component({
           })
         }
       } catch (err) {
-        console.error('joinLottery failed:', err)
-        wx.showToast({ title: '网络异常，请稍后重试', icon: 'none' })
+        const errCode = (err && (err.errCode || err.code || (err.result && err.result.errCode))) || ''
+        if (errCode === 'NOT_COMMENTED') {
+          wx.showModal({
+            title: '提示',
+            content: '本帖为评论抽奖，在下方评论区发表任意留言即可自动参与抽奖~',
+            showCancel: false,
+            confirmText: '我知道了',
+            confirmColor: '#384f8f'
+          })
+        } else {
+          console.error('joinLottery failed:', err)
+          wx.showToast({ title: (err && err.errMsg) || '操作失败，请稍后重试', icon: 'none' })
+        }
       } finally {
         this.setData({ loading: false })
       }
@@ -167,15 +186,34 @@ Component({
           postId: this.data.postId
         })
         if (res && res.success && res.isEnd) {
+          const winners = res.winners || []
+          const currentUserId = (app.userInfo && app.userInfo.userId) || ''
+          const isWinner = Boolean(res.isWinner || (currentUserId && winners.some(w => w && w.userId === currentUserId)))
+          const contact = String(res.contact || '').trim()
+          const canViewContact = Boolean(res.canViewContact || (contact && (isWinner || this.data.isAuthor)))
           this.setData({
             isEnd: true,
-            winners: res.winners || []
+            winners,
+            isWinner,
+            canViewContact,
+            contact: canViewContact ? contact : ''
           })
-          this.triggerEvent('lotteryEnded', { winners: res.winners || [] })
+          this.triggerEvent('lotteryEnded', { winners })
         }
       } catch (e) {
         console.warn('triggerAutoDraw error:', e)
       }
+    },
+
+    onCopyContactTap() {
+      const contact = this.data.contact
+      if (!contact) return
+      wx.setClipboardData({
+        data: contact,
+        success: () => {
+          wx.showToast({ title: '领奖联系方式已复制', icon: 'success' })
+        }
+      })
     },
 
     onShowWinnersTap() {

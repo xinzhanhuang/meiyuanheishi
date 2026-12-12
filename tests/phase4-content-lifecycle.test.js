@@ -11,6 +11,8 @@ function createFixture(initialRows = {}) {
         _id: 'user_normal_doc',
         userId: 'user_normal',
         _openid: 'openid_normal',
+        homeSchoolId: 'school-A',
+        phone: '13800000001',
         userinfo: { username: '普通学生', userphoto: '/avatar.png' },
         message: [],
         dzmessage: []
@@ -19,6 +21,8 @@ function createFixture(initialRows = {}) {
         _id: 'user_other_doc',
         userId: 'user_other',
         _openid: 'openid_other',
+        homeSchoolId: 'school-A',
+        phone: '13800000002',
         userinfo: { username: '互动学生', userphoto: '/other.png' },
         message: [],
         dzmessage: []
@@ -27,13 +31,17 @@ function createFixture(initialRows = {}) {
         _id: 'user_banned_doc',
         userId: 'user_banned',
         _openid: 'openid_banned',
+        homeSchoolId: 'school-A',
+        phone: '13800000003',
         ban: true,
-        userinfo: { username: '被封禁账号' }
+        userinfo: { username: '被封禁账号', userphoto: '/avatar.png' }
       },
       'user_third_doc': {
         _id: 'user_third_doc',
         userId: 'user_third',
         _openid: 'openid_third',
+        homeSchoolId: 'school-A',
+        phone: '13800000004',
         userinfo: { username: '第三方学生', userphoto: '/third.png' },
         message: [],
         dzmessage: []
@@ -273,7 +281,8 @@ function createFixture(initialRows = {}) {
     post_bookmarks: {
       'user_other_post_hidden_by_status': { _id: 'user_other_post_hidden_by_status', userId: 'user_other', postId: 'post_hidden_by_status', schoolId: 'school-A', createdAt: 1 },
       ...initialRows.post_bookmarks
-    }
+    },
+    user_favorites: { ...initialRows.user_favorites }
   }
 
   let currentOpenid = 'openid_other'

@@ -154,6 +154,7 @@ test('维度 2：微信官方授权 4 大状态机全场景模拟测试（对标
       },
       openSetting: (opts) => {
         if (opts && opts.withSubscriptions) openSettingCalled = true
+        if (opts && typeof opts.complete === 'function') opts.complete({})
       },
       requestSubscribeMessage: () => {
         requestSubCalled = true
@@ -165,11 +166,12 @@ test('维度 2：微信官方授权 4 大状态机全场景模拟测试（对标
       assert.equal(requestSubCalled, false, '总开关关闭时不得调用 requestSubscribeMessage')
       assert.ok(modalArgs, '必须弹出强引导 Modal')
       assert.equal(modalArgs.title, '内容发布中')
-      assert.equal(modalArgs.content, '检测到你未开启消息订阅，导致消息回复无法及时获取，可能错过相关信息，请前往“订阅消息”允许所有模板接受')
+      assert.equal(modalArgs.content, '未开启消息订阅，无法及时获取回复，前往“订阅消息”允许所有模板接受')
       assert.equal(modalArgs.cancelText, '放弃提醒')
       assert.equal(modalArgs.confirmText, '开启通知')
       assert.equal(openSettingCalled, true, '点击开启通知后必须调用 wx.openSetting({ withSubscriptions: true })')
-      assert.deepEqual(res, { stop: true, error: 'mainSwitch is off' })
+      assert.equal(res && res.stop, true)
+      assert.equal(res && res.error, 'mainSwitch is off')
     } finally {
       global.wx = prevWx
     }
@@ -195,6 +197,7 @@ test('维度 2：微信官方授权 4 大状态机全场景模拟测试（对标
       },
       openSetting: (opts) => {
         if (opts && opts.withSubscriptions) openSettingCalled = true
+        if (opts && typeof opts.complete === 'function') opts.complete({})
       }
     }
 

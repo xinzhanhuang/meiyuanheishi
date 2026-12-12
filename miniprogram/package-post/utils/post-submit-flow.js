@@ -44,12 +44,19 @@ function tijiao2(deps, biaodan) {
       const prizeName = String(this.data.lottery.prizeName).trim()
       const prizeCount = Math.min(Math.max(Number(this.data.lottery.prizeCount) || 1, 1), 10)
       const durationHours = Number(this.data.lottery.durationHours) || 24
+      const durationDays = Math.min(Math.max(Math.round(durationHours / 24) || 1, 1), 7)
+      const contact = String(this.data.lottery.contact || '').trim().slice(0, 50)
+      const bjOffset = 8 * 3600 * 1000
+      const bjNow = new Date(Date.now() + bjOffset)
+      const fixedDrawTime = Date.UTC(bjNow.getUTCFullYear(), bjNow.getUTCMonth(), bjNow.getUTCDate() + durationDays, 21, 0, 0, 0) - bjOffset
       activeLottery = {
         enabled: true,
         prizeName,
         prizeCount,
-        durationHours,
-        drawTime: Date.now() + durationHours * 3600 * 1000,
+        durationHours: durationDays * 24,
+        durationDays,
+        contact,
+        drawTime: fixedDrawTime,
         condition: 'comment',
         isEnd: false,
         joinUserIds: [],
@@ -261,9 +268,18 @@ async function tijiao(deps, e) {
         }
         if (this.data.lotteryButton) {
           const prize = this.data.lottery && String(this.data.lottery.prizeName || '').trim()
+          const contact = this.data.lottery && String(this.data.lottery.contact || '').trim()
           if (!prize) {
             wx.showToast({
               title: '请填写抽奖奖品名称',
+              icon: 'none',
+              duration: 1500
+            })
+            return
+          }
+          if (!contact) {
+            wx.showToast({
+              title: '请填写开奖后领奖联系方式',
               icon: 'none',
               duration: 1500
             })

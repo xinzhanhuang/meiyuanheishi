@@ -20,6 +20,7 @@ function createCloudFixture(initialData = {}) {
         userId: 'u_actor',
         _openid: 'openid_actor',
         homeSchoolId: 'tjarts',
+        phone: '13800138000',
         ban: false,
         online: true,
         msgnb: [0, 5],

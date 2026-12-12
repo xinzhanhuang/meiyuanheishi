@@ -26,7 +26,8 @@ const ERROR_MESSAGES = {
   SCHOOL_PAUSED: '该校区已暂停运营，暂无法发布新内容',
   SCHOOL_PREPARING: '该校区正在筹备中，暂未开放公开讨论',
   ORDER_FORBIDDEN_IN_PREPARING: '筹备中学校暂未开放派单',
-  SCHOOL_NOT_ACTIVE: '该校区尚未开放或已暂停运营'
+  SCHOOL_NOT_ACTIVE: '该校区尚未开放或已暂停运营',
+  PROFILE_INCOMPLETE: '请先在个人信息页完善头像、昵称、学校和手机号'
 }
 
 function errorMessage(error, fallback) {

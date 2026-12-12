@@ -1,0 +1,12 @@
+{
+  "permissions": {
+    "openapi": []
+  },
+  "triggers": [
+    {
+      "name": "daily_lottery_draw",
+      "type": "timer",
+      "config": "0 0 21 * * * *"
+    }
+  ]
+}
