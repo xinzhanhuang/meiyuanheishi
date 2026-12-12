@@ -147,7 +147,6 @@ Page({
 
     // 个人意识代码卡片与半屏代码墙状态
     consciousnessAllList: [],
-    sharedConsciousnessList: [],
     sharedConsciousnessCount: 0,
     showConsciousnessWall: false,
     activeCodeEncyclopedia: null,
@@ -531,7 +530,6 @@ Page({
     if (!profile || profile.isMask || profile.showPersonalInfo === false) {
       this.setData({
         consciousnessAllList: [],
-        sharedConsciousnessList: [],
         sharedConsciousnessCount: 0
       })
       return
@@ -540,7 +538,6 @@ Page({
     if (targetCodeIds.length === 0) {
       this.setData({
         consciousnessAllList: [],
-        sharedConsciousnessList: [],
         sharedConsciousnessCount: 0
       })
       return
@@ -550,10 +547,9 @@ Page({
       const catalog = await ccService.getCatalog(schoolId)
       const items = (catalog && Array.isArray(catalog.items)) ? catalog.items : []
       const selfCodes = (!isOwnProfile && app && app.userInfo) ? ccService.getUserCodeIds(app.userInfo) : []
-      const { sharedCount, sharedList, orderedList } = ccService.computeSharedCodes(targetCodeIds, selfCodes, items)
+      const { sharedCount, orderedList } = ccService.computeSharedCodes(targetCodeIds, selfCodes, items)
       this.setData({
         consciousnessAllList: orderedList,
-        sharedConsciousnessList: sharedList,
         sharedConsciousnessCount: sharedCount
       })
     } catch (err) {

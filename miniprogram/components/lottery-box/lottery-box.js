@@ -14,6 +14,10 @@ function formatDateTime(timestamp) {
 }
 
 Component({
+  options: {
+    styleIsolation: 'apply-shared'
+  },
+
   properties: {
     lottery: {
       type: Object,
@@ -50,7 +54,6 @@ Component({
     isWinner: false,
     canViewContact: false,
     contact: '',
-    loading: false,
     showWinnersModal: false
   },
 
@@ -113,71 +116,6 @@ Component({
       }
     },
 
-    // 参与 / 取消抽奖
-    async onJoinLotteryTap() {
-      if (this.data.loading) return
-      if (this.data.isEnd) {
-        wx.showToast({ title: '抽奖已开奖', icon: 'none' })
-        return
-      }
-
-      const currentUserId = (app.userInfo && app.userInfo.userId) || ''
-      if (this.data.authorId && currentUserId && this.data.authorId === currentUserId) {
-        wx.showToast({ title: '发起人不可参与自己的抽奖哦', icon: 'none' })
-        return
-      }
-
-      const op = this.data.hasJoin ? 'cancel' : 'join'
-      this.setData({ loading: true })
-
-      try {
-        const res = await callCloudFunction('getPublicContent', {
-          action: 'joinLottery',
-          postId: this.data.postId,
-          op
-        })
-
-        if (res && res.success) {
-          const nextJoin = Boolean(res.hasJoin)
-          this.setData({ hasJoin: nextJoin })
-          wx.showToast({
-            title: nextJoin ? '参与抽奖成功' : '已取消抽奖',
-            icon: 'success'
-          })
-          this.triggerEvent('lotteryChange', { hasJoin: nextJoin })
-        } else if (res && res.errCode === 'NOT_COMMENTED') {
-          wx.showModal({
-            title: '提示',
-            content: '本帖为评论抽奖，请先在下方评论区发表任意有效留言后，再点击参与抽奖哦~',
-            showCancel: false,
-            confirmText: '我知道了',
-            confirmColor: '#384f8f'
-          })
-        } else {
-          wx.showToast({
-            title: (res && res.message) || '操作失败，请重试',
-            icon: 'none'
-          })
-        }
-      } catch (err) {
-        const errCode = (err && (err.errCode || err.code || (err.result && err.result.errCode))) || ''
-        if (errCode === 'NOT_COMMENTED') {
-          wx.showModal({
-            title: '提示',
-            content: '本帖为评论抽奖，在下方评论区发表任意留言即可自动参与抽奖~',
-            showCancel: false,
-            confirmText: '我知道了',
-            confirmColor: '#384f8f'
-          })
-        } else {
-          console.error('joinLottery failed:', err)
-          wx.showToast({ title: (err && err.errMsg) || '操作失败，请稍后重试', icon: 'none' })
-        }
-      } finally {
-        this.setData({ loading: false })
-      }
-    },
-
     // 自动到期开奖
     async triggerAutoDraw() {
       try {
@@ -224,7 +162,32 @@ Component({
       this.setData({ showWinnersModal: false })
     },
 
-    preventTouchMove() {},
-    stopBubble() {}
+    onWinnerTap(e) {
+      const ds = (e && e.currentTarget && e.currentTarget.dataset) || {}
+      const idx = Number(ds.index)
+      const winner = (Number.isInteger(idx) && Array.isArray(this.data.winners) && this.data.winners[idx]) || {}
+      const userId = String(winner.userId || winner.uid || winner._id || ds.userid || '').trim()
+      const maskId = String(winner.maskId || '').trim()
+      const username = String(winner.username || '校园同学').trim()
+      const avatar = String(winner.userphoto || '/images/message/touxiang1.png').trim()
+
+      let url = ''
+      if (maskId) {
+        url = `/pages/user-home/user-home?maskId=${encodeURIComponent(maskId)}&maskName=${encodeURIComponent(username)}&maskAvatar=${encodeURIComponent(avatar)}`
+      } else if (userId) {
+        url = `/pages/user-home/user-home?userId=${encodeURIComponent(userId)}`
+      }
+      if (!url) return
+
+      this.setData({ showWinnersModal: false })
+      wx.navigateTo({
+        url,
+        fail: () => {
+          wx.redirectTo({ url })
+        }
+      })
+    },
+
+    preventTouchMove() {}
   }
 })

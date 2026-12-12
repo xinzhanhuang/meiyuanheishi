@@ -195,7 +195,7 @@
       <view class="identity-sheet-header visitor-sheet-header">
         <view class="visitor-sheet-title-box">
           <text class="visitor-sheet-title">最近访客</text>
-          <text class="visitor-sheet-subtitle" wx:if="{{visitorCount > 0}}">共 {{visitorCount}} 人访问过你的主页</text>
+          <text class="visitor-sheet-subtitle" wx:if="{{visitorCount > 0}}">共 {{visitorCount}} 人访问过{{(profile.isSelf || isOwnProfile) ? '你的主页' : ' TA 的主页'}}</text>
         </view>
       </view>
 
@@ -216,7 +216,7 @@
               </view>
               <text class="visitor-row-time">{{item.timeText || '刚刚'}}来过</text>
             </view>
-            <image class="visitor-row-arrow" src="/images/icon/you.png" mode="widthFix"></image>
+            <text class="visitor-row-arrow">›</text>
           </view>
         </block>
         <view class="visitor-sheet-empty" wx:else>
@@ -380,23 +380,7 @@
       <view class="identity-sheet-header cc-wall-header">
         <view class="visitor-sheet-title-box">
           <text class="visitor-sheet-title">{{(profile.isSelf || isOwnProfile) ? '我的意识代码墙' : 'TA 的意识代码墙'}}</text>
-          <text class="visitor-sheet-subtitle">共 {{consciousnessAllList.length}} 个 · 点击标签查看解释</text>
-        </view>
-      </view>
-
-      <!-- 共同意识代码高亮区（他人视角） -->
-      <view class="cc-wall-shared-box" wx:if="{{!profile.isSelf && !isOwnProfile && sharedConsciousnessCount > 0}}">
-        <view class="cc-wall-shared-title">⚡ 你们有 {{sharedConsciousnessCount}} 个相同意识代码</view>
-        <view class="cc-wall-shared-chips">
-          <view
-            class="cc-wall-shared-chip"
-            wx:for="{{sharedConsciousnessList}}"
-            wx:key="codeId"
-            data-id="{{item.codeId}}"
-            bindtap="onTapCodeWord"
-          >
-            <text>●{{item.name}}</text>
-          </view>
+          <text class="visitor-sheet-subtitle" wx:if="{{!profile.isSelf && !isOwnProfile && sharedConsciousnessCount > 0}}">⚡ 你们有 {{sharedConsciousnessCount}} 个相同意识代码</text>
         </view>
       </view>
 

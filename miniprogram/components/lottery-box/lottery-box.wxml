@@ -60,26 +60,25 @@
   </view>
 </view>
 
-<!-- 中奖名单半屏弹窗 (1:1 朵朵中奖公示) -->
-<view class="winners-modal-mask" wx:if="{{showWinnersModal}}" catchtouchmove="preventTouchMove" catchtap="onCloseWinnersTap">
-  <view class="winners-modal-content" catchtap="stopBubble">
-    <view class="winners-modal-header">
-      <view class="winners-modal-icon">🎉</view>
-      <text class="winners-modal-title">中奖名单公布</text>
-      <text class="winners-modal-subtitle">{{(isWinner && contact) ? '恭喜你中奖！请复制下方联系方式联系发帖人领奖' : '恭喜以下幸运同学中奖！请在评论区或通过发帖人预留方式领奖'}}</text>
-    </view>
-
-    <view class="lottery-contact-bar winners-contact-bar" wx:if="{{canViewContact && contact}}" catchtap="onCopyContactTap">
-      <view class="lottery-contact-main">
-        <text class="lottery-contact-tag">领奖联系</text>
-        <text class="lottery-contact-val">{{contact}}</text>
-      </view>
-      <text class="lottery-contact-copy">点击复制</text>
+<!-- 中奖名单半屏抽屉（复用全局 .identity-sheet-container / .identity-sheet-dialog） -->
+<view class="identity-sheet-container" wx:if="{{showWinnersModal}}" catchtouchmove="preventTouchMove">
+  <view class="identity-sheet-mask" bindtap="onCloseWinnersTap"></view>
+  <view class="identity-sheet-dialog winners-sheet-dialog">
+    <view class="winners-sheet-header">
+      <text class="winners-sheet-title">中奖名单</text>
+      <text class="winners-sheet-subtitle">{{(isWinner && contact) ? '恭喜中奖 · 复制下方联系方式领奖' : '评论区或按发帖人预留方式领奖'}}</text>
     </view>
 
     <scroll-view scroll-y class="winners-scroll-list">
       <block wx:if="{{winners && winners.length > 0}}">
-        <view class="winner-user-item" wx:for="{{winners}}" wx:key="userId">
+        <view
+          class="winner-user-item"
+          wx:for="{{winners}}"
+          wx:key="userId"
+          data-index="{{index}}"
+          data-userid="{{item.userId || item._id || ''}}"
+          bindtap="onWinnerTap"
+        >
           <image class="winner-avatar" src="{{item.userphoto || '/images/message/touxiang1.png'}}" mode="aspectFill" />
           <view class="winner-info">
             <text class="winner-name">{{item.username || '校园同学'}}</text>
@@ -93,8 +92,14 @@
       </block>
     </scroll-view>
 
-    <view class="winners-modal-footer">
-      <button class="winners-confirm-btn" catchtap="onCloseWinnersTap">我知道了</button>
+    <view class="winners-sheet-footer" wx:if="{{canViewContact && contact}}">
+      <view class="lottery-contact-bar winners-contact-bar" catchtap="onCopyContactTap">
+        <view class="lottery-contact-main">
+          <text class="lottery-contact-tag">领奖联系</text>
+          <text class="lottery-contact-val">{{contact}}</text>
+        </view>
+        <text class="lottery-contact-copy">点击复制</text>
+      </view>
     </view>
   </view>
 </view>
