@@ -69,9 +69,9 @@
 
   <!-- 第二组卡片：隐私设置与高级开关 -->
   <view class="duo-card-group">
-    <!-- 修改个人资料卡片 -->
-    <view class="duo-cell-item" bindtap="openEditDetailModal">
-      <text class="duo-cell-label">修改个人资料卡片</text>
+    <!-- 个人意识代码（跳转独立设置页：性别、家乡、433词意识代码） -->
+    <view class="duo-cell-item" bindtap="openConsciousnessCodePage">
+      <text class="duo-cell-label">个人意识代码</text>
       <view class="duo-cell-right">
         <text class="duo-cell-val" wx:if="{{profileCardSummary}}">{{profileCardSummary}}</text>
         <text class="duo-cell-val duo-cell-placeholder" wx:else>点击设置</text>
@@ -83,7 +83,7 @@
     <view class="duo-cell-item duo-switch-item">
       <view class="duo-switch-left">
         <text class="duo-cell-label">展示个人信息</text>
-        <text class="duo-switch-subtip">开启后你的头像卡片中将展示性别、MBTI与家乡</text>
+        <text class="duo-switch-subtip">开启后你的个人主页将展示性别、家乡与个人意识代码</text>
       </view>
       <switch class="duo-switch" checked="{{showPersonalInfo}}" bindchange="onTogglePersonalInfo" color="{{themePrimary || (isDark ? (currentTheme.darkPrimary || theme.darkPrimary) : (currentTheme.primary || theme.primary))}}" />
     </view>
@@ -101,44 +101,6 @@
   <!-- 底部提交保存按钮 (二次确认) -->
   <view class="duo-bottom-save-bar">
     <view class="duo-primary-save-btn" bindtap="tijiao">提交保存</view>
-  </view>
-
-  <!-- 详细资料半屏抽屉弹窗 (性别、MBTI、家乡，参考朵朵) -->
-  <view class="duo-drawer-mask" wx:if="{{showEditDetailModal}}" bindtap="closeEditDetailModal">
-    <view class="duo-drawer-panel" catchtap="noop">
-      <view class="duo-drawer-body">
-        <!-- 性别选择 -->
-        <view class="duo-drawer-row" bindtap="genderchoose1">
-          <text class="duo-drawer-label">性别</text>
-          <view class="duo-drawer-val-wrap">
-            <text class="duo-drawer-val">{{gender && gender !== '性别' ? gender : '请选择性别'}}</text>
-            <image class="duo-arrow-icon" src="/images/icon/you.png" mode="widthFix"></image>
-          </view>
-        </view>
-        <!-- MBTI 选择 (参考朵朵 16 型人格) -->
-        <picker range="{{mbtiOptions}}" value="{{selectedMbtiIndex}}" bindchange="onMbtiChange">
-          <view class="duo-drawer-row">
-            <text class="duo-drawer-label">MBTI</text>
-            <view class="duo-drawer-val-wrap">
-              <view wx:if="{{mbti}}" class="duo-mbti-badge" style="{{mbtiBadgeStyle}}">{{mbti}}</view>
-              <text class="duo-drawer-val" wx:else>请选择 MBTI</text>
-              <image class="duo-arrow-icon" src="/images/icon/you.png" mode="widthFix"></image>
-            </view>
-          </view>
-        </picker>
-        <!-- 家乡选择 (参考朵朵，省市联动) -->
-        <picker mode="region" value="{{regionValue}}" bindchange="onRegionChange">
-          <view class="duo-drawer-row">
-            <text class="duo-drawer-label">家乡</text>
-            <view class="duo-drawer-val-wrap">
-              <text class="duo-drawer-val">{{hometown || '请选择家乡'}}</text>
-              <image class="duo-arrow-icon" src="/images/icon/you.png" mode="widthFix"></image>
-            </view>
-          </view>
-        </picker>
-        <button class="duo-drawer-confirm-btn" bindtap="onConfirmEditDetail">完成设置</button>
-      </view>
-    </view>
   </view>
 
   <!-- 选项选择列表弹窗 -->

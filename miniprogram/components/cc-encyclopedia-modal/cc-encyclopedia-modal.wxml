@@ -1,0 +1,18 @@
+<view class="cc-ency-mask" wx:if="{{item}}" style="z-index: {{zIndex}};" bindtap="onClose">
+  <view class="cc-ency-card" catchtap="noop">
+    <view class="cc-ency-head">
+      <view class="cc-ency-badge">
+        <text class="cc-ency-dot">●</text>
+        <text class="cc-ency-title">{{item.name}}</text>
+      </view>
+      <text class="cc-ency-close" bindtap="onClose">×</text>
+    </view>
+    <view class="cc-ency-meta">{{item.dimension}} · {{item.subCategory}}</view>
+    <view class="cc-ency-desc {{showAction ? 'has-action' : ''}}">{{item.fullDesc || item.desc}}</view>
+    <view class="cc-ency-actions" wx:if="{{showAction}}">
+      <view class="cc-ency-btn {{selected ? 'is-remove' : 'is-add'}}" bindtap="onToggle">
+        <text>{{selected ? '取消选择' : '加入我的意识代码'}}</text>
+      </view>
+    </view>
+  </view>
+</view>

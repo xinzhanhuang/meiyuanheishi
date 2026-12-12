@@ -1,0 +1,10 @@
+{
+  "navigationBarTitleText": "个人意识代码",
+  "navigationBarBackgroundColor": "#FFFFFF",
+  "navigationBarTextStyle": "black",
+  "backgroundColor": "#F6F7FB",
+  "usingComponents": {
+    "cc-encyclopedia-modal": "/components/cc-encyclopedia-modal/cc-encyclopedia-modal",
+    "custom-modal": "/components/custom-modal/custom-modal"
+  }
+}

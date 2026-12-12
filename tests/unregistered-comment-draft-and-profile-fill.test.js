@@ -4,14 +4,16 @@ const fs = require('fs')
 const path = require('path')
 
 test('资料弹窗回填与新用户评论草稿保留综合测试', async (t) => {
-  await t.test('1. openEditDetailModal 必须完整填充已选的性别、MBTI、家乡及联动下标', () => {
+  await t.test('1. 意识代码独立页与 set 页完整回填性别、家乡与意识代码摘要', () => {
     const setJsPath = path.join(__dirname, '../miniprogram/pages/my/set/set.js')
-    const content = fs.readFileSync(setJsPath, 'utf8')
+    const ccJsPath = path.join(__dirname, '../miniprogram/pages/my/consciousness-code/consciousness-code.js')
+    const setContent = fs.readFileSync(setJsPath, 'utf8')
+    const ccContent = fs.readFileSync(ccJsPath, 'utf8')
 
-    assert.match(content, /openEditDetailModal\(\)\s*\{/, '必须定义 openEditDetailModal')
-    assert.match(content, /MBTI_CODES\.indexOf/, '必须计算已选 MBTI 在 Picker 中的对应下标')
-    assert.match(content, /regionValue:\s*regVal/, '必须反显省市区联动 regionValue')
-    assert.match(content, /getProfileCardSummary/, '必须计算个人资料卡片摘要反显')
+    assert.match(setContent, /openConsciousnessCodePage\(\)\s*\{/, 'set.js 必须定义 openConsciousnessCodePage')
+    assert.match(setContent, /getProfileCardSummary/, 'set.js 必须计算个人意识代码摘要反显')
+    assert.match(ccContent, /regionValue:/, 'consciousness-code.js 必须反显省市区联动 regionValue')
+    assert.match(ccContent, /getUserCodeIds/, 'consciousness-code.js 必须统一通过 getUserCodeIds 提取已选意识代码')
   })
 
   await t.test('2. 评论发送前 checkFullLogin 检测未注册，暂停发送并暂存草稿，使用 navigateTo 引导至 /pages/my/set/set', () => {

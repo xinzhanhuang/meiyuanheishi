@@ -4,12 +4,12 @@ const fs = require('fs')
 const path = require('path')
 
 test('用户资料保存、主页展示及校园认证综合测试', async (t) => {
-  await t.test('1. 云函数 publicUserView 与 userUpdatesView 必须包含 mbti 与 hometown 白名单', () => {
+  await t.test('1. 云函数 publicUserView 与 userUpdatesView 必须包含 hometown 与 consciousnessCodes 白名单', () => {
     const loginFilePath = path.join(__dirname, '../cloudfunctions/login/index.js')
     const content = fs.readFileSync(loginFilePath, 'utf8')
 
     // 检查 publicUserView 中的白名单
-    assert.match(content, /'mbti',\s*'hometown'/, 'publicUserView 必须包含 mbti 与 hometown')
+    assert.match(content, /'hometown',\s*'consciousnessCodes'/, 'publicUserView 必须包含 hometown 与 consciousnessCodes')
     // 检查 updateProfile 的返回值，确保不是隐式 undefined
     assert.match(content, /return\s*\{\s*success:\s*true,\s*action:\s*event\.action/s, 'updateProfile 必须显式 return success: true')
   })
@@ -47,14 +47,14 @@ test('用户资料保存、主页展示及校园认证综合测试', async (t) =
     assert.match(wxssContent, /justify-content:\s*center\s*!important;/, 'primary-capsule-btn 必须居中')
   })
 
-  await t.test('5. 修改资料卡片弹窗点击完成设置时触发保存', () => {
+  await t.test('5. 个人资料页通过独立「个人意识代码」页保存性别、家乡与意识代码', () => {
     const setWxml = path.join(__dirname, '../miniprogram/pages/my/set/set.wxml')
-    const setJs = path.join(__dirname, '../miniprogram/pages/my/set/set.js')
+    const ccJs = path.join(__dirname, '../miniprogram/pages/my/consciousness-code/consciousness-code.js')
     const wxmlContent = fs.readFileSync(setWxml, 'utf8')
-    const jsContent = fs.readFileSync(setJs, 'utf8')
+    const ccJsContent = fs.readFileSync(ccJs, 'utf8')
 
-    assert.match(wxmlContent, /bindtap="onConfirmEditDetail"/, '完成设置按钮绑定 onConfirmEditDetail')
-    assert.match(jsContent, /onConfirmEditDetail\(\)\s*\{/, 'set.js 必须实现 onConfirmEditDetail')
+    assert.match(wxmlContent, /bindtap="openConsciousnessCodePage"/, 'set.wxml 入口跳转个人意识代码独立页')
+    assert.match(ccJsContent, /async onSave\(\)\s*\{/, 'consciousness-code.js 必须实现 onSave')
   })
 
   await t.test('6. 昵称旁去除性格标签，性格与家乡标签群仅在个人主页展示', () => {
@@ -66,7 +66,7 @@ test('用户资料保存、主页展示及校园认证综合测试', async (t) =
     const userHomeWxml = path.join(__dirname, '../miniprogram/pages/user-home/user-home.wxml')
     const userHomeContent = fs.readFileSync(userHomeWxml, 'utf8')
     assert.doesNotMatch(userHomeContent, /class="name-mbti-badge"/, '个人主页昵称旁去除 MBTI 徽章')
-    assert.match(userHomeContent, /class="profile-mbti-pill"/, '个人主页必须展示 MBTI 标签')
+    assert.match(userHomeContent, /class="cc-profile-card"/, '个人主页必须展示独立个人意识代码卡片')
     assert.match(userHomeContent, /class="profile-hometown-pill"/, '个人主页必须展示家乡标签')
   })
 })

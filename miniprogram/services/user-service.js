@@ -82,7 +82,6 @@ async function getPublicUserProfile(targetUserId, options = {}) {
       username: options.maskName || '校园同学',
       userphoto: options.maskAvatar || '/images/message/touxiang1.png',
       gender: '保密',
-      mbti: '',
       hometown: '',
       zhuanye: [],
       schoolId: fallbackSchoolId,
@@ -123,24 +122,16 @@ async function getPublicUserProfile(targetUserId, options = {}) {
 
         if (merged.showPersonalInfo === false) {
           merged.gender = '保密'
-          merged.mbti = ''
           merged.hometown = ''
           merged.schoolId = ''
           merged.zhuanye = []
         } else {
-          // 关键：若云端 性别/MBTI/家乡未及时刷新，使用本地最新编辑值兜底
+          // 关键：若云端 性别/家乡未及时刷新，使用本地最新编辑值兜底
           const localGender = (info.gender && info.gender !== '保密') ? info.gender : (u.gender && u.gender !== '保密' ? u.gender : '')
           if ((!merged.gender || merged.gender === '保密') && localGender) {
             merged.gender = localGender
           }
-          if (!merged.mbti && (u.mbti || info.mbti)) merged.mbti = u.mbti || info.mbti
           if (!merged.hometown && (u.hometown || info.hometown)) merged.hometown = u.hometown || info.hometown
-          if (merged.mbti && !merged.mbtiBadgeStyle) {
-            try {
-              const utils = require('../utils/util')
-              merged.mbtiBadgeStyle = utils.getMbtiBadgeStyle(merged.mbti)
-            } catch (_) {}
-          }
         }
         return merged
       }
@@ -150,15 +141,7 @@ async function getPublicUserProfile(targetUserId, options = {}) {
     const showPersonalInfo = u.showPersonalInfo !== false && info.showPersonalInfo !== false
     const showIdOnProfile = u.showIdOnProfile !== false && info.showIdOnProfile !== false
     const effectiveId = u.userId || u._id || targetUserId || ''
-    const localMbti = u.mbti || info.mbti || ''
     const localHometown = u.hometown || info.hometown || ''
-    let mbtiBadgeStyle = ''
-    if (localMbti) {
-      try {
-        const utils = require('../utils/util')
-        mbtiBadgeStyle = utils.getMbtiBadgeStyle(localMbti)
-      } catch (_) {}
-    }
 
     return {
       userId: effectiveId,
@@ -168,8 +151,6 @@ async function getPublicUserProfile(targetUserId, options = {}) {
       username: info.username || u.username || '梅院同学',
       userphoto: info.userphoto || u.userphoto || '/images/message/touxiang1.png',
       gender: (info.gender && info.gender !== '保密') ? info.gender : (u.gender || info.gender || '保密'),
-      mbti: localMbti,
-      mbtiBadgeStyle,
       hometown: localHometown,
       department: !showPersonalInfo ? '' : (u.department || info.department || ''),
       educationLevel: !showPersonalInfo ? '' : (u.educationLevel || info.educationLevel || ''),
@@ -189,14 +170,7 @@ async function getPublicUserProfile(targetUserId, options = {}) {
   try {
     const res = await runUserAction('getPublicProfile', { targetUserId })
     if (res && res.success && res.profile) {
-      const p = Object.assign({}, res.profile, { isSelf: false })
-      if (p.mbti && !p.mbtiBadgeStyle) {
-        try {
-          const utils = require('../utils/util')
-          p.mbtiBadgeStyle = utils.getMbtiBadgeStyle(p.mbti)
-        } catch (_) {}
-      }
-      return p
+      return Object.assign({}, res.profile, { isSelf: false })
     }
     return null
   } catch (err) {

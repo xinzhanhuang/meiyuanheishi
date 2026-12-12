@@ -83,6 +83,15 @@
       <image class="menu-arrow" src="/images/icon/you.png" mode="widthFix"></image>
     </navigator>
 
+    <!-- 个人资料（含个人意识代码、隐私开关等） -->
+    <navigator url="../set/set" class="menu-item">
+      <view class="menu-left">
+        <image class="menu-icon-img" src="/images/menu/menu_about.png" mode="aspectFit"></image>
+        <text class="menu-label">个人资料</text>
+      </view>
+      <image class="menu-arrow" src="/images/icon/you.png" mode="widthFix"></image>
+    </navigator>
+
     <!-- 社区规范 -->
     <navigator url="../community-guidelines/community-guidelines" class="menu-item">
       <view class="menu-left">

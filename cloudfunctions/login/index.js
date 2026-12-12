@@ -6,6 +6,89 @@ const { newUserId, newUserDocumentId, reserveUserId } = require('./identity')
 const { ensureSignal, bumpForUser } = require('./lib/notification-signal')
 const identity = require('./lib/identity')
 const { pendingReferral, settlePendingReferral } = require('./referral')
+let CONSCIOUSNESS_FALLBACK = { global_base: { version: 1, reviewMode: false, items: [] }, school_artfzu: { version: 1, items: [] } }
+try {
+  CONSCIOUSNESS_FALLBACK = require('./consciousness-codes-fallback.json')
+} catch (_) {}
+
+const MAX_CONSCIOUSNESS_CODES = 30
+
+function normalizeConsciousnessCodes(rawList) {
+  if (!Array.isArray(rawList)) return []
+  const seen = new Set()
+  const result = []
+  for (const item of rawList) {
+    if (typeof item !== 'string') continue
+    const clean = item.trim()
+    if (!clean || clean.length > 32 || seen.has(clean)) continue
+    seen.add(clean)
+    result.push(clean)
+    if (result.length >= MAX_CONSCIOUSNESS_CODES) break
+  }
+  return result
+}
+
+async function loadConsciousnessCodeCatalog(schoolId) {
+  const cleanSchoolId = normalizeSchoolId(schoolId)
+  let globalDoc = null
+  try {
+    const res = await db.collection('consciousness_codes').doc('global_base').get()
+    if (res && res.data && Array.isArray(res.data.items) && res.data.items.length > 0) {
+      globalDoc = res.data
+    }
+  } catch (_) {}
+
+  if (!globalDoc && CONSCIOUSNESS_FALLBACK && CONSCIOUSNESS_FALLBACK.global_base) {
+    globalDoc = CONSCIOUSNESS_FALLBACK.global_base
+  }
+
+  let schoolDoc = null
+  if (cleanSchoolId) {
+    try {
+      const sRes = await db.collection('consciousness_codes').doc(`school_${cleanSchoolId}`).get()
+      if (sRes && sRes.data && Array.isArray(sRes.data.items)) {
+        schoolDoc = sRes.data
+      }
+    } catch (_) {}
+    if (!schoolDoc && cleanSchoolId === 'artfzu' && CONSCIOUSNESS_FALLBACK && CONSCIOUSNESS_FALLBACK.school_artfzu) {
+      schoolDoc = CONSCIOUSNESS_FALLBACK.school_artfzu
+    }
+  }
+
+  const reviewMode = Boolean(globalDoc && globalDoc.reviewMode)
+  const rawGlobalItems = (globalDoc && Array.isArray(globalDoc.items)) ? globalDoc.items : []
+  const rawSchoolItems = (schoolDoc && Array.isArray(schoolDoc.items)) ? schoolDoc.items : []
+  const merged = []
+  const seenIds = new Set()
+
+  const pushItem = (it, scopeVal) => {
+    if (!it || !it.codeId || !it.name || seenIds.has(it.codeId)) return
+    if (reviewMode && it.reviewSensitive) return
+    seenIds.add(it.codeId)
+    merged.push({
+      codeId: String(it.codeId),
+      dimension: String(it.dimension || ''),
+      subCategory: String(it.subCategory || ''),
+      name: String(it.name),
+      desc: typeof it.desc === 'string' ? it.desc : '',
+      scope: scopeVal,
+      recommended: Boolean(it.recommended),
+      reviewSensitive: Boolean(it.reviewSensitive)
+    })
+  }
+
+  for (const it of rawSchoolItems) pushItem(it, cleanSchoolId)
+  for (const it of rawGlobalItems) pushItem(it, 'global')
+
+  const gVer = Number(globalDoc && globalDoc.version) || 1
+  const sVer = Number(schoolDoc && schoolDoc.version) || 0
+  return {
+    version: `${gVer}_${sVer}_${reviewMode ? 1 : 0}_${cleanSchoolId || 'none'}`,
+    reviewMode,
+    schoolId: cleanSchoolId,
+    items: merged
+  }
+}
 
 // 初始化 cloud
 cloud.init({
@@ -172,6 +255,7 @@ const USER_ACTIONS = new Set([
   'getUserUpdates',
   'getSelfContact',
   'getMainSchool',
+  'getConsciousnessCodes',
   'setMainSchool',
   'updateProfile',
   'setOnline',
@@ -209,13 +293,17 @@ async function getUser(openid) {
 function publicUserView(user) {
   const info = user.userinfo || {}
   const userinfo = {}
-  for (const key of ['userphoto', 'username', 'gender', 'mbti', 'hometown', 'anonymous', 'zhuanye', 'isVIP', 'login', 'LCU', 'schoolId', 'schoolName', 'homeSchoolId', 'showPersonalInfo', 'showIdOnProfile']) {
+  for (const key of ['userphoto', 'username', 'gender', 'hometown', 'consciousnessCodes', 'anonymous', 'zhuanye', 'isVIP', 'login', 'LCU', 'schoolId', 'schoolName', 'homeSchoolId', 'showPersonalInfo', 'showIdOnProfile']) {
     if (Object.prototype.hasOwnProperty.call(info, key)) userinfo[key] = info[key]
   }
   const view = { userinfo }
-  for (const key of ['_id', 'userId', 'homeSchoolId', 'schoolId', 'registrationCompleted', 'createdAt', 'updatedAt', 'allow', 'online', 'logintime', 'msgnb', 'message', 'dzmessage', 'pinglunguode', 'lookhistory', 'search', 'weiguinb', 'masks', 'mbti', 'hometown', 'gender', 'showPersonalInfo', 'showIdOnProfile', 'isCampusVerified', 'campusAuthStatus', 'campusAuthRejectReason', 'hasPhone', 'recentVisitors', 'visitorCount']) {
+  for (const key of ['_id', 'userId', 'homeSchoolId', 'schoolId', 'registrationCompleted', 'createdAt', 'updatedAt', 'allow', 'online', 'logintime', 'msgnb', 'message', 'dzmessage', 'pinglunguode', 'lookhistory', 'search', 'weiguinb', 'masks', 'hometown', 'gender', 'consciousnessCodes', 'showPersonalInfo', 'showIdOnProfile', 'isCampusVerified', 'campusAuthStatus', 'campusAuthRejectReason', 'hasPhone', 'recentVisitors', 'visitorCount']) {
     if (Object.prototype.hasOwnProperty.call(user, key)) view[key] = user[key]
   }
+  if (!Array.isArray(view.consciousnessCodes)) {
+    view.consciousnessCodes = Array.isArray(info.consciousnessCodes) ? info.consciousnessCodes.slice(0, MAX_CONSCIOUSNESS_CODES) : []
+  }
+  view.userinfo.consciousnessCodes = view.consciousnessCodes
   if (view.hasPhone === undefined) {
     view.hasPhone = Boolean(user.phone && String(user.phone).trim().length >= 7)
   }
@@ -239,7 +327,7 @@ function publicUserView(user) {
 function userUpdatesView(user) {
   const full = publicUserView(user)
   const view = {}
-  for (const key of ['_id', 'userId', 'homeSchoolId', 'schoolId', 'registrationCompleted', 'allow', 'online', 'msgnb', 'message', 'dzmessage', 'userinfo', 'masks', 'mbti', 'hometown', 'gender', 'isCampusVerified', 'campusAuthStatus', 'showPersonalInfo', 'showIdOnProfile']) {
+  for (const key of ['_id', 'userId', 'homeSchoolId', 'schoolId', 'registrationCompleted', 'allow', 'online', 'msgnb', 'message', 'dzmessage', 'userinfo', 'masks', 'hometown', 'gender', 'consciousnessCodes', 'isCampusVerified', 'campusAuthStatus', 'showPersonalInfo', 'showIdOnProfile']) {
     if (Object.prototype.hasOwnProperty.call(full, key)) view[key] = full[key]
   }
   return view
@@ -476,15 +564,21 @@ async function handleUserAction(event, openid) {
       data['userinfo.gender'] = cleanGender
       data.gender = cleanGender
     }
-    if (typeof profile.mbti === 'string') {
-      const cleanMbti = profile.mbti.trim().toUpperCase().slice(0, 10)
-      data['userinfo.mbti'] = cleanMbti
-      data.mbti = cleanMbti
-    }
     if (typeof profile.hometown === 'string') {
       const cleanHometown = profile.hometown.trim().slice(0, 50)
       data['userinfo.hometown'] = cleanHometown
       data.hometown = cleanHometown
+    }
+    if (Array.isArray(profile.consciousnessCodes)) {
+      const catalog = await loadConsciousnessCodeCatalog(getActorSchoolId(user) || event.schoolId || profile.schoolId || '')
+      const allowedSet = new Set((catalog.items || []).map(it => it.codeId))
+      const rawValid = allowedSet.size > 0
+        ? profile.consciousnessCodes.filter(cid => typeof cid === 'string' && allowedSet.has(cid.trim()))
+        : profile.consciousnessCodes
+      const validCodes = normalizeConsciousnessCodes(rawValid)
+      data.consciousnessCodes = validCodes
+      data['userinfo.consciousnessCodes'] = validCodes
+      data.consciousnessCodesUpdatedAt = Date.now()
     }
     if (typeof profile.userphoto === 'string') data['userinfo.userphoto'] = profile.userphoto.slice(0, 500)
     if (typeof profile.showPersonalInfo === 'boolean') {
@@ -552,8 +646,8 @@ async function handleUserAction(event, openid) {
     const updatedUserinfo = Object.assign({}, user.userinfo || {}, {
       ...(data['userinfo.username'] ? { username: data['userinfo.username'] } : {}),
       ...(data['userinfo.gender'] ? { gender: data['userinfo.gender'] } : {}),
-      ...(data['userinfo.mbti'] ? { mbti: data['userinfo.mbti'] } : {}),
-      ...(data['userinfo.hometown'] ? { hometown: data['userinfo.hometown'] } : {}),
+      ...(data['userinfo.hometown'] !== undefined ? { hometown: data['userinfo.hometown'] } : {}),
+      ...(Array.isArray(data.consciousnessCodes) ? { consciousnessCodes: data.consciousnessCodes } : {}),
       ...(data['userinfo.userphoto'] ? { userphoto: data['userinfo.userphoto'] } : {}),
       ...(data['userinfo.schoolId'] ? { schoolId: data['userinfo.schoolId'], schoolName: data['userinfo.schoolName'], homeSchoolId: data['userinfo.homeSchoolId'] } : {}),
       ...(typeof data.showPersonalInfo === 'boolean' ? { showPersonalInfo: data.showPersonalInfo } : {}),
@@ -868,8 +962,8 @@ async function handleUserAction(event, openid) {
         username: (maskDoc && maskDoc.nickname) || (typeof event.maskName === 'string' && event.maskName.trim()) || '校园同学',
         userphoto: (maskDoc && maskDoc.avatar) || (typeof event.maskAvatar === 'string' && event.maskAvatar.trim()) || '/images/message/touxiang1.png',
         gender: '保密',
-        mbti: '',
         hometown: '',
+        consciousnessCodes: [],
         zhuanye: [],
         schoolId: (typeof event.schoolId === 'string' && event.schoolId.trim()) || '',
         role: 'user',
@@ -959,7 +1053,9 @@ async function handleUserAction(event, openid) {
         schoolRolesMap
       )
 
-      const zhuanye = [role.major, role.grade].filter(Boolean)
+      const rawGrade = String(role.grade || '').trim()
+      const aiIsGraduated = rawGrade.includes('毕业')
+      const aiEducationLevel = aiIsGraduated ? '已毕业校友' : '本科在读'
       const profile = {
         userId: targetUserId,
         displayId: '',
@@ -970,7 +1066,12 @@ async function handleUserAction(event, openid) {
         username: role.name || '校园同学',
         userphoto: role.avatar || '/images/message/touxiang1.png',
         gender: role.gender === '男' ? '男生♂' : (role.gender === '女' ? '女生♀' : (role.gender || '保密')),
-        zhuanye: zhuanye,
+        department: '',
+        educationLevel: aiEducationLevel,
+        isGraduated: aiIsGraduated,
+        isCampusVerified: true,
+        zhuanye: [],
+        consciousnessCodes: [],
         schoolId: schoolId,
         schoolName: schoolName || '',
         homeSchoolId: schoolId,
@@ -1021,10 +1122,12 @@ async function handleUserAction(event, openid) {
     }
     if (!effectiveUserId) effectiveUserId = raw._id
 
-    const rawMbti = raw.mbti || rawInfo.mbti || ''
     const rawHometown = raw.hometown || rawInfo.hometown || ''
-    const mbti = showPersonalInfo ? rawMbti : ''
+    const rawConsciousnessCodes = Array.isArray(raw.consciousnessCodes)
+      ? raw.consciousnessCodes
+      : (Array.isArray(rawInfo.consciousnessCodes) ? rawInfo.consciousnessCodes : [])
     const hometown = showPersonalInfo ? rawHometown : ''
+    const consciousnessCodes = showPersonalInfo ? rawConsciousnessCodes.slice(0, MAX_CONSCIOUSNESS_CODES) : []
 
     const recentVisitors = Array.isArray(raw.recentVisitors) ? raw.recentVisitors.slice(0, 20) : []
 
@@ -1037,8 +1140,8 @@ async function handleUserAction(event, openid) {
       username: raw.username || rawInfo.username || '校园同学',
       userphoto: raw.userphoto || rawInfo.userphoto || '/images/user/default-avatar.png',
       gender: !showPersonalInfo ? '保密' : ((rawInfo.gender && rawInfo.gender !== '保密') ? rawInfo.gender : (raw.gender || rawInfo.gender || '保密')),
-      mbti: mbti,
       hometown: hometown,
+      consciousnessCodes: consciousnessCodes,
       department: !showPersonalInfo ? '' : (raw.department || rawInfo.department || ''),
       educationLevel: !showPersonalInfo ? '' : (raw.educationLevel || rawInfo.educationLevel || ''),
       isGraduated: !showPersonalInfo ? false : Boolean(raw.isGraduated || rawInfo.isGraduated),
@@ -1755,6 +1858,14 @@ async function handleUserAction(event, openid) {
       hasSupported: true,
       subscribed: finalSubscribed,
       alreadySupported: Boolean(existing)
+    }
+  } else if (event.action === 'getConsciousnessCodes') {
+    const reqSchoolId = normalizeSchoolId(event.schoolId) || getActorSchoolId(user) || ''
+    const catalog = await loadConsciousnessCodeCatalog(reqSchoolId)
+    return {
+      success: true,
+      action: event.action,
+      ...catalog
     }
   }
 

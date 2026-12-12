@@ -1,0 +1,94 @@
+.cc-ency-mask {
+  position: fixed;
+  inset: 0;
+  background-color: var(--ui-mask-light);
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  padding: 0 48rpx;
+}
+
+.cc-ency-card {
+  width: 100%;
+  background-color: var(--ui-bg-card);
+  border-radius: var(--ui-radius-lg);
+  padding: var(--ui-space-lg);
+  box-shadow: 0 16rpx 48rpx rgba(0, 0, 0, 0.14);
+  box-sizing: border-box;
+}
+
+.cc-ency-head {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  margin-bottom: var(--ui-space-sm);
+}
+
+.cc-ency-badge {
+  display: inline-flex;
+  align-items: center;
+  gap: 8rpx;
+  background-color: var(--ui-text-title);
+  color: var(--ui-text-inverse);
+  padding: 10rpx 20rpx;
+  border-radius: var(--ui-radius-xs);
+}
+
+.cc-ency-dot {
+  font-size: 20rpx;
+  line-height: 1;
+}
+
+.cc-ency-title {
+  font-size: var(--ui-font-md);
+  font-weight: 700;
+}
+
+.cc-ency-close {
+  font-size: 44rpx;
+  color: var(--ui-text-muted);
+  line-height: 1;
+  padding: 4rpx 8rpx;
+}
+
+.cc-ency-meta {
+  font-size: var(--ui-font-xs);
+  color: var(--ui-text-muted);
+  margin-bottom: 18rpx;
+}
+
+.cc-ency-desc {
+  font-size: var(--ui-font-base);
+  color: var(--ui-text-main);
+  line-height: 1.65;
+}
+
+.cc-ency-desc.has-action {
+  margin-bottom: var(--ui-space-lg);
+}
+
+.cc-ency-actions {
+  display: flex;
+  justify-content: flex-end;
+}
+
+.cc-ency-btn {
+  width: 100%;
+  height: var(--ui-btn-height-md);
+  border-radius: var(--ui-radius-pill);
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  font-size: var(--ui-font-base);
+  font-weight: 600;
+}
+
+.cc-ency-btn.is-add {
+  background-color: var(--ui-text-title);
+  color: var(--ui-text-inverse);
+}
+
+.cc-ency-btn.is-remove {
+  background-color: var(--ui-bg-input);
+  color: var(--ui-text-main);
+}

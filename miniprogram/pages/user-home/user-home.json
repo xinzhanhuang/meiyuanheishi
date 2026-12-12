@@ -3,7 +3,8 @@
     "post-item": "/components/post-item/post-item",
     "post-more-modal": "/components/post-more-modal/post-more-modal",
     "custom-modal": "/components/custom-modal/custom-modal",
-    "user-restriction-modal": "/components/user-restriction-modal/user-restriction-modal"
+    "user-restriction-modal": "/components/user-restriction-modal/user-restriction-modal",
+    "cc-encyclopedia-modal": "/components/cc-encyclopedia-modal/cc-encyclopedia-modal"
   },
   "navigationBarTitleText": "",
   "enablePullDownRefresh": true,

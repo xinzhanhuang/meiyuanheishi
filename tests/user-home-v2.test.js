@@ -347,12 +347,9 @@ test('UserHome V2: 个人主页昵称旁去除性格标签，展示学院及在�
   assert.ok(!userHomeWxml.includes('name-mbti-badge'), 'user-home.wxml 必须去除昵称旁的性格标签')
   assert.ok(userHomeWxml.includes('school-capsule'), 'user-home.wxml 必须包含学院与学籍状态胶囊 school-capsule')
 
-  // 2. 恢复“个人资料”按钮
-  assert.ok(userHomeWxml.includes('个人资料'), 'user-home.wxml 必须恢复“个人资料”按钮')
-  assert.ok(userHomeWxml.includes('toUserSettings'), 'user-home.wxml 必须绑定 toUserSettings 导航至个人资料')
-
-  // 3. “我的”主页面按最新需求移除列表内冗余菜单项，学籍认证收敛至顶部状态胶囊直达
-  assert.ok(!wdWxml.includes('个人资料与设置'), 'wd.wxml 列表已去除“个人资料与设置”冗余项')
+  // 2. “个人资料”入口已收归“我的”页面列表，主页保留纯净意识代码名片
+  assert.ok(wdWxml.includes('url="../set/set"') && wdWxml.includes('个人资料'), 'wd.wxml 必须包含直达个人资料页入口')
+  assert.ok(userHomeWxml.includes('cc-profile-card'), 'user-home.wxml 必须在冷灰名片内融入意识代码区')
   assert.ok(wdWxml.includes('toCampusAuth'), 'wd.wxml 顶部保留直达学籍认证胶囊入口')
 
   // 4. user-home.js 导航至 /pages/my/set/set
@@ -505,7 +502,9 @@ test('UserHome V2 & Login: AI role public profile resolution and bio card displa
   assert.equal(res.profile.isAi, true)
   assert.equal(res.profile.postVisibility, 'private')
   assert.equal(res.profile.userphoto, 'cloud://xiamen-arts-bucket/avatars/ahao.png')
-  assert.equal(JSON.stringify(res.profile.zhuanye), JSON.stringify(['漆艺', '大三']))
+  assert.equal(JSON.stringify(res.profile.zhuanye), JSON.stringify([]))
+  assert.equal(res.profile.educationLevel, '本科在读')
+  assert.equal(res.profile.isCampusVerified, true)
   assert.equal(res.profile.bio, '')
 
   // 4. 验证他人获取 AI 用户帖子时，服务端强制返回空列表并标记 private 隐私保护
@@ -544,41 +543,32 @@ test('UserHome V2: post visibility scopes and quick switch on user home', async 
   assert.ok(wxmlContent.includes('该用户开启了隐私保护'), 'user-home.wxml must have privacy lock text')
 })
 
-// 13. 验证人格（MBTI）与家乡在个人公开主页和“我的”页面正确呈现
-test('UserHome V2 & WD: MBTI and hometown presentation on profile and my page', async () => {
+// 13. 验证意识代码与家乡在个人公开主页和“我的”页面正确呈现（旧独立 MBTI 已清理）
+test('UserHome V2 & WD: consciousness codes and hometown presentation on profile and my page', async () => {
   const userHomeWxml = fs.readFileSync(path.resolve(__dirname, '../miniprogram/pages/user-home/user-home.wxml'), 'utf8')
   const wdWxml = fs.readFileSync(path.resolve(__dirname, '../miniprogram/pages/my/wd/wd.wxml'), 'utf8')
   const wdUserJs = require('../miniprogram/utils/wd-user.js')
-  const utils = require('../miniprogram/utils/util.js')
 
-  // 1. 验证 user-home.wxml 中昵称旁无性格标签，中间标签群保留 MBTI 与家乡胶囊展示
+  // 1. 验证 user-home.wxml 中昵称旁无旧 MBTI 标签，中间保留家乡胶囊，性格已整合进「个人意识代码」
   assert.ok(!userHomeWxml.includes('name-mbti-badge'), 'user-home must not have name-mbti-badge')
-  assert.ok(userHomeWxml.includes('profile-mbti-pill'), 'user-home must have profile-mbti-pill')
+  assert.ok(userHomeWxml.includes('cc-profile-card'), 'user-home must have consciousness-code area')
   assert.ok(userHomeWxml.includes('profile-hometown-pill'), 'user-home must have profile-hometown-pill')
 
-  // 2. 验证 wd.wxml 中不展示 MBTI 与家乡胶囊（性格、家乡显示在个人主页，而非“我的”页面）
+  // 2. 验证 wd.wxml 中不展示旧 MBTI 与家乡胶囊
   assert.ok(!wdWxml.includes('wd-mbti-pill'), 'wd page must not have wd-mbti-pill')
   assert.ok(!wdWxml.includes('wd-hometown-pill'), 'wd page must not have wd-hometown-pill')
 
-  // 3. 验证 util.getMbtiBadgeStyle 对 4 大气质家族的配色
-  assert.ok(utils.getMbtiBadgeStyle('INFP').includes('rgba(51, 164, 116')) // 绿色系
-  assert.ok(utils.getMbtiBadgeStyle('INTJ').includes('rgba(136, 97, 154')) // 紫色系
-  assert.ok(utils.getMbtiBadgeStyle('ESTJ').includes('rgba(66, 152, 180')) // 蓝色系
-  assert.ok(utils.getMbtiBadgeStyle('ESTP').includes('rgba(228, 174, 58')) // 黄色系
-
-  // 4. 验证 wd-user.js 正确提取用户的 mbti 与 hometown
+  // 3. 验证 wd-user.js 正确提取用户的 hometown 且不再输出已废弃 mbti 字段
   let appliedData = null
   const mockContext = {
     setData(patch) { appliedData = patch }
   }
   wdUserJs.applyUserState.call(mockContext, {
-    mbti: 'INFP',
     hometown: '广东省 深圳市',
     userinfo: { username: '测试小明', login: true }
   })
-  assert.equal(appliedData.mbti, 'INFP')
   assert.equal(appliedData.hometown, '广东省 深圳市')
-  assert.ok(appliedData.mbtiBadgeStyle.includes('rgba(51, 164, 116'))
+  assert.equal(appliedData.mbti, undefined)
 })
 
 test('10. user-home gender display supports all four identity options without fallback to 保密', () => {
@@ -592,10 +582,10 @@ test('11. user-home respects showPersonalInfo toggle: hides gender, mbti and hom
   const userHomeWxml = fs.readFileSync(path.resolve(__dirname, '../miniprogram/pages/user-home/user-home.wxml'), 'utf8')
   const userHomeJs = fs.readFileSync(path.resolve(__dirname, '../miniprogram/pages/user-home/user-home.js'), 'utf8')
   
-  // wxml 模板必须在展示 gender, mbti, hometown 时检查 showPersonalInfo !== false
+  // wxml 模板必须在展示 gender, hometown, consciousnessCodes 时检查 showPersonalInfo !== false
   assert.match(userHomeWxml, /showPersonalInfo\s*!==\s*false[\s\S]*?gender/, '性别方块必须判断 showPersonalInfo')
-  assert.match(userHomeWxml, /showPersonalInfo\s*!==\s*false[\s\S]*?mbti/, 'mbti 必须判断 showPersonalInfo')
   assert.match(userHomeWxml, /showPersonalInfo\s*!==\s*false[\s\S]*?hometown/, 'hometown 必须判断 showPersonalInfo')
+  assert.match(userHomeWxml, /showPersonalInfo\s*!==\s*false[\s\S]*?consciousnessAllList/, '个人意识代码必须判断 showPersonalInfo')
 
   // js 必须支持从 本地 Storage 或 app.userInfo 实时继承 showPersonalInfo
   assert.match(userHomeJs, /storedShowPersonal/, 'user-home.js 必须在 onShow/load 中同步本地最新的 showPersonalInfo 设置')

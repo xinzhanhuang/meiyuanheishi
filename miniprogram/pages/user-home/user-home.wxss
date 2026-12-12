@@ -127,19 +127,6 @@ page {
   gap: 12rpx;
 }
 
-.profile-mbti-pill {
-  font-size: 22rpx;
-  font-weight: 700;
-  padding: 6rpx 16rpx;
-  border-radius: 8rpx;
-  line-height: 1.2;
-  letter-spacing: 0.5rpx;
-  display: inline-flex;
-  align-items: center;
-  justify-content: center;
-  box-shadow: 0 2rpx 8rpx rgba(0, 0, 0, 0.1);
-}
-
 .profile-hometown-pill {
   font-size: 22rpx;
   color: rgba(255, 255, 255, 0.92);
@@ -497,32 +484,21 @@ page {
 
 
 /* 最近访客抽屉 (朵朵同款半屏浮层) */
+/* 最近访客抽屉：复用 .identity-sheet-container / .identity-sheet-mask / .identity-sheet-dialog 丝滑动效 */
 .visitor-sheet-mask {
-  position: fixed;
-  inset: 0;
-  background: rgba(0, 0, 0, 0.52);
-  z-index: 1000;
-  display: flex;
-  align-items: flex-end;
+  /* 定位、遮罩与淡入动画已由 .identity-sheet-mask 统一提供 */
 }
 
 .visitor-sheet-panel {
-  background: #ffffff;
-  width: 100%;
-  border-top-left-radius: 36rpx;
-  border-top-right-radius: 36rpx;
-  max-height: 72vh;
   display: flex;
   flex-direction: column;
-  padding-bottom: calc(24rpx + env(safe-area-inset-bottom));
-  box-sizing: border-box;
 }
 
 .visitor-sheet-header {
   display: flex;
   align-items: center;
   justify-content: space-between;
-  padding: 32rpx 36rpx 20rpx;
+  padding: 0 4rpx 20rpx;
   border-bottom: 1rpx solid #f3f4f6;
 }
 
@@ -703,26 +679,221 @@ page {
   font-size: 24rpx;
   color: #9ca3af;
 }
-/* 最近访客抽屉：统一出入场动效 */
-.visitor-sheet-mask {
-  opacity: 0;
-  visibility: hidden;
-  pointer-events: none;
-  transition: opacity var(--ui-popup-duration, 240ms) var(--ui-popup-ease, ease-out), visibility var(--ui-popup-duration, 240ms) var(--ui-popup-ease, ease-out) linear;
+/* 最近访客抽屉动效已收归 .identity-sheet-mask / .identity-sheet-dialog */
+
+
+/* ========================================================
+ * 管理员右上角更多按钮（收纳“管理处罚”）
+ * ======================================================== */
+.profile-more-btn {
+  align-self: flex-start;
+  margin-left: auto;
+  padding: 6rpx 8rpx;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  flex-shrink: 0;
 }
 
-.visitor-sheet-mask.active {
-  opacity: 1;
-  visibility: visible;
-  pointer-events: auto;
+.profile-more-dots {
+  color: rgba(255, 255, 255, 0.9);
+  font-size: 36rpx;
+  font-weight: 700;
+  letter-spacing: 2rpx;
+  line-height: 1;
 }
 
-.visitor-sheet-panel {
-  transform: translateY(100%);
-  transition: transform var(--ui-popup-duration, 240ms) var(--ui-popup-ease, ease-out);
-  will-change: transform;
+/* ========================================================
+ * 融入冷灰名片的「个人意识代码」自然折行排印区（无框、左右对齐、固定 3 行）
+ * ======================================================== */
+.cc-profile-card {
+  margin-top: var(--ui-space-md);
+  padding-top: 22rpx;
+  border-top: 1rpx solid rgba(255, 255, 255, 0.14);
+  background: transparent;
+  border-radius: 0;
 }
 
-.visitor-sheet-mask.active .visitor-sheet-panel {
-  transform: translateY(0);
+.cc-typo-flow-wrap {
+  position: relative;
+  width: 100%;
+  max-height: 144rpx; /* 固定约 3 行高度 (3 * 48rpx) */
+  overflow: hidden;
+}
+
+.cc-typo-flow-text {
+  display: block;
+  width: 100%;
+  color: var(--ui-text-inverse);
+  font-size: 32rpx;
+  font-weight: 700;
+  line-height: 48rpx;
+  letter-spacing: 0.5rpx;
+  word-break: break-all;
+  text-align: left;
+}
+
+.cc-inline-token {
+  display: inline;
+  color: var(--ui-text-inverse);
+}
+
+.cc-inline-dot {
+  display: inline;
+  color: var(--ui-text-inverse);
+}
+
+/* 与当前访客相同的意识代码：自动置顶且仅前置圆点高亮变色 */
+.cc-inline-dot.is-shared-dot {
+  color: #34d399;
+}
+
+/* 右下角“查看全部”入口：用与冷灰名片底部一致的渐变自然羽化衔接 */
+.cc-flow-more-fade {
+  position: absolute;
+  right: 0;
+  bottom: 0;
+  height: 48rpx;
+  line-height: 48rpx;
+  padding-left: 56rpx;
+  padding-right: 2rpx;
+  background: linear-gradient(90deg, rgba(75, 82, 96, 0) 0%, #4d5462 32%, #4b5260 100%);
+  display: inline-flex;
+  align-items: center;
+}
+
+.cc-flow-more-text {
+  font-size: var(--ui-font-xs);
+  font-weight: 600;
+  color: rgba(255, 255, 255, 0.92);
+}
+
+/* 本人未设置意识代码时的极轻引导条（同冷灰底白字，无独立白底） */
+.cc-profile-empty-card {
+  margin-top: var(--ui-space-md);
+  padding-top: 22rpx;
+  border-top: 1rpx solid rgba(255, 255, 255, 0.14);
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+}
+
+.cc-empty-left {
+  display: flex;
+  align-items: center;
+  gap: 10rpx;
+}
+
+.cc-empty-dot {
+  font-size: 18rpx;
+  color: var(--ui-text-inverse);
+}
+
+.cc-empty-title {
+  font-size: var(--ui-font-sm);
+  font-weight: 600;
+  color: rgba(255, 255, 255, 0.9);
+}
+
+.cc-empty-action {
+  font-size: var(--ui-font-xs);
+  color: rgba(255, 255, 255, 0.72);
+}
+
+/* ========================================================
+ * 半屏「TA 的意识代码墙」抽屉内部样式（外层容器与滑入动效复用 .identity-sheet-dialog）
+ * ======================================================== */
+.cc-wall-sheet {
+  display: flex;
+  flex-direction: column;
+}
+
+.cc-wall-header {
+  padding-bottom: 18rpx;
+  border-bottom: 1rpx solid var(--ui-border);
+  margin-bottom: 0;
+}
+
+.cc-wall-shared-box {
+  margin-top: var(--ui-space-sm);
+  background-color: var(--ui-primary-light);
+  border-radius: var(--ui-radius-md);
+  padding: 18rpx 22rpx;
+}
+
+.cc-wall-shared-title {
+  font-size: var(--ui-font-xs);
+  font-weight: 700;
+  color: var(--ui-primary);
+  margin-bottom: 12rpx;
+}
+
+.cc-wall-shared-chips {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 10rpx;
+}
+
+.cc-wall-shared-chip {
+  background-color: var(--ui-primary);
+  color: var(--ui-text-inverse);
+  font-size: var(--ui-font-xs);
+  font-weight: 600;
+  padding: 6rpx 16rpx;
+  border-radius: 6rpx;
+}
+
+.cc-wall-scroll {
+  max-height: 52vh;
+  padding: var(--ui-space-md) 0;
+  box-sizing: border-box;
+}
+
+/* 弹窗内大字自然折行文本流：每行填满不留空白，支持上下滚动 */
+.cc-wall-flow-text {
+  display: block;
+  width: 100%;
+  color: var(--ui-text-title);
+  font-size: 44rpx;
+  font-weight: 800;
+  line-height: 1.4;
+  letter-spacing: -0.5rpx;
+  word-break: break-all;
+  padding-bottom: var(--ui-space-sm);
+}
+
+.cc-wall-inline-token {
+  display: inline;
+  color: var(--ui-text-title);
+  font-size: 44rpx;
+  font-weight: 800;
+  line-height: 1.42;
+  word-break: break-all;
+}
+
+.cc-wall-inline-dot {
+  display: inline;
+  color: var(--ui-text-title);
+}
+
+.cc-wall-inline-dot.is-shared-dot-wall {
+  color: var(--ui-primary);
+}
+
+.cc-wall-footer {
+  padding: var(--ui-space-sm) 0 0;
+  border-top: 1rpx solid var(--ui-border);
+}
+
+.cc-wall-edit-btn {
+  width: 100%;
+  height: 88rpx;
+  border-radius: var(--ui-radius-md);
+  background-color: var(--ui-text-title);
+  color: var(--ui-text-inverse);
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  font-size: var(--ui-font-md);
+  font-weight: 600;
 }

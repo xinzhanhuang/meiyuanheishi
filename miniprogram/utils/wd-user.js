@@ -1,13 +1,10 @@
 const app = getApp()
-const utils = require('./util')
 
 function userViewState(user) {
   var profile = user && user.userinfo || {}
   var message = user && Array.isArray(user.message) ? user.message : []
   var dzmessage = user && Array.isArray(user.dzmessage) ? user.dzmessage : []
-  var mbti = (user && user.mbti) || profile.mbti || ''
   var hometown = (user && user.hometown) || profile.hometown || ''
-  var mbtiBadgeStyle = utils.getMbtiBadgeStyle(mbti)
   return {
     userphoto: profile.userphoto || '/images/message/touxiang1.png',
     username: profile.username || '游客',
@@ -18,9 +15,7 @@ function userViewState(user) {
     dzmessage,
     zhuanye: profile.zhuanye || '',
     gender: profile.gender || '',
-    mbti,
     hometown,
-    mbtiBadgeStyle,
     LCU: profile.LCU === true,
     messagenumber: message.length || 0,
     dzmessagenumber: dzmessage.length || 0,

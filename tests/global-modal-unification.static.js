@@ -34,9 +34,9 @@ test('Global Modal Unification - 2. 全项目 34 个业务与管理页面 100% �
   }
 });
 
-test('Global Modal Unification - 3. 核心业务页面 (set, plate2) ActionSheet 统一接入', () => {
-  const setJs = fs.readFileSync(path.join(ROOT_DIR, 'miniprogram/pages/my/set/set.js'), 'utf8');
-  assert.ok(setJs.includes('wx.showActionSheet'), 'set.js 性别选择必须调用 wx.showActionSheet 统一接管');
+test('Global Modal Unification - 3. 核心业务页面 (consciousness-code, plate2) ActionSheet 统一接入', () => {
+  const ccJs = fs.readFileSync(path.join(ROOT_DIR, 'miniprogram/pages/my/consciousness-code/consciousness-code.js'), 'utf8');
+  assert.ok(ccJs.includes('wx.showActionSheet'), 'consciousness-code.js 性别选择必须调用 wx.showActionSheet 统一接管');
 
   const plate2Comments = fs.readFileSync(path.join(ROOT_DIR, 'miniprogram/utils/plate2-comments.js'), 'utf8');
   assert.ok(plate2Comments.includes('wx.showActionSheet'), 'plate2-comments.js 评论菜单必须调用 wx.showActionSheet 统一接管');

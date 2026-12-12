@@ -231,108 +231,8 @@ switch.duo-switch[checked] .wx-switch-input,
   opacity: 0.9;
 }
 
-/* 详细资料半屏抽屉弹窗 (学院、年级、性别) */
-.duo-drawer-mask {
-  position: fixed;
-  inset: 0;
-  background: rgba(0, 0, 0, 0.52);
-  z-index: 1000;
-  display: flex;
-  align-items: flex-end;
-}
-
-.duo-drawer-panel {
-  background: #ffffff;
-  width: 100%;
-  border-top-left-radius: 36rpx;
-  border-top-right-radius: 36rpx;
-  padding-top: 18rpx;
-  padding-bottom: calc(30rpx + env(safe-area-inset-bottom));
-  box-sizing: border-box;
-  animation: duoSlideUp 0.25s cubic-bezier(0.16, 1, 0.3, 1);
-}
-
-.duo-drawer-panel::before {
-  content: '' !important;
-  display: block !important;
-  width: 72rpx !important;
-  height: 8rpx !important;
-  border-radius: 4rpx !important;
-  background-color: #cbd5e1 !important;
-  margin: 0 auto 16rpx auto !important;
-  flex-shrink: 0 !important;
-}
-
-@keyframes duoSlideUp {
-  from {
-    transform: translateY(100%);
-  }
-  to {
-    transform: translateY(0);
-  }
-}
-
-.duo-drawer-body {
-  padding: 10rpx 36rpx 20rpx;
-}
-
-.duo-drawer-row {
-  display: flex;
-  align-items: center;
-  justify-content: space-between;
-  padding: 28rpx 0;
-  border-bottom: 1rpx solid #f9fafb;
-}
-
-.duo-drawer-label {
-  font-size: 28rpx;
-  color: #1f2937;
-  font-weight: 500;
-}
-
-.duo-drawer-val-wrap {
-  display: flex;
-  align-items: center;
-}
-
-.duo-drawer-val {
-  font-size: 28rpx;
-  color: #6b7280;
-  margin-right: 12rpx;
-}
-
 .duo-cell-placeholder {
   color: #9ca3af !important;
-}
-
-.duo-mbti-badge {
-  font-size: 24rpx;
-  font-weight: 700;
-  padding: 4rpx 14rpx;
-  border-radius: 8rpx;
-  margin-right: 10rpx;
-  display: inline-flex;
-  align-items: center;
-  justify-content: center;
-  letter-spacing: 0.5rpx;
-}
-
-.duo-drawer-confirm-btn {
-  margin-top: 36rpx;
-  background: var(--color-primary, #5a85ea);
-  color: #ffffff;
-  border-radius: var(--ui-btn-radius-md, 16rpx);
-  height: var(--ui-btn-height-md, 80rpx);
-  font-size: 28rpx;
-  font-weight: 600;
-  display: flex;
-  align-items: center;
-  justify-content: center;
-  border: none;
-}
-
-.duo-drawer-confirm-btn::after {
-  border: none;
 }
 
 /* 选项选择列表弹窗 */
@@ -554,34 +454,6 @@ switch.duo-switch[checked] .wx-switch-input,
 .theme-dark .duo-switch-subtip,
 .duo-set-page.theme-dark .duo-switch-subtip {
   color: #6b7280 !important;
-}
-
-/* 抽屉弹窗 (详细资料半屏抽屉) */
-.theme-dark .duo-drawer-panel,
-.duo-set-page.theme-dark .duo-drawer-panel {
-  background: #1e1f24 !important;
-  background-color: #1e1f24 !important;
-  border-top: 1rpx solid #2b2c33 !important;
-}
-
-.theme-dark .duo-drawer-panel::before,
-.duo-set-page.theme-dark .duo-drawer-panel::before {
-  background-color: #4b5563 !important;
-}
-
-.theme-dark .duo-drawer-row,
-.duo-set-page.theme-dark .duo-drawer-row {
-  border-bottom: 1rpx solid #2b2c33 !important;
-}
-
-.theme-dark .duo-drawer-label,
-.duo-set-page.theme-dark .duo-drawer-label {
-  color: #f3f4f6 !important;
-}
-
-.theme-dark .duo-drawer-val,
-.duo-set-page.theme-dark .duo-drawer-val {
-  color: #9ca3af !important;
 }
 
 /* 首次提交院校绑定 3 秒倒计时确认弹窗（复用 school-selector 朵朵同款规范） */

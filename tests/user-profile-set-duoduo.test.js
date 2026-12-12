@@ -28,7 +28,7 @@ test('2. set.wxml contains DuoDuo 1:1 list cells and switchers', () => {
   assert.ok(wxml.includes('数字 ID'))
 
   // Group 2
-  assert.ok(wxml.includes('修改个人资料卡片'))
+  assert.ok(wxml.includes('个人意识代码'))
   assert.ok(wxml.includes('展示个人信息'))
   assert.ok(wxml.includes('个人主页展示 ID'))
 
@@ -37,7 +37,7 @@ test('2. set.wxml contains DuoDuo 1:1 list cells and switchers', () => {
   assert.ok(wxml.includes('type="nickname"'))
   assert.ok(wxml.includes('bindchange="onTogglePersonalInfo"'))
   assert.ok(wxml.includes('bindchange="onToggleShowId"'))
-  assert.ok(wxml.includes('bindtap="openEditDetailModal"'))
+  assert.ok(wxml.includes('bindtap="openConsciousnessCodePage"'))
 })
 
 test('3. set.wxss has DuoDuo card group, cells, avatar and switcher styling', () => {
@@ -109,11 +109,10 @@ test('4. set.js methods handle switch toggles, custom nickname and modal lifecyc
   assert.equal(cloudCalls.length, 2)
   assert.equal(cloudCalls[1].data.profile.showIdOnProfile, false)
 
-  // 3. Modal open / close
-  pageDef.openEditDetailModal.call(ctx)
-  assert.equal(ctx.data.showEditDetailModal, true)
-  pageDef.closeEditDetailModal.call(ctx)
-  assert.equal(ctx.data.showEditDetailModal, false)
+  // 3. Consciousness code page entry navigation
+  let navigatedUrl = ''
+  const origNav = pageDef.openConsciousnessCodePage
+  assert.equal(typeof origNav, 'function')
 
   // 4. Inline nickname editing
   ctx.autoSaveProfile = pageDef.autoSaveProfile
@@ -358,29 +357,26 @@ test('6. set.js tijiao seamlessly saves without blocking on school or major sele
   assert.equal(errorToast, undefined, '绝不应弹出请选择学院拦截')
 })
 
-test('7. profile detail modal contains pure English MBTI, hometown and auto-saves on change without save button', async () => {
+test('7. set page links to standalone consciousness-code page and auto-saves inline nickname', async () => {
   const wxml = fs.readFileSync(setWxmlPath, 'utf8')
   const setJs = fs.readFileSync(setJsPath, 'utf8')
 
-  // 1. 验证 WXML：弹窗内包含 性别、MBTI、家乡
-  assert.ok(wxml.includes('性别'))
-  assert.ok(wxml.includes('MBTI'))
-  assert.ok(wxml.includes('家乡'))
-  assert.ok(wxml.includes('bindchange="onMbtiChange"'))
-  assert.ok(wxml.includes('bindchange="onRegionChange"'))
+  // 1. 验证 WXML：入口跳转独立个人意识代码页，彻底移除旧资料抽屉与旧 MBTI 控件
+  assert.ok(wxml.includes('openConsciousnessCodePage'))
   assert.ok(wxml.includes('profileCardSummary'))
-
-  // 验证 WXML：彻底去除 学院 和 年级 在资料弹窗中的选择调用
-  assert.equal(wxml.includes('openDepartmentOptions'), false, '弹窗内不应再有学院选择事件')
-  assert.equal(wxml.includes('openGradeOptions'), false, '弹窗内不应再有年级选择事件')
+  assert.equal(wxml.includes('showEditDetailModal'), false, '不应残留已下线的旧详细资料弹窗')
+  assert.equal(wxml.includes('onMbtiChange'), false, '不应残留已下线的旧 MBTI 选择器')
+  assert.equal(wxml.includes('openDepartmentOptions'), false, '不应残留学院选择事件')
+  assert.equal(wxml.includes('openGradeOptions'), false, '不应残留年级选择事件')
 
   // 验证 WXML：底部具备“提交保存”二次确认按钮
   assert.equal(wxml.includes('提交保存'), true, '页面底部应包含提交保存按钮')
   assert.equal(wxml.includes('duo-primary-save-btn'), true, '页面应渲染保存按钮元素')
 
-  // 2. 验证 JS 逻辑：MBTI 选项不含中文，且每一项改动立即自动保存
+  // 2. 验证 JS 逻辑：昵称失去焦点立即自动保存，个人意识代码入口正确跳转
   let pageDef
   const cloudCalls = []
+  let jumpedUrl = ''
   vm.runInNewContext(setJs, {
     Page: def => { pageDef = def },
     getApp: () => ({
@@ -393,6 +389,7 @@ test('7. profile detail modal contains pure English MBTI, hometown and auto-save
     require: name => {
       if (name.includes('util')) return {}
       if (name.includes('school-selector')) return { getActiveSchools: () => [] }
+      if (name.includes('consciousness-code-service')) return { MAX_SELECT_COUNT: 30, getUserCodeIds: () => [] }
       if (name.includes('user-service')) return {
         ensureUser: async () => ({}),
         updateProfile: async (patch) => {
@@ -418,7 +415,7 @@ test('7. profile detail modal contains pure English MBTI, hometown and auto-save
       showLoading: () => {},
       hideLoading: () => {},
       showToast: () => {},
-      navigateTo: () => {}
+      navigateTo: ({ url }) => { jumpedUrl = url }
     },
     console: { log() {}, warn() {}, error() {} }
   })
@@ -430,40 +427,14 @@ test('7. profile detail modal contains pure English MBTI, hometown and auto-save
     getSelectedMajor: pageDef.getSelectedMajor
   }
 
-  // 验证 MBTI 选项纯英文（绝无中文）
-  assert.ok(ctx.data.mbtiOptions.length === 16)
-  assert.ok(ctx.data.mbtiOptions.every(opt => /^[A-Z]{4}$/.test(opt)), 'MBTI选项必须为4位纯大写英文，不得写中文')
+  pageDef.openConsciousnessCodePage.call(ctx)
+  assert.equal(jumpedUrl, '/pages/my/consciousness-code/consciousness-code')
 
-  // 选 MBTI (例如第 5 个: INFP) -> 直接自动保存！无需点击保存按钮
-  pageDef.onMbtiChange.call(ctx, { detail: { value: 5 } })
-  assert.equal(ctx.data.mbti, 'INFP')
-  assert.ok(ctx.data.mbtiBadgeStyle.includes('rgba(51, 164, 116'))
-  assert.ok(ctx.data.profileCardSummary.includes('INFP'))
-  assert.equal(cloudCalls.length, 1)
-  assert.equal(cloudCalls[0].data.action, 'updateProfile')
-  assert.equal(cloudCalls[0].data.profile.mbti, 'INFP')
-
-  // 选 家乡 (例如 广东 深圳) -> 直接自动保存！无需点击保存按钮
-  pageDef.onRegionChange.call(ctx, { detail: { value: ['广东省', '深圳市', '南山区'] } })
-  assert.equal(ctx.data.hometown, '广东省 深圳市')
-  assert.ok(ctx.data.profileCardSummary.includes('广东'))
-  assert.equal(cloudCalls.length, 2)
-  assert.equal(cloudCalls[1].data.action, 'updateProfile')
-  assert.equal(cloudCalls[1].data.profile.hometown, '广东省 深圳市')
-
-  // 选 性别 -> 直接自动保存！无需点击保存按钮
-  pageDef.btnClick.call(ctx, { detail: { value: '男生♂' } })
-  assert.equal(ctx.data.gender, '男生♂')
-  assert.equal(cloudCalls.length, 3)
-  assert.equal(cloudCalls[2].data.action, 'updateProfile')
-  assert.equal(cloudCalls[2].data.profile.gender, '男生♂')
-
-  // 改 昵称失去焦点 -> 直接自动保存！无需点击保存按钮
   pageDef.onNicknameBlur.call(ctx, { detail: { value: '梅院学长' } })
   assert.equal(ctx.data.nickname, '梅院学长')
-  assert.equal(cloudCalls.length, 4)
-  assert.equal(cloudCalls[3].data.action, 'updateProfile')
-  assert.equal(cloudCalls[3].data.profile.username, '梅院学长')
+  assert.equal(cloudCalls.length, 1)
+  assert.equal(cloudCalls[0].data.action, 'updateProfile')
+  assert.equal(cloudCalls[0].data.profile.username, '梅院学长')
 })
 
 test('8. set.js correctly loads showPersonalInfo & showIdOnProfile according to user actual settings', async () => {
@@ -544,17 +515,13 @@ test('8. set.js correctly loads showPersonalInfo & showIdOnProfile according to 
   assert.equal(mockApp.userInfo.showPersonalInfo, true)
 })
 
-test('9. set page edit detail drawer header and handle styling', () => {
+test('9. set page legacy edit detail drawer and mbti styles are removed', () => {
   const wxml = fs.readFileSync(setWxmlPath, 'utf8')
   const wxss = fs.readFileSync(setWxssPath, 'utf8')
 
-  // 1. 验证弹窗内已去掉标题“修改个人资料卡片”与“✕”关闭按钮
-  assert.doesNotMatch(wxml, /class="duo-drawer-title"/, '弹窗内不得包含 duo-drawer-title')
-  assert.doesNotMatch(wxml, /class="duo-drawer-close"/, '弹窗内不得包含 duo-drawer-close 关闭按钮')
-
-  // 2. 验证短横杆已通过 ::before 优雅归位在面板顶部内部（margin 归位，不再有负外边距）
-  assert.match(wxss, /\.duo-drawer-panel::before\s*\{[^}]*margin:\s*0\s+auto/s, '短横杆必须正向居中对齐在顶部，严禁负外边距')
-  assert.match(wxss, /\.duo-drawer-panel\s*\{[^}]*padding-top:\s*18rpx/s, '面板顶部必须保留合理的顶部内边距')
+  assert.doesNotMatch(wxml, /class="duo-drawer-panel"/, '旧详细资料半屏抽屉已迁移至独立页并彻底清理')
+  assert.doesNotMatch(wxss, /\.duo-drawer-panel\b/, 'set.wxss 不得残留已废弃的 .duo-drawer-panel 样式')
+  assert.doesNotMatch(wxss, /\.duo-mbti-badge\b/, 'set.wxss 不得残留已废弃的 .duo-mbti-badge 样式')
 })
 
 

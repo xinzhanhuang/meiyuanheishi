@@ -18,6 +18,14 @@
           <text class="school-text">{{profile.educationText}}</text>
         </view>
       </view>
+      <!-- 管理员更多操作入口（收纳“管理处罚”至操作菜单） -->
+      <view
+        class="profile-more-btn"
+        wx:if="{{canRestrictUser && !profile.isSelf && !isOwnProfile && !profile.isMask}}"
+        bindtap="onTapProfileMore"
+      >
+        <text class="profile-more-dots">···</text>
+      </view>
     </view>
 
     <!-- 个性签名 / 简介（AI 角色主页隐藏，与普通同学保持一致） -->
@@ -25,7 +33,7 @@
       <text class="profile-bio-text">“{{profile.bio}}”</text>
     </view>
 
-    <!-- 中间交互行：左侧性别+MBTI+家乡标签群，右侧人气值 + 最近访客胶囊 -->
+    <!-- 中间交互行：左侧性别+家乡标签群，右侧人气值 + 最近访客胶囊 -->
     <view class="profile-mid-row">
       <view class="profile-tags-group">
         <view class="gender-square">
@@ -34,10 +42,6 @@
           <text wx:elif="{{profile.showPersonalInfo !== false && profile.gender === '男生⚣'}}" class="gender-square-text gender-square-symbol gender-symbol-male">⚣</text>
           <text wx:elif="{{profile.showPersonalInfo !== false && profile.gender === '女生⚢'}}" class="gender-square-text gender-square-symbol gender-symbol-female">⚢</text>
           <text wx:else class="gender-square-text">保密</text>
-        </view>
-        <!-- MBTI 标签 (朵朵同款) -->
-        <view class="profile-mbti-pill" wx:if="{{profile.showPersonalInfo !== false && profile.mbti}}" style="{{profile.mbtiBadgeStyle}}">
-          <text>{{profile.mbti}}</text>
         </view>
         <!-- 家乡标签 (朵朵同款) -->
         <view class="profile-hometown-pill" wx:if="{{profile.showPersonalInfo !== false && profile.hometown}}">
@@ -71,19 +75,42 @@
       </view>
     </view>
 
-    <!-- 底部操作按钮：个人资料 (本人视角展示) -->
-    <view class="profile-btn-row" wx:if="{{profile.isSelf || isOwnProfile}}" bindtap="toUserSettings">
-      <view class="profile-action-btn">
-        <text>个人资料</text>
+    <!-- 融入冷灰名片的「个人意识代码」自然折行排印区（仅主身份可见，马甲严格隐藏） -->
+    <block wx:if="{{profile && !profile.isMask}}">
+      <view
+        class="cc-profile-card"
+        wx:if="{{profile.showPersonalInfo !== false && consciousnessAllList.length > 0}}"
+        bindtap="openConsciousnessWall"
+      >
+        <!-- 纯白粗体自然折行文本流：填满固定 3 行高度，无行尾大空白 -->
+        <view class="cc-typo-flow-wrap">
+          <view class="cc-typo-flow-text">
+            <text
+              class="cc-inline-token"
+              wx:for="{{consciousnessAllList}}"
+              wx:key="codeId"
+            ><text class="cc-inline-dot {{item.isShared && !profile.isSelf && !isOwnProfile ? 'is-shared-dot' : ''}}">●</text>{{item.name}}</text>
+          </view>
+          <!-- 固定在右下角的“查看全部”入口（带冷灰渐变羽化过渡） -->
+          <view class="cc-flow-more-fade" catchtap="openConsciousnessWall">
+            <text class="cc-flow-more-text">查看全部({{consciousnessAllList.length}}) ›</text>
+          </view>
+        </view>
       </view>
-    </view>
 
-    <!-- 管理员处置入口 (仅大主持/总部管理员在非本人、非马甲个人主页可见) -->
-    <view class="profile-btn-row" wx:if="{{canRestrictUser && !profile.isSelf && !isOwnProfile && !profile.isMask}}" bindtap="openUserRestrictionModal">
-      <view class="profile-action-btn profile-admin-btn">
-        <text>管理处罚</text>
+      <!-- 本人尚未设置意识代码时的极轻引导条（同冷灰底白字，无白底框） -->
+      <view
+        class="cc-profile-empty-card"
+        wx:elif="{{(profile.isSelf || isOwnProfile) && profile.showPersonalInfo !== false}}"
+        bindtap="toEditConsciousnessCode"
+      >
+        <view class="cc-empty-left">
+          <text class="cc-empty-dot">●</text>
+          <text class="cc-empty-title">上传你的个人意识代码</text>
+        </view>
+        <text class="cc-empty-action">去设置 ›</text>
       </view>
-    </view>
+    </block>
   </view>
 
   <!-- 选项卡导航 (左侧历史发帖 + 右侧马甲身份管理) -->
@@ -161,10 +188,11 @@
     </block>
   </view>
 
-  <!-- 最近访客抽屉 (朵朵同款半屏列表浮层) -->
-  <view class="visitor-sheet-mask {{showVisitorSheet ? 'active' : ''}}" bindtap="closeVisitorSheet" catchtouchmove="preventTouchMove">
-    <view class="visitor-sheet-panel" catchtap="preventTouchMove">
-      <view class="visitor-sheet-header">
+  <!-- 最近访客抽屉（复用马甲同款 .identity-sheet-container / .identity-sheet-dialog 丝滑半屏抽屉） -->
+  <view wx:if="{{showVisitorSheet}}" class="identity-sheet-container" catchtouchmove="preventTouchMove">
+    <view class="identity-sheet-mask visitor-sheet-mask" bindtap="closeVisitorSheet"></view>
+    <view class="identity-sheet-dialog visitor-sheet-panel" catchtap="noop">
+      <view class="identity-sheet-header visitor-sheet-header">
         <view class="visitor-sheet-title-box">
           <text class="visitor-sheet-title">最近访客</text>
           <text class="visitor-sheet-subtitle" wx:if="{{visitorCount > 0}}">共 {{visitorCount}} 人访问过你的主页</text>
@@ -343,6 +371,59 @@
     schoolId="{{profile.schoolId || profile.homeSchoolId || ''}}"
     canFreeze="{{canFreezeUser || canFreezeAuthor}}"
     bind:close="closeUserRestrictionModal"
+  />
+
+  <!-- 半屏「TA 的意识代码墙」抽屉（复用马甲同款 .identity-sheet-container / .identity-sheet-dialog 丝滑抽屉） -->
+  <view wx:if="{{showConsciousnessWall}}" class="identity-sheet-container" catchtouchmove="preventTouchMove">
+    <view class="identity-sheet-mask" bindtap="closeConsciousnessWall"></view>
+    <view class="identity-sheet-dialog cc-wall-sheet" catchtap="noop">
+      <view class="identity-sheet-header cc-wall-header">
+        <view class="visitor-sheet-title-box">
+          <text class="visitor-sheet-title">{{(profile.isSelf || isOwnProfile) ? '我的意识代码墙' : 'TA 的意识代码墙'}}</text>
+          <text class="visitor-sheet-subtitle">共 {{consciousnessAllList.length}} 个 · 点击标签查看解释</text>
+        </view>
+      </view>
+
+      <!-- 共同意识代码高亮区（他人视角） -->
+      <view class="cc-wall-shared-box" wx:if="{{!profile.isSelf && !isOwnProfile && sharedConsciousnessCount > 0}}">
+        <view class="cc-wall-shared-title">⚡ 你们有 {{sharedConsciousnessCount}} 个相同意识代码</view>
+        <view class="cc-wall-shared-chips">
+          <view
+            class="cc-wall-shared-chip"
+            wx:for="{{sharedConsciousnessList}}"
+            wx:key="codeId"
+            data-id="{{item.codeId}}"
+            bindtap="onTapCodeWord"
+          >
+            <text>●{{item.name}}</text>
+          </view>
+        </view>
+      </view>
+
+      <scroll-view class="cc-wall-scroll" scroll-y="true">
+        <view class="cc-wall-flow-text">
+          <text
+            class="cc-wall-inline-token"
+            wx:for="{{consciousnessAllList}}"
+            wx:key="codeId"
+            data-id="{{item.codeId}}"
+            bindtap="onTapCodeWord"
+          ><text class="cc-wall-inline-dot {{item.isShared && !profile.isSelf && !isOwnProfile ? 'is-shared-dot-wall' : ''}}">●</text>{{item.name}}</text>
+        </view>
+      </scroll-view>
+
+      <!-- 底部操作槽位（本人视角可编辑，并预留二期海报入口） -->
+      <view class="cc-wall-footer" wx:if="{{profile.isSelf || isOwnProfile}}">
+        <view class="cc-wall-edit-btn" bindtap="toEditConsciousnessCode">编辑个人意识代码</view>
+      </view>
+    </view>
+  </view>
+
+  <!-- 意识代码小百科弹窗组件 -->
+  <cc-encyclopedia-modal
+    item="{{activeCodeEncyclopedia}}"
+    z-index="{{3200}}"
+    bind:close="closeCodeEncyclopedia"
   />
 
   <!-- 全局统一自定义弹窗组件 -->

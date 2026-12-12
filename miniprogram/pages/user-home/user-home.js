@@ -1,6 +1,7 @@
 const app = getApp()
 const { DEFAULT_SCHOOL_ID } = require('../../config/schools')
 const userService = require('../../services/user-service')
+const ccService = require('../../services/consciousness-code-service')
 const postService = require('../../services/post-service')
 const identityService = require('../../services/identity-service')
 const adminService = require('../../services/admin-service')
@@ -65,16 +66,22 @@ function safeDecode(val) {
 
 function resolveEducationText(profile) {
   if (!profile) return ''
-  let dept = profile.department || profile.college || ''
+  let dept = String(profile.department || profile.college || '').trim()
   if (!dept && Array.isArray(profile.zhuanye) && profile.zhuanye.length > 0) {
-    dept = profile.zhuanye[0] || ''
+    dept = String(profile.zhuanye[0] || '').trim()
   }
 
+  // 若 dept 本身已是完整学历状态（如“本科在读”“已毕业校友”），直接返回避免拼出“本科在读 ｜ 在读”
+  if (dept && (dept.includes('在读') || dept.includes('毕业'))) {
+    return dept
+  }
+
+  const rawEdu = String(profile.educationLevel || '').trim()
   let status = ''
   if (profile.isGraduated === true) {
     status = '毕业'
-  } else if (profile.educationLevel) {
-    status = String(profile.educationLevel).includes('毕业') ? '毕业' : '在读'
+  } else if (rawEdu) {
+    status = rawEdu.includes('毕业') ? '毕业' : '在读'
   } else if (profile.grade) {
     status = String(profile.grade).includes('毕业') ? '毕业' : '在读'
   } else if (Array.isArray(profile.zhuanye) && profile.zhuanye.length > 1) {
@@ -88,6 +95,7 @@ function resolveEducationText(profile) {
     return `${dept} ｜ ${status}`
   }
   if (dept) return dept
+  if (rawEdu) return rawEdu
   if (status) return status
   return ''
 }
@@ -136,6 +144,13 @@ Page({
     showUserRestrictionModal: false,
     restrictionTargetUserId: '',
     restrictionTargetUser: null,
+
+    // 个人意识代码卡片与半屏代码墙状态
+    consciousnessAllList: [],
+    sharedConsciousnessList: [],
+    sharedConsciousnessCount: 0,
+    showConsciousnessWall: false,
+    activeCodeEncyclopedia: null,
 
     // 切换账号抽屉与创建马甲状态
     showIdentitySheet: false,
@@ -222,8 +237,8 @@ Page({
 
             if (profile.showPersonalInfo === false) {
               profile.gender = '保密'
-              profile.mbti = ''
               profile.hometown = ''
+              profile.consciousnessCodes = []
             }
           }
 
@@ -231,9 +246,6 @@ Page({
           profile.schoolLabel = profile.schoolName || (rawSchool ? utils.getSchoolLabel(rawSchool) : '梅院')
           if (Array.isArray(profile.zhuanye) && profile.zhuanye.length > 0) {
             profile.zhuanyeText = profile.zhuanye.join(' · ')
-          }
-          if (profile.mbti) {
-            profile.mbtiBadgeStyle = utils.getMbtiBadgeStyle(profile.mbti)
           }
           profile.educationText = resolveEducationText(profile)
           const visibility = profile.postVisibility || 'private'
@@ -379,8 +391,8 @@ Page({
 
             if (profile.showPersonalInfo === false) {
               profile.gender = '保密'
-              profile.mbti = ''
               profile.hometown = ''
+              profile.consciousnessCodes = []
             }
           }
 
@@ -388,9 +400,6 @@ Page({
           profile.schoolLabel = profile.schoolName || (rawSchool ? utils.getSchoolLabel(rawSchool) : '梅院');
           if (Array.isArray(profile.zhuanye) && profile.zhuanye.length > 0) {
             profile.zhuanyeText = profile.zhuanye.join(' · ')
-          }
-          if (profile.mbti) {
-            profile.mbtiBadgeStyle = utils.getMbtiBadgeStyle(profile.mbti)
           }
           profile.educationText = resolveEducationText(profile)
         }
@@ -414,6 +423,9 @@ Page({
           visitorCount,
           popularity
         })
+
+        // 异步解析个人意识代码（仅主身份且允许展示时生效，马甲严格隐藏）
+        this._syncConsciousnessCodes(profile, isOwnProfile)
 
         const currentSchoolId = (options && options.schoolId) || (app.getCurrentSchoolId && app.getCurrentSchoolId()) || ''
         // 非本人主页时静默记录访问足迹（包含普通主账号、AI 角色与马甲主页，各自独立统计）
@@ -515,6 +527,83 @@ Page({
     })
   },
 
+  async _syncConsciousnessCodes(profile, isOwnProfile) {
+    if (!profile || profile.isMask || profile.showPersonalInfo === false) {
+      this.setData({
+        consciousnessAllList: [],
+        sharedConsciousnessList: [],
+        sharedConsciousnessCount: 0
+      })
+      return
+    }
+    const targetCodeIds = ccService.getUserCodeIds(profile)
+    if (targetCodeIds.length === 0) {
+      this.setData({
+        consciousnessAllList: [],
+        sharedConsciousnessList: [],
+        sharedConsciousnessCount: 0
+      })
+      return
+    }
+    const schoolId = profile.homeSchoolId || profile.schoolId || (app && app.getCurrentSchoolId && app.getCurrentSchoolId()) || ''
+    try {
+      const catalog = await ccService.getCatalog(schoolId)
+      const items = (catalog && Array.isArray(catalog.items)) ? catalog.items : []
+      const selfCodes = (!isOwnProfile && app && app.userInfo) ? ccService.getUserCodeIds(app.userInfo) : []
+      const { sharedCount, sharedList, orderedList } = ccService.computeSharedCodes(targetCodeIds, selfCodes, items)
+      this.setData({
+        consciousnessAllList: orderedList,
+        sharedConsciousnessList: sharedList,
+        sharedConsciousnessCount: sharedCount
+      })
+    } catch (err) {
+      console.warn('[user-home] 解析意识代码失败', err)
+    }
+  },
+
+  onTapProfileMore: function () {
+    if (!this.data.canRestrictUser || this.data.isOwnProfile || (this.data.profile && (this.data.profile.isSelf || this.data.profile.isMask))) {
+      return
+    }
+    wx.showActionSheet({
+      itemList: ['管理处罚'],
+      itemColor: '#dd4f4f',
+      success: (res) => {
+        if (res && res.tapIndex === 0 && typeof this.openUserRestrictionModal === 'function') {
+          this.openUserRestrictionModal()
+        }
+      }
+    })
+  },
+
+  openConsciousnessWall: function () {
+    if (!this.data.consciousnessAllList || this.data.consciousnessAllList.length === 0) return
+    this.setData({ showConsciousnessWall: true })
+  },
+
+  closeConsciousnessWall: function () {
+    this.setData({ showConsciousnessWall: false })
+  },
+
+  onTapCodeWord: function (e) {
+    const codeId = e && e.currentTarget && e.currentTarget.dataset && e.currentTarget.dataset.id
+    if (!codeId) return
+    const found = (this.data.consciousnessAllList || []).find(it => it.codeId === codeId)
+    if (!found) return
+    this.setData({ activeCodeEncyclopedia: found })
+  },
+
+  closeCodeEncyclopedia: function () {
+    this.setData({ activeCodeEncyclopedia: null })
+  },
+
+  toEditConsciousnessCode: function () {
+    this.setData({ showConsciousnessWall: false })
+    wx.navigateTo({
+      url: '/pages/my/consciousness-code/consciousness-code'
+    })
+  },
+
   openUserRestrictionModal: function () {
     const profile = this.data.profile || {}
     this.setData({
@@ -603,7 +692,13 @@ Page({
       return
     }
     this.loadIdentityState()
+    const { primary, all } = identityService.buildIdentities(user)
+    const curMaskId = this.data.maskId || ''
+    const matched = curMaskId
+      ? all.find(item => item && item.identityId === curMaskId)
+      : primary
     this.setData({
+      activeIdentity: matched || primary,
       showIdentitySheet: true
     })
   },
@@ -618,6 +713,10 @@ Page({
       const currentUserId = (user && (user.userId || user._id)) || ''
       const { primary, all } = identityService.buildIdentities(user)
       const target = all.find(item => item.identityId === identityId) || primary
+
+      if (target && target.identityId && typeof identityService.setActiveIdentityId === 'function') {
+        identityService.setActiveIdentityId(target.identityId)
+      }
 
       this.setData({
         activeIdentity: target,

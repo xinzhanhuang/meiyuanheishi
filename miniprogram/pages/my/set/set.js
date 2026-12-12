@@ -7,6 +7,7 @@ const userService = require('../../../services/user-service')
 const referralService = require('../../../services/referral-service')
 const themeService = require('../../../utils/theme')
 const { uploadAvatarFile } = require('../../../utils/avatar-uploader.js')
+const ccService = require('../../../services/consciousness-code-service')
 
 const DEPARTMENT_OPTIONS = ['请选择学院', '造型艺术学院', '设计艺术学院', '中国画学院', '实验艺术学院', '人工智能学院', '影视与传媒学院', '环境建筑艺术学院', '国际艺术教育学院', '艺术与人文学院', '造型基础教育学院', '美术教育学院', '其他']
 const GRADE_OPTIONS = ['请选择年级', '2026级', '2025级', '2024级', '2023级', '2022级', '2021级', '2020级', '2019级', '2018级', '2017级', '2016级', '2015级', '古董']
@@ -22,49 +23,16 @@ const getSafeTheme = () => {
 }
 
 
-// 朵朵同款 MBTI 16型人格配置与色系（纯英文无中文）
-const MBTI_OPTIONS = [
-  'INTJ', 'INTP', 'ENTJ', 'ENTP',
-  'INFJ', 'INFP', 'ENFJ', 'ENFP',
-  'ISTJ', 'ISFJ', 'ESTJ', 'ESFJ',
-  'ISTP', 'ISFP', 'ESTP', 'ESFP'
-]
-const MBTI_CODES = MBTI_OPTIONS
-const getMbtiBadgeStyle = (mbti) => {
-  const code = (mbti || '').toUpperCase()
-  if (['INTJ', 'INTP', 'ENTJ', 'ENTP'].includes(code)) {
-    return 'color: #88619a; background-color: rgba(136, 97, 154, 0.16);'
-  }
-  if (['INFJ', 'INFP', 'ENFJ', 'ENFP'].includes(code)) {
-    return 'color: #33a474; background-color: rgba(51, 164, 116, 0.16);'
-  }
-  if (['ISTJ', 'ISFJ', 'ESTJ', 'ESFJ'].includes(code)) {
-    return 'color: #4298b4; background-color: rgba(66, 152, 180, 0.16);'
-  }
-  if (['ISTP', 'ISFP', 'ESTP', 'ESFP'].includes(code)) {
-    return 'color: #e4ae3a; background-color: rgba(228, 174, 58, 0.16);'
-  }
-  return ''
-}
-const formatHometown = (regionArray) => {
-  if (!regionArray || !regionArray.length) return ''
-  const [province, city, district] = regionArray
-  if (!province) return ''
-  if (province === city || !city) {
-    return province + (district ? ' ' + district : '')
-  }
-  return province + ' ' + city
-}
-const getProfileCardSummary = (gender, mbti, hometown) => {
+const getProfileCardSummary = (gender, hometown, codeCount = 0) => {
   const parts = []
   if (gender && gender !== '性别' && gender !== '保密' && gender !== '请选择性别') {
     parts.push(gender)
   }
-  if (mbti) {
-    parts.push(mbti)
-  }
   if (hometown) {
     parts.push(hometown)
+  }
+  if (Number(codeCount) > 0) {
+    parts.push(`已选 ${Number(codeCount)}/${ccService.MAX_SELECT_COUNT}`)
   }
   return parts.join(' · ')
 }
@@ -101,12 +69,7 @@ Page({
     themeStyle: (themeService && typeof themeService.getThemeCssVariables === 'function') ? themeService.getThemeCssVariables() : '--color-primary: #384f8f;',
     tx: '',
     gender: '性别',
-    mbti: '',
-    mbtiBadgeStyle: '',
-    mbtiOptions: MBTI_OPTIONS,
-    selectedMbtiIndex: -1,
     hometown: '',
-    regionValue: [],
     profileCardSummary: '',
     phone: '',
     nickname: '',
@@ -126,8 +89,7 @@ Page({
     selectionOptions: [],
     userId: '',
     showPersonalInfo: true,
-    showIdOnProfile: true,
-    showEditDetailModal: false
+    showIdOnProfile: true
   },
 
   // 微信原生 chooseAvatar 回调（支持一键使用微信头像 / 相册 / 拍照）
@@ -207,17 +169,6 @@ Page({
     }).catch(err => {
       console.warn('自动保存资料提示:', err && err.message)
     })
-  },
-
-  onConfirmEditDetail() {
-    const patch = {
-      gender: this.data.gender || '保密',
-      mbti: this.data.mbti || '',
-      hometown: this.data.hometown || ''
-    }
-    this.autoSaveProfile(patch)
-    this.closeEditDetailModal()
-    wx.showToast({ title: '已保存', icon: 'success', duration: 1000 })
   },
 
   onAvatarLoadError() {
@@ -380,13 +331,21 @@ Page({
       : '--color-primary: #384f8f;'
     const curShowPersonalInfo = resolveUserPrivacySetting(app.userInfo, 'showPersonalInfo', STORAGE_KEY_SHOW_PERSONAL_INFO, this.data.showPersonalInfo)
     const curShowIdOnProfile = resolveUserPrivacySetting(app.userInfo, 'showIdOnProfile', STORAGE_KEY_SHOW_ID, this.data.showIdOnProfile)
+    const liveInfo = (app.userInfo && app.userInfo.userinfo) || {}
+    const liveGender = liveInfo.gender || (app.userInfo && app.userInfo.gender) || this.data.gender || '保密'
+    const liveHometown = liveInfo.hometown !== undefined ? liveInfo.hometown : ((app.userInfo && app.userInfo.hometown !== undefined) ? app.userInfo.hometown : this.data.hometown)
+    const liveCodes = ccService.getUserCodeIds(app.userInfo)
+    const liveSummary = getProfileCardSummary(liveGender, liveHometown, liveCodes.length)
     this.setData({
       currentTheme: curTheme,
       theme: curTheme,
       isDark: isDark,
       themeStyle: themeStyle,
       showPersonalInfo: curShowPersonalInfo,
-      showIdOnProfile: curShowIdOnProfile
+      showIdOnProfile: curShowIdOnProfile,
+      gender: liveGender,
+      hometown: liveHometown || '',
+      profileCardSummary: liveSummary
     })
     try {
       if (themeService && typeof themeService.applyThemeToPage === 'function') {
@@ -609,14 +568,9 @@ Page({
         }[campusAuthStatus] || (isFirstRegistration ? '未认证' : '已认证')
 
         const userGender = userInfo.gender || userData.gender || '保密'
-        const userMbti = (userInfo && userInfo.mbti) || userData.mbti || ''
         const userHometown = (userInfo && userInfo.hometown) || userData.hometown || ''
-        let mbtiIdx = -1
-        if (userMbti) {
-          const upper = userMbti.toUpperCase()
-          mbtiIdx = MBTI_CODES.indexOf(upper)
-        }
-        const summary = getProfileCardSummary(userGender, userMbti, userHometown)
+        const userCodes = ccService.getUserCodeIds(userData)
+        const summary = getProfileCardSummary(userGender, userHometown, userCodes.length)
 
         const showPersonalInfo = resolveUserPrivacySetting(userData, 'showPersonalInfo', STORAGE_KEY_SHOW_PERSONAL_INFO, true)
         const showIdOnProfile = resolveUserPrivacySetting(userData, 'showIdOnProfile', STORAGE_KEY_SHOW_ID, true)
@@ -635,11 +589,7 @@ Page({
           tx: userInfo.userphoto || userData.userphoto || '',
           nickname: userInfo.username || userData.username || '',
           gender: userGender,
-          mbti: userMbti,
-          mbtiBadgeStyle: getMbtiBadgeStyle(userMbti),
-          selectedMbtiIndex: mbtiIdx,
           hometown: userHometown,
-          regionValue: userHometown ? userHometown.split(' ') : [],
           profileCardSummary: summary,
           schoolId: resolvedSchoolId,
           multiIndex: multiIndex,
@@ -715,41 +665,10 @@ Page({
     }
   },
 
-  openEditDetailModal() {
-    const curGender = this.data.gender || (app.userInfo && (app.userInfo.gender || (app.userInfo.userinfo && app.userInfo.userinfo.gender))) || '保密'
-    const curMbti = this.data.mbti || (app.userInfo && (app.userInfo.mbti || (app.userInfo.userinfo && app.userInfo.userinfo.mbti))) || ''
-    const curHometown = this.data.hometown || (app.userInfo && (app.userInfo.hometown || (app.userInfo.userinfo && app.userInfo.userinfo.hometown))) || ''
-
-    let mbtiIdx = -1
-    if (curMbti) {
-      const upper = curMbti.trim().toUpperCase()
-      mbtiIdx = MBTI_CODES.indexOf(upper)
-    }
-
-    let regVal = []
-    if (curHometown) {
-      regVal = curHometown.split(' ').filter(Boolean)
-      if (regVal.length === 2) {
-        if (['北京市', '上海市', '天津市', '重庆市'].includes(regVal[0])) {
-          regVal = [regVal[0], regVal[0], regVal[1]]
-        }
-      }
-    }
-
-    this.setData({
-      gender: curGender,
-      mbti: curMbti,
-      mbtiBadgeStyle: getMbtiBadgeStyle(curMbti),
-      selectedMbtiIndex: mbtiIdx,
-      hometown: curHometown,
-      regionValue: regVal,
-      profileCardSummary: getProfileCardSummary(curGender, curMbti, curHometown),
-      showEditDetailModal: true
+  openConsciousnessCodePage() {
+    wx.navigateTo({
+      url: '/pages/my/consciousness-code/consciousness-code'
     })
-  },
-
-  closeEditDetailModal() {
-    this.setData({ showEditDetailModal: false })
   },
 
   selectTheme(e) {
@@ -902,7 +821,6 @@ Page({
     const profile = {
       username: nickname,
       gender: gender,
-      mbti: that.data.mbti || '',
       hometown: that.data.hometown || '',
       schoolId: schoolId,
       schoolName: schoolName,
@@ -953,9 +871,7 @@ Page({
       if (!app.userInfo.userinfo) app.userInfo.userinfo = {}
       app.userInfo.userinfo.username = nickname
       app.userInfo.userinfo.gender = gender
-      app.userInfo.userinfo.mbti = that.data.mbti || ''
       app.userInfo.userinfo.hometown = that.data.hometown || ''
-      app.userInfo.mbti = that.data.mbti || ''
       app.userInfo.hometown = that.data.hometown || ''
       if (that.data.tx) app.userInfo.userinfo.userphoto = that.data.tx
       if (schoolId) {
@@ -1056,88 +972,5 @@ Page({
         duration: 2000
       })
     })
-  },
-
-
-
-  //选择性别 (统一接入全局深浅色 ActionSheet)
-  genderchoose1() {
-    const genderGroups = [
-      { text: '女生♀', value: '女生♀' },
-      { text: '男生♂', value: '男生♂' },
-      { text: '女生⚢', value: '女生⚢' },
-      { text: '男生⚣', value: '男生⚣' }
-    ];
-    this.setData({
-      groups: genderGroups
-    });
-    if (typeof wx !== 'undefined' && typeof wx.showActionSheet === 'function') {
-      wx.showActionSheet({
-        itemList: genderGroups.map(g => g.text),
-        success: (res) => {
-          const selected = genderGroups[res.tapIndex];
-          if (selected) {
-            this.btnClick({ detail: selected });
-          }
-        },
-        fail: () => {
-          this.setData({ showDialog: false });
-        }
-      });
-    }
-  },
-
-  // ActionSheet Item Click
-  btnClick(e) {
-    const { value } = e.detail;
-    if (value) {
-      const summary = getProfileCardSummary(value, this.data.mbti, this.data.hometown)
-      this.setData({
-        gender: value,
-        profileCardSummary: summary,
-        showDialog: false
-      });
-      this.autoSaveProfile({ gender: value })
-      wx.showToast({ title: '已保存', icon: 'none', duration: 800 })
-    } else {
-      this.closeDialog();
-    }
-  },
-
-  // MBTI 选择变更 (参考朵朵 16 型人格，纯英文无中文)
-  onMbtiChange(e) {
-    const idx = Number(e.detail.value)
-    if (idx >= 0 && idx < MBTI_CODES.length) {
-      const code = MBTI_CODES[idx]
-      const summary = getProfileCardSummary(this.data.gender, code, this.data.hometown)
-      this.setData({
-        mbti: code,
-        selectedMbtiIndex: idx,
-        mbtiBadgeStyle: getMbtiBadgeStyle(code),
-        profileCardSummary: summary
-      })
-      this.autoSaveProfile({ mbti: code })
-      wx.showToast({ title: '已保存', icon: 'none', duration: 800 })
-    }
-  },
-
-  // 家乡地区选择变更 (参考朵朵，支持微信原生省市联动)
-  onRegionChange(e) {
-    const val = e.detail.value || []
-    const hometown = formatHometown(val)
-    const summary = getProfileCardSummary(this.data.gender, this.data.mbti, hometown)
-    this.setData({
-      regionValue: val,
-      hometown: hometown,
-      profileCardSummary: summary
-    })
-    this.autoSaveProfile({ hometown: hometown })
-    wx.showToast({ title: '已保存', icon: 'none', duration: 800 })
-  },
-
-
-
-
-
-
+  }
 })
