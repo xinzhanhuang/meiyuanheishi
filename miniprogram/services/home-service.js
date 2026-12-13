@@ -48,14 +48,29 @@ function getHomePinPost() {
   return contentListService.list('homePin', { sort: 'time', limit: 1, skip: 0 }).then(rows => rows[0] || null)
 }
 
+const BANNER_CACHE_TTL_MS = 30 * 60 * 1000
+const _bannerCache = new Map()
+
 function getBannerConfig(schoolType) {
+  const app = currentApp()
+  const schoolId = (app && typeof app.getCurrentSchoolId === 'function' && app.getCurrentSchoolId()) ||
+    (app && app.currentSchool && (app.currentSchool.id || app.currentSchool.schoolId)) ||
+    String(schoolType || 'default')
+  const cached = _bannerCache.get(schoolId)
+  if (cached && cached.expiresAt > Date.now()) {
+    return Promise.resolve(cached.data)
+  }
   // 统一从运营位 announcements 获取 banner
   return db.collection('announcements')
     .where(schoolWhere({ type: 'banner', status: 'active' }))
     .orderBy('order', 'asc')
     .limit(1)
     .get()
-    .then(res => (res && res.data && res.data[0]) || null)
+    .then(res => {
+      const data = (res && res.data && res.data[0]) || null
+      _bannerCache.set(schoolId, { data, expiresAt: Date.now() + BANNER_CACHE_TTL_MS })
+      return data
+    })
     .catch(() => null)
 }
 

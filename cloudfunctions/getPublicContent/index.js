@@ -19,8 +19,18 @@ function finiteInteger(value, min, max) { return Number.isInteger(value) && valu
 function escapeRegex(value) { return value.replace(/[.*+?^${}()|[\]\\]/g, '\\$&') }
 function safeText(value, max) { return typeof value === 'string' ? value.trim().slice(0, max) : '' }
 
-const SCHOOL_AVAILABLE_CACHE_TTL_MS = 5 * 60 * 1000
+const SCHOOL_AVAILABLE_CACHE_TTL_MS = 15 * 60 * 1000
 const schoolAvailableCache = new Map()
+const ACTOR_IDENTITY_CACHE_TTL_MS = 10 * 60 * 1000
+const actorIdentityCache = new Map()
+const HOME_PIN_SEAT_CACHE_TTL_MS = 60 * 1000
+const homePinSeatCache = new Map()
+const NEW_POST_COUNT_CACHE_TTL_MS = 30 * 1000
+const newPostCountCache = new Map()
+
+function isCloudRuntime() {
+  return typeof process !== 'undefined' && Boolean(process && process.env && process.env.TENCENTCLOUD_RUNENV)
+}
 
 async function schoolAvailable(schoolId) {
   const cached = schoolAvailableCache.get(schoolId)
@@ -53,8 +63,20 @@ async function schoolAvailable(schoolId) {
 
 async function actorIdentity(openid) {
   if (!openid) return null
+  const useCache = isCloudRuntime()
+  if (useCache) {
+    const cached = actorIdentityCache.get(openid)
+    if (cached && cached.expiresAt > Date.now()) {
+      return cached.identity
+    }
+  }
   const result = await db.collection('users').where({ _openid: openid }).field({ _id: true, userId: true }).limit(1).get()
-  return result.data && result.data[0] || null
+  const identity = result.data && result.data[0] || null
+  if (useCache && identity && identity.userId) {
+    if (actorIdentityCache.size >= 1000) actorIdentityCache.clear()
+    actorIdentityCache.set(openid, { identity, expiresAt: Date.now() + ACTOR_IDENTITY_CACHE_TTL_MS })
+  }
+  return identity
 }
 
 // 统一鉴权口径：见 scripts/cloud-shared/auth.js（active / revokedAt / startsAt / expiresAt 全量校验）
@@ -540,8 +562,21 @@ async function newPostCount(event) {
   } else {
     where['ss_xx.jubao.1'] = _.lte(9)
   }
+  const useCache = isCloudRuntime()
+  const countCacheKey = `${event.schoolId}:${Math.floor(since / 60000)}`
+  if (useCache) {
+    const cached = newPostCountCache.get(countCacheKey)
+    if (cached && cached.expiresAt > Date.now()) {
+      return cached.payload
+    }
+  }
   const res = await db.collection('ss').where(queryWhere).count()
-  return { success: true, count: Math.min(Number(res && res.total) || 0, 999) }
+  const payload = { success: true, count: Math.min(Number(res && res.total) || 0, 999) }
+  if (useCache) {
+    if (newPostCountCache.size >= 500) newPostCountCache.clear()
+    newPostCountCache.set(countCacheKey, { payload, expiresAt: Date.now() + NEW_POST_COUNT_CACHE_TTL_MS })
+  }
+  return payload
 }
 
 
@@ -550,18 +585,25 @@ async function list(event, openid) {
   if (event.scope === 'homePin') {
     if (event.sort !== 'time' || (event.limit !== undefined && event.limit !== 1) ||
         (event.skip !== undefined && event.skip !== 0)) return fail('INVALID_ARGUMENT')
-    let school = (await db.collection('schools').doc(event.schoolId).get().catch(() => ({ data: null }))).data
-    if (!school || (school.id || school.schoolId || school._id) !== event.schoolId) {
-      for (const field of ['id', 'schoolId']) {
-        const page = await db.collection('schools').where({ [field]: event.schoolId }).limit(2).get().catch(() => ({ data: [] }))
-        if (page.data && page.data.length === 1) { school = page.data[0]; break }
+    if (!await schoolAvailable(event.schoolId)) return fail('INVALID_SCHOOL')
+    const usePinCache = isCloudRuntime()
+    let pin = null
+    if (usePinCache) {
+      const cachedSeat = homePinSeatCache.get(event.schoolId)
+      if (cachedSeat && cachedSeat.expiresAt > Date.now()) {
+        pin = cachedSeat.pin
+      } else {
+        const seatResult = await db.collection('admin_roles').doc(`home_pin_school_${event.schoolId}`)
+          .get().catch(() => ({ data: null }))
+        pin = (seatResult && seatResult.data) || null
+        if (homePinSeatCache.size >= 200) homePinSeatCache.clear()
+        homePinSeatCache.set(event.schoolId, { pin, expiresAt: Date.now() + HOME_PIN_SEAT_CACHE_TTL_MS })
       }
+    } else {
+      const seatResult = await db.collection('admin_roles').doc(`home_pin_school_${event.schoolId}`)
+        .get().catch(() => ({ data: null }))
+      pin = (seatResult && seatResult.data) || null
     }
-    if (!school || (school.id || school.schoolId || school._id) !== event.schoolId ||
-        !['active', 'preparing', 'paused'].includes(school.status)) return fail('INVALID_SCHOOL')
-    const seatResult = await db.collection('admin_roles').doc(`home_pin_school_${event.schoolId}`)
-      .get().catch(() => ({ data: null }))
-    const pin = seatResult && seatResult.data
     if (pin && (pin.recordType !== 'home_pin_school_seat' || pin.schoolId !== event.schoolId))
       return fail('PIN_SEAT_CONFLICT')
     if (!pin || !pin.postId || !Number.isFinite(pin.expiresAt) || pin.expiresAt <= Date.now())
@@ -724,7 +766,19 @@ async function list(event, openid) {
         }
       } catch (_) {}
     }
-    if (validPostIds.length > 0) {
+    const commentCandidateIds = validRows
+      .filter(r => {
+        if (!r || !r._id) return false
+        const c1 = Number(r.commentCount)
+        const c2 = Number(r.ss_xx && r.ss_xx.huifunum)
+        const hasLegacy = Array.isArray(r.ss_xx && r.ss_xx.huifunr) && r.ss_xx.huifunr.length > 0
+        if (hasLegacy) return true
+        if (Number.isFinite(c1) && c1 > 0) return true
+        if (Number.isFinite(c2) && c2 > 0) return true
+        return !Number.isFinite(c1) && !Number.isFinite(c2)
+      })
+      .map(r => r._id)
+    if (commentCandidateIds.length > 0) {
       postCommentsMap = new Map()
       try {
         let hasAggregate = false
@@ -735,7 +789,7 @@ async function list(event, openid) {
             if ($) {
               const aggRes = await db.collection('post_comments').aggregate()
                 .match({
-                  postId: _.in(validPostIds),
+                  postId: _.in(commentCandidateIds),
                   level: 1,
                   status: _.in(['normal', 'deleted_by_user'])
                 })
@@ -771,7 +825,7 @@ async function list(event, openid) {
           // 常规查询降级处理：仅作为聚合不可用时的容灾保底
           // 注意：此处单次查询受全局 limit 约束，若某帖包含极大数量高赞评论仍存在跨帖截断风险，不能视为完全解决截断
           let commentsQuery = db.collection('post_comments').where({
-            postId: _.in(validPostIds),
+            postId: _.in(commentCandidateIds),
             level: 1,
             status: _.in(['normal', 'deleted_by_user'])
           })
@@ -1079,7 +1133,7 @@ async function getSearchSuggestions(event) {
   }
 }
 
-const HOME_EXTRAS_CACHE_TTL_MS = 5 * 60 * 1000
+const HOME_EXTRAS_CACHE_TTL_MS = 15 * 60 * 1000
 const homeExtrasCache = new Map()
 
 async function homeExtras(event) {
