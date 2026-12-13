@@ -1201,6 +1201,15 @@ Page({
    */
   onPullDownRefresh: function () {
     this.shuaxin()
+    try {
+      const activeSchoolId = (app.currentSchool && (app.currentSchool.id || app.currentSchool.schoolId)) || (app.getCurrentSchoolId && app.getCurrentSchoolId()) || ''
+      slotService.getSlots(activeSchoolId, 'feed_interstitial', { forceRefresh: true }).then(slots => {
+        if (Array.isArray(slots) && slots.length > 0) {
+          app.bannerList2 = slots
+          this.setData({ bannerList2: slots })
+        }
+      }).catch(() => {})
+    } catch (_) {}
   },
 
   /**

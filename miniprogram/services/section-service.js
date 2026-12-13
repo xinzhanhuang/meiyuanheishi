@@ -742,12 +742,15 @@ function resolveCurrentSchool(schoolId = '') {
   };
 }
 
+const TOPICS_CACHE_TTL_MS = 7 * 24 * 60 * 60 * 1000; // 7 天本地长期缓存
+
 /**
  * 异步从云数据库拉取板块数据 (支持多院校隔离：获取全局通用板块 + 当前院校专属特色板块)
  */
 async function fetchCloudTopics(schoolId = '', schoolOptions = {}) {
   const { schoolId: targetSchoolId, school: targetSchool } = resolveCurrentSchool(schoolId);
   const cacheKey = `topics_cloud_cache_v2_${targetSchoolId}`;
+  const cacheTsKey = `topics_cloud_cache_v2_ts_${targetSchoolId}`;
   const mergedSchoolOptions = Object.assign(
     {},
     targetSchool && Array.isArray(targetSchool.enabledTopics) && targetSchool.enabledTopics.length > 0
@@ -755,6 +758,17 @@ async function fetchCloudTopics(schoolId = '', schoolOptions = {}) {
       : {},
     schoolOptions
   );
+
+  // 非强刷且 7 天内已有本地有效板块缓存时直接命中，零数据库查询
+  if (!mergedSchoolOptions.forceRefresh && typeof wx !== 'undefined' && typeof wx.getStorageSync === 'function') {
+    try {
+      const cachedTs = Number(wx.getStorageSync(cacheTsKey)) || 0;
+      const cachedRecords = wx.getStorageSync(cacheKey);
+      if (cachedTs > 0 && (Date.now() - cachedTs < TOPICS_CACHE_TTL_MS) && Array.isArray(cachedRecords) && cachedRecords.length > 0) {
+        return rebuildGroupsFromRecords(cachedRecords, mergedSchoolOptions);
+      }
+    } catch (_) {}
+  }
 
   if (typeof wx === 'undefined' || !wx.cloud || typeof wx.cloud.database !== 'function') {
     return getGroupedSections(targetSchoolId, [], mergedSchoolOptions);
@@ -811,6 +825,7 @@ async function fetchCloudTopics(schoolId = '', schoolOptions = {}) {
 
       try {
         wx.setStorageSync(cacheKey, finalRecords);
+        wx.setStorageSync(cacheTsKey, Date.now());
       } catch (_) {}
       return rebuildGroupsFromRecords(finalRecords, mergedSchoolOptions);
     }

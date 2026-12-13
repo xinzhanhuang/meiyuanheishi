@@ -9,7 +9,7 @@
 const { callCloudFunction } = require('../utils/cloud-call');
 
 const CACHE_PREFIX = 'op_slots_v2_';
-const CACHE_TTL_MS = 5 * 60 * 1000; // 5 分钟缓存
+const CACHE_TTL_MS = 12 * 60 * 60 * 1000; // 12 小时缓存（下拉刷新可强刷）
 
 /**
  * 经典历史真实广告兜底池（确保离线或云端尚未导入数据时，广告永不白屏）

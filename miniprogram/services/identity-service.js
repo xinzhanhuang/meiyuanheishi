@@ -99,7 +99,7 @@ function getActiveIdentity(userOverride) {
 let _lastFetchTime = 0
 let _inFlightFetchPromise = null
 let _cachedUserId = ''
-const IDENTITY_CACHE_TTL = 60 * 1000 // 60s 缓存有效期
+const IDENTITY_CACHE_TTL = 15 * 60 * 1000 // 15 分钟缓存有效期（本机增删马甲时立即失效）
 
 function clearIdentityCache() {
   _lastFetchTime = 0
