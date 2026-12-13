@@ -433,6 +433,24 @@ async function yasuo(deps, media, number, max) {
   const app = getApp()
   const {  } = deps || {}
     var that = this
+    // GIF 动图免压缩保护：严禁将动图压成静态第一帧
+    if (typeof media === 'string' && /\.gif(\?.*)?$/i.test(media)) {
+      return media
+    }
+    if (typeof wx !== 'undefined' && typeof wx.getImageInfo === 'function') {
+      const imgType = await new Promise((resolve) => {
+        try {
+          wx.getImageInfo({
+            src: media,
+            success: (info) => resolve(String((info && info.type) || '').toLowerCase()),
+            fail: () => resolve('')
+          })
+        } catch (_) {
+          resolve('')
+        }
+      })
+      if (imgType === 'gif') return media
+    }
     // 优先使用微信原生 wx.compressImage（C++ 层压缩，比 Canvas 2D 快 5~10 倍且更省内存）
     if (typeof wx !== 'undefined' && typeof wx.compressImage === 'function') {
       const nativeResult = await new Promise((resolve) => {

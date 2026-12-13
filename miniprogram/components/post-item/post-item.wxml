@@ -9,8 +9,8 @@
 
   <!-- B1为头像 -->
   <view class="B1" catchtap="onAvatarTap" catchlongpress="onAvatarLongPress">
-    <image wx:if="{{!item.ss_xx.niming1}}" class="photo" src="{{item.ss_xx.userphoto}}" mode="aspectFill"></image>
-    <image wx:else class="photo" src="cloud://cloudbase-5gz26l7717d976f6.7461-cloudbase-5gz26l7717d976f6-1316611774/标签/匿名(1).png" mode="aspectFill"></image>
+    <image wx:if="{{!item.ss_xx.niming1}}" lazy-load="true" class="photo" src="{{item.ss_xx.userphoto}}" mode="aspectFill"></image>
+    <image wx:else lazy-load="true" class="photo" src="cloud://cloudbase-5gz26l7717d976f6.7461-cloudbase-5gz26l7717d976f6-1316611774/标签/匿名(1).png" mode="aspectFill"></image>
   </view>
 
   <!-- B2为其他内容 -->
@@ -80,7 +80,7 @@
     <swiper wx:if="{{item.ss_xx.tuswiper}}" class="swiper_wrapper" autoplay circular>
       <block wx:for="{{item.ss_xx.tuswiper}}" wx:key="index" wx:for-item="item1">
         <swiper-item>
-          <image class="post-swiper-img" src="{{item1}}" />
+          <image lazy-load="true" class="post-swiper-img" src="{{item1}}" />
         </swiper-item>
       </block>
     </swiper>

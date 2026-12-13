@@ -223,11 +223,28 @@ Page({
     wx.showLoading({ title: '正在上传证件照片...', mask: true })
 
     try {
-      const ext = tempFilePath.split('.').pop() || 'jpg'
+      let uploadPath = tempFilePath
+      if (typeof wx !== 'undefined' && typeof wx.compressImage === 'function' && !/\.gif(\?.*)?$/i.test(tempFilePath)) {
+        const compressed = await new Promise((resolve) => {
+          try {
+            wx.compressImage({
+              src: tempFilePath,
+              quality: 75,
+              compressedWidth: 1200,
+              success: (res) => resolve((res && res.tempFilePath) || ''),
+              fail: () => resolve('')
+            })
+          } catch (_) {
+            resolve('')
+          }
+        })
+        if (compressed) uploadPath = compressed
+      }
+      const ext = uploadPath.split('.').pop() || 'jpg'
       const cloudPath = `campus_auth/${Date.now()}_${Math.random().toString(36).slice(2, 8)}.${ext}`
       const uploadRes = await wx.cloud.uploadFile({
         cloudPath,
-        filePath: tempFilePath
+        filePath: uploadPath
       })
       wx.hideLoading()
       const photoId = uploadRes.fileID || tempFilePath
