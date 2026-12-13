@@ -1,7 +1,7 @@
 const userService = require('./user-service')
 
-const STORAGE_PREFIX = 'consciousness_codes_catalog_v2_'
-const CACHE_TTL_MS = 10 * 60 * 1000
+const STORAGE_PREFIX = 'consciousness_codes_catalog_v5_'
+const CACHE_TTL_MS = 30 * 24 * 60 * 60 * 1000
 const MAX_SELECT_COUNT = 30
 
 const memoryCache = {}

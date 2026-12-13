@@ -165,3 +165,13 @@
   color: #333333;
   font-weight: 400;
 }
+
+.words-dictionary-en {
+  margin-top: 8rpx;
+  font-family: Georgia, "Times New Roman", serif;
+  font-style: italic;
+  font-size: 24rpx;
+  line-height: 38rpx;
+  color: #888888;
+  text-align: left;
+}

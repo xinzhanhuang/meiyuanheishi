@@ -39,6 +39,7 @@
           <text class="words-dictionary-pos trans-pos" wx:if="{{item.pos}}">{{item.pos}}</text>
           <text class="words-dictionary-cn trans-cn">{{item.cn}}</text>
         </view>
+        <text class="words-dictionary-en" wx:if="{{wordInfo.en}}">{{wordInfo.en}}</text>
       </view>
     </view>
   </view>

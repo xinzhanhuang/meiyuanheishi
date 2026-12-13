@@ -7,9 +7,9 @@ const Module = require('node:module')
 const ccService = require('../miniprogram/services/consciousness-code-service')
 const fallbackData = require('../cloudfunctions/login/consciousness-codes-fallback.json')
 
-test('意识代码词库完整性：413 通用词 + 20 厦工艺彩蛋词 + 24 审核敏感标记 + 零空释义', () => {
+test('意识代码词库完整性：413 通用词 + 39 厦工艺彩蛋词 + 24 审核敏感标记 + 零空释义', () => {
   assert.equal(fallbackData.global_base.items.length, 413)
-  assert.equal(fallbackData.school_artfzu.items.length, 20)
+  assert.equal(fallbackData.school_artfzu.items.length, 39)
   const sensitiveCount = fallbackData.global_base.items.filter(i => i.reviewSensitive).length
   assert.equal(sensitiveCount, 24)
   const allItems = [...fallbackData.global_base.items, ...fallbackData.school_artfzu.items]
@@ -123,16 +123,16 @@ test('login 云函数：getConsciousnessCodes 审核开关过滤、updateProfile
   const loginFn = require(loginPath)
 
   try {
-    // 1. 正常模式拉取 413 + 20 = 433 词
+    // 1. 正常模式拉取 413 + 39 = 452 词
     const normalCatalog = await loginFn.main({ action: 'getConsciousnessCodes', schoolId: 'artfzu' })
     assert.equal(normalCatalog.success, true)
-    assert.equal(normalCatalog.items.length, 433)
+    assert.equal(normalCatalog.items.length, 452)
 
     // 2. 开启审核模式自动过滤 24 个敏感词
     reviewModeFlag = true
     const reviewCatalog = await loginFn.main({ action: 'getConsciousnessCodes', schoolId: 'artfzu' })
     assert.equal(reviewCatalog.success, true)
-    assert.equal(reviewCatalog.items.length, 433 - 24)
+    assert.equal(reviewCatalog.items.length, 452 - 24)
     reviewModeFlag = false
 
     // 3. 保存超过 30 个与重复项时自动去重并截断至 30 个
