@@ -47,7 +47,7 @@ function getContextCached(schoolIdOverride) {
     if (contextCache.get(key)?.promise === promise) {
       if (error && (error.code === 'PERMISSION_DENIED' || error.code === 'SCHOOL_SCOPE_DENIED')) {
         entry.value = null
-        contextCache.get(key).expiresAt = Date.now() + 60 * 1000
+        contextCache.get(key).expiresAt = Date.now() + 30 * 60 * 1000
       } else {
         contextCache.delete(key)
       }

@@ -401,7 +401,6 @@ Page({
         this.bindUserWatcher()
         this.logintime()
         this.checkred()
-        if (typeof this.preloadHostAccess === 'function') this.preloadHostAccess()
       }
     })
     this._publishPageReady = false
@@ -636,10 +635,31 @@ Page({
     const force = Boolean(options && options.force)
     const schoolId = app.getCurrentSchoolId ? app.getCurrentSchoolId() : app.currentSchool && app.currentSchool.id
     if (!schoolId) { this.setData({ homePinPost: null }); return Promise.resolve(null) }
-    // 同校 3 分钟内复用结果，下拉刷新或管理员置顶/取消置顶时传 { force: true } 强制更新
+    const HOME_PIN_STORAGE_TTL_MS = 10 * 60 * 1000
+    const pinCacheKey = `home_pin_cache_v1_${schoolId}`
+    // 同校 10 分钟内优先复用内存或本地缓存，下拉刷新或管理员置顶/取消置顶时传 { force: true } 强制更新
     if (!force && this._homePinInFlight && this._homePinSchoolId === schoolId) return this._homePinInFlight
-    if (!force && this._homePinFetchedAt && this._homePinSchoolId === schoolId && Date.now() - this._homePinFetchedAt < 180000) {
+    if (!force && this._homePinFetchedAt && this._homePinSchoolId === schoolId && Date.now() - this._homePinFetchedAt < HOME_PIN_STORAGE_TTL_MS) {
       return Promise.resolve(this.data.homePinPost || null)
+    }
+    if (!force && typeof wx !== 'undefined' && typeof wx.getStorageSync === 'function') {
+      try {
+        const cachedPin = wx.getStorageSync(pinCacheKey)
+        if (cachedPin && cachedPin.savedAt && Date.now() - cachedPin.savedAt < HOME_PIN_STORAGE_TTL_MS) {
+          const post = cachedPin.post || null
+          const expired = post && Number(post.homePinnedUntil) > 0 && Number(post.homePinnedUntil) <= Date.now()
+          if (!expired) {
+            this._homePinSchoolId = schoolId
+            this._homePinFetchedAt = cachedPin.savedAt
+            this.setData({ homePinPost: post })
+            if (post && Number(post.homePinnedUntil) > Date.now()) {
+              clearTimeout(this._homePinTimer)
+              this._homePinTimer = setTimeout(() => this.setData({ homePinPost: null }), post.homePinnedUntil - Date.now())
+            }
+            return Promise.resolve(post)
+          }
+        }
+      } catch (_) {}
     }
     if (this._homePinSchoolId !== schoolId) {
       clearTimeout(this._homePinTimer)
@@ -668,7 +688,13 @@ Page({
       if (post && Number(post.homePinnedUntil) > Date.now()) {
         this._homePinTimer = setTimeout(() => this.setData({ homePinPost: null }), post.homePinnedUntil - Date.now())
       }
-      this._homePinFetchedAt = Date.now()
+      const savedAt = Date.now()
+      this._homePinFetchedAt = savedAt
+      if (typeof wx !== 'undefined' && typeof wx.setStorageSync === 'function') {
+        try {
+          wx.setStorageSync(pinCacheKey, { savedAt, post: post || null })
+        } catch (_) {}
+      }
       return post
     }).catch(error => {
       console.warn('首页置顶帖加载失败', error)
@@ -684,14 +710,12 @@ Page({
    * 生命周期函数--监听页面初次渲染完成
    */
   onReady: function () {
-    // 计算一周前的时间戳
+    // 计算一周前的时间戳（getBannerList 已由 onLoad 学校就绪后统一触发，避免冷启动重复请求）
     var now = new Date().getTime() // 现在的时间
     var yizhou = (now - 3600 * 7000 * 24)
     this.setData({
       yizhou: yizhou
     })
-
-    this.getBannerList();
   },
 
   /**
@@ -739,23 +763,22 @@ Page({
       app.shuaxin = false
     }
 
-    // 距上次列表加载或新帖探测超过 60 秒才在 onShow 自动探测，避免频繁进出详情页重复查库
+    // 距上次列表加载或新帖探测超过 5 分钟才在 onShow 自动探测，避免频繁进出详情页重复查库
     const nowTs = Date.now()
     const lastCheckAnchor = Math.max(this._lastFeedLoadedAt || 0, this._lastNewPostCheckedAt || 0)
-    if (!lastCheckAnchor || nowTs - lastCheckAnchor >= 60000) {
+    if (!lastCheckAnchor || nowTs - lastCheckAnchor >= 300000) {
       this._lastNewPostCheckedAt = nowTs
       this.checkNewPosts()
     }
     clearInterval(this._newPostTimer)
-    // 新帖角标轮询：3 分钟一次。用户下拉刷新、切回前台、点 Tab 时仍会立即取最新数据，
-    // 这里只影响"停在首页时红点出现的延迟"，不改变任何数据与交互。
+    // 新帖角标轮询：5 分钟一次。用户下拉刷新、切回前台、点 Tab 时仍会立即取最新数据，
+    // 兼顾用户停留提示与云开发调用次数控制。
     this._newPostTimer = setInterval(() => {
       this.checkNewPosts()
-    }, 180000)
+    }, 300000)
 
     if (app.userInfo._id) {
       this.bindUserWatcher()
-      if (typeof this.preloadHostAccess === 'function') this.preloadHostAccess()
     }
 
     // 跨页面统一状态同步 (点赞、收藏、马住、评论数、浏览量等)

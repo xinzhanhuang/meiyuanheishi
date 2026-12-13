@@ -24,15 +24,63 @@ module.exports = {
     }).catch(err => console.warn('获取登录人数失败', err))
   },
 
-  getBannerList() {
+  getBannerList(options = {}) {
+    const force = Boolean(options && options.force)
     const since = Date.now() - 3600 * 7000 * 24
     this.setData({ yizhou: since })
-    homeService.getPinnedPosts(since).then(posts => this.love(posts)).then(posts => {
-      this.setData({ ss_xx1: posts })
-      app.zuiress_xx1 = posts
-    }).catch(err => console.error('获取首页置顶帖失败', err))
     const requestSchoolId = (app.currentSchool && app.currentSchool.id) || (typeof app.getCurrentSchoolId === 'function' ? app.getCurrentSchoolId() : '')
     const currentSchoolName = (app.currentSchool && app.currentSchool.name) || ''
+    const BANNER_STORAGE_TTL_MS = 30 * 60 * 1000
+    const cacheKey = requestSchoolId ? `home_banner_bundle_v1_${requestSchoolId}` : ''
+
+    const applyPinned = (posts) => {
+      if (!Array.isArray(posts)) return
+      this.setData({ ss_xx1: posts })
+      app.zuiress_xx1 = posts
+    }
+    const applyExtras = (extras, activeSchoolIdNow) => {
+      if (!extras || extras.success !== true) return
+      if (Array.isArray(extras.hotSearches) && extras.hotSearches.length) {
+        this.setData({ hotsearckeys: extras.hotSearches })
+      }
+      const config = extras.banner
+      if (!config) return
+      app.heishiweixin = config.lunbotu && config.lunbotu[4] && config.lunbotu[4].cover
+      app.zilei = config.zilei
+      app.zileiSchoolId = activeSchoolIdNow
+      this.setData({ bannerList1: config.lunbotu, choosetitle: addCategoryLabels(config.choosetile) })
+    }
+
+    if (!force && cacheKey && typeof wx !== 'undefined' && typeof wx.getStorageSync === 'function') {
+      try {
+        const cached = wx.getStorageSync(cacheKey)
+        if (cached && cached.savedAt && Date.now() - cached.savedAt < BANNER_STORAGE_TTL_MS) {
+          if (Array.isArray(cached.pinned)) applyPinned(cached.pinned)
+          if (cached.extras) applyExtras(cached.extras, requestSchoolId)
+          return Promise.resolve(cached.extras || null)
+        }
+      } catch (_) {}
+    }
+
+    let latestPinned = null
+    let latestExtras = null
+    const saveBundle = () => {
+      if (!cacheKey || typeof wx === 'undefined' || typeof wx.setStorageSync !== 'function') return
+      try {
+        wx.setStorageSync(cacheKey, {
+          savedAt: Date.now(),
+          pinned: latestPinned,
+          extras: latestExtras
+        })
+      } catch (_) {}
+    }
+
+    homeService.getPinnedPosts(since).then(posts => this.love(posts)).then(posts => {
+      latestPinned = posts
+      applyPinned(posts)
+      saveBundle()
+    }).catch(err => console.error('获取首页置顶帖失败', err))
+
     // 热搜词 / 轮播配置合并为 1 次云函数调用（已下线在线人数统计）
     return homeService.getHomeExtras({
       schoolName: currentSchoolName,
@@ -44,15 +92,9 @@ module.exports = {
         console.warn(`[index-home] 丢弃过期学校(${requestSchoolId})的配置回调，当前激活学校已变更为 ${activeSchoolIdNow}`)
         return
       }
-      if (Array.isArray(extras.hotSearches) && extras.hotSearches.length) {
-        this.setData({ hotsearckeys: extras.hotSearches })
-      }
-      const config = extras.banner
-      if (!config) return
-      app.heishiweixin = config.lunbotu && config.lunbotu[4] && config.lunbotu[4].cover
-      app.zilei = config.zilei
-      app.zileiSchoolId = activeSchoolIdNow
-      this.setData({ bannerList1: config.lunbotu, choosetitle: addCategoryLabels(config.choosetile) })
+      latestExtras = extras
+      applyExtras(extras, activeSchoolIdNow)
+      saveBundle()
     }).catch(err => console.error('获取首页轮播失败', err))
   }
 }
