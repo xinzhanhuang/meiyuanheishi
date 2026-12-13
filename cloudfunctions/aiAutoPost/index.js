@@ -11,6 +11,30 @@ const autoInteraction = require('./auto-interaction')
 cloud.init({ env: cloud.DYNAMIC_CURRENT_ENV })
 const TRIGGER_NAME = 'ai_auto_post_hourly'
 const INTERACTION_TRIGGER_NAME = 'ai_auto_interaction_minutely'
+const TIMER_CACHE_TTL_MS = 15 * 60 * 1000
+const _timerCache = {
+  globalRoles: null,
+  globalRolesAt: 0,
+  schools: null,
+  schoolsAt: 0
+}
+
+function clearTimerCache() {
+  _timerCache.globalRoles = null
+  _timerCache.globalRolesAt = 0
+  _timerCache.schools = null
+  _timerCache.schoolsAt = 0
+}
+
+function resolveTimerTriggerName(event) {
+  if (!event || typeof event !== 'object') return ''
+  const rawType = String(event.Type || event.type || '').trim().toLowerCase()
+  const rawName = String(event.TriggerName || event.triggerName || event.trigger_name || '').trim()
+  if (rawType === 'timer' && [TRIGGER_NAME, INTERACTION_TRIGGER_NAME].includes(rawName)) {
+    return rawName
+  }
+  return ''
+}
 
 function fail(code) { return { success: false, status: 'failed', code, reason: code } }
 function missingDocument(error) {
@@ -76,6 +100,32 @@ async function getGlobalRoles(db) {
     if (!missingDocument(error)) console.warn('[getGlobalRoles warning]', error && error.message || error)
     return {}
   }
+}
+
+async function getGlobalRolesForTimer(db, useCache) {
+  const now = Date.now()
+  if (useCache && _timerCache.globalRoles && now - _timerCache.globalRolesAt < TIMER_CACHE_TTL_MS) {
+    return _timerCache.globalRoles
+  }
+  const roles = await getGlobalRoles(db)
+  if (useCache) {
+    _timerCache.globalRoles = roles
+    _timerCache.globalRolesAt = now
+  }
+  return roles
+}
+
+async function listAllSchoolsForTimer(db, useCache) {
+  const now = Date.now()
+  if (useCache && Array.isArray(_timerCache.schools) && now - _timerCache.schoolsAt < TIMER_CACHE_TTL_MS) {
+    return _timerCache.schools
+  }
+  const schools = await listAllSchools(db)
+  if (useCache && schools.length > 0) {
+    _timerCache.schools = schools
+    _timerCache.schoolsAt = now
+  }
+  return schools
 }
 
 function normalizeRoleInput(rawRole = {}, scope = 'school', targetSchoolId = '') {
@@ -254,21 +304,29 @@ async function checkText(text) {
 
 exports.main = async (event = {}) => {
   const openid = cloud.getWXContext().OPENID
-  const isTimer = !openid && event.Type === 'Timer' &&
-    [TRIGGER_NAME, INTERACTION_TRIGGER_NAME].includes(event.TriggerName)
-  if (!isTimer && !openid) return fail('UNAUTHENTICATED')
+  const timerTriggerName = !openid ? resolveTimerTriggerName(event) : ''
+  const isTimer = Boolean(timerTriggerName)
+  if (!isTimer && !openid) {
+    console.warn('[aiAutoPost unauthenticated]', {
+      keys: Object.keys(event || {}),
+      type: event && (event.Type || event.type || ''),
+      triggerName: event && (event.TriggerName || event.triggerName || event.trigger_name || '')
+    })
+    return fail('UNAUTHENTICATED')
+  }
   const db = cloud.database()
   const actor = isTimer ? null : await hqUser(db, openid)
   if (!isTimer && !actor) return fail('PERMISSION_DENIED')
   const requestedSchoolId = typeof event.schoolId === 'string' && event.schoolId.trim()
     ? event.schoolId.trim()
     : autoPost.SCHOOL_ID
-  const globalRoles = await getGlobalRoles(db)
+  const useTimerCache = isTimer && Boolean(process.env.TENCENTCLOUD_RUNENV)
+  const globalRoles = await getGlobalRolesForTimer(db, useTimerCache)
 
   // 定时触发器支持单校与多校轮询（未传特定 schoolId 时，自动遍历所有启用 AI 的 active 院校，不再依赖写死的 tjarts）
   if (isTimer && !event.schoolId) {
     if (event.action && event.action !== 'timer') return fail('INVALID_ACTION')
-    const allSchools = await listAllSchools(db)
+    const allSchools = await listAllSchoolsForTimer(db, useTimerCache)
     const activeAiSchools = allSchools
       .map(s => s.raw)
       .filter(s => s && s.status === 'active' && s.aiAutoPost && s.aiAutoPost.enabled === true)
@@ -277,7 +335,7 @@ exports.main = async (event = {}) => {
       const now = Date.now()
       for (const targetSchool of activeAiSchools) {
         const sid = autoPost.resolveSchoolId(targetSchool)
-        if (event.TriggerName === INTERACTION_TRIGGER_NAME) {
+        if (timerTriggerName === INTERACTION_TRIGGER_NAME) {
           const r = await autoInteraction.runDue({ db, school: targetSchool, generateComment, generateReply, checkText, globalRoles })
           results.push({ schoolId: sid, ...r })
         } else {
@@ -303,7 +361,7 @@ exports.main = async (event = {}) => {
   if (!school || !['active', 'preparing'].includes(school.status)) return fail('SCHOOL_UNAVAILABLE')
   const currentSchoolId = autoPost.resolveSchoolId(school, requestedSchoolId)
 
-  if (isTimer && event.TriggerName === INTERACTION_TRIGGER_NAME) {
+  if (isTimer && timerTriggerName === INTERACTION_TRIGGER_NAME) {
     if (event.action && event.action !== 'timer') return fail('INVALID_ACTION')
     return autoInteraction.runDue({ db, school, generateComment, generateReply, checkText, globalRoles })
   }
@@ -549,6 +607,7 @@ exports.main = async (event = {}) => {
       })
     }
 
+    clearTimerCache()
     return {
       success: true,
       status: 'updated',
@@ -593,6 +652,7 @@ exports.main = async (event = {}) => {
           activeStartHour: normalized.activeStartHour, activeEndHour: normalized.activeEndHour,
           topicBias: config.topicBias || '' } } })
     })
+    clearTimerCache()
     return { success: true, status: 'updated', schoolId: currentSchoolId,
       config: autoPost.publicConfig({ ...school, aiAutoPost: config }, globalRoles) }
   }
@@ -638,6 +698,7 @@ exports.main = async (event = {}) => {
         actorId: actor.userId, actorRole: 'hq_admin', schoolId: currentSchoolId,
         targetType: key, targetId: entry ? entry.id : event.id, createdAt: Date.now() } })
     })
+    clearTimerCache()
     return { success: true, status: 'updated', schoolId: currentSchoolId,
       config: autoPost.publicConfig({ ...school, aiAutoPost: config }, globalRoles) }
   }
@@ -645,7 +706,7 @@ exports.main = async (event = {}) => {
   if (isTimer && event.action && event.action !== 'timer') return fail('INVALID_ACTION')
   const now = Date.now()
   const requestId = isTimer ? `timer_${autoPost.dayKey(now)}_${now}` : event.requestId
-  console.log('[aiAutoPost starting]', { isTimer, triggerName: event.TriggerName, action: event.action, schoolId: currentSchoolId, requestId })
+  console.log('[aiAutoPost starting]', { isTimer, triggerName: timerTriggerName || event.TriggerName, action: event.action, schoolId: currentSchoolId, requestId })
   const result = await autoPost.run({ db, school, mode: isTimer ? 'timer' : 'manual', requestId,
     roleId: isTimer ? '' : event.roleId, targetBoardId: event.targetBoardId || event.boardId, actorId: actor && actor.userId,
     generate, checkText, now, enforceLiveSwitch: true, allowExceedDailyLimit: !isTimer, globalRoles })
@@ -653,4 +714,4 @@ exports.main = async (event = {}) => {
   return result
 }
 
-exports._private = { hqUser, schoolRecord, listAllSchools, getGlobalRoles, normalizeRoleInput, modelRequest, withModelRetry }
+exports._private = { hqUser, schoolRecord, listAllSchools, getGlobalRoles, normalizeRoleInput, modelRequest, withModelRetry, resolveTimerTriggerName, clearTimerCache }

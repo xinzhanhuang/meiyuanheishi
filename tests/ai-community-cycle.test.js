@@ -334,8 +334,8 @@ test('legacy independent actions and hourly timer remain in the cloud function s
   assert.match(entry, /event\.action !== 'runNow'/)
   assert.match(entry, /event\.action === 'runCommentNow'/)
   assert.match(entry, /event\.action === 'runAuthorReply'/)
-  assert.match(entry, /\[TRIGGER_NAME, INTERACTION_TRIGGER_NAME\]\.includes\(event\.TriggerName\)/)
-  assert.match(entry, /event\.TriggerName === INTERACTION_TRIGGER_NAME/)
+  assert.match(entry, /\[TRIGGER_NAME, INTERACTION_TRIGGER_NAME\]\.includes\(rawName\)/)
+  assert.match(entry, /timerTriggerName === INTERACTION_TRIGGER_NAME/)
   const wxml = fs.readFileSync(path.resolve(__dirname,
     '../miniprogram/package-admin/pages/ai-operations/ai-operations.wxml'), 'utf8')
   assert.match(wxml, /立即启动一键演练/)
