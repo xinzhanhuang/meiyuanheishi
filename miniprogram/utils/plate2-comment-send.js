@@ -425,7 +425,9 @@ async function fasong(deps) {
 
           const publishResult = await that.fbpl(pinglunnr, pd);
           if (!publishResult) {
-            that._handleOptimisticCommentFailure(pendingCommentId, isReply, targetPinned, targetParentIdx, text, imgs, '发送失败', replyContextSnapshot);
+            const failMsg = that._lastCommentErrorMsg || '发送失败';
+            that._lastCommentErrorMsg = '';
+            that._handleOptimisticCommentFailure(pendingCommentId, isReply, targetPinned, targetParentIdx, text, imgs, failMsg, replyContextSnapshot);
             return;
           }
 

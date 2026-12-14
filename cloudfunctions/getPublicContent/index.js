@@ -27,6 +27,11 @@ const HOME_PIN_SEAT_CACHE_TTL_MS = 60 * 1000
 const homePinSeatCache = new Map()
 const NEW_POST_COUNT_CACHE_TTL_MS = 30 * 1000
 const newPostCountCache = new Map()
+const PINNED_LIST_CACHE_TTL_MS = 10 * 60 * 1000
+const pinnedListCache = new Map()
+const HOME_FEED_CACHE_TTL_MS = 45 * 1000
+const BOARD_FEED_CACHE_TTL_MS = 60 * 1000
+const homeFeedCache = new Map()
 
 function isCloudRuntime() {
   return typeof process !== 'undefined' && Boolean(process && process.env && process.env.TENCENTCLOUD_RUNENV)
@@ -685,6 +690,17 @@ async function list(event, openid) {
   if (input.scope === 'discover' && !['all', 'order'].includes(input.contentType)) return fail('INVALID_ARGUMENT')
   if (input.scope === 'home' && !['all', 'order'].includes(input.contentType)) return fail('INVALID_ARGUMENT')
 
+  const usePinnedCache = input.scope === 'pinned' && isCloudRuntime()
+  const pinnedCacheKey = usePinnedCache
+    ? `${input.schoolId}:${input.sort}:${input.limit}:${input.skip}:${Math.floor(input.since / 3600000)}`
+    : ''
+  const useHomeFeedCache = (input.scope === 'home' || input.scope === 'board') && skip === 0 && isCloudRuntime()
+  const feedCacheTtlMs = input.scope === 'board' ? BOARD_FEED_CACHE_TTL_MS : HOME_FEED_CACHE_TTL_MS
+  const bypassHomeCache = Boolean(event && event.bypassCache === true)
+  const homeFeedCacheKey = useHomeFeedCache
+    ? `${input.scope}:${input.schoolId}:${input.board || ''}:${input.subTopic || ''}:${input.contentType || 'all'}:${input.sort}:${limit}:${Math.floor(input.since / 60000)}`
+    : ''
+
   const identity = await actorIdentity(openid)
   const actorId = identity && identity.userId || ''
   let query
@@ -737,11 +753,40 @@ async function list(event, openid) {
       'ss_xx.nr': true, 'ss_xx.look': true
     })
   }
-  const result = await orderFields(query, input).skip(skip).limit(limit).get()
-  const rows = result.data || []
-  const validRows = rows.filter(row => !isPostUnavailable(row, 'ss'))
+  let rows
+  let validRows
+  let cachedHomeCommentsMap = null
+  let hitHomeFeedCache = false
+  if (usePinnedCache) {
+    const cachedPinned = pinnedListCache.get(pinnedCacheKey)
+    if (cachedPinned && cachedPinned.expiresAt > Date.now()) {
+      rows = cachedPinned.rows
+      validRows = cachedPinned.validRows
+    }
+  } else if (useHomeFeedCache && !bypassHomeCache) {
+    const cachedHome = homeFeedCache.get(homeFeedCacheKey)
+    if (cachedHome && cachedHome.expiresAt > Date.now()) {
+      rows = cachedHome.rows
+      validRows = cachedHome.validRows
+      cachedHomeCommentsMap = cachedHome.postCommentsMap || null
+      hitHomeFeedCache = true
+    }
+  }
+  if (!rows) {
+    const result = await orderFields(query, input).skip(skip).limit(limit).get()
+    rows = result.data || []
+    validRows = rows.filter(row => !isPostUnavailable(row, 'ss'))
+    if (usePinnedCache) {
+      if (pinnedListCache.size >= 200) pinnedListCache.clear()
+      pinnedListCache.set(pinnedCacheKey, {
+        rows,
+        validRows,
+        expiresAt: Date.now() + PINNED_LIST_CACHE_TTL_MS
+      })
+    }
+  }
 
-  let postCommentsMap = null
+  let postCommentsMap = hitHomeFeedCache ? cachedHomeCommentsMap : null
   let voteResultMap = null
   if (input.scope !== 'pinned' && validRows.length > 0) {
     const validPostIds = validRows.map(r => r._id).filter(Boolean)
@@ -766,18 +811,20 @@ async function list(event, openid) {
         }
       } catch (_) {}
     }
-    const commentCandidateIds = validRows
-      .filter(r => {
-        if (!r || !r._id) return false
-        const c1 = Number(r.commentCount)
-        const c2 = Number(r.ss_xx && r.ss_xx.huifunum)
-        const hasLegacy = Array.isArray(r.ss_xx && r.ss_xx.huifunr) && r.ss_xx.huifunr.length > 0
-        if (hasLegacy) return true
-        if (Number.isFinite(c1) && c1 > 0) return true
-        if (Number.isFinite(c2) && c2 > 0) return true
-        return !Number.isFinite(c1) && !Number.isFinite(c2)
-      })
-      .map(r => r._id)
+    const commentCandidateIds = hitHomeFeedCache
+      ? []
+      : validRows
+        .filter(r => {
+          if (!r || !r._id) return false
+          const c1 = Number(r.commentCount)
+          const c2 = Number(r.ss_xx && r.ss_xx.huifunum)
+          const hasLegacy = Array.isArray(r.ss_xx && r.ss_xx.huifunr) && r.ss_xx.huifunr.length > 0
+          if (hasLegacy) return true
+          if (Number.isFinite(c1) && c1 > 0) return true
+          if (Number.isFinite(c2) && c2 > 0) return true
+          return !Number.isFinite(c1) && !Number.isFinite(c2)
+        })
+        .map(r => r._id)
     if (commentCandidateIds.length > 0) {
       postCommentsMap = new Map()
       try {
@@ -860,6 +907,16 @@ async function list(event, openid) {
     }
   }
 
+  if (useHomeFeedCache && !hitHomeFeedCache) {
+    if (homeFeedCache.size >= 200) homeFeedCache.clear()
+    homeFeedCache.set(homeFeedCacheKey, {
+      rows,
+      validRows,
+      postCommentsMap,
+      expiresAt: Date.now() + feedCacheTtlMs
+    })
+  }
+
   let listRelations = null
   if (actorId) {
     const postIds = validRows.map(row => row && row._id).filter(Boolean)
@@ -873,7 +930,7 @@ async function list(event, openid) {
   return { success: true, list, hasMore: rows.length === limit }
 }
 
-const PUBLIC_AGG_CACHE_TTL_MS = 5 * 60 * 1000
+const PUBLIC_AGG_CACHE_TTL_MS = 15 * 60 * 1000
 const publicAggCache = new Map()
 
 function getCachedAgg(key) {

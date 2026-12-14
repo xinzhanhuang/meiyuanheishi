@@ -45,7 +45,8 @@ Page({
     selectedItems: [],
 
     lastPickedItem: null,
-    encyclopediaItem: null
+    encyclopediaItem: null,
+    showSelectedSheet: false
   },
 
   onLoad() {
@@ -113,7 +114,7 @@ Page({
         if (picked) {
           this.setData({
             gender: picked.value,
-            genderDisplay: picked.label
+            genderDisplay: formatGenderSymbol(picked.value)
           })
         }
       }
@@ -217,6 +218,16 @@ Page({
   onCloseEncyclopedia() {
     this.setData({ encyclopediaItem: null })
   },
+
+  onOpenSelectedSheet() {
+    this.setData({ showSelectedSheet: true })
+  },
+
+  onCloseSelectedSheet() {
+    this.setData({ showSelectedSheet: false })
+  },
+
+  noop() {},
 
   onToggleFromEncyclopedia(e) {
     const codeId = (e && e.detail && e.detail.codeId) || (e && e.currentTarget && e.currentTarget.dataset && e.currentTarget.dataset.id)

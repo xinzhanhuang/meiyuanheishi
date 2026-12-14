@@ -159,7 +159,7 @@ Page({
   },
 
   onPullDownRefresh: function () {
-    this.loadAllData().finally(() => {
+    this.loadAllData({ force: true }).finally(() => {
       wx.stopPullDownRefresh()
     })
   },
@@ -202,10 +202,36 @@ Page({
     }
   },
 
-  // 一站式加载全部数据（校内十大 + 热门版块 + 历史热帖）
-  loadAllData() {
+  // 一站式加载全部数据（校内十大 + 热门版块 + 历史热帖），15 分钟同校本地缓存，下拉刷新强制穿透
+  loadAllData(options = {}) {
+    const force = Boolean(options && options.force)
+    const schoolId = (app.getCurrentSchoolId && app.getCurrentSchoolId()) || (app.currentSchool && (app.currentSchool.id || app.currentSchool.schoolId)) || ''
+    const HOT_RANK_CACHE_TTL_MS = 15 * 60 * 1000
+    const cacheKey = schoolId ? `hot_rank_bundle_v1_${schoolId}` : ''
+    const readMap = this.data.hotReadMap || {}
+
+    if (!force && cacheKey && typeof wx !== 'undefined' && typeof wx.getStorageSync === 'function') {
+      try {
+        const cached = wx.getStorageSync(cacheKey)
+        if (cached && cached.savedAt && Date.now() - cached.savedAt < HOT_RANK_CACHE_TTL_MS) {
+          const topTenList = Array.isArray(cached.topTenList)
+            ? cached.topTenList.map(item => ({ ...item, hasRead: !!readMap[item._id], friendlyTime: formatFriendlyTime(item.time) }))
+            : []
+          const historyList = Array.isArray(cached.historyList)
+            ? cached.historyList.map(item => ({ ...item, hasRead: !!readMap[item._id], friendlyTime: formatFriendlyTime(item.time) }))
+            : []
+          const hotTopicList = Array.isArray(cached.hotTopicList) ? cached.hotTopicList : []
+          this.setData({ topTenList, hotTopicList, historyList })
+          return Promise.resolve([topTenList, hotTopicList, historyList])
+        }
+      } catch (_) {}
+    }
+
     const now = Date.now()
     const weekAgo = now - 7 * 24 * 3600 * 1000
+    let fetchedTopTen = null
+    let fetchedTopics = null
+    let fetchedHistory = null
 
     // 1. 加载“校内十大”（7 天内评论数降序前 10 条）
     const p1 = contentListService.queryPosts({
@@ -216,18 +242,22 @@ Page({
       skip: 0
     }).then(res => {
       const rows = (res && Array.isArray(res.data)) ? res.data : []
-      const readMap = this.data.hotReadMap || {}
+      const curReadMap = this.data.hotReadMap || {}
       const topTenList = rows.map(item => {
         const itemObj = { ...item }
-        itemObj.hasRead = !!readMap[itemObj._id]
+        itemObj.hasRead = !!curReadMap[itemObj._id]
         itemObj.friendlyTime = formatFriendlyTime(itemObj.time)
         return itemObj
       })
+      fetchedTopTen = topTenList
       this.setData({ topTenList })
     }).catch(err => console.error('校内十大加载失败:', err))
 
     // 2. 加载“热门版块”（聚合统计或采用朵朵预设体系，并获取各版块最新一条帖子预览）
-    const p2 = this.loadHotTopics()
+    const p2 = this.loadHotTopics().then(list => {
+      if (Array.isArray(list)) fetchedTopics = list
+      return list
+    })
 
     // 3. 加载“历史热帖”（高评论精选热帖）
     const p3 = contentListService.queryPosts({
@@ -239,17 +269,31 @@ Page({
       skip: 0
     }).then(res => {
       const rows = (res && Array.isArray(res.data)) ? res.data : []
-      const readMap = this.data.hotReadMap || {}
+      const curReadMap = this.data.hotReadMap || {}
       const historyList = rows.map(item => {
         const itemObj = { ...item }
-        itemObj.hasRead = !!readMap[itemObj._id]
+        itemObj.hasRead = !!curReadMap[itemObj._id]
         itemObj.friendlyTime = formatFriendlyTime(itemObj.time)
         return itemObj
       })
+      fetchedHistory = historyList
       this.setData({ historyList })
     }).catch(err => console.error('历史热帖加载失败:', err))
 
-    return Promise.all([p1, p2, p3])
+    return Promise.all([p1, p2, p3]).then(res => {
+      if (cacheKey && typeof wx !== 'undefined' && typeof wx.setStorageSync === 'function' &&
+          (Array.isArray(fetchedTopTen) || Array.isArray(fetchedTopics) || Array.isArray(fetchedHistory))) {
+        try {
+          wx.setStorageSync(cacheKey, {
+            savedAt: Date.now(),
+            topTenList: Array.isArray(fetchedTopTen) ? fetchedTopTen : (this.data.topTenList || []),
+            hotTopicList: Array.isArray(fetchedTopics) ? fetchedTopics : (this.data.hotTopicList || []),
+            historyList: Array.isArray(fetchedHistory) ? fetchedHistory : (this.data.historyList || [])
+          })
+        } catch (_) {}
+      }
+      return res
+    })
   },
 
   // 真实动态板块加载与最新动态填充

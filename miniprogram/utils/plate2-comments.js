@@ -616,7 +616,9 @@ module.exports = {
       } catch (_) {}
       console.error('发表评论捕获异常:', error, '当前提交学校schoolId:', this.data.schoolId, '云端返回详情:', error && error.result)
       this.setData({ commentSubmitState: 'failed' })
-      wx.showToast({ title: errorMessage(error, '评论失败，请重试'), icon: 'none' })
+      const errTip = errorMessage(error, '评论失败，请重试')
+      this._lastCommentErrorMsg = errTip
+      wx.showToast({ title: errTip, icon: 'none' })
       return false
     } finally {
       this._commentSubmitting = false

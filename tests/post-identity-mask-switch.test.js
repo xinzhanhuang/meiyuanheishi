@@ -13,6 +13,9 @@ global.wx.showToast = ({ title }) => { toastTitle = title }
 const mockUserInfo = {
   _id: 'user_doc_100',
   userId: 'user_main_100',
+  homeSchoolId: 'school_meiyuan',
+  phone: '13800138000',
+  hasPhone: true,
   userinfo: {
     username: '画画的小李',
     userphoto: 'https://example.com/li.png',

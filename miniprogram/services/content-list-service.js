@@ -87,17 +87,43 @@ function recordSearch(keyword, schoolId) {
   })
 }
 
-const PUBLIC_CACHE_TTL_MS = 3 * 60 * 1000
+const PUBLIC_CACHE_TTL_MS = 30 * 60 * 1000
 const _publicReadCache = new Map()
+
+function readPublicCache(cacheKey) {
+  const now = Date.now()
+  const mem = _publicReadCache.get(cacheKey)
+  if (mem && mem.expiresAt > now) return mem.value
+  if (typeof wx !== 'undefined' && typeof wx.getStorageSync === 'function') {
+    try {
+      const stored = wx.getStorageSync(`pub_cache_v1_${cacheKey}`)
+      if (stored && stored.expiresAt > now) {
+        _publicReadCache.set(cacheKey, stored)
+        return stored.value
+      }
+    } catch (_) {}
+  }
+  return undefined
+}
+
+function writePublicCache(cacheKey, value) {
+  const entry = { value, expiresAt: Date.now() + PUBLIC_CACHE_TTL_MS }
+  _publicReadCache.set(cacheKey, entry)
+  if (typeof wx !== 'undefined' && typeof wx.setStorageSync === 'function') {
+    try {
+      wx.setStorageSync(`pub_cache_v1_${cacheKey}`, entry)
+    } catch (_) {}
+  }
+}
 
 function getHotKeywords(options = {}) {
   const app = currentApp()
   const schoolId = options.schoolId || (app && typeof app.getCurrentSchoolId === 'function' ? app.getCurrentSchoolId() : '')
   const limit = options.limit || 10
   const cacheKey = `hotKeywords:${schoolId}:${limit}`
-  const cached = _publicReadCache.get(cacheKey)
-  if (!options.force && cached && cached.expiresAt > Date.now()) {
-    return Promise.resolve(cached.value)
+  if (!options.force) {
+    const cached = readPublicCache(cacheKey)
+    if (cached !== undefined) return Promise.resolve(cached)
   }
   return callCloudFunction('getPublicContent', {
     action: 'getHotKeywords',
@@ -105,7 +131,7 @@ function getHotKeywords(options = {}) {
     limit
   }).then(result => {
     const list = (result && Array.isArray(result.list)) ? result.list : []
-    _publicReadCache.set(cacheKey, { value: list, expiresAt: Date.now() + PUBLIC_CACHE_TTL_MS })
+    writePublicCache(cacheKey, list)
     return list
   })
     .catch(err => {
@@ -118,16 +144,16 @@ function getBoardPostCounts(options = {}) {
   const app = currentApp()
   const schoolId = options.schoolId || (app && typeof app.getCurrentSchoolId === 'function' ? app.getCurrentSchoolId() : '')
   const cacheKey = `boardCounts:${schoolId}`
-  const cached = _publicReadCache.get(cacheKey)
-  if (!options.force && cached && cached.expiresAt > Date.now()) {
-    return Promise.resolve(cached.value)
+  if (!options.force) {
+    const cached = readPublicCache(cacheKey)
+    if (cached !== undefined) return Promise.resolve(cached)
   }
   return callCloudFunction('getPublicContent', {
     action: 'getBoardPostCounts',
     schoolId
   }).then(result => {
     const counts = (result && result.counts) ? result.counts : {}
-    _publicReadCache.set(cacheKey, { value: counts, expiresAt: Date.now() + PUBLIC_CACHE_TTL_MS })
+    writePublicCache(cacheKey, counts)
     return counts
   })
     .catch(err => {

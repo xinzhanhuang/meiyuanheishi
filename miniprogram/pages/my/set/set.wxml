@@ -71,7 +71,10 @@
   <view class="duo-card-group">
     <!-- 个人意识代码（跳转独立设置页：性别、家乡、433词意识代码） -->
     <view class="duo-cell-item" bindtap="openConsciousnessCodePage">
-      <text class="duo-cell-label">个人意识代码</text>
+      <view class="duo-cell-label-wrap">
+        <text class="duo-cell-label">个人意识代码</text>
+        <text class="duo-recommend-tag">推荐</text>
+      </view>
       <view class="duo-cell-right">
         <text class="duo-cell-val" wx:if="{{profileCardSummary}}">{{profileCardSummary}}</text>
         <text class="duo-cell-val duo-cell-placeholder" wx:else>点击设置</text>

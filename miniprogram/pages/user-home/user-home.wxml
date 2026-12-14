@@ -118,15 +118,12 @@
     <view class="tab-item active">
       <text class="tab-title">历史发帖</text>
       <text class="tab-count" wx:if="{{posts.length > 0}}">({{posts.length}})</text>
-      <view class="tab-indicator"></view>
     </view>
 
     <!-- 本人视角操作区：动态可见范围与马甲身份管理 -->
     <view class="tabs-actions" wx:if="{{profile.isSelf || isOwnProfile}}">
       <view class="visibility-entry" bindtap="onTapVisibilitySetting">
-        <text class="visibility-icon">👁️</text>
         <text class="visibility-label">{{visibilityLabel}}</text>
-        <image class="visibility-arrow" src="/images/icon/you.png" mode="aspectFit"></image>
       </view>
       <view class="mask-manage-entry" bindtap="toMaskManagement">
         <image class="mask-manage-icon" src="/images/menu/menu_mask.png" mode="aspectFit"></image>

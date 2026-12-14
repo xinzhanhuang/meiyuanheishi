@@ -77,13 +77,15 @@ function getBannerConfig(schoolType) {
 function getPosts(options) {
   options = options || {}
   var orderMode = options.orderMode
-  return contentListService.list('home', {
+  var payload = {
     sort: 'time',
     contentType: orderMode === 0 ? 'all' : 'order',
     since: orderMode === 0 ? 0 : Number(options.since) || 0,
     skip: options.skip || 0,
     limit: 20
-  })
+  }
+  if (options.bypassCache === true) payload.bypassCache = true
+  return contentListService.list('home', payload)
 }
 
 function checkNewPosts(sinceTime) {

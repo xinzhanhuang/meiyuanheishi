@@ -80,7 +80,7 @@
       <view class="cell-item danger-row last-cell" bindtap="handleDeleteAccount">
         <view class="cell-left-block">
           <text class="cell-label danger-text">注销账号</text>
-          <text class="cell-subtip">注销后不可恢复，永久清空所有帖子、派单与个人资产</text>
+          <text class="cell-subtip">注销不可恢复，永久清空所有个人资产</text>
         </view>
         <view class="cell-right">
           <text class="cell-value danger-text">注销</text>

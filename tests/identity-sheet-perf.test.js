@@ -42,6 +42,9 @@ global.mockUserMasks = [
 const mockUser = {
   userId: 'user_test_999',
   _id: 'user_doc_999',
+  homeSchoolId: 'tjarts',
+  phone: '13800138000',
+  hasPhone: true,
   userinfo: { username: '主号测试官', userphoto: 'https://example.com/main.png', login: true },
   masks: global.mockUserMasks
 }

@@ -128,7 +128,7 @@ Page({
     maskId: '',
     isOwnProfile: false,
     profile: null,
-    postVisibility: 'private',
+    postVisibility: 'all',
     visibilityLabel: '仅自己可见',
     posts: [],
     isLoading: true,
@@ -247,7 +247,7 @@ Page({
             profile.zhuanyeText = profile.zhuanye.join(' · ')
           }
           profile.educationText = resolveEducationText(profile)
-          const visibility = profile.postVisibility || 'private'
+          const visibility = profile.postVisibility || 'all'
           const recentVisitors = (Array.isArray(profile.recentVisitors) ? profile.recentVisitors : [])
             .map(v => this.formatVisitorItem(v))
             .filter(Boolean)
@@ -261,6 +261,8 @@ Page({
             visitorCount,
             popularity
           })
+          // 同步刷新个人意识代码展示列表（编辑返回后立即生效）
+          this._syncConsciousnessCodes(profile, true)
         }
       }).catch(() => {})
     }
@@ -410,7 +412,7 @@ Page({
 
         const popularity = profile.popularity || (visitorCount > 0 ? visitorCount * 2 + 5 : 7)
 
-        const visibility = (profile && profile.postVisibility) || 'private'
+        const visibility = (profile && profile.postVisibility) || 'all'
         const visibilityLabel = VISIBILITY_MAP[visibility] || '全部公开'
 
         this.setData({
@@ -595,6 +597,30 @@ Page({
 
   toEditConsciousnessCode: function () {
     this.setData({ showConsciousnessWall: false })
+    const user = (app && app.userInfo) || null
+    const profileStatus = (userService && typeof userService.checkRequiredProfile === 'function')
+      ? userService.checkRequiredProfile(user)
+      : { isComplete: true }
+    if (!profileStatus.isComplete) {
+      const content = profileStatus.missingText
+        ? `设置个人意识代码前请先完善必填信息【${profileStatus.missingText}】`
+        : '请先完善个人信息后再设置个人意识代码'
+      wx.showModal({
+        title: '提示',
+        content,
+        showCancel: true,
+        confirmText: '去完善',
+        confirmColor: '#384f8f',
+        cancelText: '取消',
+        cancelColor: '#8d8d8d',
+        success(res) {
+          if (res.confirm) {
+            wx.navigateTo({ url: '/pages/my/set/set' })
+          }
+        }
+      })
+      return
+    }
     wx.navigateTo({
       url: '/pages/my/consciousness-code/consciousness-code'
     })
@@ -685,6 +711,29 @@ Page({
     const currentUserId = (user && (user.userId || user._id)) || ''
     if (!user || !currentUserId) {
       wx.showToast({ title: '请先登录', icon: 'none' })
+      return
+    }
+    const profileStatus = (userService && typeof userService.checkRequiredProfile === 'function')
+      ? userService.checkRequiredProfile(user)
+      : { isComplete: true }
+    if (!profileStatus.isComplete) {
+      const content = profileStatus.missingText
+        ? `使用马甲前请先完善必填信息【${profileStatus.missingText}】`
+        : '请先完善个人信息后再使用马甲功能'
+      wx.showModal({
+        title: '提示',
+        content,
+        showCancel: true,
+        confirmText: '去完善',
+        confirmColor: '#384f8f',
+        cancelText: '取消',
+        cancelColor: '#8d8d8d',
+        success(res) {
+          if (res.confirm) {
+            wx.navigateTo({ url: '/pages/my/set/set' })
+          }
+        }
+      })
       return
     }
     this.loadIdentityState()

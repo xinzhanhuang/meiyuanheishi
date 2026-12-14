@@ -366,8 +366,12 @@ App({
     }
     require('./services/user-service').bindCurrentUser(user._id)
     require('./services/config-service').bindCurrentUser(user._id)
-    var defaults = this.userInfo || {}
-    const hasPhoneFlag = Boolean(user.hasPhone === true || (user.phone && String(user.phone).trim().length >= 7) || defaults.hasPhone === true)
+    const isDifferentUser = Boolean(previousUserId && user.userId && previousUserId !== user.userId)
+    const defaults = isDifferentUser ? {} : (this.userInfo || {})
+    // 以服务端明确下发的 hasPhone 为第一事实，防止跨账号切换或本地旧缓存污染 hasPhone
+    const hasPhoneFlag = typeof user.hasPhone === 'boolean'
+      ? user.hasPhone
+      : Boolean((user.phone && String(user.phone).trim().length >= 7) || (!isDifferentUser && defaults.hasPhone === true))
     this.userInfo = Object.assign({}, defaults, user, {
       hasPhone: hasPhoneFlag,
       userinfo: Object.assign({ userphoto: '/images/message/touxiang1.png', username: '校园用户' }, user.userinfo || {})
@@ -462,6 +466,14 @@ App({
     const identityService = require('./services/identity-service')
     identityService.resetUserIdentities()
     require('./services/admin-service').clearContextCache()
+    try {
+      const userService = require('./services/user-service')
+      if (userService && typeof userService.setCachedSelfContact === 'function') {
+        userService.setCachedSelfContact('')
+      }
+    } catch (_) {}
+    this.homeSchoolId = ''
+    this.mainSchoolId = ''
     try {
       if (typeof wx !== 'undefined' && typeof wx.removeStorageSync === 'function') {
         ;[

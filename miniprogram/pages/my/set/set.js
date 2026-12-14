@@ -692,7 +692,7 @@ Page({
     })
   },
 
-  // 提交保存修改 (多多逻辑：各栏目资料顺畅更新，非阻塞式保存)
+  // 提交保存修改：先依次校验头像、昵称、手机号、学校四项必填，全部通过后再弹首次锁校确认窗
   tijiao(e) {
     const that = this
     let gender = that.data.gender
@@ -700,11 +700,24 @@ Page({
       gender = '保密'
     }
 
-    let nickname = (that.data.nickname || '').trim().slice(0, 10)
-    if (!nickname || nickname === '微信用户' || nickname === '请点击选择昵称') {
-      nickname = (app.userInfo && app.userInfo.userinfo && app.userInfo.userinfo.username) || ''
+    // 1. 检查头像
+    const avatar = String(that.data.tx || (app.userInfo && app.userInfo.userinfo && app.userInfo.userinfo.userphoto) || '').trim()
+    if (!avatar || avatar === '/images/message/touxiang1.png' || avatar.includes('touxiang1.png')) {
+      wx.showToast({
+        title: '请先设置头像',
+        icon: 'none',
+        duration: 2000
+      })
+      return false
     }
-    if (!nickname || nickname === '微信用户' || nickname === '请点击选择昵称') {
+
+    // 2. 检查昵称
+    const invalidNames = ['微信用户', '请点击选择昵称', '未登陆', '校园用户', '请设置昵称']
+    let nickname = (that.data.nickname || '').trim().slice(0, 10)
+    if (!nickname || invalidNames.includes(nickname)) {
+      nickname = String((app.userInfo && app.userInfo.userinfo && app.userInfo.userinfo.username) || '').trim().slice(0, 10)
+    }
+    if (!nickname || invalidNames.includes(nickname)) {
       wx.showToast({
         title: '请填写有效昵称',
         icon: 'none',
@@ -721,7 +734,19 @@ Page({
       return false
     }
 
-    // 确定学校：优先使用当前选中的学校或用户所属学校
+    // 3. 检查手机号
+    const boundPhone = String(that.data.phone || (app.userInfo && (app.userInfo.phone || (app.userInfo.userinfo && app.userInfo.userinfo.phone))) || '').trim()
+    const hasBoundPhone = Boolean((boundPhone && boundPhone.length >= 7) || (app.userInfo && app.userInfo.hasPhone === true))
+    if (!hasBoundPhone) {
+      wx.showToast({
+        title: '请先绑定手机号',
+        icon: 'none',
+        duration: 2000
+      })
+      return false
+    }
+
+    // 4. 检查学校：优先使用当前选中的学校或用户所属学校
     let schoolId = that.data.schoolId || (app.userInfo && (app.userInfo.schoolId || app.userInfo.homeSchoolId)) || app.homeSchoolId || app.currentSchoolId || ''
     let schoolName = (that.data.selectedSchoolName && that.data.selectedSchoolName !== '请选择院校')
       ? that.data.selectedSchoolName

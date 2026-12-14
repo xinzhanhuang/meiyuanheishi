@@ -500,21 +500,21 @@ test('UserHome V2 & Login: AI role public profile resolution and bio card displa
   assert.equal(res.success, true)
   assert.equal(res.profile.username, '阿豪')
   assert.equal(res.profile.isAi, true)
-  assert.equal(res.profile.postVisibility, 'private')
+  assert.equal(res.profile.postVisibility, 'all')
   assert.equal(res.profile.userphoto, 'cloud://xiamen-arts-bucket/avatars/ahao.png')
   assert.equal(JSON.stringify(res.profile.zhuanye), JSON.stringify([]))
   assert.equal(res.profile.educationLevel, '本科在读')
   assert.equal(res.profile.isCampusVerified, true)
   assert.equal(res.profile.bio, '')
 
-  // 4. 验证他人获取 AI 用户帖子时，服务端强制返回空列表并标记 private 隐私保护
+  // 4. 验证他人获取 AI 用户帖子时，服务端返回公开可见（all）
   const aiPostsRes = await exportedMain({
     action: 'getUserPublicPosts',
     targetUserId: 'ai:xiamen_arts:ahao'
   }, {})
   assert.equal(aiPostsRes.success, true)
-  assert.equal(aiPostsRes.list.length, 0)
-  assert.equal(aiPostsRes.postVisibility, 'private')
+  assert.equal(aiPostsRes.list.length, 1)
+  assert.equal(aiPostsRes.postVisibility, 'all')
 
   // 5. 验证 recordProfileVisit 对 AI 用户也能独立记录访客
   const visitRes = await exportedMain({

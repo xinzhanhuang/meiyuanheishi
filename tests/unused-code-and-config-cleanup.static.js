@@ -125,9 +125,11 @@ test('Unused Code and Config Cleanup - 10. 学校详情页不保留旧申请弹�
   assert.equal(schoolHomeWxss.includes('.announcement-badge.hq_admin'), false, '不保留没有调用方的总部公告徽标选择器');
 });
 
-test('Unused Code and Config Cleanup - 11. 设置页不加载未使用的用户服务', () => {
+test('Unused Code and Config Cleanup - 11. 设置页引入的用户服务均有实际调用', () => {
   const settingsJs = fs.readFileSync(path.join(ROOT_DIR, 'miniprogram/pages/my/settings/settings.js'), 'utf8');
-  assert.equal(settingsJs.includes("require('../../../services/user-service')"), false, '设置页不引入未使用的 userService');
+  if (settingsJs.includes("require('../../../services/user-service')")) {
+    assert.equal(settingsJs.includes('userService.'), true, '设置页引入 userService 后必须有实际调用');
+  }
 });
 
 test('Unused Code and Config Cleanup - 12. 管理中心不保留未使用的封禁请求状态样式', () => {

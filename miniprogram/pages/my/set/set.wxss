@@ -50,6 +50,26 @@ page {
   align-items: center;
 }
 
+.duo-cell-label-wrap {
+  display: inline-flex;
+  align-items: center;
+  gap: var(--ui-space-xs);
+  flex-shrink: 0;
+}
+
+.duo-recommend-tag {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  padding: 4rpx 12rpx;
+  font-size: var(--ui-font-xs);
+  line-height: 1.2;
+  font-weight: 500;
+  color: var(--ui-primary);
+  background-color: var(--ui-primary-light);
+  border-radius: var(--ui-radius-pill);
+}
+
 .duo-required-star {
   color: #ef4444;
   margin-left: 6rpx;

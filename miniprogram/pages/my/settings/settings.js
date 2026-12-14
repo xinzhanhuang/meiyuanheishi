@@ -1,4 +1,5 @@
 const themeService = require('../../../utils/theme');
+const userService = require('../../../services/user-service');
 
 const APPEARANCE_OPTIONS = [
   { key: 'light', name: '浅色模式' }
@@ -303,7 +304,7 @@ Page({
     });
   },
 
-  // 7. 注销账号 (合规要求：高危操作二次确认与资产提示)
+  // 7. 注销账号 (合规要求：高危操作二次确认 + 云端彻底删除账号数据 + 清理本地全部缓存)
   handleDeleteAccount() {
     wx.showModal({
       title: '注销账号警告',
@@ -314,48 +315,68 @@ Page({
       success(res) {
         if (!res.confirm) return;
 
-        // 二次输入/最终确认
+        // 二次确认（微信 showModal 规定 confirmText 最多 4 个字）
         wx.showModal({
           title: '最终确认',
           content: '请再次确认：您是否放弃本账号的一切权益并立即注销？',
-          confirmText: '确定放弃并注销',
+          confirmText: '确定注销',
           confirmColor: '#DC2626',
           cancelText: '取消',
-          success(finalRes) {
+          success: async (finalRes) => {
             if (!finalRes.confirm) return;
 
-            wx.showLoading({ title: '注销处理中...' });
+            wx.showLoading({ title: '注销处理中...', mask: true });
             try {
-              const app = getApp();
-              if (app && typeof app.clearCurrentUser === 'function') {
-                app.clearCurrentUser();
-              } else if (app) {
-                app.userInfo = null;
+              const delRes = await userService.runUserAction('deleteAccount', {});
+              if (!delRes || !delRes.success) {
+                wx.hideLoading();
+                wx.showToast({
+                  title: (delRes && delRes.errMsg) || '注销失败，请重试',
+                  icon: 'none',
+                  duration: 2500
+                });
+                return;
               }
-              wx.removeStorageSync('userInfo');
-              wx.removeStorageSync('openId');
-              wx.removeStorageSync('cached_user_profile');
-              wx.removeStorageSync('user_profile');
-              wx.removeStorageSync('userHomeSchoolId');
-              wx.removeStorageSync('activeIdentityId');
-              wx.removeStorageSync('badgeCount');
-              wx.removeStorageSync('local_audit_fail_notices');
-              wx.removeStorageSync('adminRole');
-            } catch (_) {}
 
-            setTimeout(() => {
+              try {
+                const app = getApp();
+                if (app && typeof app.clearCurrentUser === 'function') {
+                  app.clearCurrentUser();
+                } else if (app) {
+                  app.userInfo = null;
+                  app.homeSchoolId = '';
+                  app.mainSchoolId = '';
+                }
+                if (userService && typeof userService.setCachedSelfContact === 'function') {
+                  userService.setCachedSelfContact('');
+                }
+                if (userService && typeof userService.bindCurrentUser === 'function') {
+                  userService.bindCurrentUser('');
+                }
+                wx.clearStorageSync();
+              } catch (_) {}
+
               wx.hideLoading();
               wx.showModal({
                 title: '注销成功',
-                content: '您的账号及本地关联信息已成功注销。感谢您曾使用集美Hi市。',
+                content: '您的账号及云端与本地关联信息已彻底注销。感谢您曾使用集美Hi市。',
                 showCancel: false,
+                confirmText: '我知道了',
                 success() {
                   wx.reLaunch({
                     url: '/pages/index/index'
                   });
                 }
               });
-            }, 800);
+            } catch (err) {
+              wx.hideLoading();
+              console.error('[settings] 注销账号失败:', err);
+              wx.showToast({
+                title: (err && err.message) || '网络异常，注销失败',
+                icon: 'none',
+                duration: 2500
+              });
+            }
           }
         });
       }

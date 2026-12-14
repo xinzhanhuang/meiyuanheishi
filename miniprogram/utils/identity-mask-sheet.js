@@ -1,4 +1,5 @@
 const identityService = require('../services/identity-service');
+const userService = require('../services/user-service');
 const { errorMessage } = require('./cloud-call');
 const { chooseAndUploadAvatar } = require('./avatar-uploader');
 
@@ -57,14 +58,45 @@ function createIdentityMaskMethods(options = {}) {
         wx.showToast({ title: '派单必须使用主号身份', icon: 'none' });
         return;
       }
-      if (typeof this.checkFullLogin === 'function' && !this.checkFullLogin()) return;
+
+      const app = getApp();
+      const user = app && app.userInfo;
+      const profileStatus = (userService && typeof userService.checkRequiredProfile === 'function')
+        ? userService.checkRequiredProfile(user)
+        : { isComplete: true };
+      if (!profileStatus.isComplete) {
+        if (typeof wx !== 'undefined' && typeof wx.hideKeyboard === 'function') {
+          try { wx.hideKeyboard(); } catch (_) {}
+        }
+        const content = profileStatus.missingText
+          ? `使用马甲前请先完善必填信息【${profileStatus.missingText}】`
+          : '请先完善个人信息后再使用马甲功能';
+        if (typeof wx !== 'undefined' && typeof wx.showModal === 'function') {
+          wx.showModal({
+            title: '提示',
+            content,
+            showCancel: true,
+            confirmText: '去完善',
+            confirmColor: '#384f8f',
+            cancelText: '取消',
+            cancelColor: '#8d8d8d',
+            success(res) {
+              if (res.confirm && typeof wx.navigateTo === 'function') {
+                wx.navigateTo({ url: '/pages/my/set/set' });
+              }
+            }
+          });
+        } else if (typeof wx !== 'undefined' && typeof wx.showToast === 'function') {
+          wx.showToast({ title: content, icon: 'none' });
+        }
+        return;
+      }
       if (typeof beforeOpenSheet === 'function' && beforeOpenSheet.call(this) === false) return;
 
       if (typeof wx !== 'undefined' && typeof wx.hideKeyboard === 'function') {
         try { wx.hideKeyboard(); } catch (_) {}
       }
 
-      const app = getApp();
       const activeIdentity = identityService.getActiveIdentity();
       const { primary, masks, all } = identityService.buildIdentities(app && app.userInfo);
       const t1 = Date.now();

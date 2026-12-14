@@ -627,6 +627,7 @@ Page({
     } catch (e) {}
     var shuaxin = true
     this._homePinFetchedAt = 0
+    this._bypassFeedCacheOnce = true
     this.loadHomePin({ force: true })
     this.jiazai(shuaxin)
   },
@@ -1056,7 +1057,9 @@ Page({
       isPostsLoading: (shuaxin === true || !this.data.ss_xx.length)
     })
 
-    homeService.getPosts({ orderMode: zuixinorzuire, since: this.data.yizhou, skip: head })
+    const bypassCache = Boolean(this._bypassFeedCacheOnce)
+    this._bypassFeedCacheOnce = false
+    homeService.getPosts({ orderMode: zuixinorzuire, since: this.data.yizhou, skip: head, bypassCache })
       .then(async (posts) => {
         this._lastFeedLoadedAt = Date.now()
         if (!posts.length) {

@@ -282,7 +282,8 @@ const USER_ACTIONS = new Set([
   'submitCampusAuth',
   'getCampusAuthStatus',
   'getSchoolPetitionStatus',
-  'supportSchoolPetition'
+  'supportSchoolPetition',
+  'deleteAccount'
 ])
 
 async function getUser(openid) {
@@ -351,7 +352,7 @@ async function createUser(openid) {
       logintime: now, msgnb: [0, 0], allow: true, online: true,
       message: [], dzmessage: [], pinglunguode: [], weiguinb: 0,
       phone: '', registrationCompleted: false,
-      postVisibility: 'private',
+      postVisibility: 'all',
       masks: [],
       userinfo: {
         userphoto: '/images/message/touxiang1.png', username: '校园用户', gender: '',
@@ -847,6 +848,27 @@ async function handleUserAction(event, openid) {
       identities: [primary, ...currentMasks.map(m => Object.assign({}, m, { isPrimary: false }))]
     }
   } else if (event.action === 'createMaskIdentity') {
+    // 强制校验个人信息页 4 项必填资料：头像、昵称、学校、手机号，未完成注册禁止创建马甲
+    {
+      const info = user.userinfo || {}
+      const photo = String(info.userphoto || user.userphoto || '').trim()
+      const hasAvatar = Boolean(photo && photo !== '/images/message/touxiang1.png' && !photo.includes('touxiang1.png'))
+      const uname = String(info.username || user.username || '').trim()
+      const invalidNames = ['校园用户', '微信用户', '未登陆', '请设置昵称']
+      const hasNickname = Boolean(uname && !invalidNames.includes(uname))
+      const school = String(user.homeSchoolId || user.schoolId || info.homeSchoolId || info.schoolId || '').trim()
+      const hasSchool = Boolean(school)
+      const phone = String(user.phone || info.phone || '').trim()
+      const hasPhone = Boolean(phone && phone.length >= 7)
+      const missing = []
+      if (!hasAvatar) missing.push('头像')
+      if (!hasNickname) missing.push('昵称')
+      if (!hasSchool) missing.push('学校')
+      if (!hasPhone) missing.push('手机号')
+      if (missing.length > 0) {
+        return { success: false, errCode: 'PROFILE_INCOMPLETE', errMsg: `请先在个人信息页完善：${missing.join('、')}` }
+      }
+    }
     const currentMasks = Array.isArray(user.masks) ? user.masks : []
     if (currentMasks.length >= 2) {
       return { success: false, errCode: 'MASK_LIMIT_REACHED', errMsg: '最多只能创建2个马甲' }
@@ -1071,13 +1093,13 @@ async function handleUserAction(event, openid) {
         isGraduated: aiIsGraduated,
         isCampusVerified: true,
         zhuanye: [],
-        consciousnessCodes: [],
+        consciousnessCodes: Array.isArray(role.consciousnessCodes) ? role.consciousnessCodes.slice(0, MAX_CONSCIOUSNESS_CODES) : [],
         schoolId: schoolId,
         schoolName: schoolName || '',
         homeSchoolId: schoolId,
         bio: '',
         role: 'user',
-        postVisibility: 'private',
+        postVisibility: 'all',
         recentVisitors: mergedAiVisitors.recentVisitors,
         visitorCount: mergedAiVisitors.visitorCount
       }
@@ -1150,7 +1172,7 @@ async function handleUserAction(event, openid) {
       schoolId: !showPersonalInfo ? '' : (raw.schoolId || raw.homeSchoolId || ''),
       homeSchoolId: raw.homeSchoolId || '',
       role: raw.role || 'user',
-      postVisibility: raw.postVisibility || 'private',
+      postVisibility: raw.postVisibility || 'all',
       recentVisitors: recentVisitors,
       visitorCount: typeof raw.visitorCount === 'number' ? raw.visitorCount : recentVisitors.length
     }
@@ -1166,8 +1188,36 @@ async function handleUserAction(event, openid) {
     }
 
     if (targetUserId.startsWith('ai:')) {
-      // AI 用户默认开启隐私保护，动态不对他人公开
-      return { success: true, action: event.action, list: [], postVisibility: 'private' }
+      // AI 用户历史帖子全部公开可见
+      const aiQuery = _.and([
+        {
+          status: _.nin(['deleted', 'hidden']),
+          moderationStatus: _.nin(['hidden', 'deleted'])
+        },
+        _.or([
+          { authorId: targetUserId },
+          { 'ss_xx.lzid': targetUserId }
+        ])
+      ])
+      try {
+        let aiRes
+        try {
+          aiRes = await db.collection('ss').where(aiQuery)
+            .orderBy('time', 'desc')
+            .skip(skip)
+            .limit(limit)
+            .get()
+        } catch (_) {
+          const fallback = await db.collection('ss').where(aiQuery).limit(limit * 2).get()
+          const sorted = (fallback.data || []).sort((a, b) => (b.time || 0) - (a.time || 0))
+          aiRes = { data: sorted.slice(skip, skip + limit) }
+        }
+        const sanitizedList = (aiRes.data || []).map(item => sanitizePublicPostItem(item, false, ''))
+        return { success: true, action: event.action, list: sanitizedList, postVisibility: 'all' }
+      } catch (err) {
+        console.error('getUserPublicPosts AI error:', err)
+        return { success: true, action: event.action, list: [], postVisibility: 'all' }
+      }
     }
 
     function sanitizePublicPostItem(item, isMask, maskIdentifier) {
@@ -1289,7 +1339,7 @@ async function handleUserAction(event, openid) {
       }
 
       const isSelf = !!(user && (user.userId === targetUserId || user._id === targetUserId || (u && (user.userId === u.userId || user._id === u._id))))
-      const targetVisibility = (u && u.postVisibility) || 'private'
+      const targetVisibility = (u && u.postVisibility) || 'all'
 
       if (!isSelf && targetVisibility === 'private') {
         return { success: true, action: event.action, list: [], postVisibility: 'private' }
@@ -1866,6 +1916,64 @@ async function handleUserAction(event, openid) {
       success: true,
       action: event.action,
       ...catalog
+    }
+  } else if (event.action === 'deleteAccount') {
+    if (!user || !user._id) {
+      return { success: true, action: event.action, alreadyDeleted: true }
+    }
+    const now = Date.now()
+    const targetUserId = user.userId || ''
+    const targetDocId = user._id
+
+    // 1. 软删除该用户发布的帖子与派单（保留审计，前台彻底不可见）
+    if (targetUserId) {
+      try {
+        await db.collection('ss').where(_.or([
+          { authorId: targetUserId },
+          { 'ss_xx.lzid': targetUserId }
+        ])).update({
+          data: {
+            status: 'deleted',
+            deletedAt: now,
+            deleteReason: 'account_deleted'
+          }
+        })
+      } catch (err) {
+        console.warn('[deleteAccount] 软删除帖子容错跳过:', err && err.message)
+      }
+
+      // 2. 软删除该用户发布的评论
+      try {
+        await db.collection('post_comments').where({
+          authorId: targetUserId
+        }).update({
+          data: {
+            status: 'deleted',
+            content: '该用户已注销',
+            images: [],
+            deletedAt: now,
+            deleteReason: 'account_deleted'
+          }
+        })
+      } catch (err) {
+        console.warn('[deleteAccount] 软删除评论容错跳过:', err && err.message)
+      }
+
+      // 3. 清理个人收藏、通知与红点信号
+      for (const col of ['user_favorites', 'user_notifications', 'user_notification_signals']) {
+        try {
+          await db.collection(col).where({ userId: targetUserId }).remove()
+        } catch (_) {}
+      }
+    }
+
+    // 4. 彻底移除 users 主文档（含手机号、头像、昵称、马甲、意识代码等全部个人资料）
+    await db.collection('users').doc(targetDocId).remove()
+
+    return {
+      success: true,
+      action: event.action,
+      deletedUserId: targetUserId
     }
   }
 

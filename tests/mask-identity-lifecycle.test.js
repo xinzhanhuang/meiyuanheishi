@@ -180,6 +180,7 @@ test('马甲系统：创建上限 <= 2、资料修改与删除', async () => {
     _openid: currentOpenid,
     userId: 'user_u1',
     homeSchoolId: 'tjarts',
+    phone: '13800138000',
     ban: false,
     masks: [],
     userinfo: { username: '真实用户', userphoto: '/avatar/real.png' }

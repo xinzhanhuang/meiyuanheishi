@@ -31,6 +31,8 @@
   font-size: var(--ui-font-md);
   color: var(--ui-text-title);
   font-weight: 500;
+  flex-shrink: 0;
+  white-space: nowrap;
 }
 
 .cc-basic-right {
@@ -44,9 +46,17 @@
   color: var(--ui-text-main);
 }
 
+.cc-gender-icon {
+  width: 32rpx;
+  height: 32rpx;
+  display: block;
+  flex-shrink: 0;
+}
+
 .cc-gender-symbol {
-  font-size: 32rpx;
+  font-size: var(--ui-font-lg);
   font-weight: 600;
+  line-height: 1;
 }
 
 .cc-basic-val.is-placeholder {
@@ -332,6 +342,13 @@
   display: flex;
   flex-direction: column;
   gap: 4rpx;
+  padding: 4rpx 8rpx 4rpx 0;
+}
+
+.cc-footer-count-row {
+  display: flex;
+  align-items: center;
+  gap: 8rpx;
 }
 
 .cc-footer-count {
@@ -340,9 +357,102 @@
   color: var(--ui-text-title);
 }
 
+.cc-footer-caret {
+  font-size: var(--ui-font-xs);
+  color: var(--ui-text-muted);
+}
+
 .cc-footer-sub {
   font-size: var(--ui-font-xs);
   color: var(--ui-text-muted);
+}
+
+/* ========================================================
+ * 已选意识代码半屏抽屉（1:1 复用 user-home「我的意识代码墙」样式）
+ * ======================================================== */
+.cc-wall-sheet {
+  display: flex;
+  flex-direction: column;
+}
+
+.cc-wall-header {
+  padding-bottom: 18rpx;
+  border-bottom: 1rpx solid var(--ui-border);
+  margin-bottom: 0;
+}
+
+.cc-wall-title-box {
+  display: flex;
+  flex-direction: column;
+  gap: 6rpx;
+}
+
+.cc-wall-title {
+  font-size: var(--ui-font-lg, 34rpx);
+  font-weight: 700;
+  color: var(--ui-text-title);
+}
+
+.cc-wall-subtitle {
+  font-size: var(--ui-font-xs);
+  color: var(--ui-text-muted);
+}
+
+.cc-wall-scroll {
+  max-height: 52vh;
+  padding: var(--ui-space-md) 0;
+  box-sizing: border-box;
+}
+
+.cc-wall-flow-text {
+  display: block;
+  width: 100%;
+  color: var(--ui-text-title);
+  font-size: 44rpx;
+  font-weight: 800;
+  line-height: 1.4;
+  letter-spacing: -0.5rpx;
+  word-break: break-all;
+  padding-bottom: var(--ui-space-sm);
+}
+
+.cc-wall-inline-token {
+  display: inline;
+  color: var(--ui-text-title);
+  font-size: 44rpx;
+  font-weight: 800;
+  line-height: 1.42;
+  word-break: break-all;
+}
+
+.cc-wall-inline-dot {
+  display: inline;
+  color: var(--ui-text-title);
+}
+
+.cc-wall-empty {
+  padding: var(--ui-space-xl, 48rpx) 0;
+  text-align: center;
+  font-size: var(--ui-font-sm);
+  color: var(--ui-text-muted);
+}
+
+.cc-wall-footer {
+  padding: var(--ui-space-sm) 0 0;
+  border-top: 1rpx solid var(--ui-border);
+}
+
+.cc-wall-edit-btn {
+  width: 100%;
+  height: 88rpx;
+  border-radius: var(--ui-radius-md);
+  background-color: var(--ui-text-title);
+  color: var(--ui-text-inverse);
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  font-size: var(--ui-font-md);
+  font-weight: 600;
 }
 
 .cc-save-btn {

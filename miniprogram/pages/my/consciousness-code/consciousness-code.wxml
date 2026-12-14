@@ -5,7 +5,9 @@
     <view class="cc-basic-row" bindtap="onChooseGender">
       <text class="cc-basic-label">性别</text>
       <view class="cc-basic-right">
-        <text class="cc-basic-val cc-gender-symbol {{genderDisplay && genderDisplay !== '保密' ? '' : 'is-placeholder'}}">{{genderDisplay || '保密'}}</text>
+        <image wx:if="{{genderDisplay === '♂'}}" class="cc-gender-icon" style="width: 32rpx; height: 32rpx;" src="/images/icon/man.png" mode="aspectFit"></image>
+        <image wx:elif="{{genderDisplay === '♀'}}" class="cc-gender-icon" style="width: 32rpx; height: 32rpx;" src="/images/icon/women.png" mode="aspectFit"></image>
+        <text wx:else class="cc-basic-val {{genderDisplay && genderDisplay !== '保密' ? 'cc-gender-symbol' : 'is-placeholder'}}">{{genderDisplay || '保密'}}</text>
         <image class="cc-arrow" src="/images/icon/you.png" mode="widthFix"></image>
       </view>
     </view>
@@ -26,21 +28,10 @@
     <view class="cc-head-title-row">
       <view class="cc-head-title-left">
         <text class="cc-head-title">添加意识代码</text>
-        <text class="cc-head-hint">单击选词 · 长按看百科</text>
+        <text class="cc-head-hint">长按查看百科</text>
       </view>
       <text class="cc-head-counter">({{selectedIds.length}}/{{maxCount}})</text>
     </view>
-
-    <!-- 已选标签横向快删条 -->
-    <scroll-view wx:if="{{selectedItems.length > 0}}" class="cc-selected-scroll" scroll-x="true" enable-flex="true" show-scrollbar="{{false}}">
-      <view class="cc-selected-list">
-        <view class="cc-selected-chip" wx:for="{{selectedItems}}" wx:key="codeId" data-id="{{item.codeId}}" bindtap="onToggleCode">
-          <text class="cc-chip-dot">●</text>
-          <text class="cc-chip-name">{{item.name}}</text>
-          <text class="cc-chip-close">×</text>
-        </view>
-      </view>
-    </scroll-view>
 
     <!-- 一级横向胶囊 Tab -->
     <scroll-view class="cc-tabs-scroll" scroll-x="true" enable-flex="true" show-scrollbar="{{false}}">
@@ -92,23 +83,47 @@
     </block>
   </view>
 
-  <!-- 选中词条轻量释义浮条（不打断连点） -->
-  <view class="cc-inline-tip" wx:if="{{lastPickedItem}}" bindtap="onOpenLastPickedEncyclopedia">
-    <view class="cc-inline-tip-main">
-      <text class="cc-inline-tip-name">●{{lastPickedItem.name}}</text>
-      <text class="cc-inline-tip-desc">{{lastPickedItem.fullDesc}}</text>
-    </view>
-    <text class="cc-inline-tip-more">详情 ›</text>
-  </view>
-
   <!-- 4. 底部固定保存栏 -->
   <view class="cc-footer">
-    <view class="cc-footer-info">
-      <text class="cc-footer-count">已选 {{selectedIds.length}}/{{maxCount}}</text>
-      <text class="cc-footer-sub">长按任意标签查看解释</text>
+    <view class="cc-footer-info" bindtap="onOpenSelectedSheet">
+      <view class="cc-footer-count-row">
+        <text class="cc-footer-count">已选 {{selectedIds.length}}/{{maxCount}}</text>
+        <text class="cc-footer-caret">▴</text>
+      </view>
+      <text class="cc-footer-sub">点击管理已选 </text>
     </view>
     <view class="cc-save-btn {{saving ? 'is-disabled' : ''}}" bindtap="onSave">
       <text>{{saving ? '保存中...' : '保存设置'}}</text>
+    </view>
+  </view>
+
+  <!-- 4.5 已选意识代码半屏抽屉（复用主页「我的意识代码墙」弹窗样式） -->
+  <view wx:if="{{showSelectedSheet}}" class="identity-sheet-container" catchtouchmove="noop">
+    <view class="identity-sheet-mask" bindtap="onCloseSelectedSheet"></view>
+    <view class="identity-sheet-dialog cc-wall-sheet" catchtap="noop">
+      <view class="identity-sheet-header cc-wall-header">
+        <view class="cc-wall-title-box">
+          <text class="cc-wall-title">已选意识代码 ({{selectedItems.length}}/{{maxCount}})</text>
+          <text class="cc-wall-subtitle">点击词条管理标签</text>
+        </view>
+      </view>
+
+      <scroll-view class="cc-wall-scroll" scroll-y="true">
+        <view class="cc-wall-flow-text" wx:if="{{selectedItems.length > 0}}">
+          <text
+            class="cc-wall-inline-token"
+            wx:for="{{selectedItems}}"
+            wx:key="codeId"
+            data-id="{{item.codeId}}"
+            bindtap="onOpenEncyclopedia"
+          ><text class="cc-wall-inline-dot">●</text>{{item.name}}</text>
+        </view>
+        <view class="cc-wall-empty" wx:else>暂未选择意识代码</view>
+      </scroll-view>
+
+      <view class="cc-wall-footer">
+        <view class="cc-wall-edit-btn" bindtap="onCloseSelectedSheet">完成</view>
+      </view>
     </view>
   </view>
 
@@ -117,7 +132,7 @@
     item="{{encyclopediaItem}}"
     show-action="{{true}}"
     selected="{{encyclopediaItem ? !!selectedMap[encyclopediaItem.codeId] : false}}"
-    z-index="{{100}}"
+    z-index="{{3200}}"
     bind:close="onCloseEncyclopedia"
     bind:toggle="onToggleFromEncyclopedia"
   />
