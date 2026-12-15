@@ -493,6 +493,8 @@ Page({
     if (canLoadImmediately && (typeof app.getCurrentSchoolId !== 'function' || app.getCurrentSchoolId())) {
       this._initialFeedRequested = true
       this._lastLoadedSchoolId = typeof app.getCurrentSchoolId === 'function' ? app.getCurrentSchoolId() : initialBoundSchoolId
+      this.getBannerList()
+      this.loadHomePin()
       this.jiazai()
     } else {
       this._initialFeedRequested = false
@@ -518,6 +520,11 @@ Page({
    * 刚进页面及往上滑时展开加号+放大镜搜索按钮；往下滑时收起为单个加号发布按钮
    */
   onPageScroll: function (e) {
+    if (!this._newPostTimer && typeof this._startNewPostTimer === 'function') {
+      this._startNewPostTimer()
+    } else if (this._newPostIdlePollCount) {
+      this._newPostIdlePollCount = 0
+    }
     const scrollTop = Math.max(0, Number(e && e.scrollTop) || 0)
     const prevScrollTop = typeof this._lastScrollTop === 'number' ? this._lastScrollTop : 0
     const delta = scrollTop - prevScrollTop
@@ -771,12 +778,9 @@ Page({
       this._lastNewPostCheckedAt = nowTs
       this.checkNewPosts()
     }
-    clearInterval(this._newPostTimer)
-    // 新帖角标轮询：5 分钟一次。用户下拉刷新、切回前台、点 Tab 时仍会立即取最新数据，
-    // 兼顾用户停留提示与云开发调用次数控制。
-    this._newPostTimer = setInterval(() => {
-      this.checkNewPosts()
-    }, 300000)
+    if (typeof this._startNewPostTimer === 'function') {
+      this._startNewPostTimer()
+    }
 
     if (app.userInfo._id) {
       this.bindUserWatcher()
@@ -806,6 +810,24 @@ Page({
     }
 
     // 消息与红点由 app 的用户实时监听统一同步，避免每次显示首页再读取同一用户文档。
+  },
+
+  _startNewPostTimer() {
+    clearInterval(this._newPostTimer)
+    this._newPostIdlePollCount = 0
+    // 新帖角标轮询：5 分钟一次，停在首页无操作最多轮询 3 次（15 分钟）自动暂停防挂机空烧；
+    // 用户滑动页面、下拉刷新或切回首页时立即恢复。
+    this._newPostTimer = setInterval(() => {
+      this._newPostIdlePollCount = (this._newPostIdlePollCount || 0) + 1
+      this.checkNewPosts()
+      if (this._newPostIdlePollCount >= 3) {
+        clearInterval(this._newPostTimer)
+        this._newPostTimer = null
+      }
+    }, 300000)
+    if (this._newPostTimer && typeof this._newPostTimer.unref === 'function') {
+      this._newPostTimer.unref()
+    }
   },
 
   updateSchoolSelectorState() {

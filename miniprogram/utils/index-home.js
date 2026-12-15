@@ -54,18 +54,24 @@ module.exports = {
     if (!force && cacheKey && typeof wx !== 'undefined' && typeof wx.getStorageSync === 'function') {
       try {
         const cached = wx.getStorageSync(cacheKey)
-        if (cached && cached.savedAt && Date.now() - cached.savedAt < BANNER_STORAGE_TTL_MS) {
-          if (Array.isArray(cached.pinned)) applyPinned(cached.pinned)
+        if (cached && cached.savedAt && Date.now() - cached.savedAt < BANNER_STORAGE_TTL_MS &&
+            Array.isArray(cached.pinned) && cached.pinned.length > 0) {
+          applyPinned(cached.pinned)
           if (cached.extras) applyExtras(cached.extras, requestSchoolId)
           return Promise.resolve(cached.extras || null)
         }
       } catch (_) {}
     }
 
+    if (!force && this._bannerInFlight && this._bannerInFlightSchoolId === requestSchoolId) {
+      return this._bannerInFlight
+    }
+
     let latestPinned = null
     let latestExtras = null
     const saveBundle = () => {
       if (!cacheKey || typeof wx === 'undefined' || typeof wx.setStorageSync !== 'function') return
+      if (!Array.isArray(latestPinned) || latestPinned.length === 0) return
       try {
         wx.setStorageSync(cacheKey, {
           savedAt: Date.now(),
@@ -82,7 +88,7 @@ module.exports = {
     }).catch(err => console.error('获取首页置顶帖失败', err))
 
     // 热搜词 / 轮播配置合并为 1 次云函数调用（已下线在线人数统计）
-    return homeService.getHomeExtras({
+    const req = homeService.getHomeExtras({
       schoolName: currentSchoolName,
       hotSince: Date.now() - 90 * 24 * 60 * 60 * 1000
     }).then(extras => {
@@ -96,5 +102,12 @@ module.exports = {
       applyExtras(extras, activeSchoolIdNow)
       saveBundle()
     }).catch(err => console.error('获取首页轮播失败', err))
+      .finally(() => {
+        if (this._bannerInFlight === req) this._bannerInFlight = null
+      })
+
+    this._bannerInFlight = req
+    this._bannerInFlightSchoolId = requestSchoolId
+    return req
   }
 }

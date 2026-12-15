@@ -1050,7 +1050,8 @@ function wakeProbability(now, config, published = 0, options = {}) {
       return Math.min(0.08, (0.25 * hourPaceWeight(hour)) / ticksPerHour)
     }
     const perHourRate = (gap / remainingHours) * hourPaceWeight(hour)
-    return Math.max(0.015, Math.min(0.45, perHourRate / ticksPerHour))
+    const maxProb = ticksPerHour <= 2 ? 0.85 : 0.45
+    return Math.max(0.015, Math.min(maxProb, perHourRate / ticksPerHour))
   }
   if (!gap) return base * 0.35
   const remainingHours = config.activeEndHour - hour + 1
@@ -1157,7 +1158,7 @@ async function run({ db, school, mode, requestId, roleId, boardId, targetBoardId
     if (!allowExceedDailyLimit && day && Number.isFinite(Number(day.lastPublishedAt)) && Number(day.lastPublishedAt) > 0 &&
         now - Number(day.lastPublishedAt) < computeMinPostIntervalMs(now, config, publishedToday))
       return result('skipped', 'MIN_INTERVAL_COOLDOWN')
-    if (!allowExceedDailyLimit && random() >= wakeProbability(now, config, publishedToday, { ticksPerHour: 6 }))
+    if (!allowExceedDailyLimit && random() >= wakeProbability(now, config, publishedToday, { ticksPerHour: 2 }))
       return result('skipped', 'NOT_AWAKE')
   }
   const roles = config.roles.filter(item => item.enabled)
