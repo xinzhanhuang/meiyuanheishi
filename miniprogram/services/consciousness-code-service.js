@@ -5,6 +5,7 @@ const CACHE_TTL_MS = 30 * 24 * 60 * 60 * 1000
 const MAX_SELECT_COUNT = 30
 
 const memoryCache = {}
+const inflightRequests = {}
 
 const DIMENSION_ORDER = [
   '美学风格',
@@ -43,46 +44,71 @@ function getEncyclopediaDesc(item) {
   return `属于「${sub}」风格的个性表达。`
 }
 
+function getCachedCatalog(schoolId = '') {
+  const cleanSchoolId = String(schoolId || '').trim()
+  const cacheKey = cleanSchoolId || 'global'
+  const now = Date.now()
+  const mem = memoryCache[cacheKey]
+  if (mem && Array.isArray(mem.items) && mem.items.length > 0 && (now - mem.cachedAt < CACHE_TTL_MS)) {
+    return mem
+  }
+  const stored = getStorageSafe(STORAGE_PREFIX + cacheKey)
+  if (stored && Array.isArray(stored.items) && stored.items.length > 0 && (now - (stored.cachedAt || 0) < CACHE_TTL_MS)) {
+    memoryCache[cacheKey] = stored
+    return stored
+  }
+  return null
+}
+
 async function getCatalog(schoolId = '', options = {}) {
   const cleanSchoolId = String(schoolId || '').trim()
   const cacheKey = cleanSchoolId || 'global'
   const now = Date.now()
 
   if (!options.forceRefresh) {
-    const mem = memoryCache[cacheKey]
-    if (mem && Array.isArray(mem.items) && mem.items.length > 0 && (now - mem.cachedAt < CACHE_TTL_MS)) {
-      return mem
-    }
-    const stored = getStorageSafe(STORAGE_PREFIX + cacheKey)
-    if (stored && Array.isArray(stored.items) && stored.items.length > 0 && (now - (stored.cachedAt || 0) < CACHE_TTL_MS)) {
-      memoryCache[cacheKey] = stored
-      return stored
+    const cached = getCachedCatalog(cleanSchoolId)
+    if (cached) return cached
+    if (inflightRequests[cacheKey]) {
+      return inflightRequests[cacheKey]
     }
   }
 
-  try {
-    const res = await userService.runUserAction('getConsciousnessCodes', { schoolId: cleanSchoolId })
-    if (res && res.success && Array.isArray(res.items)) {
-      const payload = {
-        version: res.version || '1',
-        reviewMode: Boolean(res.reviewMode),
-        schoolId: cleanSchoolId,
-        items: res.items,
-        cachedAt: now
+  const reqPromise = (async () => {
+    try {
+      const res = await userService.runUserAction('getConsciousnessCodes', { schoolId: cleanSchoolId })
+      if (res && res.success && Array.isArray(res.items)) {
+        const payload = {
+          version: res.version || '1',
+          reviewMode: Boolean(res.reviewMode),
+          schoolId: cleanSchoolId,
+          items: res.items,
+          cachedAt: Date.now()
+        }
+        memoryCache[cacheKey] = payload
+        setStorageSafe(STORAGE_PREFIX + cacheKey, payload)
+        return payload
       }
-      memoryCache[cacheKey] = payload
-      setStorageSafe(STORAGE_PREFIX + cacheKey, payload)
-      return payload
+    } catch (err) {
+      console.warn('[consciousness-code-service] 拉取云端词库失败，尝试使用本地缓存', err)
     }
-  } catch (err) {
-    console.warn('[consciousness-code-service] 拉取云端词库失败，尝试使用本地缓存', err)
-  }
 
-  const fallbackStored = getStorageSafe(STORAGE_PREFIX + cacheKey)
-  if (fallbackStored && Array.isArray(fallbackStored.items)) {
-    return fallbackStored
+    const fallbackStored = getStorageSafe(STORAGE_PREFIX + cacheKey)
+    if (fallbackStored && Array.isArray(fallbackStored.items)) {
+      return fallbackStored
+    }
+    return { version: '0', reviewMode: false, schoolId: cleanSchoolId, items: [], cachedAt: now }
+  })()
+
+  if (!options.forceRefresh) {
+    inflightRequests[cacheKey] = reqPromise
   }
-  return { version: '0', reviewMode: false, schoolId: cleanSchoolId, items: [], cachedAt: now }
+  try {
+    return await reqPromise
+  } finally {
+    if (inflightRequests[cacheKey] === reqPromise) {
+      delete inflightRequests[cacheKey]
+    }
+  }
 }
 
 function buildCodeMap(items) {
@@ -195,8 +221,72 @@ function getItemsForTab(items, tabKey) {
   return safeItems.filter(it => it.dimension === tabKey && (!it.scope || it.scope === 'global'))
 }
 
+function hashPostId(str) {
+  let h = 2166136261
+  for (let i = 0; i < str.length; i++) {
+    h ^= str.charCodeAt(i)
+    h = typeof Math.imul === 'function' ? Math.imul(h, 16777619) : ((h * 16777619) >>> 0)
+  }
+  return h >>> 0
+}
+
+function pickPostWatermarkLabels(postId, codeIds, items, maxCount = 2) {
+  const limit = maxCount || 2
+  if (!Array.isArray(codeIds) || !codeIds.length || !Array.isArray(items) || !items.length) {
+    return []
+  }
+  const map = buildCodeMap(items)
+  const startIdx = hashPostId(String(postId || '')) % codeIds.length
+  const picked = []
+  const seen = {}
+  for (let offset = 0; offset < codeIds.length && picked.length < limit; offset++) {
+    const cid = codeIds[(startIdx + offset) % codeIds.length]
+    const matched = map[cid]
+    const text = matched && (matched.name || matched.label)
+    const cleanText = text ? String(text).trim() : ''
+    if (cleanText && !seen[cleanText]) {
+      seen[cleanText] = true
+      picked.push(cleanText)
+    }
+  }
+  return picked
+}
+
+function resolvePostWatermarkLabels(post, options = {}) {
+  const ss = post && post.ss_xx
+  const maxCount = options.maxCount || 2
+  if (!post || !ss || !post._id) return { syncLabels: [], pending: false }
+
+  const isOrder = Boolean(ss.orderdetail && ss.orderdetail.openlocationtitle)
+  const isOver = Boolean(ss.isover)
+  const isMask = Boolean(post.isMask || ss.isMask)
+  const isAnon = Boolean(ss.niming1)
+  const rawCodes = Array.isArray(ss.authorConsciousnessCodes) ? ss.authorConsciousnessCodes : []
+  const cleanCodes = rawCodes.filter(id => typeof id === 'string' && id.trim())
+  if (isOrder || isOver || isMask || isAnon || !cleanCodes.length) {
+    return { syncLabels: [], pending: false }
+  }
+
+  const postId = String(post._id)
+  const schoolId = String(post.schoolId || ss.schoolId || ss.authorSchoolId || options.fallbackSchoolId || '').trim()
+  const cached = getCachedCatalog(schoolId)
+  if (cached && Array.isArray(cached.items) && cached.items.length > 0) {
+    return { syncLabels: pickPostWatermarkLabels(postId, cleanCodes, cached.items, maxCount), pending: false }
+  }
+
+  if (typeof options.onAsync === 'function') {
+    getCatalog(schoolId).then((catalog) => {
+      const labels = pickPostWatermarkLabels(postId, cleanCodes, catalog && catalog.items, maxCount)
+      options.onAsync(labels, postId)
+    }).catch(() => {})
+    return { syncLabels: null, pending: true }
+  }
+  return { syncLabels: [], pending: false }
+}
+
 module.exports = {
   MAX_SELECT_COUNT,
+  getCachedCatalog,
   getCatalog,
   getEncyclopediaDesc,
   getUserCodeIds,
@@ -205,5 +295,7 @@ module.exports = {
   computeSharedCodes,
   groupItemsBySubCategory,
   buildTabs,
-  getItemsForTab
+  getItemsForTab,
+  pickPostWatermarkLabels,
+  resolvePostWatermarkLabels
 }

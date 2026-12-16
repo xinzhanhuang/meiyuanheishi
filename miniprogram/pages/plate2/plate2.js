@@ -16,6 +16,7 @@ const postService = require('../../services/post-service');
 const userService = require('../../services/user-service');
 const identityService = require('../../services/identity-service');
 const subscribeService = require('../../services/subscribe-service');
+const consciousnessCodeService = require('../../services/consciousness-code-service');
 const { createIdentityMaskMethods = () => ({}) } = require('../../utils/identity-mask-sheet') || {};
 const adminService = require('../../services/admin-service');
 const uiModal = require('../../utils/ui-modal');
@@ -52,6 +53,32 @@ Page({
   ...lifecycleMethods,
   ...managementMethods,
   ...dataMethods,
+  resolveAuthorCcWatermarkSync: function (post, fallbackSchoolId) {
+    const res = consciousnessCodeService.resolvePostWatermarkLabels(post, {
+      maxCount: 2,
+      fallbackSchoolId: fallbackSchoolId || this.data.schoolId || ''
+    });
+    return (!res.pending && Array.isArray(res.syncLabels)) ? res.syncLabels : null;
+  },
+  updateAuthorCcWatermark: function (post) {
+    const currentKey = (this.data.authorCcWatermarks || []).join('|');
+    const res = consciousnessCodeService.resolvePostWatermarkLabels(post, {
+      maxCount: 2,
+      fallbackSchoolId: this.data.schoolId || '',
+      onAsync: (labels, postId) => {
+        const liveId = String((this.data.ss_xx && this.data.ss_xx._id) || this.data.id || '');
+        if (liveId && liveId !== postId) return;
+        const liveKey = (this.data.authorCcWatermarks || []).join('|');
+        if (labels.join('|') !== liveKey) {
+          this.setData({ authorCcWatermarks: labels });
+        }
+      }
+    });
+    if (!res.pending && Array.isArray(res.syncLabels) && res.syncLabels.join('|') !== currentKey) {
+      this.setData({ authorCcWatermarks: res.syncLabels });
+    }
+    return Array.isArray(res.syncLabels) ? res.syncLabels : [];
+  },
   ...imageMethods,
   ...interactionMethods,
   /**
@@ -75,6 +102,7 @@ Page({
     ss_xx: {},
     authorSchoolVisible: false,
     authorSchoolLabel: '',
+    authorCcWatermarks: [],
     isover: false,
     wbnr: "",
     _id: "9999999",

@@ -200,6 +200,9 @@ module.exports = {
 
       // 执行阶段一 setData：主帖正文与关键属性立即生效
       this.setData(updates, () => {
+        if (typeof this.updateAuthorCcWatermark === 'function') {
+          this.updateAuthorCcWatermark(ss_xx);
+        }
         const t_post_update_ms = Date.now() - t_post_start;
         if (typeof this.loadHostMenuAccess === 'function') {
           this.loadHostMenuAccess();

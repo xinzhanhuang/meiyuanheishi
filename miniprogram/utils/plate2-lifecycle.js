@@ -343,9 +343,20 @@ module.exports = {
     initialSetData.loadingHidden = true;
     initialSetData.authorSchoolVisible = authorSchoolVisible;
     initialSetData.authorSchoolLabel = authorSchoolLabel;
+
+    // 同步命中本地 30 天词库缓存时，与首屏预览合并为单次 setData，避免首屏二次渲染抖动
+    if (typeof this.resolveAuthorCcWatermarkSync === 'function') {
+      const syncLabels = this.resolveAuthorCcWatermarkSync(previewPost, target.schoolId);
+      if (Array.isArray(syncLabels)) {
+        initialSetData.authorCcWatermarks = syncLabels;
+      }
+    }
   }
 
   this.setData(initialSetData);
+  if (previewPost && !initialSetData.authorCcWatermarks && typeof this.updateAuthorCcWatermark === 'function') {
+    this.updateAuthorCcWatermark(previewPost);
+  }
 
   // 分享入口可先看公开内容；学校上下文必须在请求前写入页面。
   if (options.fenxiang === 'true' || options.fenxiang === 'ture') {

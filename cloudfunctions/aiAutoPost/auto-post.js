@@ -189,6 +189,9 @@ function configuredRoles(config, targetSchoolId = SCHOOL_ID, globalRolesMap = nu
       postWeight: Number.isFinite(value.postWeight) && value.postWeight > 0 && value.postWeight <= 10 ? value.postWeight : 1,
       commentWeight: Number.isFinite(value.commentWeight) && value.commentWeight > 0 && value.commentWeight <= 10 ? value.commentWeight : 1,
       enabled: value.enabled !== false && isSchoolMatched,
+      consciousnessCodes: Array.isArray(value.consciousnessCodes)
+        ? value.consciousnessCodes.filter(c => typeof c === 'string' && c.trim()).map(c => c.trim()).slice(0, 30)
+        : (Array.isArray(role.consciousnessCodes) ? role.consciousnessCodes.slice(0, 30) : []),
       examples: Array.isArray(value.examples) && value.examples.length >= 1 && value.examples.length <= 3 &&
         value.examples.every(item => typeof item === 'string' && item.trim() && item.length <= 120)
         ? value.examples.map(item => item.trim()) : role.examples || []
@@ -1316,6 +1319,9 @@ async function run({ db, school, mode, requestId, roleId, boardId, targetBoardId
           lzid: authorId, identityId: authorId, isMask: false, commentStorageVersion: 2,
           username: role.name, userphoto: role.avatar || '/images/message/touxiang1.png',
           gender: formatDisplayGender(role.gender),
+          ...(Array.isArray(role.consciousnessCodes) && role.consciousnessCodes.length > 0
+            ? { authorConsciousnessCodes: role.consciousnessCodes.filter(c => typeof c === 'string' && c.trim()).slice(0, 30) }
+            : {}),
           nr: text, tp: [], choosetitle: board.name, orderdetail: { openlocationtitle: '', takeorder: false },
           huifunr: [], huifunb: 0, dianzannb: 0, jubao: [[], 0], look: 0 }
       } })

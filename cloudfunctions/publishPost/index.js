@@ -147,6 +147,7 @@ exports.main = async (event = {}) => {
   const authorSchoolId = getActorSchoolId(actor)
   const cleanSsXx = Object.assign({}, event.ss_xx)
   delete cleanSsXx.commentStorageVersion
+  delete cleanSsXx.authorConsciousnessCodes
   const ss_xx = Object.assign({}, cleanSsXx, {
     firsttime: now,
     lzid: businessAuthorId,
@@ -211,6 +212,19 @@ exports.main = async (event = {}) => {
   } else {
     ss_xx.isMask = false
     ss_xx.identityId = businessAuthorId
+  }
+
+  // 非派单、非马甲、非匿名且用户开启了“在主页展示个人信息”时，快照写入作者当前意识代码（0 额外查库，已发旧帖不受后续开关变更影响）
+  const allowPublicPersonalInfo = actor.showPersonalInfo !== false && profile.showPersonalInfo !== false
+  const rawAuthorCodes = Array.isArray(actor.consciousnessCodes)
+    ? actor.consciousnessCodes
+    : (Array.isArray(profile.consciousnessCodes) ? profile.consciousnessCodes : [])
+  const cleanAuthorCodes = rawAuthorCodes
+    .filter(id => typeof id === 'string' && id.trim())
+    .map(id => id.trim())
+    .slice(0, 30)
+  if (allowPublicPersonalInfo && postType !== 'order' && !matchedMask && !ss_xx.niming1 && cleanAuthorCodes.length > 0) {
+    ss_xx.authorConsciousnessCodes = cleanAuthorCodes
   }
 
   const commonFields = {

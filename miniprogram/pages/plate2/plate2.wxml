@@ -52,8 +52,15 @@
     <view class="A">
       <!-- 下面为说说主体 -->
       <view class="B">
-        <!-- 非派单帖子活动结束背景水印 -->
+        <!-- 非派单帖子活动结束背景水印（优先于意识代码水印） -->
         <view wx:if="{{ss_xx.ss_xx.isover && !ss_xx.ss_xx.orderdetail.openlocationtitle}}" class="activity-over-watermark">活动结束</view>
+        <!-- 非派单、非结束、非马甲/匿名普通帖子的作者意识代码背景大字水印（独立样式，最多 2 个标签，各带前置圆点） -->
+        <view wx:if="{{!ss_xx.ss_xx.isover && authorCcWatermarks.length > 0 && !ss_xx.ss_xx.orderdetail.openlocationtitle && !ss_xx.ss_xx.niming1 && !ss_xx.isMask && !ss_xx.ss_xx.isMask}}" class="author-cc-watermark">
+          <view class="author-cc-watermark-item" wx:for="{{authorCcWatermarks}}" wx:key="*this" wx:for-item="ccLabel">
+            <view class="author-cc-watermark-dot"></view>
+            <text class="author-cc-watermark-text">{{ccLabel}}</text>
+          </view>
+        </view>
 
         <!-- B1为头像 -->
         <view class="B1" bindtap="checkuser" data-isai="{{ss_xx.isAiPost}}" data-id="{{(ss_xx.isMask || ss_xx.ss_xx.isMask) ? (ss_xx.identityId || ss_xx.ss_xx.identityId || ss_xx.maskId || ss_xx.ss_xx.maskId) : (ss_xx.userId || ss_xx.authorId || ss_xx.ss_xx.userId || ss_xx.ss_xx.lzid || ss_xx._openid)}}" data-maskid="{{ss_xx.identityId || ss_xx.ss_xx.identityId || ss_xx.maskId || ss_xx.ss_xx.maskId}}" data-niming="{{ss_xx.ss_xx.niming1}}" data-ismask="{{ss_xx.isMask || ss_xx.ss_xx.isMask}}" data-name="{{ss_xx.ss_xx.username}}" data-photo="{{ss_xx.ss_xx.userphoto}}">

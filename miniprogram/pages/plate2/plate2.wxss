@@ -141,6 +141,52 @@ page {
   z-index: 0;
 }
 
+/* 独立样式：帖子详情页右上角作者意识代码背景水印（与 .activity-over-watermark 完全隔离，可自由微调位置与字号） */
+.author-cc-watermark {
+  position: absolute;
+  top: -15rpx;                   /* 上下位置：数值越大越靠下（默认与头像区齐平，避免被顶部热帖条/上边缘裁切） */
+  left: 300rpx;                 /* 左侧固定起点：数值越大越靠右，超出卡片右边界自动裁切 */
+  width: max-content;           /* 不受右边界宽度挤压，超出部分由外层 .B 自然裁切 */
+  display: flex;
+  flex-direction: row;
+  flex-wrap: nowrap;
+  align-items: center;
+  font-size: 60rpx;             /* 文字大小 */
+  font-weight: 700;
+  color: rgba(0, 0, 0, 0.055);  /* 文字浅灰透明度 */
+  line-height: 1;
+  letter-spacing: 4rpx;         /* 字间距 */
+  white-space: nowrap;
+  pointer-events: none;
+  user-select: none;
+  z-index: 0;
+}
+
+.author-cc-watermark-item {
+  display: flex;
+  flex-direction: row;
+  flex-wrap: nowrap;
+  align-items: center;
+  margin-right: 28rpx;          /* 两个标签之间的间距 */
+  white-space: nowrap;
+  flex-shrink: 0;
+}
+
+.author-cc-watermark-dot {
+  width: 28rpx;                 /* 圆点直径 */
+  height: 28rpx;
+  border-radius: 50%;
+  background-color: rgba(0, 0, 0, 0.065); /* 圆点浅灰透明度（显式色值，兼容小程序） */
+  margin-right: 16rpx;          /* 圆点与文字间距 */
+  flex-shrink: 0;
+}
+
+.author-cc-watermark-text {
+  line-height: 1;
+  white-space: nowrap;
+  flex-shrink: 0;
+}
+
 .B1 {
   position: relative;
   z-index: 1;

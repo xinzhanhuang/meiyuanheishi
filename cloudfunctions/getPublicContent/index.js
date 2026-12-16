@@ -255,6 +255,18 @@ function formatV2CommentPreview(commentList) {
     })
 }
 
+function pickPublicAuthorConsciousnessCodes(detail, isMask) {
+  const safeDetail = detail && typeof detail === 'object' ? detail : {}
+  const isOrder = Boolean(safeDetail.orderdetail && safeDetail.orderdetail.openlocationtitle)
+  if (isMask || safeDetail.niming1 || isOrder || !Array.isArray(safeDetail.authorConsciousnessCodes)) {
+    return null
+  }
+  const clean = safeDetail.authorConsciousnessCodes
+    .filter(id => typeof id === 'string' && id.trim())
+    .slice(0, 30)
+  return clean.length > 0 ? clean : null
+}
+
 function publicPost(row, actorId, scope, postCommentsMap, voteResultMap, relations) {
   const detail = row.ss_xx || {}
   const isMask = row.isMask === true || detail.isMask === true
@@ -285,6 +297,10 @@ function publicPost(row, actorId, scope, postCommentsMap, voteResultMap, relatio
     result.ss_xx.lzid = publicUserId
     result.ss_xx.isMask = isMask
     result.ss_xx.identityId = isMask ? maskId : ''
+    const publicAuthorCodes = pickPublicAuthorConsciousnessCodes(detail, isMask)
+    if (publicAuthorCodes) {
+      result.ss_xx.authorConsciousnessCodes = publicAuthorCodes
+    }
 
     // 首页评论预览唯一数据源为 Comments V2 (post_comments)，仅展示 status=normal、level=1 的一级评论，每帖最多 3 条
     // 彻底取消对旧版 detail.huifunr 的 fallback 逻辑，旧版评论不再重新出现
@@ -424,6 +440,10 @@ function detailPost(row, actorId, edit, relations) {
     if (!result.ss_xx.locationName) result.ss_xx.locationName = row.location.name
   }
   result.ss_xx.lzid = publicAuthorId
+  const detailAuthorCodes = pickPublicAuthorConsciousnessCodes(detail, isMask)
+  if (detailAuthorCodes) {
+    result.ss_xx.authorConsciousnessCodes = detailAuthorCodes
+  }
   // 黑市 2.0 评论统一由 getComments (post_comments) 独立加载，详情接口不再返回旧版内嵌评论
   result.ss_xx.huifunr = []
   result.ss_xx.jubao = [[], Number(Array.isArray(detail.jubao) && detail.jubao[1]) || 0]
@@ -588,7 +608,8 @@ async function newPostCount(event) {
 async function list(event, openid) {
   if (!SCOPES.has(event.scope) || !validSchoolId(event.schoolId)) return fail('INVALID_ARGUMENT')
   if (event.scope === 'homePin') {
-    if (event.sort !== 'time' || (event.limit !== undefined && event.limit !== 1) ||
+    const requestedLimit = event.limit === undefined ? 3 : event.limit
+    if (event.sort !== 'time' || !finiteInteger(requestedLimit, 1, 3) ||
         (event.skip !== undefined && event.skip !== 0)) return fail('INVALID_ARGUMENT')
     if (!await schoolAvailable(event.schoolId)) return fail('INVALID_SCHOOL')
     const usePinCache = isCloudRuntime()
@@ -611,53 +632,48 @@ async function list(event, openid) {
     }
     if (pin && (pin.recordType !== 'home_pin_school_seat' || pin.schoolId !== event.schoolId))
       return fail('PIN_SEAT_CONFLICT')
-    if (!pin || !pin.postId || !Number.isFinite(pin.expiresAt) || pin.expiresAt <= Date.now())
-      return { success: true, list: [], hasMore: false }
-    const postResult = await db.collection('ss').doc(pin.postId).get().catch(() => ({ data: null }))
-    const post = postResult && postResult.data
-    const detail = post && post.ss_xx || {}
-    if (!post || (post.schoolId || detail.schoolId) !== event.schoolId ||
-        post.postType === 'order' || detail.sstype === true ||
-        detail.orderdetail && detail.orderdetail.openlocationtitle || isPostUnavailable(post))
-      return { success: true, list: [], hasMore: false }
+    const now = Date.now()
+    const rawEntries = !pin ? [] : (
+      Array.isArray(pin.pins)
+        ? pin.pins
+        : (pin.postId && Number.isFinite(pin.expiresAt) && pin.expiresAt > now
+          ? [{ postId: pin.postId, startedAt: Number(pin.startedAt) || 0, expiresAt: pin.expiresAt }]
+          : [])
+    )
+    const seenIds = new Set()
+    const activeEntries = []
+    for (const item of rawEntries) {
+      if (!item || typeof item.postId !== 'string' || !item.postId) continue
+      if (!Number.isFinite(item.expiresAt) || item.expiresAt <= now) continue
+      if (seenIds.has(item.postId)) continue
+      seenIds.add(item.postId)
+      activeEntries.push(item)
+    }
+    activeEntries.sort((a, b) => (Number(b.startedAt) || 0) - (Number(a.startedAt) || 0))
+    const targetEntries = activeEntries.slice(0, requestedLimit)
+    if (!targetEntries.length) return { success: true, list: [], hasMore: false }
+
     const identity = await actorIdentity(openid)
     const pinActorId = identity && identity.userId || ''
-    let commentsMap = null
-    try {
-      let query = db.collection('post_comments').where({ postId: post._id, level: 1, status: 'normal' })
-      if (typeof query.orderBy === 'function') {
-        query = query.orderBy('likeCount', 'desc').orderBy('createdAt', 'desc')
+    const postResults = await Promise.all(
+      targetEntries.map(entry => db.collection('ss').doc(entry.postId).get().catch(() => ({ data: null })))
+    )
+    const cards = []
+    for (let i = 0; i < targetEntries.length; i++) {
+      const entry = targetEntries[i]
+      const post = postResults[i] && postResults[i].data
+      const detail = post && post.ss_xx || {}
+      if (!post || (post.schoolId || detail.schoolId) !== event.schoolId ||
+          post.postType === 'order' || detail.sstype === true ||
+          detail.orderdetail && detail.orderdetail.openlocationtitle || isPostUnavailable(post)) {
+        continue
       }
-      const commentsResult = await query.limit(3).get()
-      commentsMap = new Map([[post._id, commentsResult && commentsResult.data || []]])
-    } catch (error) {
-      // 评论预览失败时继续展示帖子，和普通信息流保持相同的降级方式。
-      console.warn('置顶帖评论预览加载失败:', error && error.message || error)
+      const card = publicPost(post, pinActorId, 'home', null, null, null)
+      card.homePinnedUntil = entry.expiresAt
+      card.homePinStartedAt = Number(entry.startedAt) || 0
+      cards.push(card)
     }
-    let pinVoteResultMap = null
-    if (pinActorId && post.vote && Array.isArray(post.vote.options) && post.vote.options.length > 0) {
-      try {
-        const vrRes = await db.collection('VoteRecord').where({ voteItemId: post._id, voterId: pinActorId }).get().catch(() => ({ data: [] }))
-        const vr = vrRes && Array.isArray(vrRes.data) && vrRes.data[0]
-        if (vr) {
-          pinVoteResultMap = new Map([[post._id, Array.isArray(vr.voteValue) ? vr.voteValue : (Number.isInteger(vr.colorIndex) ? [vr.colorIndex] : [])]])
-        }
-      } catch (_) {}
-    }
-    let pinRelations = null
-    if (pinActorId) {
-      const [pinLiked, pinBookmarked] = await Promise.all([
-        hasRelation(db, LIKE_COLLECTION, pinActorId, post._id),
-        hasRelation(db, BOOKMARK_COLLECTION, pinActorId, post._id)
-      ])
-      pinRelations = {
-        likes: pinLiked ? { [post._id]: true } : {},
-        bookmarks: pinBookmarked ? { [post._id]: true } : {}
-      }
-    }
-    const card = publicPost(post, pinActorId, 'home', commentsMap, pinVoteResultMap, pinRelations)
-    card.homePinnedUntil = pin.expiresAt
-    return { success: true, list: [card], hasMore: false }
+    return { success: true, list: cards, hasMore: false }
   }
   if (!await schoolAvailable(event.schoolId)) return fail('INVALID_SCHOOL')
   const limit = event.limit === undefined ? 20 : event.limit

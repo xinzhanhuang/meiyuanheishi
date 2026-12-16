@@ -1,11 +1,15 @@
 <wxs module="tools" src="/utils/filter.wxs" />
 
-<view class="B {{isPinned ? 'post-card-pinned' : ''}}" wx:if="{{item && item.ss_xx && item._id}}" bindtap="onItemTap">
-  <!-- 朵朵 1:1 首页置顶角标 (挂在卡片右上角) -->
-  <text wx:if="{{isPinned}}" class="post-pin-badge">置顶</text>
-
-  <!-- 非派单帖子活动结束背景水印 -->
+<view class="B" wx:if="{{item && item.ss_xx && item._id}}" bindtap="onItemTap">
+  <!-- 非派单帖子活动结束背景水印（优先于意识代码水印） -->
   <view wx:if="{{item.ss_xx.isover && !item.ss_xx.orderdetail.openlocationtitle}}" class="activity-over-watermark">活动结束</view>
+  <!-- 非派单、非结束、非马甲/匿名普通帖子的作者意识代码背景大字水印（独立样式，最多展示 2 个标签，各带前置圆点） -->
+  <view wx:if="{{!item.ss_xx.isover && authorCcWatermarks.length > 0 && !item.ss_xx.orderdetail.openlocationtitle && !item.ss_xx.niming1 && !item.isMask && !item.ss_xx.isMask}}" class="author-cc-watermark">
+    <view class="author-cc-watermark-item" wx:for="{{authorCcWatermarks}}" wx:key="*this" wx:for-item="ccLabel">
+      <view class="author-cc-watermark-dot"></view>
+      <text class="author-cc-watermark-text">{{ccLabel}}</text>
+    </view>
+  </view>
 
   <!-- B1为头像 -->
   <view class="B1" catchtap="onAvatarTap" catchlongpress="onAvatarLongPress">
@@ -157,7 +161,7 @@
 
 
     <!-- 评论区 (置顶帖子不展示评论区预览) -->
-    <view class="zhankai" wx:if="{{!hideComments && !isPinned && item.ss_xx.huifunr.length>0}}">
+    <view class="zhankai" wx:if="{{!hideComments && item.ss_xx.huifunr.length>0}}">
       <view class="comment-container">
         <view wx:for="{{item.ss_xx.huifunr}}" wx:for-index="index1" wx:key="index1" wx:for-item="item1" class="comment-item" wx:if="{{index1<=2}}">
           <!-- 评论者头像 -->

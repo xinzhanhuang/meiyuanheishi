@@ -1,4 +1,5 @@
 var utils = require('../../utils/util')
+var consciousnessCodeService = require('../../services/consciousness-code-service')
 
 Component({
     options: {
@@ -31,10 +32,6 @@ Component({
             type: String,
             value: 'favorite'
         },
-        isPinned: {
-            type: Boolean,
-            value: false
-        },
         highlightKeyword: {
             type: String,
             value: ''
@@ -53,12 +50,14 @@ Component({
         likeAnim: false,
         isExpanded: false,
         isLongText: false,
-        contentSegments: []
+        contentSegments: [],
+        authorCcWatermarks: []
     },
 
     observers: {
         item: function (item) {
             this.updateAuthorSchool(item)
+            this.updateAuthorCcWatermark(item)
             this.checkLongText(item)
             var nr = (item && item.ss_xx && item.ss_xx.nr) || (item && item.content) || ''
             this.updateContentSegments(nr, this.data.highlightKeyword)
@@ -113,6 +112,23 @@ Component({
             this.setData({
                 isExpanded: !this.data.isExpanded
             })
+        },
+        updateAuthorCcWatermark: function (item) {
+            var self = this
+            var currentKey = (this.data.authorCcWatermarks || []).join('|')
+            var res = consciousnessCodeService.resolvePostWatermarkLabels(item, {
+                maxCount: 2,
+                onAsync: function (labels, postId) {
+                    if (!self.data.item || String(self.data.item._id || '') !== postId) return
+                    var liveKey = (self.data.authorCcWatermarks || []).join('|')
+                    if (labels.join('|') !== liveKey) {
+                        self.setData({ authorCcWatermarks: labels })
+                    }
+                }
+            })
+            if (!res.pending && Array.isArray(res.syncLabels) && res.syncLabels.join('|') !== currentKey) {
+                this.setData({ authorCcWatermarks: res.syncLabels })
+            }
         },
         updateAuthorSchool: function (item) {
             var app = typeof getApp === 'function' ? getApp() : null
