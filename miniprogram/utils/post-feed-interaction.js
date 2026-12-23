@@ -84,7 +84,9 @@ function resolveHostMenuState(ctx, item, schoolId, pinPost) {
   }
 
   const hostCanPin = !isHidden && !(item.ss_xx && item.ss_xx.sstype === true) && (isHqAdmin || isBigHost || isSmallHost)
-  const isCurrentPinned = Boolean(pinPost && pinPost._id && pinPost._id === item._id)
+  const isCurrentPinned = Array.isArray(pinPost)
+    ? pinPost.some(p => p && p._id && p._id === item._id)
+    : Boolean(pinPost && pinPost._id && pinPost._id === item._id)
   const hostPinMenuMode = hostCanPin ? (isCurrentPinned ? 'cancel' : 'pin') : 'unknown'
 
   const isMaskPost = typeof adminService.isMaskPostRecord === 'function'
@@ -492,10 +494,12 @@ function createFeedInteraction(options = {}) {
       this._lastSharePost = item
       this._lastSharePostId = postId
 
-      const homePinPost = this.data && this.data.homePinPost
+      const homePinSource = (this.data && Array.isArray(this.data.homePinPosts) && this.data.homePinPosts.length > 0)
+        ? this.data.homePinPosts
+        : (this.data && this.data.homePinPost)
       const syncCtx = typeof adminService.getContextSync === 'function' ? adminService.getContextSync() : null
       const initialHostState = syncCtx !== null
-        ? resolveHostMenuState(syncCtx, item, schoolId, homePinPost)
+        ? resolveHostMenuState(syncCtx, item, schoolId, homePinSource)
         : {
             moreIsAdmin: false,
             hostMenuAction: '',
@@ -525,7 +529,7 @@ function createFeedInteraction(options = {}) {
       if (typeof adminService.getContextCached === 'function') {
         adminService.getContextCached().then(ctx => {
           if (!this.data.showMoreModal || !this.data.moreActivePost || this.data.moreActivePost._id !== postId) return
-          const updated = resolveHostMenuState(ctx, item, schoolId, homePinPost)
+          const updated = resolveHostMenuState(ctx, item, schoolId, homePinSource)
           this.setData({
             moreIsAdmin: updated.moreIsAdmin,
             hostMenuAction: updated.hostMenuAction,
@@ -989,9 +993,17 @@ function createFeedInteraction(options = {}) {
             try {
               await adminService.cancelHostPin(ssid, schoolId)
               wx.showToast({ title: '已取消置顶', icon: 'success' })
-              if (this.data.homePinPost && this.data.homePinPost._id === ssid) {
-                this.setData({ homePinPost: null })
+              const curPins = Array.isArray(this.data.homePinPosts) ? this.data.homePinPosts : []
+              const nextPins = curPins.filter(p => p && p._id !== ssid)
+              const pinPatch = {}
+              if (nextPins.length !== curPins.length) {
+                pinPatch.homePinPosts = nextPins
+                pinPatch.homePinPost = nextPins[0] || null
+              } else if (this.data.homePinPost && this.data.homePinPost._id === ssid) {
+                pinPatch.homePinPost = null
               }
+              if (Object.keys(pinPatch).length > 0) this.setData(pinPatch)
+              if (typeof this.loadHomePin === 'function') this.loadHomePin({ force: true })
               postService.notifyPostState(ssid, { isPinned: false })
             } catch (err) {
               wx.showToast({ title: (err && err.message) || '取消置顶失败', icon: 'none' })

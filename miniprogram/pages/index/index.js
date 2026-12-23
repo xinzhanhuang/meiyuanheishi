@@ -52,6 +52,7 @@ Page({
     searchMarginTop: 0, // 搜索框上边距
     searchWidth: 0, // 搜索框宽度
     searchHeight: 0,// 搜索框高度
+    homePinPosts: [],
     istrue: false,
     choosetitle: [], // 初始化热门分类数据
     bannerList2: false,
@@ -639,32 +640,86 @@ Page({
     this.jiazai(shuaxin)
   },
 
+  formatHomePinList(rawList) {
+    const now = Date.now()
+    const list = Array.isArray(rawList) ? rawList : (rawList ? [rawList] : [])
+    const normalized = []
+    for (const post of list) {
+      if (!post || !post._id || !post.ss_xx || typeof post.ss_xx !== 'object') continue
+      if (Number(post.homePinnedUntil) > 0 && Number(post.homePinnedUntil) <= now) continue
+      const item = Object.assign({}, post)
+      item.isFavorite = item.isFavorite !== undefined ? !!item.isFavorite : false
+      const isMazhu = item.bookmarked !== undefined ? !!item.bookmarked : !!item.isMazhu
+      item.bookmarked = isMazhu
+      item.isMazhu = isMazhu
+      item.ss_xx = Object.assign({}, item.ss_xx)
+      item.ss_xx.tp = Array.isArray(item.ss_xx.tp) ? item.ss_xx.tp : []
+      item.ss_xx.huifunr = Array.isArray(item.ss_xx.huifunr) ? item.ss_xx.huifunr : []
+      item.ss_xx.tp2 = Array.isArray(item.ss_xx.tp2)
+        ? item.ss_xx.tp2
+        : item.ss_xx.tp.map(() => ({ loaded: false }))
+      const rawText = String(item.ss_xx.nr || item.nr || item.title || '').replace(/\s+/g, ' ').trim()
+      const hasLottery = Boolean(item.lottery && item.lottery.enabled)
+      const fallbackText = item.ss_xx.tp.length > 0 ? '[图片] 校园动态' : '置顶动态'
+      item.pinTitle = (hasLottery ? '[抽奖] ' : '') + (rawText || fallbackText)
+      normalized.push(item)
+      if (normalized.length >= 3) break
+    }
+    return normalized
+  },
+
+  scheduleHomePinExpiry(list) {
+    clearTimeout(this._homePinTimer)
+    if (!Array.isArray(list) || !list.length) return
+    const now = Date.now()
+    const nextExpiry = list.reduce((minVal, p) => {
+      const exp = Number(p && p.homePinnedUntil) || 0
+      if (exp <= now) return minVal
+      return minVal === 0 ? exp : Math.min(minVal, exp)
+    }, 0)
+    if (nextExpiry > now) {
+      const delay = Math.min(nextExpiry - now + 200, 2147483647)
+      this._homePinTimer = setTimeout(() => {
+        const alive = this.formatHomePinList(this.data.homePinPosts || [])
+        this.setData({ homePinPosts: alive, homePinPost: alive[0] || null })
+        this.scheduleHomePinExpiry(alive)
+      }, delay)
+    }
+  },
+
+  onPinBarTap(e) {
+    const index = Number(e && e.currentTarget && e.currentTarget.dataset && e.currentTarget.dataset.index)
+    const list = Array.isArray(this.data.homePinPosts) ? this.data.homePinPosts : []
+    const item = Number.isInteger(index) && index >= 0 ? list[index] : null
+    if (!item || !item._id) return
+    if (typeof this.onPostTap === 'function') {
+      this.onPostTap({ detail: { item, index: -1 } })
+    }
+  },
+
   loadHomePin(options = {}) {
     const force = Boolean(options && options.force)
     const schoolId = app.getCurrentSchoolId ? app.getCurrentSchoolId() : app.currentSchool && app.currentSchool.id
-    if (!schoolId) { this.setData({ homePinPost: null }); return Promise.resolve(null) }
+    if (!schoolId) { this.setData({ homePinPost: null, homePinPosts: [] }); return Promise.resolve([]) }
     const HOME_PIN_STORAGE_TTL_MS = 10 * 60 * 1000
-    const pinCacheKey = `home_pin_cache_v1_${schoolId}`
+    const pinCacheKey = `home_pin_cache_v2_${schoolId}`
     // 同校 10 分钟内优先复用内存或本地缓存，下拉刷新或管理员置顶/取消置顶时传 { force: true } 强制更新
     if (!force && this._homePinInFlight && this._homePinSchoolId === schoolId) return this._homePinInFlight
     if (!force && this._homePinFetchedAt && this._homePinSchoolId === schoolId && Date.now() - this._homePinFetchedAt < HOME_PIN_STORAGE_TTL_MS) {
-      return Promise.resolve(this.data.homePinPost || null)
+      return Promise.resolve(this.data.homePinPosts || [])
     }
     if (!force && typeof wx !== 'undefined' && typeof wx.getStorageSync === 'function') {
       try {
         const cachedPin = wx.getStorageSync(pinCacheKey)
         if (cachedPin && cachedPin.savedAt && Date.now() - cachedPin.savedAt < HOME_PIN_STORAGE_TTL_MS) {
-          const post = cachedPin.post || null
-          const expired = post && Number(post.homePinnedUntil) > 0 && Number(post.homePinnedUntil) <= Date.now()
-          if (!expired) {
+          const cachedList = this.formatHomePinList(cachedPin.posts || (cachedPin.post ? [cachedPin.post] : []))
+          const rawCount = Array.isArray(cachedPin.posts) ? cachedPin.posts.length : (cachedPin.post ? 1 : 0)
+          if (cachedList.length === rawCount) {
             this._homePinSchoolId = schoolId
             this._homePinFetchedAt = cachedPin.savedAt
-            this.setData({ homePinPost: post })
-            if (post && Number(post.homePinnedUntil) > Date.now()) {
-              clearTimeout(this._homePinTimer)
-              this._homePinTimer = setTimeout(() => this.setData({ homePinPost: null }), post.homePinnedUntil - Date.now())
-            }
-            return Promise.resolve(post)
+            this.setData({ homePinPosts: cachedList, homePinPost: cachedList[0] || null })
+            this.scheduleHomePinExpiry(cachedList)
+            return Promise.resolve(cachedList)
           }
         }
       } catch (_) {}
@@ -672,43 +727,30 @@ Page({
     if (this._homePinSchoolId !== schoolId) {
       clearTimeout(this._homePinTimer)
       this._homePinSchoolId = schoolId
-      this.setData({ homePinPost: null })
+      this.setData({ homePinPost: null, homePinPosts: [] })
     }
-    const request = homeService.getHomePinPost().then(post => {
+    const fetchPins = typeof homeService.getHomePinPosts === 'function'
+      ? homeService.getHomePinPosts(3)
+      : homeService.getHomePinPost().then(p => (p ? [p] : []))
+    const request = fetchPins.then(rows => {
       const currentSchoolId = app.getCurrentSchoolId ? app.getCurrentSchoolId() : app.currentSchool && app.currentSchool.id
-      if (currentSchoolId !== schoolId) return null
-      if (post) {
-        if (!post.ss_xx || typeof post.ss_xx !== 'object') {
-          this.setData({ homePinPost: null })
-          return null
-        }
-        post.isFavorite = post.isFavorite !== undefined ? !!post.isFavorite : false
-        const isMazhu = post.bookmarked !== undefined ? !!post.bookmarked : !!post.isMazhu
-        post.bookmarked = isMazhu
-        post.isMazhu = isMazhu
-        post.ss_xx.tp = Array.isArray(post.ss_xx.tp) ? post.ss_xx.tp : []
-        post.ss_xx.huifunr = Array.isArray(post.ss_xx.huifunr) ? post.ss_xx.huifunr : []
-        post.ss_xx.tp2 = Array.isArray(post.ss_xx.tp2)
-          ? post.ss_xx.tp2
-          : post.ss_xx.tp.map(() => ({ loaded: false }))
-      }
-      this.setData({ homePinPost: post })
-      if (post && Number(post.homePinnedUntil) > Date.now()) {
-        this._homePinTimer = setTimeout(() => this.setData({ homePinPost: null }), post.homePinnedUntil - Date.now())
-      }
+      if (currentSchoolId !== schoolId) return []
+      const list = this.formatHomePinList(rows)
+      this.setData({ homePinPosts: list, homePinPost: list[0] || null })
+      this.scheduleHomePinExpiry(list)
       const savedAt = Date.now()
       this._homePinFetchedAt = savedAt
       if (typeof wx !== 'undefined' && typeof wx.setStorageSync === 'function') {
         try {
-          wx.setStorageSync(pinCacheKey, { savedAt, post: post || null })
+          wx.setStorageSync(pinCacheKey, { savedAt, posts: list })
         } catch (_) {}
       }
-      return post
+      return list
     }).catch(error => {
       console.warn('首页置顶帖加载失败', error)
       const currentSchoolId = app.getCurrentSchoolId ? app.getCurrentSchoolId() : app.currentSchool && app.currentSchool.id
-      if (currentSchoolId === schoolId) this.setData({ homePinPost: null })
-      return null
+      if (currentSchoolId === schoolId) this.setData({ homePinPost: null, homePinPosts: [] })
+      return []
     }).finally(() => { this._homePinInFlight = null })
     this._homePinInFlight = request
     return request
@@ -794,21 +836,6 @@ Page({
       }
     }
 
-    if (this.data.homePinPost && this.data.homePinPost._id) {
-      const pinState = postService.getPostState(this.data.homePinPost._id)
-      if (pinState) {
-        const patch = {}
-        if (pinState.bookmarked !== undefined && (this.data.homePinPost.bookmarked !== pinState.bookmarked || this.data.homePinPost.isMazhu !== pinState.bookmarked)) {
-          patch['homePinPost.bookmarked'] = pinState.bookmarked
-          patch['homePinPost.isMazhu'] = pinState.bookmarked
-        }
-        if (pinState.love !== undefined && this.data.homePinPost.love !== pinState.love) {
-          patch['homePinPost.love'] = pinState.love
-        }
-        if (Object.keys(patch).length > 0) this.setData(patch)
-      }
-    }
-
     // 消息与红点由 app 的用户实时监听统一同步，避免每次显示首页再读取同一用户文档。
   },
 
@@ -858,6 +885,24 @@ Page({
       currentSchoolName: displayName || (resolved && resolved.name !== resolved.id ? resolved.name : '') || '',
       currentSchoolFullName: fullName || (resolved && resolved.name !== resolved.id ? resolved.name : '') || '',
       schoolHomeBanners
+    })
+  },
+
+  onTapPrintReceiptEntry() {
+    wx.navigateTo({
+      url: '/package-print/pages/receipt-print/receipt-print'
+    })
+  },
+
+  onTapExhibitionCallEntry() {
+    const schoolId = (app.getCurrentSchoolId && app.getCurrentSchoolId()) || (app.currentSchool && app.currentSchool.id) || 'artfzu'
+    wx.navigateTo({
+      url: utils.getPostTargetUrl({
+        postId: 'd16fd6bf6b2a545600f14e534f7fa3a2',
+        postType: 'ss',
+        source: 'index',
+        schoolId
+      })
     })
   },
 
@@ -1203,7 +1248,7 @@ Page({
         url: '/pages/bannerDetail/bannerDetail?title=' + title + "&type=" + type
       })
     } else {
-      const row = (this.data.ss_xx || []).concat(this.data.ss_xx1 || [], this.data.homePinPost || []).find(item => item._id === id)
+      const row = (this.data.ss_xx || []).concat(this.data.ss_xx1 || [], this.data.homePinPosts || []).find(item => item._id === id)
       const schoolId = e.currentTarget.dataset.schoolId || utils.getPostSchoolId(row)
       if (!schoolId) { wx.showToast({ title: '内容学校无法确定', icon: 'none' }); return }
 
@@ -1529,13 +1574,6 @@ Page({
     // index.js expects: e.currentTarget.dataset.index0, .index1
     // Note: post-item emits index0 as the item index, and index1 as the image index
     const { index0, index1 } = e.detail;
-    if (Number(index0) === -1) {
-      const images = this.data.homePinPost && this.data.homePinPost.ss_xx && this.data.homePinPost.ss_xx.tp2
-      if (Array.isArray(images) && images[index1]) {
-        this.setData({ [`homePinPost.ss_xx.tp2[${index1}].loaded`]: true })
-      }
-      return
-    }
     const dataset = { index0, index1 };
     this.imageOnLoad2({
       currentTarget: { dataset }

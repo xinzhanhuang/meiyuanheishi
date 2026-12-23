@@ -359,6 +359,17 @@
     bind:submitreport="submitReport"
   />
 
+  <!-- 一体化自由裁量治理抽屉 (内容与作者违规处置) -->
+  <post-moderation-modal
+    show="{{showPostModerationModal}}"
+    post="{{moderationActivePost || moreActivePost}}"
+    schoolId="{{(moderationActivePost && (moderationActivePost.schoolId || (moderationActivePost.ss_xx && moderationActivePost.ss_xx.schoolId))) || profile.schoolId || profile.homeSchoolId || ''}}"
+    canRestrict="{{canRestrictAuthor}}"
+    canFreeze="{{canFreezeAuthor}}"
+    bind:close="closePostModerationModal"
+    bind:success="onPostModerationSuccess"
+  />
+
   <!-- 管理员处置用户抽屉 -->
   <user-restriction-modal
     show="{{showUserRestrictionModal}}"

@@ -1,0 +1,357 @@
+page {
+  height: 100vh;
+  overflow: hidden;
+  background-color: var(--ui-bg-page-soft);
+  color: var(--ui-text-main);
+}
+
+.print-page {
+  height: 100vh;
+  overflow: hidden;
+  display: flex;
+  flex-direction: column;
+  box-sizing: border-box;
+}
+
+.offscreen-canvas {
+  position: fixed;
+  left: -9999px;
+  top: -9999px;
+  width: 384px;
+  height: 644px;
+  pointer-events: none;
+  opacity: 0;
+}
+
+/* 中间小票预览区：固定出纸口 + 独立纵向滚动视口，长图不顶飞底部操作栏 */
+.preview-stage {
+  flex: 1;
+  min-height: 0;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  padding: var(--ui-space-md) var(--ui-space-lg) 0;
+  box-sizing: border-box;
+  overflow: hidden;
+}
+
+/* 顶部模拟热敏打印机出纸口（左侧内嵌设备在线状态指示灯） */
+.printer-slot {
+  width: 100%;
+  height: 24rpx;
+  flex-shrink: 0;
+  border-radius: var(--ui-radius-pill);
+  background-color: var(--ui-text-title);
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  box-sizing: border-box;
+  box-shadow: 0 6rpx 14rpx rgba(0, 0, 0, 0.16);
+  position: relative;
+  z-index: 2;
+}
+
+.printer-status-dot {
+  position: absolute;
+  left: var(--ui-space-sm);
+  top: 50%;
+  transform: translateY(-50%);
+  width: 12rpx;
+  height: 12rpx;
+  border-radius: var(--ui-radius-circle);
+  background-color: var(--ui-success);
+}
+
+.printer-status-dot.is-pending {
+  background-color: var(--ui-warning);
+}
+
+.printer-slot-slit {
+  height: 6rpx;
+  border-radius: var(--ui-radius-pill);
+  background-color: var(--ui-text-secondary);
+  opacity: 0.45;
+  transition: background-color 240ms ease, opacity 240ms ease;
+}
+
+.printer-slot.is-active .printer-slot-slit {
+  background-color: var(--ui-primary-light);
+  opacity: 0.9;
+}
+
+/* 独立滚动视口：紧贴黑色出纸口正下方，长图丝滑上下滑动查看全貌 */
+.receipt-scroll {
+  flex: 1;
+  min-height: 0;
+  height: 0;
+  width: 100%;
+  margin-top: -6rpx;
+  position: relative;
+  z-index: 1;
+}
+
+.receipt-scroll-inner {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  padding-bottom: var(--ui-space-md);
+  box-sizing: border-box;
+}
+
+/* 出纸视口：严格裁切向上卷入的纸张 */
+.receipt-viewport {
+  padding: 0 0 var(--ui-space-sm);
+  overflow: hidden;
+  box-sizing: border-box;
+  position: relative;
+}
+
+.receipt-paper {
+  width: 100%;
+  position: relative;
+  display: flex;
+  flex-direction: column;
+  align-items: stretch;
+  will-change: transform;
+}
+
+/* 丝滑向上吞吐动画：平稳卷入顶部黑色出纸口 */
+.receipt-paper.is-printing {
+  animation: receiptSmoothUp 1.8s cubic-bezier(0.37, 0, 0.63, 1) infinite;
+}
+
+@keyframes receiptSmoothUp {
+  0% {
+    transform: translate3d(0, 0, 0);
+  }
+  100% {
+    transform: translate3d(0, -140rpx, 0);
+  }
+}
+
+.receipt-edge-bottom {
+  height: 20rpx;
+  background-image:
+    linear-gradient(45deg, transparent 50%, var(--ui-bg-card) 50%),
+    linear-gradient(315deg, transparent 50%, var(--ui-bg-card) 50%);
+  background-size: 28rpx 20rpx;
+  background-repeat: repeat-x;
+  filter: drop-shadow(0 6rpx 6rpx rgba(0, 0, 0, 0.14));
+}
+
+.receipt-body {
+  position: relative;
+  padding: 8px 8px 4px;
+  box-sizing: border-box;
+  background-color: var(--ui-bg-card);
+  box-shadow: 0 8rpx 20rpx rgba(0, 0, 0, 0.08);
+  overflow: hidden;
+}
+
+/* 热敏扫描光带（使用普通 image 后可完整扫过纸面与照片） */
+.thermal-scan-line {
+  position: absolute;
+  left: 0;
+  right: 0;
+  top: 0;
+  height: 6rpx;
+  background-color: var(--ui-primary);
+  opacity: 0.45;
+  z-index: 3;
+  animation: thermalScan 1.2s linear infinite;
+}
+
+@keyframes thermalScan {
+  0% {
+    transform: translate3d(0, 0, 0);
+  }
+  100% {
+    transform: translate3d(0, 820rpx, 0);
+  }
+}
+
+.receipt-img,
+.receipt-img-skeleton {
+  display: block;
+  background-color: var(--ui-bg-card);
+}
+
+.render-mask {
+  position: absolute;
+  inset: 0;
+  background-color: var(--ui-mask-light);
+  display: flex;
+  align-items: center;
+  justify-content: center;
+}
+
+.render-mask-text {
+  padding: var(--ui-space-xs) var(--ui-space-md);
+  border-radius: var(--ui-radius-pill);
+  background-color: var(--ui-bg-card);
+  color: var(--ui-text-title);
+  font-size: var(--ui-font-sm);
+  font-weight: 500;
+}
+
+.upload-tip {
+  margin-top: var(--ui-space-sm);
+  text-align: center;
+  font-size: var(--ui-font-sm);
+  color: var(--ui-text-secondary);
+  line-height: 1.5;
+}
+
+/* 底部操作区：常驻吸底，长图时 0 滑动直接切风格、改字、生成 */
+.action-panel {
+  flex-shrink: 0;
+  display: flex;
+  flex-direction: column;
+  gap: var(--ui-space-sm);
+  padding: var(--ui-space-sm) var(--ui-space-lg) calc(var(--ui-space-md) + env(safe-area-inset-bottom));
+  background-color: var(--ui-bg-card);
+  border-top: 1rpx solid var(--ui-border);
+  box-shadow: 0 -6rpx 18rpx rgba(0, 0, 0, 0.04);
+  box-sizing: border-box;
+  position: relative;
+  z-index: 3;
+}
+
+.edit-entry-bar {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  height: 72rpx;
+  padding: 0 var(--ui-space-md);
+  border-radius: var(--ui-radius-pill);
+  background-color: var(--ui-bg-card);
+  border: 1rpx solid var(--ui-border-dark);
+  box-sizing: border-box;
+}
+
+.edit-entry-title {
+  font-size: var(--ui-font-sm);
+  font-weight: 600;
+  color: var(--ui-text-title);
+}
+
+.edit-entry-sub {
+  font-size: var(--ui-font-xs);
+  color: var(--ui-text-secondary);
+}
+
+.note-placeholder {
+  color: var(--ui-text-placeholder);
+  font-size: var(--ui-font-sm);
+}
+
+.editor-scroll {
+  max-height: 56vh;
+}
+
+.editor-tip {
+  font-size: var(--ui-font-xs);
+  color: var(--ui-text-secondary);
+  margin-bottom: var(--ui-space-md);
+  line-height: 1.4;
+}
+
+.editor-field {
+  margin-bottom: var(--ui-space-md);
+}
+
+.editor-label {
+  display: block;
+  font-size: var(--ui-font-sm);
+  font-weight: 600;
+  color: var(--ui-text-title);
+  margin-bottom: var(--ui-space-xs);
+}
+
+.editor-input {
+  width: 100%;
+  box-sizing: border-box;
+}
+
+.share-bar {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  height: 68rpx;
+  border-radius: var(--ui-radius-pill);
+  background-color: var(--ui-primary-light);
+  border: 1rpx solid var(--ui-border);
+}
+
+.share-bar-text {
+  font-size: var(--ui-font-sm);
+  font-weight: 600;
+  color: var(--ui-primary);
+}
+
+.style-scroll {
+  width: 100%;
+  height: 72rpx;
+  white-space: nowrap;
+  flex-shrink: 0;
+}
+
+.style-chip {
+  display: inline-block;
+  height: 60rpx;
+  line-height: 58rpx;
+  text-align: center;
+  margin-right: var(--ui-space-xs);
+  padding: 0 var(--ui-space-md);
+  border-radius: var(--ui-radius-pill);
+  background-color: var(--ui-bg-card);
+  border: 1rpx solid var(--ui-border-dark);
+  color: var(--ui-text-main);
+  font-size: var(--ui-font-sm);
+  font-weight: 500;
+  box-sizing: border-box;
+  vertical-align: middle;
+}
+
+.style-chip:last-child {
+  margin-right: 0;
+}
+
+.style-chip.is-active {
+  background-color: var(--ui-primary);
+  border-color: var(--ui-primary);
+  color: var(--ui-text-inverse);
+  font-weight: 600;
+}
+
+.action-row {
+  display: flex;
+  gap: var(--ui-space-sm);
+}
+
+.action-btn {
+  flex: 1;
+  margin: 0;
+  height: var(--ui-btn-height-lg);
+  border-radius: var(--ui-btn-radius-lg);
+  font-size: var(--ui-font-md);
+  font-weight: 600;
+}
+
+.action-btn.is-muted {
+  opacity: 0.65;
+}
+
+.result-hint {
+  text-align: center;
+  font-size: var(--ui-font-sm);
+  line-height: 1.4;
+}
+
+.result-hint.is-success {
+  color: var(--ui-success);
+}
+
+.result-hint.is-error {
+  color: var(--ui-danger);
+}

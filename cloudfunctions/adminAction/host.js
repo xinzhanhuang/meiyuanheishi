@@ -177,25 +177,36 @@ async function hostPinAction(event, actor, roleRecords, requestId, action) {
   const seat = seatPage && Array.isArray(seatPage.data) ? seatPage.data[0] : null
   if (seat && (seat.recordType !== 'home_pin_school_seat' || seat.schoolId !== schoolId))
     return fail('PIN_SEAT_CONFLICT', '置顶位配置异常', requestId)
-  const active = homePin.activePin(seat, now)
-  let occupied = false
-  if (active) {
-    const current = await db.collection('ss').doc(seat.postId).get().catch(error => {
-      if (missingPinDocument(error)) return { data: null }
-      throw error
-    })
-    occupied = !!(current && current.data && postSchoolId(current.data) === schoolId &&
-      homePin.visibleOrdinaryPost(current.data))
+  const rawActivePins = homePin.activePins(seat, now)
+  const validPins = []
+  for (const item of rawActivePins) {
+    const current = item.postId === postId
+      ? { data: post }
+      : await db.collection('ss').doc(item.postId).get().catch(error => {
+        if (missingPinDocument(error)) return { data: null }
+        throw error
+      })
+    if (current && current.data && postSchoolId(current.data) === schoolId &&
+        homePin.visibleOrdinaryPost(current.data)) {
+      validPins.push(item)
+    }
   }
-  const canCancel = action !== 'pinHostPost' && occupied && seat.postId === postId &&
-    await canCancelHostPin(seat, actor, actorRole, event)
+  const targetPin = validPins.find(item => item.postId === postId) || null
+  const isFull = validPins.length >= homePin.MAX_PINS
+  const occupied = validPins.length > 0
+  const canCancel = action !== 'pinHostPost' && Boolean(targetPin) &&
+    await canCancelHostPin(Object.assign({}, seat, targetPin), actor, actorRole, event)
   if (action === 'getHostPinStatus') return ok({ schoolId, postId, role: actorRole,
     weeklyLimit: limit, weeklyUsed: used, weeklyRemaining: limit == null ? null : Math.max(0, limit - used),
-    occupiedUntil: occupied ? seat.expiresAt : null,
-    currentPostId: occupied ? seat.postId : null, canCancel: !!canCancel }, requestId)
+    occupiedUntil: targetPin ? targetPin.expiresAt : (isFull ? validPins[0].expiresAt : null),
+    currentPostId: targetPin ? targetPin.postId : (validPins[0] ? validPins[0].postId : null),
+    activePostIds: validPins.map(item => item.postId),
+    occupiedCount: validPins.length,
+    maxPins: homePin.MAX_PINS,
+    canCancel: !!canCancel }, requestId)
 
   if (action === 'cancelHostPin') {
-    if (!occupied || seat.postId !== postId) return fail('PIN_NOT_ACTIVE', '该帖当前未置顶', requestId)
+    if (!targetPin) return fail('PIN_NOT_ACTIVE', '该帖当前未置顶', requestId)
     if (!canCancel) return fail('PIN_CANCEL_DENIED', '仅置顶人、大主持或总部可取消', requestId)
     let canceled
     try {
@@ -203,12 +214,15 @@ async function hostPinAction(event, actor, roleRecords, requestId, action) {
         const seatRef = transaction.collection('admin_roles').doc(pinSeatId)
         const currentSeat = (await seatRef.get()).data
         if (!currentSeat || currentSeat.recordType !== 'home_pin_school_seat' ||
-            currentSeat.schoolId !== schoolId || currentSeat.postId !== postId ||
-            currentSeat.expiresAt !== seat.expiresAt || !homePin.activePin(currentSeat, now))
+            currentSeat.schoolId !== schoolId)
           throw new Error('PIN_STATE_CHANGED')
-        if (currentSeat.pinnedByUserId && actorRole !== 'hq_admin' &&
+        const currentPins = homePin.activePins(currentSeat, now)
+        const matched = currentPins.find(item => item.postId === postId)
+        if (!matched || matched.expiresAt !== targetPin.expiresAt)
+          throw new Error('PIN_STATE_CHANGED')
+        if (matched.pinnedByUserId && actorRole !== 'hq_admin' &&
             !(actorRole === 'big_host' && (event.force === true || event.override === true || event.replace === true)) &&
-            currentSeat.pinnedByUserId !== actor.userId) throw new Error('PIN_CANCEL_DENIED')
+            matched.pinnedByUserId !== actor.userId) throw new Error('PIN_CANCEL_DENIED')
         const roleRef = transaction.collection('admin_roles').doc(actorRole === 'hq_admin' ? hqGrants[0]._id : grant._id)
         const currentGrant = (await roleRef.get()).data
         if (!validV2Grant(currentGrant, actor.userId, now) ||
@@ -219,12 +233,18 @@ async function hostPinAction(event, actor, roleRecords, requestId, action) {
         const currentPost = (await postRef.get()).data
         if (!currentPost || postSchoolId(currentPost) !== schoolId || !homePin.visibleOrdinaryPost(currentPost))
           throw new Error('PIN_POST_CHANGED')
+        const remainingPins = currentPins.filter(item => item.postId !== postId)
         await roleRef.update({ data: { pinLastActionAt: now } })
-        await seatRef.update({ data: { expiresAt: now, canceledAt: now, canceledByUserId: actor.userId } })
+        await seatRef.set({
+          data: homePin.buildSeatData(schoolId, remainingPins, now, {
+            canceledAt: now,
+            canceledByUserId: actor.userId
+          })
+        })
         await postRef.update({ data: { homePinExpiresAt: now } })
         canceled = { postId, schoolId, canceledAt: now, weeklyRemaining: limit == null ? null : Math.max(0, limit - used) }
         await appendLog(transaction, logData(actor, { role: actorRole }, 'cancelHostPin', requestId,
-          { postId }, currentSeat, { expiresAt: now, canceledAt: now }, schoolId, canceled))
+          { postId }, currentSeat, { expiresAt: now, canceledAt: now, remainingCount: remainingPins.length }, schoolId, canceled))
       })
     } catch (error) {
       if (error && error.message === 'PIN_STATE_CHANGED') return fail('PIN_STATE_CHANGED', '置顶状态已变化，请刷新后重试', requestId)
@@ -256,27 +276,37 @@ async function hostPinAction(event, actor, roleRecords, requestId, action) {
       })).data
       if (pin && (pin.recordType !== 'home_pin_school_seat' || pin.schoolId !== schoolId))
         throw new Error('PIN_SEAT_CONFLICT')
-      if (homePin.activePin(pin, now)) {
-        const pinned = pin.postId === postId ? postInTx
-          : (await transaction.collection('ss').doc(pin.postId).get().catch(error => {
-            if (missingPinDocument(error)) return { data: null }
-            throw error
-          })).data
+
+      const currentPins = homePin.activePins(pin, now)
+      const existingValidPins = []
+      for (const item of currentPins) {
+        if (item.postId === postId) {
+          result = { postId, schoolId, expiresAt: item.expiresAt, duplicate: true }
+          return
+        }
+        const pinned = (await transaction.collection('ss').doc(item.postId).get().catch(error => {
+          if (missingPinDocument(error)) return { data: null }
+          throw error
+        })).data
         if (pinned && postSchoolId(pinned) === schoolId && homePin.visibleOrdinaryPost(pinned)) {
-          if (pin.postId !== postId) {
-            // 大主持或超管有权替换当前置顶内容
-            if ((actorRole === 'big_host' || actorRole === 'hq_admin') && (event.replaceExisting === true || event.replace === true)) {
-              await seatRef.update({ data: { expiresAt: now, canceledAt: now, canceledByUserId: actor.userId } })
-              await transaction.collection('ss').doc(pin.postId).update({ data: { homePinExpiresAt: now } }).catch(() => {})
-            } else {
-              throw new Error('PIN_OCCUPIED')
-            }
-          } else {
-            result = { postId, schoolId, expiresAt: pin.expiresAt, duplicate: true }
-            return
-          }
+          existingValidPins.push(item)
         }
       }
+
+      let nextPins = existingValidPins.slice()
+      if (nextPins.length >= homePin.MAX_PINS) {
+        // 满 3 条时：大主持或总部有权替换最早过期的那 1 条
+        if ((actorRole === 'big_host' || actorRole === 'hq_admin') && (event.replaceExisting === true || event.replace === true)) {
+          nextPins.sort((a, b) => (a.expiresAt || 0) - (b.expiresAt || 0))
+          const evicted = nextPins.shift()
+          if (evicted && evicted.postId) {
+            await transaction.collection('ss').doc(evicted.postId).update({ data: { homePinExpiresAt: now } }).catch(() => {})
+          }
+        } else {
+          throw new Error('PIN_OCCUPIED')
+        }
+      }
+
       let roleRef = null
       let remaining = null
       if (grant) {
@@ -296,15 +326,16 @@ async function hostPinAction(event, actor, roleRecords, requestId, action) {
         await roleRef.update({ data: { pinLastActionAt: now } })
       }
       const expiresAt = now + hours * 60 * 60 * 1000
-      await seatRef.set({ data: { recordType: 'home_pin_school_seat', schoolId, postId,
-        pinnedByUserId: actor.userId, startedAt: now, expiresAt } })
+      const newEntry = { postId, pinnedByUserId: actor.userId, startedAt: now, expiresAt }
+      const mergedPins = [newEntry].concat(nextPins).slice(0, homePin.MAX_PINS)
+      await seatRef.set({ data: homePin.buildSeatData(schoolId, mergedPins, now) })
       await postRef.update({ data: { homePinStartedAt: now, homePinExpiresAt: expiresAt } })
-      result = { postId, schoolId, expiresAt, hours, weeklyRemaining: remaining }
+      result = { postId, schoolId, expiresAt, hours, weeklyRemaining: remaining, activePinCount: mergedPins.length }
       await appendLog(transaction, logData(actor, { role: actorRole }, 'pinHostPost', requestId,
-        { postId }, pin || null, { expiresAt }, schoolId, result))
+        { postId }, pin || null, { expiresAt, activePinCount: mergedPins.length }, schoolId, result))
     })
   } catch (error) {
-    if (error && error.message === 'PIN_OCCUPIED') return fail('PIN_OCCUPIED', '本校已有置顶帖，请等待到期', requestId)
+    if (error && error.message === 'PIN_OCCUPIED') return fail('PIN_OCCUPIED', `本校置顶位已满（最多${homePin.MAX_PINS}条），请等待到期`, requestId)
     if (error && error.message === 'PIN_SEAT_CONFLICT') return fail('PIN_SEAT_CONFLICT', '置顶位配置异常', requestId)
     if (error && error.message === 'PIN_WEEKLY_LIMIT') return fail('PIN_WEEKLY_LIMIT', '本周置顶次数已用完', requestId)
     if (error && error.message === 'PIN_PERMISSION_CHANGED') return fail('SCHOOL_SCOPE_DENIED', '管理权限已变化', requestId)

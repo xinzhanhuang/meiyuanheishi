@@ -44,8 +44,14 @@ function getPinnedPosts(since) {
   return contentListService.list('pinned', { since, sort: 'likes', limit: 5, skip: 0 })
 }
 
+function getHomePinPosts(limit = 3) {
+  const safeLimit = Math.min(3, Math.max(1, Number(limit) || 3))
+  return contentListService.list('homePin', { sort: 'time', limit: safeLimit, skip: 0 })
+    .then(rows => Array.isArray(rows) ? rows : [])
+}
+
 function getHomePinPost() {
-  return contentListService.list('homePin', { sort: 'time', limit: 1, skip: 0 }).then(rows => rows[0] || null)
+  return getHomePinPosts(1).then(rows => rows[0] || null)
 }
 
 const BANNER_CACHE_TTL_MS = 30 * 60 * 1000
@@ -101,4 +107,4 @@ function checkNewPosts(sinceTime) {
   }).then(res => (res && Number.isFinite(Number(res.count))) ? Number(res.count) : 0).catch(() => 0)
 }
 
-module.exports = { getHomeExtras, getHotSearches, getOnlineCount, getPinnedPosts, getHomePinPost, getBannerConfig, getPosts, checkNewPosts }
+module.exports = { getHomeExtras, getHotSearches, getOnlineCount, getPinnedPosts, getHomePinPost, getHomePinPosts, getBannerConfig, getPosts, checkNewPosts }

@@ -320,18 +320,18 @@
           <view class="v2-normal-container" wx:elif="{{(ss_xx.ss_xx.huifunr && ss_xx.ss_xx.huifunr.length > 0) || pinnedComment}}">
 
             <!-- 楼主置顶评论独立卡片 (固定在普通评论流之前) -->
-            <view class="C2 comment-item comment-pinned-item {{activeReplyId == 'c_' + pinnedComment.commentId || activeReplyId == 'comment-content-pinned' || activeReplyId == 'comment-pinned' ? 'comment-highlight' : ''}}" id="{{pinnedComment.commentId ? 'c_' + pinnedComment.commentId : 'comment-pinned'}}" wx:if="{{pinnedComment}}" catchlongpress="showCommentMenu" data-item="{{pinnedComment}}" data-type="pinned" data-index="pinned" data-index0="pinned"><template is="commentCardBody" data="{{item: pinnedComment, dataIndex: 'pinned', indexKey: 'pinned', isMain: false, isPinned: true, isLocated: false, index: index, activeReplyId: activeReplyId, ss_xx: ss_xx}}" /></view>
+            <view class="C2 comment-item comment-pinned-item {{activeReplyId == 'c_' + pinnedComment.commentId || activeReplyId == 'comment-content-pinned' || activeReplyId == 'comment-pinned' ? 'comment-highlight' : ''}}" id="{{pinnedComment.commentId ? 'c_' + pinnedComment.commentId : 'comment-pinned'}}" wx:if="{{pinnedComment}}" hover-class="comment-tap-flash" hover-stay-time="180" catchlongpress="showCommentMenu" data-item="{{pinnedComment}}" data-type="pinned" data-index="pinned" data-index0="pinned"><template is="commentCardBody" data="{{item: pinnedComment, dataIndex: 'pinned', indexKey: 'pinned', isMain: false, isPinned: true, isLocated: false, index: index, activeReplyId: activeReplyId, ss_xx: ss_xx}}" /></view>
 
             <!-- 跨页消息精准定位卡片 (独立展示，不污染普通分页游标) -->
             <view class="located-comment-wrap" wx:if="{{locatedComment}}">
               <view class="located-comment-tag-row">
                 <text class="located-comment-badge">📌 定位评论</text>
               </view>
-              <view class="C2 comment-item located-comment-item {{activeReplyId == 'c_' + locatedComment.commentId || activeReplyId == 'comment-content-located' || activeReplyId == 'comment-located' ? 'comment-highlight' : ''}}" id="{{locatedComment.commentId ? 'c_' + locatedComment.commentId : 'comment-located'}}" catchlongpress="showCommentMenu" data-item="{{locatedComment}}" data-type="located"><template is="commentCardBody" data="{{item: locatedComment, dataIndex: 'located', indexKey: 'located', isMain: false, isPinned: false, isLocated: true, index: index, activeReplyId: activeReplyId, ss_xx: ss_xx}}" /></view>
+              <view class="C2 comment-item located-comment-item {{activeReplyId == 'c_' + locatedComment.commentId || activeReplyId == 'comment-content-located' || activeReplyId == 'comment-located' ? 'comment-highlight' : ''}}" id="{{locatedComment.commentId ? 'c_' + locatedComment.commentId : 'comment-located'}}" hover-class="comment-tap-flash" hover-stay-time="180" catchlongpress="showCommentMenu" data-item="{{locatedComment}}" data-type="located"><template is="commentCardBody" data="{{item: locatedComment, dataIndex: 'located', indexKey: 'located', isMain: false, isPinned: false, isLocated: true, index: index, activeReplyId: activeReplyId, ss_xx: ss_xx}}" /></view>
             </view>
 
             <!-- 第二部分,遍历所有普通评论 -->
-            <view class="C2 comment-item {{activeReplyId == 'c_' + item0.commentId || activeReplyId == 'comment-content-' + index0 ? 'comment-highlight' : ''}}" id="{{item0.commentId ? 'c_' + item0.commentId : 'comment-content-' + index0}}" wx:for="{{ss_xx.ss_xx.huifunr}}" wx:key="index0" wx:for-item="item0" wx:for-index="index0" catchlongpress="showCommentMenu" data-item="{{item0}}" data-index0="{{index0}}" data-type="main"><template is="commentCardBody" data="{{item: item0, dataIndex: index0, indexKey: index0, isMain: true, isPinned: false, isLocated: false, index: index, activeReplyId: activeReplyId, ss_xx: ss_xx}}" /></view>
+            <view class="C2 comment-item {{activeReplyId == 'c_' + item0.commentId || activeReplyId == 'comment-content-' + index0 ? 'comment-highlight' : ''}}" id="{{item0.commentId ? 'c_' + item0.commentId : 'comment-content-' + index0}}" wx:for="{{ss_xx.ss_xx.huifunr}}" wx:key="index0" wx:for-item="item0" wx:for-index="index0" hover-class="comment-tap-flash" hover-stay-time="180" catchlongpress="showCommentMenu" data-item="{{item0}}" data-index0="{{index0}}" data-type="main"><template is="commentCardBody" data="{{item: item0, dataIndex: index0, indexKey: index0, isMain: true, isPinned: false, isLocated: false, index: index, activeReplyId: activeReplyId, ss_xx: ss_xx}}" /></view>
 
             <!-- V2 一级评论加载更多 -->
             <view class="load-more-comments-bar" wx:if="{{commentHasMore}}" bindtap="loadMoreComments" style="text-align:center; padding: 24rpx; font-size: 26rpx; color: #888888;">
@@ -364,8 +364,8 @@
       <!-- 预留输入框防遮挡高度与底部安全区 -->
       <view class="comment-bottom-spacer"></view>
 
-      <!-- 软键盘与输入面板展开时的弹性滚动安全垫：解决最底部评论因物理滑动高度不足无法滚动至输入框上方的问题 -->
-      <view class="comment-scroll-bottom-padding" style="height: {{(keyboardHeight > 0 || focus || showEmojiPanel || showKeyboardMask) ? (keyboardHeight + 200) : 0}}px;"></view>
+      <!-- 软键盘与输入面板展开时的弹性滚动安全垫：展开瞬间一次撑足高度，避免二次突变卡顿 -->
+      <view class="comment-scroll-bottom-padding" style="height: {{(keyboardHeight > 0 || focus || showEmojiPanel || showKeyboardMask) ? ((keyboardHeight > 0 ? keyboardHeight : (lastKeyboardHeight || 280)) + 200) : 0}}px;"></view>
 
     </view>
   </view>
@@ -469,13 +469,13 @@
 
 
 <!-- 键盘遮罩层 -->
-<view wx:if="{{showKeyboardMask}}" class="keyboard-mask" bindtap="hideKeyboard" catchtouchmove="preventTouchMove"></view>
+<view wx:if="{{showKeyboardMask && !istrue}}" class="keyboard-mask" bindtap="hideKeyboard" catchtouchmove="preventTouchMove"></view>
 
-<!-- 评论输入区域 (隐藏帖展示禁用提示条，正常帖展示输入框) -->
+<!-- 评论输入区域 (隐藏帖展示禁用提示条，正常帖展示输入框；内容修改弹窗打开时不渲染评论栏) -->
 <view wx:if="{{ss_xx.isModeratedHidden || ss_xx.ss_xx.isModeratedHidden || isModeratedHidden}}" class="input-panel-disabled-bar">
   <text class="input-panel-disabled-text">🔒 该内容已被处理隐藏，暂不支持发表评论与互动</text>
 </view>
-<view wx:else hidden="{{istrue}}" class="input-panel {{isInputExpanded ? 'input-panel-expanded' : ''}} {{(show || showReportDialog) ? 'input-panel-obscured' : ''}} {{isDark ? 'theme-dark' : ''}}">
+<view wx:elif="{{!istrue}}" class="input-panel {{isInputExpanded ? 'input-panel-expanded' : ''}} {{(show || showReportDialog) ? 'input-panel-obscured' : ''}} {{isDark ? 'theme-dark' : ''}}">
 
   <!-- 第一行：主输入行 (常驻单DOM输入框，防键盘失焦闪退与震荡死循环) -->
   <view class="input-main-row">
@@ -797,8 +797,8 @@
 
 <template name="commentSubReplyList">
   <block wx:for="{{item0.huifu}}" wx:key="index1" wx:for-index="index1" wx:for-item="item1">
-    <view wx:if="{{part === 'all' || (part === 'first' ? index1 <= 2 : index1 > 2)}}" class="sub-reply-item {{activeReplyId == 'r_' + item1.commentId || activeReplyId == 'sub-comment-' + scopeKey + '-' + index1 ? 'comment-highlight' : ''}}" id="{{item1.commentId ? 'r_' + item1.commentId : 'sub-comment-' + scopeKey + '-' + index1}}" data-id0="{{item0.plrid}}" data-index="{{dataIndex}}" data-time="{{item0.time}}" data-index1="{{index1}}" data-id1="{{item1.plrid}}" data-time1="{{item1.time}}" catchlongpress="showCommentMenu" hover-class="comment-hover" data-item="{{item1}}" data-parentitem="{{item0}}" data-type="sub">
-      <view class="sub-reply-row-wrap" bindtap="huifu" data-xx="{{item0}}" data-xx1="{{item1}}" data-index="{{dataIndex}}" data-index1="{{index1}}" data-info="{{item1.wbnr}}">
+    <view wx:if="{{part === 'all' || (part === 'first' ? index1 <= 2 : index1 > 2)}}" class="sub-reply-item {{activeReplyId == 'r_' + item1.commentId || activeReplyId == 'sub-comment-' + scopeKey + '-' + index1 ? 'comment-highlight' : ''}}" id="{{item1.commentId ? 'r_' + item1.commentId : 'sub-comment-' + scopeKey + '-' + index1}}" hover-class="comment-tap-flash" hover-stay-time="180" hover-stop-propagation="true" data-id0="{{item0.plrid}}" data-index="{{dataIndex}}" data-time="{{item0.time}}" data-index1="{{index1}}" data-id1="{{item1.plrid}}" data-time1="{{item1.time}}" catchlongpress="showCommentMenu" data-item="{{item1}}" data-parentitem="{{item0}}" data-type="sub">
+      <view class="sub-reply-row-wrap" catchtap="{{item1.isPlaceholder ? '' : 'showCommentMenu'}}" data-item="{{item1}}" data-parentitem="{{item0}}" data-index="{{dataIndex}}" data-index1="{{index1}}" data-type="sub">
         <view class="sub-reply-avatar-container">
           <image wx:if="{{!main}}" catchtap="checkuser" data-isai="{{item1.isAiComment}}" data-id="{{item1.isMask ? (item1.identityId || item1.maskId) : item1.plrid}}" data-maskid="{{item1.identityId || item1.maskId}}" data-ismask="{{item1.isMask}}" data-niming="{{item1.niming || item1.niming1}}" data-name="{{tools.processSubReplyName(item1.name, 'from', ss_xx)}}" data-photo="{{item1.photo || '/images/message/touxiang1.png'}}" class="sub-reply-avatar-img" src="{{item1.photo || '/images/message/touxiang1.png'}}" mode="aspectFill"></image>
           <image wx:else catchtap="checkuser" data-isai="{{item1.isAiComment}}" data-id="{{item1.isMask ? (item1.identityId || item1.maskId) : item1.plrid}}" data-maskid="{{item1.identityId || item1.maskId}}" data-ismask="{{item1.isMask}}" data-niming="{{item1.niming || item1.niming1}}" data-name="{{tools.processSubReplyName(item1.name, 'from', ss_xx)}}" data-photo="{{item1.photo || '/images/message/touxiang1.png'}}" class="sub-reply-avatar-img" src="{{item1.photo || '/images/message/touxiang1.png'}}" mode="aspectFill" binderror="onSubReplyAvatarError" data-index0="{{dataIndex}}" data-index1="{{index1}}"></image>
@@ -839,11 +839,11 @@
     <image wx:else bindtap="checkuser" data-isai="{{item.isAiComment}}" data-id="{{item.isMask ? (item.identityId || item.maskId) : item.plrid}}" data-maskid="{{item.identityId || item.maskId}}" data-ismask="{{item.isMask}}" data-niming="{{item.niming || item.niming1}}" data-name="{{item.name}}" data-photo="{{item.photo || '/images/message/touxiang1.png'}}" class="photo avatar-img" src="{{item.photo || '/images/message/touxiang1.png'}}" mode="aspectFill" binderror="onCommentAvatarError" data-index0="{{dataIndex}}"></image>
   </view>
 
-  <view class="C22 comment-content-container">
+  <view class="C22 comment-content-container" bindtap="{{item.isPlaceholder ? '' : 'showCommentMenu'}}" data-item="{{item}}" data-index0="{{dataIndex}}" data-type="{{isPinned ? 'pinned' : (isLocated ? 'located' : 'main')}}">
     <view class="C221 name-row">
       <view class="comment-user-left">
         <view class="name-text-container">
-          <view class="comment-user-box" bindtap="checkuser" data-isai="{{item.isAiComment}}" data-id="{{item.isMask ? (item.identityId || item.maskId) : item.plrid}}" data-maskid="{{item.identityId || item.maskId}}" data-ismask="{{item.isMask}}" data-niming="{{item.niming || item.niming1}}" data-name="{{tools.getCommentDisplayName(item.name, ss_xx)}}" data-photo="{{item.photo || '/images/message/touxiang1.png'}}">
+          <view class="comment-user-box" catchtap="checkuser" data-isai="{{item.isAiComment}}" data-id="{{item.isMask ? (item.identityId || item.maskId) : item.plrid}}" data-maskid="{{item.identityId || item.maskId}}" data-ismask="{{item.isMask}}" data-niming="{{item.niming || item.niming1}}" data-name="{{tools.getCommentDisplayName(item.name, ss_xx)}}" data-photo="{{item.photo || '/images/message/touxiang1.png'}}">
             <text class="comment-user-name">{{tools.getCommentDisplayName(item.name, ss_xx)}}</text>
             <text class="gender-text-female comment-gender-text" wx:if="{{!item.isPlaceholder && tools.getCommentGender(item, ss_xx)=='女生⚢'}}">⚢</text>
             <text class="gender-text-male comment-gender-text" wx:if="{{!item.isPlaceholder && tools.getCommentGender(item, ss_xx)=='男生⚣'}}">⚣</text>
@@ -861,7 +861,7 @@
           <image lazy-load="true" src="/images/plhotmax.gif" class="broadcast-icon" />
           <text class="hot-comment-text">热评 </text>
         </view>
-        <button class="dianzan like-btn" bindtap="pldianzan" data-plnr="{{item.wbnr}}" data-pllzid="{{item.plrid}}" data-plid="{{item.pinglunID}}" data-id="{{ss_xx._id}}" data-index0="{{dataIndex}}">
+        <button class="dianzan like-btn" catchtap="pldianzan" data-plnr="{{item.wbnr}}" data-pllzid="{{item.plrid}}" data-plid="{{item.pinglunID}}" data-id="{{ss_xx._id}}" data-index0="{{dataIndex}}">
           <view class="wz like-count {{item.pllove ? 'like-count-active' : ''}}"> {{item.pldianzannb}}</view>
           <image class="tp like-icon {{item.likeAnim ? 'like-bounce-anim' : ''}}" wx:if="{{item.pllove}}" src="/images/icon/icon_like_on.png"></image>
           <image class="tp like-icon" wx:if="{{!item.pllove}}" src="/images/icon/icon_like_no.png"></image>
@@ -878,12 +878,11 @@
         <image lazy-load="true" src="/images/loading8.gif" wx:if="{{item.tp[0] && !item.tp2[0].loaded}}" mode="heightFix" class="loading-img-small" />
       </block>
       <block wx:else>
-        <image wx:if="{{item.tp[0]}}" catchtap="previewImg" data-tp="{{[index,item.tp]}}" src="{{item.tp[0]}}" mode="heightFix" class="comment-img" hidden="{{!item.tp2[0].loaded}}"> </image>
-        <image lazy-load="true" src="/images/loading8.gif" wx:if="{{item.tp[0] && !item.tp2[0].loaded}}" mode="heightFix" class="loading-img-small" />
+        <image wx:if="{{item.tp[0]}}" catchtap="previewImg" data-tp="{{[index,item.tp]}}" src="{{item.tp[0]}}" mode="heightFix" class="comment-img"> </image>
       </block>
     </view>
 
-    <view catchtap="{{item.isPlaceholder ? '' : 'huifu'}}" data-xx="{{item}}" data-index="{{dataIndex}}" class="comment-text-container {{item.isPlaceholder ? 'comment-text-container-deleted' : ''}}" hover-class="{{item.isPlaceholder ? '' : 'comment-hover'}}">
+    <view class="comment-text-container {{item.isPlaceholder ? 'comment-text-container-deleted' : ''}}">
       <view class="comment-deleted-box" wx:if="{{item.isPlaceholder}}">
         <text class="comment-deleted-text">{{item.wbnr}}</text>
       </view>
@@ -906,8 +905,8 @@
         </block>
       </view>
       <block wx:if="{{!isLocated}}">
-        <view class="wai collapse-expand-text" bindtap="shouqi" data-index="{{dataIndex}}" wx:if="{{item.zhankai}}">收起回复</view>
-        <view wx:if="{{item.hasMoreReplies || item.huifu.length>3}}" bindtap="zhankai" data-index="{{dataIndex}}" hidden="{{item.zhankai}}" class="collapse-expand-text">
+        <view class="wai collapse-expand-text" catchtap="shouqi" data-index="{{dataIndex}}" wx:if="{{item.zhankai}}">收起回复</view>
+        <view wx:if="{{item.hasMoreReplies || item.huifu.length>3}}" catchtap="zhankai" data-index="{{dataIndex}}" hidden="{{item.zhankai}}" class="collapse-expand-text">
           <text wx:if="{{item._repliesLoading}}">加载中...</text>
           <text wx:elif="{{item.replyCount && item.replyCount > item.huifu.length}}">展开更多回复 (还有{{item.replyCount - item.huifu.length}}条)</text>
           <text wx:else>展开{{item.huifu.length > 3 ? item.huifu.length - 3 : item.huifu.length}}条回复</text>

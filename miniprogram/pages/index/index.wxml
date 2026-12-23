@@ -137,9 +137,7 @@
         class="school-home-banner-swiper"
         autoplay="{{schoolHomeBanners.length > 1}}"
         circular="{{schoolHomeBanners.length > 1}}"
-        indicator-dots="{{schoolHomeBanners.length > 1}}"
-        indicator-color="rgba(255, 255, 255, 0.55)"
-        indicator-active-color="#ffffff"
+        indicator-dots="{{false}}"
         interval="4000"
         duration="500"
       >
@@ -155,6 +153,30 @@
           </swiper-item>
         </block>
       </swiper>
+    </view>
+
+    <!-- 首页顶部双功能入口卡片（参考双列浅底卡片布局：左小票打印 + 右展览征集） -->
+    <view class="home-feature-grid" hidden="{{search}}">
+      <view class="home-feature-card is-print" bindtap="onTapPrintReceiptEntry" hover-class="home-feature-card-hover">
+        <view class="home-feature-badge">全新上线</view>
+        <view class="home-feature-text">
+          <text class="home-feature-title">打卡小票打印</text>
+          <text class="home-feature-desc">展览自助出实体票</text>
+        </view>
+        <view class="home-feature-icon-box is-print-icon">
+          <text class="home-feature-emoji">🧾</text>
+        </view>
+      </view>
+
+      <view class="home-feature-card is-exhibit" bindtap="onTapExhibitionCallEntry" hover-class="home-feature-card-hover">
+        <view class="home-feature-text">
+          <text class="home-feature-title">逐鹭展览征集</text>
+          <text class="home-feature-desc">投稿须知 · 换德育分</text>
+        </view>
+        <view class="home-feature-icon-box is-exhibit-icon">
+          <text class="home-feature-emoji">🎨</text>
+        </view>
+      </view>
     </view>
 
     <!-- 热门分类 -->
@@ -200,25 +222,20 @@
       </swiper>
     </view>
 
-    <!-- 马住（追更提醒）是产品确认保留的首页功能，不是旧版遗留，请勿按"规范外功能"清理 -->
-    <!-- 置顶帖复用普通帖子卡片，只多一个置顶标记。 -->
-    <view wx:if="{{homePinPost && !search}}" class="posts-container">
-      <post-item
-        item="{{homePinPost}}"
-        index="{{-1}}"
-        openid="{{homePinPost._openid}}"
-        leftAction="mazhu"    
-        isPinned="{{true}}"
-        bind:mazhu="onPostMazhu"
-        bind:share="onPostShare"
-        bind:itemtap="onPostTap"
-        bind:avatarlongpress="onPostAvatarLongPress"
-        bind:topictap="onPostTopicTap"
-        bind:like="onPostLike"
-        bind:favorite="onPostFavorite"
-        bind:imageload="onPostImageLoad"
-        bind:more="onPostMore"
-      />
+    <!-- 首页单行多置顶条（最多 3 条，紧凑省首屏，点击直达详情） -->
+    <view wx:if="{{homePinPosts.length > 0 && !search}}" class="home-pin-list">
+      <view
+        wx:for="{{homePinPosts}}"
+        wx:key="_id"
+        class="home-pin-row {{index === homePinPosts.length - 1 ? 'is-last' : ''}}"
+        data-index="{{index}}"
+        bindtap="onPinBarTap"
+        hover-class="home-pin-row-hover"
+      >
+        <text class="home-pin-badge">顶</text>
+        <text class="home-pin-title">{{item.pinTitle}}</text>
+        <text class="home-pin-arrow">›</text>
+      </view>
     </view>
 
     <!-- 说说显示所有 -->
@@ -235,7 +252,7 @@
         <view class="empty-desc">快点击右下角发布第一条校园动态吧~</view>
       </view>
 
-      <view class="daoxu" wx:for="{{ss_xx}}" wx:key="index" wx:for-item="item0" wx:for-index="index0" wx:if="{{!homePinPost || homePinPost._id !== item0._id}}">
+      <view class="daoxu" wx:for="{{ss_xx}}" wx:key="index" wx:for-item="item0" wx:for-index="index0">
         <!-- 朵朵同款：上次看到这里分水岭分割卡片 -->
         <view wx:if="{{item0._id === lastReadPostId && index0 > 0}}" class="last-read-card">
           <image class="last-read-icon" src="/images/icon/icon_last_read.png" mode="aspectFit" />

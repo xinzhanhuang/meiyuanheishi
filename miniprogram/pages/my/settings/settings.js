@@ -184,7 +184,8 @@ Page({
             'sysInfo',
             'subscriptionsSetting',
             'showPersonalInfo',
-            'showIdOnProfile'
+            'showIdOnProfile',
+            'ADD-MYAPP'
           ];
           const backup = {};
           protectedKeys.forEach(k => {

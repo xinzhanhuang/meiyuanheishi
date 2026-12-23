@@ -142,6 +142,8 @@ Page({
     canRestrictUser: false,
     canFreezeUser: false,
     showUserRestrictionModal: false,
+    showPostModerationModal: false,
+    moderationActivePost: null,
     restrictionTargetUserId: '',
     restrictionTargetUser: null,
 

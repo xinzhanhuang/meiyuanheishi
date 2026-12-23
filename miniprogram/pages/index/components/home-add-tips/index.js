@@ -9,17 +9,11 @@ Component({
     // 提示文字
     text: {
       type: String,
-      value: '点击「添加小程序」防失联🙋‍♂️ '
+      value: '「添加我的小程序」防失联 🙋‍♂️ '
     },
-    // 多少秒后关闭
-    duration: {
-      type: Number,
-      value: 5
-    },
-    top:{
+    top: {
       type: String,
       value: ''
-
     }
   },
 
@@ -28,42 +22,71 @@ Component({
    */
   data: {
     SHOW_TOP: false,
-  
+    boxRight: 7,
+    arrowRight: 56
   },
 
-  ready: function() {
-    // 判断是否已经显示过
-    const cache = wx.getStorageSync(STORAGE_KEY)
-    if (cache) return
-    // 没显示过，则进行展示
-    this.setData({
-      SHOW_TOP: true
-    })
+  lifetimes: {
+    attached() {
+      this._initCapsuleMetrics()
+      this._initVisibility()
+    }
+  },
 
-    setTimeout(() => {
-      this.setData({
-        SHOW_TOP: false
-      })
-    }, this.data.duration * 1000)
+  ready() {
+    this._initCapsuleMetrics()
+    this._initVisibility()
   },
 
   /**
    * 组件的方法列表
    */
   methods: {
-    // 显示全屏添加说明
-    showModal: function() {
-      this.setData({
-        SHOW_TOP: false,
-     
-      })
-      wx.setStorage({
-        key: STORAGE_KEY,
-        data: +new Date()
-      })
+    _initCapsuleMetrics() {
+      try {
+        const menuRect = typeof wx.getMenuButtonBoundingClientRect === 'function'
+          ? wx.getMenuButtonBoundingClientRect()
+          : null
+        const winInfo = typeof wx.getWindowInfo === 'function'
+          ? wx.getWindowInfo()
+          : (typeof wx.getSystemInfoSync === 'function' ? wx.getSystemInfoSync() : null)
+        if (menuRect && winInfo && winInfo.windowWidth > 0) {
+          const boxRight = Math.max(0, Math.round(winInfo.windowWidth - menuRect.right))
+          const arrowRight = Math.max(8, Math.round(menuRect.width * 0.75 - 10))
+          if (boxRight !== this.data.boxRight || arrowRight !== this.data.arrowRight) {
+            this.setData({ boxRight, arrowRight })
+          }
+        }
+      } catch (_) {}
     },
 
-   
-  }
+    _initVisibility() {
+      let dismissed = false
+      try {
+        dismissed = Boolean(wx.getStorageSync(STORAGE_KEY))
+      } catch (_) {}
+      if (dismissed) return
+      // 未主动关闭则一直常驻提示，直至用户点击左侧关闭按钮或移除小程序重置本地存储
+      if (!this.data.SHOW_TOP) {
+        this.setData({ SHOW_TOP: true })
+      }
+    },
 
+    onClose() {
+      this.setData({ SHOW_TOP: false })
+      try {
+        wx.setStorageSync(STORAGE_KEY, Date.now())
+      } catch (_) {
+        wx.setStorage({
+          key: STORAGE_KEY,
+          data: Date.now()
+        })
+      }
+    },
+
+    // 兼容旧事件名
+    showModal() {
+      this.onClose()
+    }
+  }
 })

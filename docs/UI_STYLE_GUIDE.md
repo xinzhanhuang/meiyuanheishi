@@ -44,6 +44,8 @@
 | 主色浅底 | `--ui-primary-light` | `#eef2fa` | 轻高亮、标签底 |
 | 次品牌/强调 | `--ui-accent` | `#5566A3` | 次级强调 |
 | 成功 | `--ui-success` | `#1bb364` | 已通过、已接单 |
+| 成功浅底 | `--ui-success-light` | `#edf9f2` | 清新浅绿卡片/轻高亮底 |
+| 成功浅边框 | `--ui-success-border` | `#b7e8cc` | 浅绿卡片/标签边框 |
 | 警告 | `--ui-warning` | `#fa8c16` | 待处理、待接单 |
 | 危险 | `--ui-danger` | `#dd4f4f` | 删除、违规、驳回 |
 | 危险浅底 | `--ui-danger-light` | `#fff2f0` | 危险轻提示底 |

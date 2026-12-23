@@ -48,6 +48,13 @@
         "pages/post/select-topic/select-topic",
         "pages/post/audit-detail/audit-detail"
       ]
+    },
+    {
+      "root": "package-print",
+      "name": "print",
+      "pages": [
+        "pages/receipt-print/receipt-print"
+      ]
     }
   ],
   "preloadRule": {

@@ -29,6 +29,8 @@ page {
   --color-primary-hover: var(--ui-primary-hover, #2e4178);
   --ui-accent: #5566A3;            /* 用户强调色/次品牌色 */
   --ui-success: #1bb364;           /* 成功状态色 (已接单/审核通过) */
+  --ui-success-light: #edf9f2;     /* 成功浅底色 (清新浅绿卡片/轻高亮) */
+  --ui-success-border: #b7e8cc;    /* 成功浅边框 (浅绿卡片/标签边框) */
   --ui-warning: #fa8c16;           /* 告警状态色 (待接单/处理中) */
   --ui-danger: #dd4f4f;            /* 危险状态色 (违规/删除/拒绝) */
   --ui-danger-light: #fff2f0;      /* 危险浅底色 */

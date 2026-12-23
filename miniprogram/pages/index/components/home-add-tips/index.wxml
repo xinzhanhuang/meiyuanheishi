@@ -1,7 +1,8 @@
-<view class="box" wx:if="{{SHOW_TOP}}" style="top:{{top}}px;">
-  <view class='arrow'></view>
-  <view class='body' bindtap='showModal'>
-    <text>{{text}}</text>
+<view wx:if="{{SHOW_TOP}}" class="box" style="top:{{top}}px;right:{{boxRight}}px;">
+  <view class="arrow" style="margin-right:{{arrowRight}}px;"></view>
+  <view class="body">
+    <view class="close-btn" catchtap="onClose" hover-class="close-btn-hover">×</view>
+    <text class="tip-text">{{text}}</text>
   </view>
 </view>
 

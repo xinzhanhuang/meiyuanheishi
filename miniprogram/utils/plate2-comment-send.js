@@ -28,8 +28,9 @@ async function fasong(deps) {
       if (!await this.checkFullLogin()) return;
 
       const text = this.data.wbnr || '';
-      const imgs = this.data.imgs || [];
-      const rawUploadImgs = [...(this.data.Imgs || this.data.imgs || [])];
+      const imgs = Array.isArray(this.data.imgs) ? [...this.data.imgs] : [];
+      const checkedImgs = Array.isArray(this.data.Imgs) && this.data.Imgs.length > 0 ? this.data.Imgs : [];
+      const rawUploadImgs = [...(checkedImgs.length > 0 ? checkedImgs : imgs)];
       if (text.length == 0 && imgs.length == 0) {
         wx.showToast({
           title: '没说什么',
@@ -405,9 +406,16 @@ async function fasong(deps) {
       // 阶段三：后台静默上传图片（如有）并调云函数入库；失败自动撤回乐观评论并恢复草稿
       (async () => {
         try {
-          if (rawUploadImgs.length > 0) {
+          const uploadList = (Array.isArray(that.data.Imgs) && that.data.Imgs.length > 0)
+            ? [...that.data.Imgs]
+            : rawUploadImgs;
+          if (uploadList.length > 0) {
             const uploadTime = Date.now();
-            const uploadPromises = rawUploadImgs.map((filePath, i) => {
+            const uploadPromises = uploadList.map((filePath, i) => {
+              // 已是云存储或公网链接时直接复用，否则必须上传到云存储，严禁把 wxfile:// 本地临时路径入库
+              if (typeof filePath === 'string' && (/^cloud:\/\//i.test(filePath) || (/^https?:\/\//i.test(filePath) && !/^https?:\/\/tmp\//i.test(filePath)))) {
+                return Promise.resolve(filePath);
+              }
               return new Promise((resolve, reject) => {
                 let ext = filePath.substring(filePath.lastIndexOf(".") + 1).toLowerCase();
                 if (!ext || ext.length > 4) ext = "jpg";

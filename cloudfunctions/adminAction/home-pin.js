@@ -1,4 +1,5 @@
 const HOURS = [1, 3, 6, 12, 24]
+const MAX_PINS = 3
 const SHANGHAI_OFFSET = 8 * 60 * 60 * 1000
 
 function pinSeatId(schoolId) { return `home_pin_school_${schoolId}` }
@@ -23,6 +24,49 @@ function activePin(pin, now) {
     Number.isFinite(pin.expiresAt) && pin.expiresAt > now
 }
 
+// 兼容读取多条置顶（优先读 pins 数组；无数组时回退旧版顶层单条字段）
+function activePins(seat, now) {
+  if (!seat) return []
+  const rawList = Array.isArray(seat.pins)
+    ? seat.pins
+    : (activePin(seat, now) ? [{
+      postId: seat.postId,
+      pinnedByUserId: seat.pinnedByUserId || '',
+      startedAt: Number(seat.startedAt) || 0,
+      expiresAt: seat.expiresAt
+    }] : [])
+  const seen = new Set()
+  const list = []
+  for (const item of rawList) {
+    if (!activePin(item, now)) continue
+    if (seen.has(item.postId)) continue
+    seen.add(item.postId)
+    list.push({
+      postId: item.postId,
+      pinnedByUserId: item.pinnedByUserId || '',
+      startedAt: Number(item.startedAt) || 0,
+      expiresAt: item.expiresAt
+    })
+  }
+  list.sort((a, b) => (b.startedAt || 0) - (a.startedAt || 0))
+  return list.slice(0, MAX_PINS)
+}
+
+// 构建单文档槽位数据：同时维护 pins 数组与顶层最新一条字段（向后兼容）
+function buildSeatData(schoolId, pins, now, extra = {}) {
+  const list = Array.isArray(pins) ? pins.slice(0, MAX_PINS) : []
+  const top = list[0] || null
+  return Object.assign({
+    recordType: 'home_pin_school_seat',
+    schoolId,
+    pins: list,
+    postId: top ? top.postId : '',
+    pinnedByUserId: top ? (top.pinnedByUserId || '') : '',
+    startedAt: top ? (Number(top.startedAt) || now) : 0,
+    expiresAt: top ? top.expiresAt : now
+  }, extra)
+}
+
 function visibleOrdinaryPost(post) {
   if (!post || post.postType === 'order' || post.ss_xx && (post.ss_xx.sstype === true ||
       post.ss_xx.orderdetail && post.ss_xx.orderdetail.openlocationtitle)) return false
@@ -35,4 +79,4 @@ function visibleOrdinaryPost(post) {
     restoredAt > 0 && (!moderatedAt || restoredAt >= moderatedAt)
 }
 
-module.exports = { HOURS, pinSeatId, weekStartAt, weeklyLimit, usedThisWeek, activePin, visibleOrdinaryPost }
+module.exports = { HOURS, MAX_PINS, pinSeatId, weekStartAt, weeklyLimit, usedThisWeek, activePin, activePins, buildSeatData, visibleOrdinaryPost }

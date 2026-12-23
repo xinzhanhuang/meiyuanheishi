@@ -63,10 +63,11 @@ test('首页左下角「转发」改为「马住」专项测试', async (t) => {
     assert.match(wxss, /\.B24\s*>\s*\.action-bar:first-child\s+\.action-item\s*\{\s*padding-left:\s*0;\s*\}/, '左下角马住按钮左内边距必须清零以与昵称左边缘垂直对齐')
   })
 
-  await t.test('2. 首页两处 post-item 均切换为马住', () => {
+  await t.test('2. 首页 post-item 使用马住（置顶已升级为单行多置顶条）', () => {
     const wxml = fs.readFileSync(path.resolve(__dirname, '../miniprogram/pages/index/index.wxml'), 'utf8')
-    assert.equal((wxml.match(/leftAction="mazhu"/g) || []).length, 2, '置顶帖与普通 Feed 都应使用马住')
-    assert.equal((wxml.match(/bind:mazhu="onPostMazhu"/g) || []).length, 2)
+    assert.equal((wxml.match(/leftAction="mazhu"/g) || []).length, 1, '普通 Feed 应使用马住')
+    assert.equal((wxml.match(/bind:mazhu="onPostMazhu"/g) || []).length, 1)
+    assert.ok(wxml.includes('home-pin-list'), '首页置顶区应使用单行多置顶条')
     assert.ok(!/leftAction="share"/.test(wxml), '首页不再使用左下角转发')
   })
 

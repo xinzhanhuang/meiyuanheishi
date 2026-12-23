@@ -43,7 +43,9 @@ function resolveHostMenuState(ctx, item, schoolId, homePinPost) {
   }
 
   const hostCanPin = !isHidden && !(item.ss_xx && item.ss_xx.sstype === true) && (isHqAdmin || isBigHost || isSmallHost)
-  const isCurrentPinned = Boolean(homePinPost && homePinPost._id && homePinPost._id === item._id)
+  const isCurrentPinned = Array.isArray(homePinPost)
+    ? homePinPost.some(p => p && p._id && p._id === item._id)
+    : Boolean(homePinPost && homePinPost._id && homePinPost._id === item._id)
   const hostPinMenuMode = hostCanPin ? (isCurrentPinned ? 'cancel' : 'pin') : 'unknown'
 
   const isMaskPost = typeof adminService.isMaskPostRecord === 'function'
@@ -92,10 +94,12 @@ module.exports = {
     this._lastSharePost = item
     this._lastSharePostId = postId
 
-    const homePinPost = this.data && this.data.homePinPost
+    const homePinSource = (this.data && Array.isArray(this.data.homePinPosts) && this.data.homePinPosts.length > 0)
+      ? this.data.homePinPosts
+      : (this.data && this.data.homePinPost)
     const syncCtx = typeof adminService.getContextSync === 'function' ? adminService.getContextSync() : null
     const initialHostState = syncCtx !== null
-      ? resolveHostMenuState(syncCtx, item, schoolId, homePinPost)
+      ? resolveHostMenuState(syncCtx, item, schoolId, homePinSource)
       : {
           moreIsAdmin: false,
           hostMenuAction: '',
@@ -131,7 +135,10 @@ module.exports = {
     // 首次尚未缓存时异步加载主持人与管理权限（后续点击将直接命中同步缓存）
     adminService.getContextCached().then(ctx => {
       if (this._indexMoreMenuVersion !== menuVersion) return
-      const nextHostState = resolveHostMenuState(ctx, item, schoolId, this.data && this.data.homePinPost)
+      const latestPinSource = (this.data && Array.isArray(this.data.homePinPosts) && this.data.homePinPosts.length > 0)
+        ? this.data.homePinPosts
+        : (this.data && this.data.homePinPost)
+      const nextHostState = resolveHostMenuState(ctx, item, schoolId, latestPinSource)
       this.setData(nextHostState)
     }).catch(() => {
       if (this._indexMoreMenuVersion === menuVersion) {
@@ -704,8 +711,8 @@ module.exports = {
           openCancelConfirm()
           return
         }
-        const until = new Date(status.occupiedUntil)
-        wx.showToast({ title: `本校已置顶至${until.getHours()}时`, icon: 'none' })
+        const maxPins = Number(status.maxPins) || 3
+        wx.showToast({ title: `本校置顶位已满（最多${maxPins}条）`, icon: 'none' })
         return
       }
 
@@ -721,10 +728,15 @@ module.exports = {
     })
   },
 
-  // 辅助：从首页 Feed 移除某帖（包含置顶帖与列表帖）
+  // 辅助：从首页 Feed 移除某帖（包含置顶条与列表帖）
   removePostFromFeed(postId) {
     const patch = {}
-    if (this.data.homePinPost && this.data.homePinPost._id === postId) {
+    const curPins = Array.isArray(this.data.homePinPosts) ? this.data.homePinPosts : []
+    const nextPins = curPins.filter(item => item && item._id !== postId)
+    if (nextPins.length !== curPins.length) {
+      patch.homePinPosts = nextPins
+      patch.homePinPost = nextPins[0] || null
+    } else if (this.data.homePinPost && this.data.homePinPost._id === postId) {
       patch.homePinPost = null
     }
     const currentList = this.data.ss_xx || []
@@ -741,12 +753,6 @@ module.exports = {
   updatePostInFeed(postId, updater) {
     let changed = false
     const patch = {}
-    if (this.data.homePinPost && this.data.homePinPost._id === postId) {
-      const pinCopy = Object.assign({}, this.data.homePinPost)
-      updater(pinCopy)
-      patch.homePinPost = pinCopy
-      changed = true
-    }
     const list = this.data.ss_xx || []
     const idx = list.findIndex(item => item._id === postId)
     if (idx >= 0) {

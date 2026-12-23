@@ -736,9 +736,16 @@ Page({
       activeReplyId = (xx1.commentId ? 'r_' + xx1.commentId : '') || 'sub-comment-' + index0 + '-' + index1;
     }
 
+    // 在 setData 之前记录键盘是否原本就已处于展开态，避免刚 setData showKeyboardMask=true 就误判导致双滚打架
+    const wasKeyboardOpen = this.data.keyboardHeight > 0 || this.data.showKeyboardMask;
+
     // 保存待滚动定位的回复目标 ID 与触发时间戳（真机冷启动防抖锁）
     this._pendingScrollReplyId = activeReplyId;
     this._replyTriggerTs = Date.now();
+    if (this._pendingScrollTimer) {
+      clearTimeout(this._pendingScrollTimer);
+      this._pendingScrollTimer = null;
+    }
 
     // 拉起键盘进行回复
     this.setData({
@@ -753,18 +760,20 @@ Page({
       wbnr: '' // 清空之前的输入内容，避免误发送到新的回复对象
     });
 
-    // 若键盘已处于打开态，立刻平滑定位；否则等键盘高度在 onCommentInputFocus 明确时平滑定位
-    if (this.data.keyboardHeight > 0 || this.data.showKeyboardMask) {
-      this.scrollToReplyTarget(activeReplyId, this.data.keyboardHeight);
+    // 若键盘原本已处于打开态，直接平滑定位 1 次；否则等真实键盘高度到达后一次性平滑定位，绝不双滚
+    if (wasKeyboardOpen) {
       this._pendingScrollReplyId = null;
+      this.scrollToReplyTarget(activeReplyId, this.data.keyboardHeight || this.data.lastKeyboardHeight);
     } else {
       // 保护性微定时器：应对部分真机 focus 延迟或不触发 bindfocus 的边缘情况
-      setTimeout(() => {
+      this._pendingScrollTimer = setTimeout(() => {
+        this._pendingScrollTimer = null;
         if (this._pendingScrollReplyId) {
-          this.scrollToReplyTarget(this._pendingScrollReplyId);
+          const idToScroll = this._pendingScrollReplyId;
           this._pendingScrollReplyId = null;
+          this.scrollToReplyTarget(idToScroll, this.data.keyboardHeight || this.data.lastKeyboardHeight);
         }
-      }, 260);
+      }, 220);
     }
   },
 
@@ -803,7 +812,7 @@ Page({
         if (typeof targetScrollTop === 'number' && typeof wx.pageScrollTo === 'function') {
           wx.pageScrollTo({
             scrollTop: targetScrollTop,
-            duration: 250
+            duration: 180
           });
         }
       });
@@ -1046,10 +1055,27 @@ Page({
     const kbH = Number(e && e.detail && e.detail.height) || 0;
     const isAlreadyExpanded = this.data.focus && this.data.showKeyboardMask && !this.data.showEmojiPanel;
     const needsHighlightSelfHeal = Boolean(this._pendingScrollReplyId && !this.data.activeReplyId);
+    const consumePendingScroll = () => {
+      if (!this._pendingScrollReplyId) return;
+      const targetScrollId = this._pendingScrollReplyId;
+      this._pendingScrollReplyId = null;
+      if (this._pendingScrollTimer) {
+        clearTimeout(this._pendingScrollTimer);
+        this._pendingScrollTimer = null;
+      }
+      const nextKbH = kbH || this.data.keyboardHeight || this.data.lastKeyboardHeight;
+      if (typeof wx !== 'undefined' && typeof wx.nextTick === 'function') {
+        wx.nextTick(() => this.scrollToReplyTarget(targetScrollId, nextKbH));
+      } else {
+        setTimeout(() => this.scrollToReplyTarget(targetScrollId, nextKbH), 16);
+      }
+    };
+
     if (isAlreadyExpanded && (kbH === 0 || this.data.keyboardHeight === kbH)) {
       if (needsHighlightSelfHeal) {
         this.setData({ activeReplyId: this._pendingScrollReplyId });
       }
+      consumePendingScroll();
       return;
     }
     const wasClosed = !this.data.showKeyboardMask && !this.data.showEmojiPanel && !(this.data.keyboardHeight > 0);
@@ -1073,14 +1099,7 @@ Page({
       nextState.usedEmojiList = list;
       nextState.usedEmojiGroups = getUsedEmojiGroups(list);
     }
-    this.setData(nextState);
-
-    // 聚焦键盘抬起时，若存在待回复目标，平滑滚动至输入框上方
-    const targetScrollId = this._pendingScrollReplyId || this.data.activeReplyId;
-    if (targetScrollId) {
-      this._pendingScrollReplyId = null;
-      setTimeout(() => this.scrollToReplyTarget(targetScrollId, kbH || this.data.keyboardHeight), 40);
-    }
+    this.setData(nextState, consumePendingScroll);
   },
 
   // 记录输入框失焦时的光标位置

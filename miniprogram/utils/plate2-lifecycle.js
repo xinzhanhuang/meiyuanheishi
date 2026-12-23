@@ -377,11 +377,35 @@ module.exports = {
     this.setChatListHeight();
   }
   wx.onKeyboardHeightChange(res => {
+    // 若当前打开了内容修改/举报/处置等弹窗，忽略其内部输入框触发的全局键盘事件，避免把底部评论栏一起带起
+    if (
+      this.data.istrue ||
+      this.data.showReportDialog ||
+      this.data.showRestrictionModal ||
+      this.data.showPostModerationModal
+    ) {
+      return;
+    }
+
     const nextH = Number(res && res.height) || 0;
 
     if (nextH > 0) {
+      const consumePendingScroll = () => {
+        if (!this._pendingScrollReplyId) return;
+        const targetId = this._pendingScrollReplyId;
+        this._pendingScrollReplyId = null;
+        if (this._pendingScrollTimer) {
+          clearTimeout(this._pendingScrollTimer);
+          this._pendingScrollTimer = null;
+        }
+        if (typeof this.scrollToReplyTarget === 'function') {
+          this.scrollToReplyTarget(targetId, nextH);
+        }
+      };
+
       // 若当前页面高度与状态已经完全对齐，跳过重复的大规模 setData
       if (this.data.isInputExpanded && this.data.keyboardHeight === nextH && this.data.showKeyboardMask && !this.data.showEmojiPanel) {
+        consumePendingScroll();
         return;
       }
       const kbUpdate = {
@@ -393,7 +417,7 @@ module.exports = {
         usedEmojiCurrent: 0,    // 常用表情栏回到第 1 页
         showKeyboardMask: true  // 键盘弹起，显示遮罩
       };
-      this.setData(kbUpdate);
+      this.setData(kbUpdate, consumePendingScroll);
       // 异步持久化存储，绝不在触控关键动画帧争抢 JS 主线程
       setTimeout(() => {
         try {

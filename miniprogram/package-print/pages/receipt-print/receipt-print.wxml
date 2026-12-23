@@ -1,0 +1,132 @@
+<page-meta page-style="{{themeStyle}}"></page-meta>
+<view class="print-page" style="{{themeStyle}}">
+  <!-- 离屏 2D Canvas：仅负责合成模板与生成 1-bit PNG，避免原生层穿透出纸口遮挡 -->
+  <canvas id="receiptCanvas" type="2d" class="offscreen-canvas"></canvas>
+
+  <!-- 中间：58mm 热敏小票独立滚动预览区（顶部出纸口固定，长图上下滑动不顶飞底部操作栏） -->
+  <view class="preview-stage">
+    <view class="printer-slot {{isPrinting ? 'is-active' : ''}}">
+      <view wx:if="{{isOnsite}}" class="printer-status-dot {{printerOnline ? 'is-online' : 'is-pending'}}"></view>
+      <view class="printer-slot-slit" style="width: {{canvasCssWidth + 16}}px;"></view>
+    </view>
+
+    <scroll-view
+      class="receipt-scroll"
+      scroll-y="true"
+      scroll-top="{{previewScrollTop}}"
+      show-scrollbar="{{true}}"
+    >
+      <view class="receipt-scroll-inner">
+        <view class="receipt-viewport" style="width: {{canvasCssWidth + 16}}px;">
+          <view class="receipt-paper {{isPrinting ? 'is-printing' : ''}}" bindtap="onUploadImage">
+            <view class="receipt-body">
+              <image
+                wx:if="{{previewImageUrl}}"
+                src="{{previewImageUrl}}"
+                mode="aspectFit"
+                class="receipt-img"
+                style="width: {{canvasCssWidth}}px; height: {{canvasCssHeight}}px;"
+              ></image>
+              <view
+                wx:else
+                class="receipt-img-skeleton"
+                style="width: {{canvasCssWidth}}px; height: {{canvasCssHeight}}px;"
+              ></view>
+              <view wx:if="{{isPrinting}}" class="thermal-scan-line"></view>
+            </view>
+            <view class="receipt-edge-bottom"></view>
+            <view wx:if="{{isRendering}}" class="render-mask">
+              <text class="render-mask-text">正在生成黑白小票...</text>
+            </view>
+          </view>
+        </view>
+
+        <!-- 上传提示小字 -->
+        <view class="upload-tip">
+          <text wx:if="{{isPrinting}}">{{printStageText}}</text>
+          <block wx:else>
+            <view>小贴士：上传抠图或纯白无背景照片，打印效果更佳</view>
+            <view wx:if="{{!isOnsite}}">30号开幕，可到现场自助打印实体小票</view>
+          </block>
+        </view>
+      </view>
+    </scroll-view>
+  </view>
+
+  <!-- 底部操作区：自定义小票文字入口 + 风格选择条 + 主按钮 + 存相册逛首页 -->
+  <view class="action-panel">
+    <view class="edit-entry-bar" bindtap="onOpenTextEditor">
+      <text class="edit-entry-title">✏️ 自定义小票文字</text>
+      <text class="edit-entry-sub">{{hasCustomText ? '已修改 · 点击调整 ›' : '修改标题、天气、明细等 ›'}}</text>
+    </view>
+
+    <scroll-view class="style-scroll" scroll-x="true" show-scrollbar="{{false}}">
+      <view
+        wx:for="{{styleList}}"
+        wx:key="id"
+        class="style-chip {{activeStyle === item.id ? 'is-active' : ''}}"
+        data-style="{{item.id}}"
+        bindtap="onSelectStyle"
+      >
+        <text>{{item.label}}</text>
+      </view>
+    </scroll-view>
+
+    <view class="action-row">
+      <button
+        class="ui-btn ui-btn-outline ui-btn-lg action-btn"
+        disabled="{{isPrinting || isRendering}}"
+        bindtap="onUploadImage"
+      >
+        {{hasPhoto ? '更换图片' : '上传图片'}}
+      </button>
+      <button
+        class="ui-btn ui-btn-primary ui-btn-lg action-btn {{!hasPhoto ? 'is-muted' : ''}}"
+        loading="{{isPrinting}}"
+        disabled="{{isPrinting || isRendering}}"
+        bindtap="onSubmitPrint"
+      >
+        {{isPrinting ? printStageText : (isOnsite ? '确定打印' : '生成电子小票')}}
+      </button>
+    </view>
+
+    <view wx:if="{{hasPhoto && isOnsite}}" class="share-bar" bindtap="onShareToCommunity">
+      <text class="share-bar-text">保存小票到相册，并逛逛集美Hi市 →</text>
+    </view>
+
+    <view wx:if="{{lastResultMsg}}" class="result-hint {{lastResultType === 'error' ? 'is-error' : 'is-success'}}">
+      <text>{{lastResultMsg}}</text>
+    </view>
+  </view>
+
+  <!-- 复用全局 .ui-sheet 底部抽屉：编辑当前风格小票文字（底部二维码栏锁定不可修改） -->
+  <view wx:if="{{showTextEditor}}" class="ui-sheet-mask" bindtap="onCloseTextEditor" catchtouchmove="noop">
+    <view class="ui-sheet" catchtap="noop">
+      <view class="ui-sheet-handle"></view>
+      <view class="ui-sheet-header">
+        <text class="ui-sheet-title">编辑小票文字</text>
+        <view class="ui-sheet-close" bindtap="onCloseTextEditor">✕</view>
+      </view>
+      <scroll-view class="ui-sheet-body editor-scroll" scroll-y="true">
+        <view class="editor-tip">底部小程序码与分享引导固定展示，以下内容均可自由修改：</view>
+        <view class="editor-field" wx:for="{{editorFields}}" wx:key="key">
+          <text class="editor-label">{{item.label}}</text>
+          <input
+            class="ui-input editor-input"
+            type="text"
+            maxlength="{{item.maxLength || 20}}"
+            value="{{item.value}}"
+            placeholder="{{item.placeholder || item.defaultValue}}"
+            placeholder-class="note-placeholder"
+            data-key="{{item.key}}"
+            bindinput="onEditorFieldInput"
+          />
+        </view>
+      </scroll-view>
+      <view class="ui-sheet-footer">
+        <button class="ui-sheet-btn-cancel" bindtap="onResetTextEditor">恢复默认</button>
+        <button class="ui-sheet-btn-confirm" bindtap="onConfirmTextEditor">应用到小票</button>
+      </view>
+    </view>
+  </view>
+</view>

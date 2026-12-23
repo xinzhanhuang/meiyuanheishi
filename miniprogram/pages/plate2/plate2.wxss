@@ -254,7 +254,7 @@ page {
   width: 100%;
   display: flex;
   background-color: #f8f8f8;
-  border-bottom: 1rpx solid #f3f4f6;
+  border-bottom: 1rpx solid var(--ui-border-dark, #DDDDDD);
   justify-content: space-between;
 }
 
@@ -474,7 +474,6 @@ progress {
 .comment-scroll-bottom-padding {
   width: 100%;
   pointer-events: none;
-  transition: height 0.22s ease-out;
 }
 
 
@@ -770,10 +769,10 @@ progress {
 .single-img {
   width: 260rpx;
   height: 260rpx;
-  border-top: 0rpx;
   border-radius: 10rpx;
-  border: 1px solid #ddd;
-
+  border: 1rpx solid rgba(0, 0, 0, 0.05);
+  box-sizing: border-box;
+  display: block;
 }
 
 .loading-img-small {
@@ -781,7 +780,7 @@ progress {
   width: auto;
   border-radius: 10rpx;
   margin: 20rpx 0 20rpx 0;
-  border: 1px solid #ddd;
+  border: 1rpx solid rgba(0, 0, 0, 0.05);
 }
 
 
@@ -804,7 +803,7 @@ progress {
   width: 100%;
   height: 100%;
   border-radius: 10rpx;
-  border: 1px solid #ada9a9;
+  border: 1rpx solid rgba(0, 0, 0, 0.05);
   box-sizing: border-box;
   display: block;
 }
@@ -1302,7 +1301,8 @@ progress {
   width: auto;
   border-radius: 10rpx;
   margin: 20rpx 0 20rpx 0;
-  border: 1px solid #ddd;
+  border: 1rpx solid rgba(0, 0, 0, 0.05);
+  box-sizing: border-box;
 }
 
 .comment-text {
@@ -1449,14 +1449,17 @@ progress {
 }
 
 .sub-reply-img-tag {
+  display: inline-block;
   white-space: nowrap;
-  padding: 0 10rpx 0 10rpx;
-  color: #0037ff;
-  font-weight: 600;
-  font-size: 23rpx;
-  border-radius: 10rpx;
-  border: 1px solid #0037ff;
-  margin-right: 6rpx;
+  padding: 0 8rpx;
+  color: #576B94;
+  font-weight: 500;
+  font-size: 20rpx;
+  line-height: 26rpx;
+  border-radius: 6rpx;
+  border: 1rpx solid rgba(87, 107, 148, 0.3);
+  margin-right: 8rpx;
+  vertical-align: middle;
 }
 
 
@@ -1554,14 +1557,6 @@ progress {
 
 /* Comment Menu Styles */
 
-
-
-
-
-.comment-hover {
-  background-color: #0000000c !important;
-}
-
 .footer-tip {
   color: #adadad;
   font-size: 24rpx;
@@ -1577,18 +1572,16 @@ progress {
   display: none;
 }
 
+/* 评论点击轻闪高亮（微信原生 hover-class，整条评论清晰反馈，零 JS 开销） */
+.comment-tap-flash {
+  background-color: var(--ui-primary-light, #eef2fa) !important;
+}
+
 /* 评论精准定位淡蓝高亮 (持续 2.5s 平滑淡出) */
 .comment-highlight {
   background-color: var(--ui-primary-light, #eef2fa) !important;
   border-radius: var(--ui-radius-sm, 8rpx);
   transition: background-color 0.4s ease;
-}
-
-/* 一级评论整块高亮时，保留内部二级回复区自身底色，避免无关子回复被连带高亮 */
-.comment-item.comment-highlight .sub-reply-container {
-  background-color: var(--ui-bg-card, #ffffff);
-  border-radius: var(--ui-radius-sm, 8rpx);
-  padding: var(--ui-space-xs, 8rpx);
 }
 
 /* 跨页消息精准定位卡片区域 */

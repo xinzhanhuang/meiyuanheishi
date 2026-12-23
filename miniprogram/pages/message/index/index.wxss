@@ -93,10 +93,9 @@ page {
 }
 
 .system-entry-icon {
-  width: 84rpx;
-  height: 84rpx;
+  width: 50rpx;
+  height: 50rpx;
   border-radius: 18rpx;
-  background-color: #f3f5f9;
 }
 
 .system-unread-dot {
