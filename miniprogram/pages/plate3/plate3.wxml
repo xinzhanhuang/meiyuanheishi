@@ -11,30 +11,24 @@
     <view class="empty-text">暂无收藏内容，去首页逛逛吧~</view>
   </view>
 
-  <view class="wd-fb-hf" wx:if="{{favorites.length > 0}}">
+  <view class="wd-fb-hf fav-list-wrap" wx:if="{{favorites.length > 0}}">
     <view class="daoxu list-container">
       <view class="xunhuan" wx:for="{{favorites}}" wx:key="_id" wx:for-item="favItem" wx:for-index="favIndex">
-        <view class="content content-item" bindtap="chakanFavorite" data-post-id="{{favItem.postId}}" data-post-type="{{favItem.postType}}" data-school-id="{{favItem.schoolId}}" data-is-unavailable="{{favItem.isUnavailable}}" data-unavailable-reason="{{favItem.unavailableReason}}">
-          <view class="yc item-layout">
-            <view class="A image-container">
-              <image wx:if="{{favItem.cover}}" class="pl" src="{{favItem.cover}}" mode="aspectFill" />
-              <image wx:else class="pl" src="/images/user/fabude.png" mode="aspectFill" />
+        <view class="fav-card" bindtap="chakanFavorite" data-post-id="{{favItem.postId}}" data-post-type="{{favItem.postType}}" data-school-id="{{favItem.schoolId}}" data-is-unavailable="{{favItem.isUnavailable}}" data-unavailable-reason="{{favItem.unavailableReason}}">
+          <image wx:if="{{favItem.cover}}" class="fav-thumb" src="{{favItem.cover}}" mode="aspectFill" />
+          <image wx:else class="fav-thumb" src="/images/user/fabude.png" mode="aspectFill" />
+          <view class="fav-body">
+            <view class="fav-title">
+              <text class="fav-unavailable-tag" wx:if="{{favItem.isUnavailable}}">{{favItem.unavailableReason || '已下架'}}</text>
+              <text>{{favItem.title}}</text>
             </view>
-            <view class="B info-container">
-              <view class="weigui header-row">
-                <view class="header-left">
-                  <text class="plate3-school-tag" wx:if="{{favItem.schoolLabel}}">{{favItem.schoolLabel}}</text>
-                  <view class="wodetiezi post-type">帖子</view>
-                  <view class="weiguibiaozhi violation-tag" wx:if="{{favItem.isUnavailable}}">{{favItem.unavailableReason || '已下架'}}</view>
-                </view>
-                <view class="time time-label">{{tools.timeChn.when(favItem.createdAt)}}</view>
+            <view class="fav-footer">
+              <view class="fav-meta">
+                <text class="plate3-school-tag fav-school-tag" wx:if="{{favItem.schoolLabel}}">{{favItem.schoolLabel}}</text>
+                <text class="fav-meta-text">{{favItem.authorName}} · {{tools.timeChn.when(favItem.createdAt)}}</text>
               </view>
-              <view class="wbnr normal-content">{{favItem.title}}</view>
-              <view style="display:flex;justify-content:space-between;align-items:center;margin-top:14rpx;">
-                <text style="font-size:22rpx;color:#999;">作者：{{favItem.authorName}}</text>
-                <view catchtap="onRemoveFavorite" data-post-id="{{favItem.postId}}" data-index="{{favIndex}}" style="font-size:24rpx;color:#ef4444;padding:6rpx 14rpx;background:#fef2f2;border-radius:12rpx;">
-                  取消收藏
-                </view>
+              <view class="fav-cancel-btn" catchtap="onRemoveFavorite" data-post-id="{{favItem.postId}}" data-index="{{favIndex}}">
+                取消收藏
               </view>
             </view>
           </view>
@@ -57,45 +51,42 @@
 
 
   <mp-slideview buttons="{{slideButtons}}" bindbuttontap="slideButtonTap" data-id="{{item0.id || item0.postId}}" data-post-id="{{item0.postId}}" data-type="{{item0.type}}" data-index="{{index0}}">
-    <view class="content content-item" bindtap="chakan" data-ssid="{{item0.id || item0.postId}}" data-type="{{item0.type}}" data-school-id="{{item0.schoolId}}" data-index="{{index0}}">
-      <!-- 左边图片 -->
-      <view class="yc item-layout">
-        <view class="A image-container">
-          <image 
-            wx:if="{{item0.tp && item0.tp.length > 0}}" 
-            class="pl" 
-            src="{{item0.tp[0]?item0.tp[0]:'/images/loading8.gif'}}" 
-            mode="aspectFill" 
-            bindload="imageOnLoad" 
-            data-index="{{index0}}" 
-            hidden="{{!item0.loaded}}" 
-          />
-          <block wx:if="{{(item0.tp && item0.tp.length > 0 && !item0.loaded) || !(item0.tp && item0.tp.length > 0)}}">
-            <image wx:if="{{!item0.isModeratedHidden}}" class="pl" src="{{item0.type=='order'?'/images/user/dindan.png':'/images/user/fabude.png'}}" />
-            <image wx:if="{{item0.isModeratedHidden}}" class="pl" src="/images/icon/feng.png" />
-          </block>
+    <view class="fav-card-wrap" bindtap="chakan" data-ssid="{{item0.id || item0.postId}}" data-type="{{item0.type}}" data-school-id="{{item0.schoolId}}" data-index="{{index0}}">
+      <view class="fav-card fav-card-inner">
+        <image
+          wx:if="{{item0.tp && item0.tp.length > 0}}"
+          class="fav-thumb"
+          src="{{item0.tp[0]?item0.tp[0]:'/images/loading8.gif'}}"
+          mode="aspectFill"
+          bindload="imageOnLoad"
+          data-index="{{index0}}"
+          hidden="{{!item0.loaded}}"
+        />
+        <block wx:if="{{(item0.tp && item0.tp.length > 0 && !item0.loaded) || !(item0.tp && item0.tp.length > 0)}}">
+          <image wx:if="{{!item0.isModeratedHidden}}" class="fav-thumb" src="{{item0.type=='order'?'/images/user/dindan.png':'/images/user/fabude.png'}}" mode="aspectFill" />
+          <image wx:if="{{item0.isModeratedHidden}}" class="fav-thumb" src="/images/icon/feng.png" mode="aspectFill" />
+        </block>
+
+        <view class="fav-body">
+          <view class="fav-title">
+            <text class="fav-unavailable-tag" wx:if="{{item0.isModeratedHidden}}">已隐藏</text>
+            <text wx:if="{{item0.type=='order'}}">{{item0.nr || item0.orderTypeTitle || '互助派单'}}</text>
+            <text wx:else>{{item0.nr || '[图片]'}}</text>
+          </view>
+          <view class="fav-footer">
+            <view class="fav-meta">
+              <text class="plate3-school-tag fav-school-tag" wx:if="{{item0.schoolLabel}}">{{item0.schoolLabel}}</text>
+              <text class="fav-meta-text">{{tools.timeChn.getDateTime(item0.time)}}</text>
+            </view>
+          </view>
         </view>
+      </view>
 
-        <!-- 第二部分,类别及对应ss -->
-        <view class="B info-container">
-          <view class="weigui header-row">
-            <view class="header-left">
-              <text class="plate3-school-tag" wx:if="{{item0.schoolLabel}}">{{item0.schoolLabel}}</text>
-              <view class="wodetiezi post-type">{{item0.type=='order'?'订单：':'帖子：'}}</view>
-              <view class="weiguibiaozhi violation-tag" wx:if="{{item0.isModeratedHidden}}">已封禁/已隐藏</view>
-            </view>
-            <view class="time time-label">{{tools.timeChn.getDateTime(item0.time)}}</view>
-          </view>
-          <view wx:if="{{item0.type=='order'}}" class="wbnr order-content" >{{item0.nr}}</view>
-          <view wx:else class="wbnr normal-content" >{{item0.nr}}</view>
-
-          <!-- 封禁说明条（不出现申诉按钮） -->
-          <view wx:if="{{item0.isModeratedHidden}}" class="moderation-bar">
-            <view class="moderation-desc">
-              <text class="moderation-reason-text">原因：{{item0.moderationReason}}</text>
-              <text wx:if="{{item0.formattedModeratedAt}}" class="moderation-time-text"> · {{item0.formattedModeratedAt}}</text>
-            </view>
-          </view>
+      <!-- 封禁说明条（不出现申诉按钮） -->
+      <view wx:if="{{item0.isModeratedHidden}}" class="moderation-bar">
+        <view class="moderation-desc">
+          <text class="moderation-reason-text">原因：{{item0.moderationReason}}</text>
+          <text wx:if="{{item0.formattedModeratedAt}}" class="moderation-time-text"> · {{item0.formattedModeratedAt}}</text>
         </view>
       </view>
     </view>

@@ -1401,12 +1401,16 @@ async function handleUserAction(event, openid) {
     }
     const list = (res.data || []).map(row => {
       const detail = row.ss_xx || {}
-      const type = row.postType === 'order' ? 'order' : 'post'
+      const orderDetail = detail.orderdetail && typeof detail.orderdetail === 'object' ? detail.orderdetail : {}
+      const type = (row.postType === 'order' || Boolean(orderDetail.openlocationtitle)) ? 'order' : 'post'
+      const orderTypeTitle = String(orderDetail.openlocationtitle || orderDetail.ordertitle || detail.choosetitle || '').trim()
+      const rawNr = typeof detail.nr === 'string' ? detail.nr.trim() : ''
       return {
         id: row._id,
         postId: row._id,
         time: Number(row.time) || 0,
-        nr: detail.nr || '',
+        nr: rawNr || (type === 'order' ? (orderTypeTitle || '互助派单') : ''),
+        orderTypeTitle,
         tp: Array.isArray(detail.tp) ? detail.tp : [],
         type,
         ISorderdetail: type === 'order',
