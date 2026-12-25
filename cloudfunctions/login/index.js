@@ -633,12 +633,8 @@ async function handleUserAction(event, openid) {
     }
 
     if (!Object.keys(data).length) return { success: false, errCode: 'INVALID_ARGUMENT' }
-    const oldUserPhoto = (user.userinfo && typeof user.userinfo.userphoto === 'string') ? user.userinfo.userphoto.trim() : ''
-    const nextUserPhoto = typeof data['userinfo.userphoto'] === 'string' ? data['userinfo.userphoto'].trim() : ''
+    // 历史帖子/评论保存的是头像快照 URL，更换头像时保留旧云存储文件，避免历史内容头像裂图
     await db.collection('users').doc(user._id).update({ data })
-    if (nextUserPhoto && oldUserPhoto && oldUserPhoto !== nextUserPhoto && oldUserPhoto.startsWith('cloud://') && typeof cloud.deleteFile === 'function') {
-      cloud.deleteFile({ fileList: [oldUserPhoto] }).catch(() => {})
-    }
     if (registrationSchoolId && data.pendingReferral) {
       try { await settlePendingReferral(db, { ...user, ...data }) }
       catch (error) { console.warn('分享归因已暂存，稍后重试', error && error.code || 'UNKNOWN') }
@@ -911,7 +907,6 @@ async function handleUserAction(event, openid) {
     const avatar = typeof event.avatar === 'string' && event.avatar.trim()
       ? event.avatar.trim().slice(0, 2048)
       : currentMasks[index].avatar
-    const oldMaskAvatar = typeof currentMasks[index].avatar === 'string' ? currentMasks[index].avatar.trim() : ''
     const updatedMask = Object.assign({}, currentMasks[index], {
       nickname,
       avatar,
@@ -919,12 +914,10 @@ async function handleUserAction(event, openid) {
     })
     const updatedMasks = currentMasks.slice()
     updatedMasks[index] = updatedMask
+    // 历史帖子/评论保存的是马甲头像快照 URL，修改马甲头像时不物理删除旧云文件，避免历史头像失效
     await db.collection('users').doc(user._id).update({
       data: { masks: updatedMasks }
     })
-    if (avatar && oldMaskAvatar && oldMaskAvatar !== avatar && oldMaskAvatar.startsWith('cloud://') && typeof cloud.deleteFile === 'function') {
-      cloud.deleteFile({ fileList: [oldMaskAvatar] }).catch(() => {})
-    }
     return {
       success: true,
       action: event.action,
@@ -935,15 +928,11 @@ async function handleUserAction(event, openid) {
     const identityId = typeof event.identityId === 'string' ? event.identityId.trim() : ''
     if (!identityId) return { success: false, errCode: 'INVALID_ARGUMENT', errMsg: '缺少 identityId' }
     const currentMasks = Array.isArray(user.masks) ? user.masks : []
-    const removedMask = currentMasks.find(m => m.identityId === identityId)
-    const removedAvatar = removedMask && typeof removedMask.avatar === 'string' ? removedMask.avatar.trim() : ''
     const updatedMasks = currentMasks.filter(m => m.identityId !== identityId)
+    // 删除马甲时保留其历史云存储头像文件，确保该马甲在帖子和评论区留下的历史头像不会失效
     await db.collection('users').doc(user._id).update({
       data: { masks: updatedMasks }
     })
-    if (removedAvatar && removedAvatar.startsWith('cloud://') && typeof cloud.deleteFile === 'function') {
-      cloud.deleteFile({ fileList: [removedAvatar] }).catch(() => {})
-    }
     return {
       success: true,
       action: event.action,
