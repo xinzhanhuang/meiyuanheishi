@@ -376,13 +376,18 @@ module.exports = {
   if (typeof this.setChatListHeight === 'function') {
     this.setChatListHeight();
   }
-  wx.onKeyboardHeightChange(res => {
-    // 若当前打开了内容修改/举报/处置等弹窗，忽略其内部输入框触发的全局键盘事件，避免把底部评论栏一起带起
+  this._isPageActive = true;
+  this._keyboardHeightHandler = res => {
+    // 若页面不在前台/已卸载，或当前打开了修改/举报/处置/马甲等弹窗，忽略全局键盘事件，避免把底部评论栏误带起
     if (
+      this._isPageUnloaded ||
+      this._isPageActive === false ||
       this.data.istrue ||
       this.data.showReportDialog ||
       this.data.showRestrictionModal ||
-      this.data.showPostModerationModal
+      this.data.showPostModerationModal ||
+      this.data.showIdentitySheet ||
+      this.data.showCreateMaskModal
     ) {
       return;
     }
@@ -458,7 +463,10 @@ module.exports = {
         isInputExpanded: false
       });
     }
-  });
+  };
+  if (typeof wx !== 'undefined' && typeof wx.onKeyboardHeightChange === 'function') {
+    wx.onKeyboardHeightChange(this._keyboardHeightHandler);
+  }
 
   const applyUserState = () => {
     this.setData({
@@ -496,6 +504,7 @@ module.exports = {
 },
 
   onShow: function () {
+    this._isPageActive = true;
     try {
       const themeService = require('./theme');
       themeService.applyThemeToPage(this);
@@ -555,8 +564,17 @@ module.exports = {
     } catch (_) {}
   },
 
+  onHide: function () {
+    this._isPageActive = false;
+  },
+
   onUnload: function () {
+    this._isPageActive = false;
     this._isPageUnloaded = true;
+    if (this._keyboardHeightHandler && typeof wx !== 'undefined' && typeof wx.offKeyboardHeightChange === 'function') {
+      try { wx.offKeyboardHeightChange(this._keyboardHeightHandler); } catch (_) {}
+      this._keyboardHeightHandler = null;
+    }
     if (this._highlightTimer) {
       clearTimeout(this._highlightTimer);
       this._highlightTimer = null;
