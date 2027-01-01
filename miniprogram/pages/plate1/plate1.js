@@ -35,7 +35,7 @@ Page({
     postCountDisplay: '',
     isListLoading: false,
     movehight: 667,
-    movehight2: 567,
+    movehight2: 591,
     fabReady: false,
     fabX: 310,
     isNavSticky: false,
@@ -149,7 +149,7 @@ Page({
       menuLeftGap: menuLeftGap > 0 ? menuLeftGap : (width + 20),
       showBackHome: getCurrentPages().length === 1,
       movehight: systeminfo.windowHeight,
-      movehight2: systeminfo.windowHeight - 100,
+      movehight2: systeminfo.windowHeight - 76,
       fabX: Math.max(0, Math.round(systeminfo.windowWidth * 620 / 750))
     })
 
@@ -291,7 +291,7 @@ Page({
       postCountDisplay: '',
       choosetitlezhuanfa: options.choosetitle1,
       movehight: systeminfo.windowHeight,
-      movehight2: systeminfo.windowHeight - 100,
+      movehight2: systeminfo.windowHeight - 76,
       fabX: Math.max(0, Math.round(systeminfo.windowWidth * 620 / 750)),
       isListLoading: true,
       fabReady: true

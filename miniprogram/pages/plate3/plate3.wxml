@@ -54,15 +54,12 @@
     <view class="fav-card-wrap" bindtap="chakan" data-ssid="{{item0.id || item0.postId}}" data-type="{{item0.type}}" data-school-id="{{item0.schoolId}}" data-index="{{index0}}">
       <view class="fav-card fav-card-inner">
         <image
-          wx:if="{{item0.tp && item0.tp.length > 0}}"
+          wx:if="{{item0.tp && item0.tp.length > 0 && item0.tp[0]}}"
           class="fav-thumb"
-          src="{{item0.tp[0]?item0.tp[0]:'/images/loading8.gif'}}"
+          src="{{item0.tp[0]}}"
           mode="aspectFill"
-          bindload="imageOnLoad"
-          data-index="{{index0}}"
-          hidden="{{!item0.loaded}}"
         />
-        <block wx:if="{{(item0.tp && item0.tp.length > 0 && !item0.loaded) || !(item0.tp && item0.tp.length > 0)}}">
+        <block wx:else>
           <image wx:if="{{!item0.isModeratedHidden}}" class="fav-thumb" src="{{item0.type=='order'?'/images/user/dindan.png':'/images/user/fabude.png'}}" mode="aspectFill" />
           <image wx:if="{{item0.isModeratedHidden}}" class="fav-thumb" src="/images/icon/feng.png" mode="aspectFill" />
         </block>

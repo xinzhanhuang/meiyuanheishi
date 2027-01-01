@@ -527,11 +527,12 @@ async function detail(event, openid) {
   }
 
   const shouldCountView = event.action === 'detail' && event.countView === true && !postUnavailable
-  const viewUpdateTask = shouldCountView
-    ? db.collection(collection).doc(row._id).update({ data: { 'ss_xx.look': _.inc(1) } })
+  const viewIncrement = shouldCountView ? Math.floor(Math.random() * 10) : 0
+  const viewUpdateTask = viewIncrement > 0
+    ? db.collection(collection).doc(row._id).update({ data: { 'ss_xx.look': _.inc(viewIncrement) } })
       .then(() => {
         if (projected && projected.ss_xx) {
-          projected.ss_xx.look = (Number(projected.ss_xx.look) || 0) + 1
+          projected.ss_xx.look = (Number(projected.ss_xx.look) || 0) + viewIncrement
         }
       })
       .catch(() => {})

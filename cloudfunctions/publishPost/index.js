@@ -300,7 +300,7 @@ exports.main = async (event = {}) => {
   ss_xx.huifunb = 0
   ss_xx.dianzannb = 0
   ss_xx.jubao = [[], 0]
-  ss_xx.look = 0
+  ss_xx.look = 1 + Math.floor(Math.random() * 3)
   if (postType === 'order') {
     ss_xx.orderdetail = Object.assign({}, orderdetail, {
       takeorder: false,

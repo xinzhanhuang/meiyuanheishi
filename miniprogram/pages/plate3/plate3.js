@@ -253,17 +253,6 @@ Page({
     })
   },
 
-  imageOnLoad(e) {
-    const index = e.currentTarget.dataset.index;
-    const wenzhang = this.data.wenzhang;
-    if (wenzhang[index]) {
-      wenzhang[index].loaded = true;
-      this.setData({
-        [`wenzhang[${index}].loaded`]: true
-      });
-    }
-  },
-
   chakan(e) {
     const dataset = (e && e.currentTarget && e.currentTarget.dataset) || {}
     const ssid = dataset.ssid

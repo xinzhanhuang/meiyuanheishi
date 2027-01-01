@@ -35,16 +35,14 @@ function clearCommentDraft(postId) {
   return draftService.clearCommentDraft(postId)
 }
 
-const _viewedPostIds = new Set()
-
 function getPost(collection, postId, schoolId, options = {}) {
   if (!postId || !schoolId) return Promise.resolve(null)
-  const shouldCountView = Boolean(options && options.countView && collection === 'ss' && !_viewedPostIds.has(postId))
-  if (shouldCountView) _viewedPostIds.add(postId)
   const payload = {
     action: 'detail', collection, contentId: postId, schoolId
   }
-  if (shouldCountView) payload.countView = true
+  if (options && options.countView && collection === 'ss') {
+    payload.countView = true
+  }
   return callCloudFunction('getPublicContent', payload).then(result => result.post || null)
 }
 
