@@ -11,6 +11,7 @@ const interactionMethods = require('../../utils/plate2-interactions')
 const commentRecovery = require('../../utils/plate2-comment-recovery')
 const commentSend = require('../../utils/plate2-comment-send')
 const commentManage = require('../../utils/plate2-comment-manage');
+const inputPanelMethods = require('../../utils/plate2-input-panel');
 const commentService = require('../../services/comment-service');
 const postService = require('../../services/post-service');
 const userService = require('../../services/user-service');
@@ -36,16 +37,6 @@ const getUsedEmojiGroups = typeof emojiData.getUsedEmojiGroups === 'function'
       const src = Array.isArray(list) && list.length >= 10 ? list.slice(0, 10) : ['😂', '🥺', '😭', '🤣', '😍', '👍', '🔥', '❤️', '🙏', '🥳'];
       return [src.slice(0, 5), src.slice(5, 10)];
     };
-const recordUsedEmoji = typeof emojiData.recordUsedEmoji === 'function' ? emojiData.recordUsedEmoji : () => [];
-const insertEmojiAtCursor = typeof emojiData.insertEmojiAtCursor === 'function'
-  ? emojiData.insertEmojiAtCursor
-  : (text, emoji) => ({ text: (text || '') + (emoji || ''), cursor: ((text || '') + (emoji || '')).length });
-const deleteAtCursor = typeof emojiData.deleteAtCursor === 'function'
-  ? emojiData.deleteAtCursor
-  : (text) => {
-      const next = (text || '').slice(0, -1);
-      return { text: next, cursor: next.length };
-    };
 
 Page({
   ...commentMethods,
@@ -53,6 +44,7 @@ Page({
   ...lifecycleMethods,
   ...managementMethods,
   ...dataMethods,
+  ...inputPanelMethods,
   resolveAuthorCcWatermarkSync: function (post, fallbackSchoolId) {
     const res = consciousnessCodeService.resolvePostWatermarkLabels(post, {
       maxCount: 2,
@@ -147,6 +139,7 @@ Page({
     sortMethod: true,
 
     // 键盘与表情面板
+    inputPanelMode: 'closed',
     keyboardHeight: 0,
     lastKeyboardHeight: 280,
     currentCursor: -1,
@@ -748,17 +741,14 @@ Page({
     }
 
     // 拉起键盘进行回复
-    this.setData({
-      isInputExpanded: true,
-      showKeyboardMask: true,
+    this.setData(inputPanelMethods.buildPanelState('keyboard', {
       input: "回复 " + targetName,
-      focus: true, // 拉起键盘
       xx: replySnapshot,
       huifub: huifub,
       index: index0,
       activeReplyId: activeReplyId, // 设置高亮
       wbnr: '' // 清空之前的输入内容，避免误发送到新的回复对象
-    });
+    }));
 
     // 若键盘原本已处于打开态，直接平滑定位 1 次；否则等真实键盘高度到达后一次性平滑定位，绝不双滚
     if (wasKeyboardOpen) {
@@ -1005,296 +995,13 @@ Page({
     return e;
   },
 
-  // 点击键盘遮罩，收起键盘与表情面板
-  hideKeyboard() {
-    this._pendingScrollReplyId = null;
-    this._commentInputLineCount = 1;
-    if (typeof wx !== 'undefined' && typeof wx.hideKeyboard === 'function') {
-      try { wx.hideKeyboard(); } catch (_) {}
-    }
-    const list = getUsedEmojis();
-    const groups = getUsedEmojiGroups(list);
-    // 判断输入框是否有内容（文本或草稿图片）
-    const hasContent = (this.data.wbnr && this.data.wbnr.trim().length > 0) || (Array.isArray(this.data.imgs) && this.data.imgs.length > 0);
-
-    // 如果输入框没有内容，且处于回复状态（placeholder包含"回复"），清空回复相关内容
-    if (!hasContent && this.data.input && this.data.input.includes('回复')) {
-      this.setData({
-        isInputExpanded: false,
-        focus: false,  // 移除输入框焦点，收起键盘
-        keyboardHeight: 0,
-        showEmojiPanel: false, // 收起表情面板
-        usedEmojiCurrent: 0,
-        usedEmojiList: list,
-        usedEmojiGroups: groups,
-        showKeyboardMask: false,
-        input: getRandomCommentPlaceholder(),  // 恢复默认随机placeholder
-        xx: null,  // 清空回复对象
-        huifub: null,  // 清空V2回复上下文
-        index: null,  // 清空回复索引
-        activeReplyId: ''  // 清空高亮
-      });
-    } else {
-      // 只收起键盘和表情面板，不清空回复状态（保留草稿内容与当前回复目标）
-      this.setData({
-        isInputExpanded: false,
-        focus: false,  // 移除输入框焦点，收起键盘
-        keyboardHeight: 0,
-        showEmojiPanel: false,
-        usedEmojiCurrent: 0,
-        usedEmojiList: list,
-        usedEmojiGroups: groups,
-        showKeyboardMask: false
-      });
-    }
-  },
-
-  // 输入框聚焦（性能优化：合并防抖 + 内存缓存，避免首次升起密集 setData 卡顿）
-  onCommentInputFocus(e) {
-    this._switchingToKeyboardTs = Date.now();
-    const kbH = Number(e && e.detail && e.detail.height) || 0;
-    const isAlreadyExpanded = this.data.focus && this.data.showKeyboardMask && !this.data.showEmojiPanel;
-    const needsHighlightSelfHeal = Boolean(this._pendingScrollReplyId && !this.data.activeReplyId);
-    const consumePendingScroll = () => {
-      if (!this._pendingScrollReplyId) return;
-      const targetScrollId = this._pendingScrollReplyId;
-      this._pendingScrollReplyId = null;
-      if (this._pendingScrollTimer) {
-        clearTimeout(this._pendingScrollTimer);
-        this._pendingScrollTimer = null;
-      }
-      const nextKbH = kbH || this.data.keyboardHeight || this.data.lastKeyboardHeight;
-      if (typeof wx !== 'undefined' && typeof wx.nextTick === 'function') {
-        wx.nextTick(() => this.scrollToReplyTarget(targetScrollId, nextKbH));
-      } else {
-        setTimeout(() => this.scrollToReplyTarget(targetScrollId, nextKbH), 16);
-      }
-    };
-
-    if (isAlreadyExpanded && (kbH === 0 || this.data.keyboardHeight === kbH)) {
-      if (needsHighlightSelfHeal) {
-        this.setData({ activeReplyId: this._pendingScrollReplyId });
-      }
-      consumePendingScroll();
-      return;
-    }
-    const wasClosed = !this.data.showKeyboardMask && !this.data.showEmojiPanel && !(this.data.keyboardHeight > 0);
-    const nextState = {
-      isInputExpanded: true,
-      focus: true,
-      showEmojiPanel: false,
-      usedEmojiCurrent: 0,
-      showKeyboardMask: true
-    };
-    if (kbH > 0) {
-      nextState.keyboardHeight = kbH;
-      nextState.lastKeyboardHeight = kbH;
-    }
-    // 状态自愈：真机键盘升起时，若存在待回复目标且 activeReplyId 异常丢失，自动恢复高亮
-    if (this._pendingScrollReplyId && !this.data.activeReplyId) {
-      nextState.activeReplyId = this._pendingScrollReplyId;
-    }
-    if (wasClosed && (!this.data.usedEmojiList || this.data.usedEmojiList.length === 0)) {
-      const list = getUsedEmojis();
-      nextState.usedEmojiList = list;
-      nextState.usedEmojiGroups = getUsedEmojiGroups(list);
-    }
-    this.setData(nextState, consumePendingScroll);
-  },
-
-  // 记录输入框失焦时的光标位置
-  onCommentInputBlur(e) {
-    const update = { focus: false };
-    if (e && e.detail && typeof e.detail.cursor === 'number') {
-      update.currentCursor = e.detail.cursor;
-      this.data.currentCursor = e.detail.cursor;
-      this.data.currentSelectionEnd = e.detail.cursor;
-    }
-    this.setData(update);
-  },
-
-  // 监听输入框行数变化（对齐朵朵：记录行数，最多自适应撑高 4 行）
-  onCommentLineChange(e) {
-    const lineCount = (e && e.detail && typeof e.detail.lineCount === 'number') ? e.detail.lineCount : 1;
-    this._commentInputLineCount = Math.min(lineCount, 4);
-  },
-
-  // 实时捕获用户点击文字中间移动光标或选区事件，彻底杜绝表情包插在末尾的问题
-  onCommentSelectionChange(e) {
-    if (e && e.detail && typeof e.detail.selectionStart === 'number') {
-      const start = e.detail.selectionStart;
-      const end = typeof e.detail.selectionEnd === 'number' ? e.detail.selectionEnd : start;
-      this.data.currentCursor = start;
-      this.data.currentSelectionEnd = end;
-    }
-  },
-
-  // 预览输入框内已选评论图片 (1:1 朵朵 previewImg)
-  previewSelectedCommentImg() {
-    const imgs = this.data.imgs || [];
-    if (!imgs.length) return;
-    wx.previewImage({
-      current: imgs[0],
-      urls: imgs
-    });
-  },
-
-  // 朵朵 1:1 风格：切换键盘与表情面板（单底槽等高架构，切换时输入框高度 0 变化、0 闪烁）
-  toggleEmojiPanel() {
-    if (this.data.showEmojiPanel) {
-      this._switchingToKeyboardTs = Date.now();
-      this.setData({
-        isInputExpanded: true,
-        showEmojiPanel: false,
-        usedEmojiCurrent: 0,
-        focus: true,
-        showKeyboardMask: true
-      });
-    } else {
-      this._touchingEmojiBarTs = Date.now();
-      if (typeof wx !== 'undefined' && typeof wx.hideKeyboard === 'function') {
-        try { wx.hideKeyboard(); } catch (_) {}
-      }
-      const wasClosed = !this.data.showKeyboardMask && !this.data.focus && !(this.data.keyboardHeight > 0);
-      const nextState = {
-        isInputExpanded: true,
-        focus: false,
-        keyboardHeight: 0,
-        showEmojiPanel: true,
-        usedEmojiCurrent: 1,
-        showKeyboardMask: true
-      };
-      if (wasClosed) {
-        const list = getUsedEmojis();
-        nextState.usedEmojiList = list;
-        nextState.usedEmojiGroups = getUsedEmojiGroups(list);
-      }
-      this.setData(nextState);
-    }
-  },
-
-  // 1:1 朵朵 UsedEmoji 触摸手势捕获：防止触碰瞬间软键盘失焦关掉输入框，并支持左右滑动丝滑切换键盘与表情面板
-  onEmojiBarTouchStart(e) {
-    this._touchingEmojiBarTs = Date.now();
-    const touch = (e && e.touches && e.touches[0]) || (e && e.changedTouches && e.changedTouches[0]);
-    this._emojiTouchStartX = touch && typeof touch.pageX === 'number' ? touch.pageX : 0;
-    this._emojiTouchDx = 0;
-  },
-
-  onEmojiBarTouchMove(e) {
-    this._touchingEmojiBarTs = Date.now();
-    const touch = (e && e.touches && e.touches[0]) || (e && e.changedTouches && e.changedTouches[0]);
-    if (touch && typeof touch.pageX === 'number' && typeof this._emojiTouchStartX === 'number') {
-      this._emojiTouchDx = touch.pageX - this._emojiTouchStartX;
-    }
-  },
-
-  onEmojiBarTouchEnd() {
-    this._touchingEmojiBarTs = Date.now();
-    const dx = Number(this._emojiTouchDx) || 0;
-    this._emojiTouchStartX = 0;
-    this._emojiTouchDx = 0;
-    const min = 5;
-    if (dx < -min) {
-      if (typeof wx !== 'undefined' && typeof wx.hideKeyboard === 'function') {
-        try { wx.hideKeyboard(); } catch (_) {}
-      }
-      this.setData({
-        focus: false,
-        keyboardHeight: 0,
-        showEmojiPanel: true,
-        showKeyboardMask: true,
-        usedEmojiCurrent: 1
-      });
-    } else if (dx > min) {
-      this._switchingToKeyboardTs = Date.now();
-      this.setData({
-        showEmojiPanel: false,
-        usedEmojiCurrent: 0,
-        focus: true,
-        showKeyboardMask: true
-      });
-    }
-  },
-
-  // 常用表情栏横滑翻页（1:1 朵朵 onUsedEmojiCurrentChange：左滑到第2页打开表情面板，右滑回第1页切回软键盘）
-  onUsedEmojiSwiperChange(e) {
-    if (!e || !e.detail) return;
-    if (e.detail.source && e.detail.source !== 'touch') return;
-    this._touchingEmojiBarTs = Date.now();
-    const current = typeof e.detail.current === 'number' ? e.detail.current : 0;
-    if (current === 1) {
-      if (typeof wx !== 'undefined' && typeof wx.hideKeyboard === 'function') {
-        try { wx.hideKeyboard(); } catch (_) {}
-      }
-      this.setData({
-        focus: false,
-        keyboardHeight: 0,
-        showEmojiPanel: true,
-        showKeyboardMask: true,
-        usedEmojiCurrent: 1
-      });
-    } else if (current === 0) {
-      this._switchingToKeyboardTs = Date.now();
-      this.setData({
-        showEmojiPanel: false,
-        usedEmojiCurrent: 0,
-        focus: true,
-        showKeyboardMask: true
-      });
-    }
-  },
-
-  // 选择 Emoji 并按光标位置插入到输入框 (支持在文字中间精准插入或选区替换，同时持久化最近常用表情)
-  onSelectEmoji(e) {
-    const emoji = e.currentTarget && e.currentTarget.dataset ? e.currentTarget.dataset.emoji : '';
-    if (!emoji) return;
-    const currentText = this.data.wbnr || '';
-    const cursor = (typeof this.data.currentCursor === 'number' && this.data.currentCursor >= 0)
-      ? this.data.currentCursor
-      : currentText.length;
-    const endCursor = (typeof this.data.currentSelectionEnd === 'number' && this.data.currentSelectionEnd >= cursor)
-      ? this.data.currentSelectionEnd
-      : cursor;
-    const { text: nextText, cursor: nextCursor } = insertEmojiAtCursor(currentText, emoji, cursor, endCursor);
-    recordUsedEmoji(emoji);
-    this.data.currentCursor = nextCursor;
-    this.data.currentSelectionEnd = nextCursor;
-    this.setData({
-      wbnr: nextText,
-      currentCursor: nextCursor
-    });
-  },
-
-  // 退格删除光标前的一个字符或 Emoji (支持在文字中间精准退格)
-  onDeleteEmoji() {
-    const currentText = this.data.wbnr || '';
-    if (!currentText) return;
-    const cursor = (typeof this.data.currentCursor === 'number' && this.data.currentCursor >= 0)
-      ? this.data.currentCursor
-      : currentText.length;
-    const { text: updatedText, cursor: nextCursor } = deleteAtCursor(currentText, cursor);
-    this.data.currentCursor = nextCursor;
-    this.data.currentSelectionEnd = nextCursor;
-    this.setData({
-      wbnr: updatedText,
-      currentCursor: nextCursor
-    });
-  },
-
   // 阻止遮罩层滚动
   preventTouchMove() { },
 
   ...createIdentityMaskMethods({
     getApp: () => app,
     pageName: 'plate2',
-    getOpenSheetExtraData: () => ({
-      isInputExpanded: false,
-      focus: false,
-      keyboardHeight: 0,
-      showEmojiPanel: false,
-      showKeyboardMask: false
-    })
+    getOpenSheetExtraData: () => inputPanelMethods.buildPanelState('closed')
   }),
 
   openIdentitySheet() {
@@ -1304,13 +1011,7 @@ Page({
     return createIdentityMaskMethods({
       getApp: () => app,
       pageName: 'plate2',
-      getOpenSheetExtraData: () => ({
-        isInputExpanded: false,
-        focus: false,
-        keyboardHeight: 0,
-        showEmojiPanel: false,
-        showKeyboardMask: false
-      })
+      getOpenSheetExtraData: () => inputPanelMethods.buildPanelState('closed')
     }).openIdentitySheet.call(this);
   },
 

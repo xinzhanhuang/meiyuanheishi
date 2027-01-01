@@ -87,6 +87,9 @@ module.exports = {
     }
 
     const draftState = {
+      inputPanelMode: 'keyboard',
+      isInputExpanded: true,
+      showKeyboardMask: true,
       wbnr: draftContent,
       focus: true,
       currentCursor: draftContent.length
@@ -376,97 +379,6 @@ module.exports = {
   if (typeof this.setChatListHeight === 'function') {
     this.setChatListHeight();
   }
-  this._isPageActive = true;
-  this._keyboardHeightHandler = res => {
-    // 若页面不在前台/已卸载，或当前打开了修改/举报/处置/马甲等弹窗，忽略全局键盘事件，避免把底部评论栏误带起
-    if (
-      this._isPageUnloaded ||
-      this._isPageActive === false ||
-      this.data.istrue ||
-      this.data.showReportDialog ||
-      this.data.showRestrictionModal ||
-      this.data.showPostModerationModal ||
-      this.data.showIdentitySheet ||
-      this.data.showCreateMaskModal
-    ) {
-      return;
-    }
-
-    const nextH = Number(res && res.height) || 0;
-
-    if (nextH > 0) {
-      const consumePendingScroll = () => {
-        if (!this._pendingScrollReplyId) return;
-        const targetId = this._pendingScrollReplyId;
-        this._pendingScrollReplyId = null;
-        if (this._pendingScrollTimer) {
-          clearTimeout(this._pendingScrollTimer);
-          this._pendingScrollTimer = null;
-        }
-        if (typeof this.scrollToReplyTarget === 'function') {
-          this.scrollToReplyTarget(targetId, nextH);
-        }
-      };
-
-      // 若当前页面高度与状态已经完全对齐，跳过重复的大规模 setData
-      if (this.data.isInputExpanded && this.data.keyboardHeight === nextH && this.data.showKeyboardMask && !this.data.showEmojiPanel) {
-        consumePendingScroll();
-        return;
-      }
-      const kbUpdate = {
-        isInputExpanded: true,
-        keyboardHeight: nextH,
-        lastKeyboardHeight: nextH,
-        keyboardwidth: true,
-        showEmojiPanel: false,  // 软键盘弹起时收起表情面板
-        usedEmojiCurrent: 0,    // 常用表情栏回到第 1 页
-        showKeyboardMask: true  // 键盘弹起，显示遮罩
-      };
-      this.setData(kbUpdate, consumePendingScroll);
-      // 异步持久化存储，绝不在触控关键动画帧争抢 JS 主线程
-      setTimeout(() => {
-        try {
-          if (typeof wx !== 'undefined' && typeof wx.setStorageSync === 'function') {
-            wx.setStorageSync('duo_keyboard_height', nextH);
-          }
-        } catch (_) {}
-      }, 300);
-    } else {
-      // 1. 若当前处于回复拉起保护期内（600ms内，真机冷启动激活输入框时的初始 0 高度抖动），坚决忽略，严禁误清空高亮和回复状态
-      if (Date.now() - (this._replyTriggerTs || 0) < 600) {
-        return;
-      }
-      // 2. 若当前正处于表情面板模式、正在触碰滑动表情栏或正在由表情面板切回键盘，忽略软键盘收起回调的二次重排，防止输入框闪烁或先关后开
-      if (this.data.showEmojiPanel || (Date.now() - (this._switchingToKeyboardTs || 0) < 500) || (Date.now() - (this._touchingEmojiBarTs || 0) < 800)) {
-        if (this.data.keyboardHeight !== 0) {
-          this.setData({ keyboardHeight: 0, keyboardwidth: false });
-        }
-        return;
-      }
-      // 3. 1:1 对齐朵朵：若处于输入面板展开态且遮罩打开，键盘偶发 0 高度（换行/输入法切换）绝不折叠面板或清除高亮
-      if (this.data.isInputExpanded && this.data.showKeyboardMask) {
-        if (this.data.keyboardHeight !== 0) {
-          this.setData({ keyboardHeight: 0, keyboardwidth: false });
-        }
-        return;
-      }
-      // 4. 若键盘本来就没有弹出（keyboardHeight===0），且没有处于遮罩展开态，直接忽略
-      if (this.data.keyboardHeight === 0 && !this.data.showKeyboardMask) {
-        return;
-      }
-      this.setData({
-        keyboardHeight: 0,
-        keyboardwidth: false,
-        focus: false,
-        activeReplyId: '',  // 键盘关闭，清除高亮
-        showKeyboardMask: false,
-        isInputExpanded: false
-      });
-    }
-  };
-  if (typeof wx !== 'undefined' && typeof wx.onKeyboardHeightChange === 'function') {
-    wx.onKeyboardHeightChange(this._keyboardHeightHandler);
-  }
 
   const applyUserState = () => {
     this.setData({
@@ -504,7 +416,6 @@ module.exports = {
 },
 
   onShow: function () {
-    this._isPageActive = true;
     try {
       const themeService = require('./theme');
       themeService.applyThemeToPage(this);
@@ -564,17 +475,8 @@ module.exports = {
     } catch (_) {}
   },
 
-  onHide: function () {
-    this._isPageActive = false;
-  },
-
   onUnload: function () {
-    this._isPageActive = false;
     this._isPageUnloaded = true;
-    if (this._keyboardHeightHandler && typeof wx !== 'undefined' && typeof wx.offKeyboardHeightChange === 'function') {
-      try { wx.offKeyboardHeightChange(this._keyboardHeightHandler); } catch (_) {}
-      this._keyboardHeightHandler = null;
-    }
     if (this._highlightTimer) {
       clearTimeout(this._highlightTimer);
       this._highlightTimer = null;

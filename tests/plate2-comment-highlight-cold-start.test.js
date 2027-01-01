@@ -13,13 +13,13 @@ global.getApp = () => ({
   ssinfo: { plnb: 10 }
 })
 
-let keyboardHeightChangeHandler = null
+let globalKeyboardListenerRegistered = false
 global.wx = {
   cloud: {
     callFunction: async () => ({ result: { success: true } })
   },
-  onKeyboardHeightChange: (cb) => {
-    keyboardHeightChangeHandler = cb
+  onKeyboardHeightChange: () => {
+    globalKeyboardListenerRegistered = true
   },
   getStorageSync: () => 0,
   setStorageSync: () => {},
@@ -59,9 +59,10 @@ test('【真机冷启动竞态防御】点击评论回复首次拉起键盘时�
     }
   }
 
-  // 执行 onLoad 中的键盘监听初始化
+  // 执行 onLoad，确认不再注册全局 wx.onKeyboardHeightChange，而是由组件级 onCommentKeyboardHeightChange 承接
   plate2Lifecycle.onLoad.call(dummyPage, { id: 'test_post' })
-  assert.ok(typeof keyboardHeightChangeHandler === 'function', '键盘监听器必须正确注册')
+  assert.equal(globalKeyboardListenerRegistered, false, '不应再注册全局 wx.onKeyboardHeightChange')
+  assert.equal(typeof dummyPage.onCommentKeyboardHeightChange, 'function', '组件级 onCommentKeyboardHeightChange 必须存在')
 
   // 1. 用户点击一条主评论准备回复
   const mockComment = {
@@ -83,8 +84,8 @@ test('【真机冷启动竞态防御】点击评论回复首次拉起键盘时�
   assert.equal(dummyPage.data.focus, true, 'focus 必须为 true')
   assert.ok(dummyPage._replyTriggerTs > 0, '_replyTriggerTs 触发时间戳已记录')
 
-  // 2. 模拟真机冷启动恶劣竞态：点击后 30ms，原生键盘底层派发了 { height: 0 }
-  keyboardHeightChangeHandler({ height: 0 })
+  // 2. 模拟真机冷启动恶劣竞态：点击后 30ms，原生 textarea 派发了 { detail: { height: 0 } }
+  dummyPage.onCommentKeyboardHeightChange({ detail: { height: 0 } })
 
   // 验证：30ms 内的 0 高度抖动必须被拦截，绝不能把高亮冲掉！
   assert.equal(dummyPage.data.activeReplyId, 'c_c_target_123', '真机冷启动 0 高度抖动时，activeReplyId 绝不能被抹除！')

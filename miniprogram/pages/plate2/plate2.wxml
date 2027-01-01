@@ -497,7 +497,7 @@
         </view>
 
         <!-- 核心唯一常驻单DOM输入控件，对齐朵朵支持换行与自适应撑高 (最大4行) -->
-        <textarea class="comment-real-input" auto-height="{{true}}" show-confirm-bar="{{false}}" disable-default-padding="{{true}}" adjust-position="{{false}}" always-embed="{{true}}" hold-keyboard="{{true}}" bindinput="wbnr" bindfocus="onCommentInputFocus" bindblur="onCommentInputBlur" bindlinechange="onCommentLineChange" bindselectionchange="onCommentSelectionChange" cursor="{{currentCursor}}" value="{{wbnr}}" placeholder="{{input}}" focus="{{focus}}" placeholder-style="color:#94a3b8;" maxlength="300"></textarea>
+        <textarea class="comment-real-input" auto-height="{{true}}" show-confirm-bar="{{false}}" disable-default-padding="{{true}}" adjust-position="{{false}}" always-embed="{{true}}" hold-keyboard="{{isInputExpanded && !showEmojiPanel}}" bindinput="wbnr" bindfocus="onCommentInputFocus" bindblur="onCommentInputBlur" bindkeyboardheightchange="onCommentKeyboardHeightChange" bindlinechange="onCommentLineChange" bindselectionchange="onCommentSelectionChange" cursor="{{currentCursor}}" value="{{wbnr}}" placeholder="{{input}}" focus="{{focus}}" placeholder-style="color:#94a3b8;" maxlength="300"></textarea>
 
         <!-- 键盘与表情未弹起时：输入框内右侧并排显示表情与图片按钮 (1:1 朵朵常驻平滑折叠，杜绝微信原生 textarea 容器重绘失焦) -->
         <view class="pill-inline-actions {{isInputExpanded ? 'pill-actions-hidden' : ''}}">

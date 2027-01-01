@@ -6,6 +6,7 @@ const path = require('node:path');
 const ROOT_DIR = path.resolve(__dirname, '..');
 const EMOJI_DATA_PATH = path.join(ROOT_DIR, 'miniprogram/utils/emoji-data.js');
 const PLATE2_JS_PATH = path.join(ROOT_DIR, 'miniprogram/pages/plate2/plate2.js');
+const PLATE2_INPUT_PANEL_PATH = path.join(ROOT_DIR, 'miniprogram/utils/plate2-input-panel.js');
 const PLATE2_LIFECYCLE_PATH = path.join(ROOT_DIR, 'miniprogram/utils/plate2-lifecycle.js');
 const COMMON_WXSS_PATH = path.join(ROOT_DIR, 'miniprogram/styles/common.wxss');
 
@@ -42,13 +43,14 @@ test('Input Lift Perf 1 - emoji-data 内存级缓存与零阻塞 I/O 检查', (t
 
 test('Input Lift Perf 2 - onCommentInputFocus 聚焦防抖与状态去重检查', (t) => {
   const plate2Source = fs.readFileSync(PLATE2_JS_PATH, 'utf8');
+  const inputPanelSource = fs.readFileSync(PLATE2_INPUT_PANEL_PATH, 'utf8');
+  const inputPanel = require('../miniprogram/utils/plate2-input-panel.js');
 
   // 1. 验证已包含性能优化去重判断
-  assert.ok(plate2Source.includes('isAlreadyExpanded'), 'onCommentInputFocus 应包含 isAlreadyExpanded 状态判断');
+  assert.ok(inputPanelSource.includes('isAlreadyExpanded'), 'onCommentInputFocus 应包含 isAlreadyExpanded 状态判断');
   assert.ok(!plate2Source.includes('chatListHeight: app.globalData.sysHeight'), 'setChatListHeight 内部不应再触发无用 chatListHeight 的 setData');
 
   // 2. 模拟 Page 实例运行 onCommentInputFocus
-  const emojiData = require('../miniprogram/utils/emoji-data.js');
   let setDataCalls = [];
   const fakePage = {
     _switchingToKeyboardTs: 0,
@@ -59,38 +61,35 @@ test('Input Lift Perf 2 - onCommentInputFocus 聚焦防抖与状态去重检查'
       keyboardHeight: 0,
       usedEmojiList: []
     },
-    setData(patch) {
+    setData(patch, cb) {
       setDataCalls.push(patch);
       Object.assign(this.data, patch);
+      if (typeof cb === 'function') cb();
     }
   };
 
-  // 提取 onCommentInputFocus 方法
-  const match = plate2Source.match(/onCommentInputFocus\(e\)\s*\{([\s\S]*?)\n\s*\},/);
-  assert.ok(match, '必须提取到 onCommentInputFocus 方法');
-  const fnBody = match[1];
-  const onCommentInputFocus = new Function('e', 'getUsedEmojis', 'getUsedEmojiGroups', fnBody);
-
   // 首次聚焦（拉起键盘）：触发 1 次 setData
-  onCommentInputFocus.call(fakePage, { detail: { height: 300 } }, emojiData.getUsedEmojis, emojiData.getUsedEmojiGroups);
+  inputPanel.onCommentInputFocus.call(fakePage, { detail: { height: 300 } });
   assert.equal(setDataCalls.length, 1, '首次聚焦正常触发 1 次 setData');
   assert.equal(fakePage.data.focus, true);
   assert.equal(fakePage.data.keyboardHeight, 300);
 
   // 处于同一状态下重复调用聚焦：直接短路跳过，不触发多余 setData
-  onCommentInputFocus.call(fakePage, { detail: { height: 300 } }, emojiData.getUsedEmojis, emojiData.getUsedEmojiGroups);
+  inputPanel.onCommentInputFocus.call(fakePage, { detail: { height: 300 } });
   assert.equal(setDataCalls.length, 1, '同一高度与焦点重复调用时必须短路跳过，不产生多余跨线程传输');
 });
 
-test('Input Lift Perf 3 - 键盘生命周期 onKeyboardHeightChange 剔除冗余更新', (t) => {
+test('Input Lift Perf 3 - 组件级 onCommentKeyboardHeightChange 剔除冗余更新与全局黑名单', (t) => {
+  const inputPanelSource = fs.readFileSync(PLATE2_INPUT_PANEL_PATH, 'utf8');
   const lifecycleSource = fs.readFileSync(PLATE2_LIFECYCLE_PATH, 'utf8');
 
-  // 1. 确认 onKeyboardHeightChange 内部已剔除 setChatListHeight 调用
-  assert.ok(!lifecycleSource.includes('kkkk'), '生产环境已清理调试日志输出');
-  assert.ok(lifecycleSource.includes('setTimeout'), 'Storage 写入已降级为异步延后存储，避开关键动画帧');
+  // 1. 确认已彻底移除全局 wx.onKeyboardHeightChange，无冗余日志，缓存写入延后异步执行
+  assert.ok(!lifecycleSource.includes('wx.onKeyboardHeightChange'), 'plate2-lifecycle 不应再注册全局键盘监听');
+  assert.ok(!inputPanelSource.includes('kkkk'), '生产环境已清理调试日志输出');
+  assert.ok(inputPanelSource.includes('setTimeout'), 'Storage 写入已降级为异步延后存储，避开关键动画帧');
 
   // 2. 确认含有高度短路拦截
-  assert.ok(lifecycleSource.includes('this.data.keyboardHeight === nextH'), '键盘高度回调必须包含同高防抖短路保护');
+  assert.ok(inputPanelSource.includes('this.data.keyboardHeight === nextH'), '键盘高度回调必须包含同高防抖短路保护');
 });
 
 test('Input Lift Perf 4 - CSS 硬件加速与重排（Reflow）性能优化', (t) => {
