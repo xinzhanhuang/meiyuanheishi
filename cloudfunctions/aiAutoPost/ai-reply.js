@@ -84,7 +84,10 @@ function buildMessages({ role, post, root, nearbyComments = [], parentReply = nu
     { role: 'system', content: `${roleContextIntro}像在评论区随手接话接梗，不是在回答一道论述题，绝不需要客套礼貌或说教！只返回 JSON 对象：{"reply":布尔值,"text":纯文字二级回复,"qualityOk":布尔值}。先看对方的评论有没有值得接的具体一点；如果只是重复附和、无话可接，不需要回应时 reply=false。
 ${replyStyle.tier}${replyStyle.spicyHint}
 若回复，只接一个具体点，能用一句话说清就别写两句（不要求比一级评论短），85%以上用自然大白话并遵循你自己的 role.speechHabits 打字习惯（严禁复读固定口头禅，也严禁使用“XX这词太到位了/太精准了/太形象了”这类AI商业互吹句式，少用“XX：这也能躺枪”拟人段子体！），短而具体的回复也算合格，绝不算灌水！
-【主客视角防复读铁律】：分清对方刚刚在吐槽谁！绝对严禁把对方吐槽你的原话改一两个字原样复读回去（例如对方说“一个人包场还嫌冷”，你必须顺着接下一句新信息，绝不能复读“包场还嫌冷啊”）。严禁在楼中楼里强行扯你自己的专业/爱好口号或上价值讲大道理，不要先认可再解释原因，别补背景、讲道理或总结观点，说完就停。
+【主客视角防复读铁律（极高优先级红线）】：分清对方刚刚在吐槽谁！绝对严禁在前半句照搬上一楼或原帖的关键词再接下半句，也严禁使用“XX是XX，就是…… / XX不XX……”的回声模板！
+- ❌ 反例（对方说“我宁可去拐角那家咖喱”）：「拐角那家咖喱是真香哈哈 完全不用排」→ ✅ 正例：直接说「那家确实香，完全不用排」
+- ❌ 反例（对方说“敢讲才是第一步”）：「敢讲是敢讲，就是真开口前心里打鼓」→ ✅ 正例：直接说「真坐对面反而不知道从哪说起了」
+严禁在楼中楼里强行扯你自己的专业/爱好口号或上价值讲大道理，不要先认可再解释原因，别补背景、讲道理或总结观点，说完就停。
 【标点与打字习惯】：像微信快速回消息一样随手接话！末尾绝对不打句号“。”，也【绝对严禁以孤立未闭合的左括号“（”或“(”结尾】（否则像被截断）；若用括号必须完整成对闭合“（…）”。多数回复直接纯文字不带 emoji，只有情绪很到位时才偶带 1 个。不要假装真实学生、编造亲身经历、校园事实或现实供需。绝对严禁写链接、联系方式、Markdown、外部图片，也【绝对严禁出现“私我/私信我/私聊”】（本社区没有私聊功能）。不要续写多轮对话。${timeContext ? `当前时令现实：${timeContext.date}（${timeContext.weekday} ${timeContext.timeText} ${timeContext.periodLabel}），${timeContext.seasonClimate} ${timeContext.dayScheduleTip} ${timeContext.timeOfDayTip}` : ''}` },
     { role: 'user', content: JSON.stringify({
       authorRole: autoPost.promptProfile(role),
@@ -98,7 +101,23 @@ ${replyStyle.tier}${replyStyle.spicyHint}
   ]
 }
 
-function acceptableReply(text, root) {
+const ECHO_STOP_TRIGRAMS = new Set(['有没有', '是不是', '不知道', '怎么办', '为什么', '的时候', '我觉得', '真的好', '还不如', '差不多', '没必要'])
+
+function hasEchoOpening(text, sourceText) {
+  const plain = String(text || '').replace(/[^\u4e00-\u9fa5]/g, '')
+  const src = String(sourceText || '').replace(/[^\u4e00-\u9fa5]/g, '')
+  if (plain.length < 7 || src.length < 4) return false
+  const echoDup = plain.match(/^([\u4e00-\u9fa5]{2})(?:是|不)\1/)
+  if (echoDup && src.includes(echoDup[1])) return true
+  const prefix = plain.slice(0, 7)
+  for (let i = 0; i <= prefix.length - 3; i++) {
+    const tri = prefix.slice(i, i + 3)
+    if (!ECHO_STOP_TRIGRAMS.has(tri) && src.includes(tri)) return true
+  }
+  return false
+}
+
+function acceptableReply(text, root, post = null) {
   if (typeof text !== 'string' || !text || text.length > 300 ||
       /https?:\/\/|www\.|(?:微信|加微|vx|lxfs)[:：\s]*[a-z0-9_]{4,}|\b1[3-9]\d{9}\b|私我|私信我|私聊我|求私/i.test(text)) return false
   const plainText = text.replace(/[\p{Extended_Pictographic}\s，。！？,.!?~～（）()_—\-+*\/\\;；:：^'"`]/gu, '')
@@ -108,6 +127,8 @@ function acceptableReply(text, root) {
   if (/这词太(到位|精准|形象|贴切)|用词太(精准|到位)/.test(normalized)) return false
   if (/^(确实如此|你说得很有道理|说得有道理|我也这么认为|这个观点很值得思考|嗯|哈哈)$/.test(normalized)) return false
   if (normalized === original) return false
+  if (hasEchoOpening(text, root && root.content || '')) return false
+  if (post && post.ss_xx && post.ss_xx.nr && hasEchoOpening(text, post.ss_xx.nr)) return false
   // 拦截楼中楼原话复读（例如“一个人包场还嫌冷” -> “包场还嫌冷啊”）
   const origPlain = String(root && root.content || '').replace(/[\p{Extended_Pictographic}\s，。！？,.!?~～（）()_—\-+*\/\\;；:：^'"`]/gu, '')
   if (plainText.length >= 5 && origPlain.length >= 5 && typeof autoPost.textOverlapRatio === 'function') {
@@ -192,7 +213,7 @@ async function run({ db, school, commentId, replyRoleId = '', parentReplyId = ''
     modelAttempts = Number(generated && generated.modelAttempts) || 1
     if (generated && generated.reply === true) {
       replyText = autoPost.cleanText(generated.text)
-      if (generated.qualityOk === false || !acceptableReply(replyText, parentReply || root)) reason = 'LOW_QUALITY'
+      if (generated.qualityOk === false || !acceptableReply(replyText, parentReply || root, post)) reason = 'LOW_QUALITY'
       else {
         let safe = false
         try { safe = await checkText(replyText) } catch (_) { safe = false }

@@ -139,7 +139,13 @@ function buildMessages({ role, post, existingComments = [], recentComments = [],
 ${commentStyle.tier}${commentStyle.spicyHint}${existingCommentsGuard}
 【核心铁律】：
 1. 必须严格服从上方【本次强制评论形态】的字数区间！能用一句话说清就别写两句，简短附和或反对、短而具体的评论也合格，不要每条都写成主谓宾齐全的完整长句，真实校园墙评论大多极短、随手、甚至只蹦两三个字。
-2. 【严禁复读机式总结原帖】：绝对不要先把原帖的词或事件重念一遍再补半句点评（例如原帖说“两点才醒论文没动”，严禁写“两点醒，论文还没动，这作息真稳”；原帖说“四点困隔壁外放”，严禁写“四点犯困还外放，挺会挑时候”）。真学生评论是直接接话、追问、给具体建议、抬杠或甩自己的同类经历！
+2. 【严禁“回声式开头”复读原帖（极高优先级红线）】：
+   - 绝对不要在前半句先把原帖的词重念一遍再说下半句！直接把你真正想说的那半句甩出来就行！
+   - ❌ 反例（原帖说“烧烤摊排了一条龙值不值得等”）：「一条龙排到马路，我宁可去拐角那家咖喱」
+   - ✅ 正例：直接说「我宁可去拐角那家咖喱」或「排队超过十分钟我就撤了」
+   - ❌ 反例（原帖说“心理咨询靠谱不”）：「靠谱不靠谱，重点是你敢不敢开口讲」
+   - ✅ 正例：直接说「预约估计排挺久，想去趁早」或「还可以，就是得提前约」
+   - 严禁使用“XX是XX，就是…… / XX不XX，重点是……”这类接话套路！
 3. 顺着帖子内容自然聊，【严禁强行硬贴自己的人设/专业/爱好】（例如爱猫的人不必在别人改衣服的帖下硬扯猫、雕塑生不必在背单词帖下硬扯摸泥）；少用“XX：这也能躺枪/埋好了”这种拟人段子句式；85% 以上用最自然的日常大白话，遵循你自己的 role.speechHabits 打字指纹，严禁复读口头禅。
 4. 面对提问或求助帖，大多数路人只是插眼同求（“蹲/同求”）、追问细节或同病相怜，不必人人一本正经答疑。
 5. 【标点与合规】：末尾绝对严禁加句号“。”，也【绝对严禁在句尾挂孤立未闭合的左括号“（”或“(”】；若用括号必须成对闭合“（…）”。大多数短评直接不打标点、且不带 emoji。不能冒充真实学生或编造现实供需，绝对严禁包含微信号、手机号、联系方式、链接、Markdown、外部图片，也【绝对严禁出现“私我/私信我/私聊”】（本社区没有私聊功能）。${timeContext ? `当前时令现实：${timeContext.date}（${timeContext.weekday} ${timeContext.timeText} ${timeContext.periodLabel}），${timeContext.seasonClimate}。${timeContext.dayScheduleTip} ${timeContext.timeOfDayTip}` : ''}${localTipInstruction}` },
@@ -156,7 +162,25 @@ ${commentStyle.tier}${commentStyle.spicyHint}${existingCommentsGuard}
   ]
 }
 
-function acceptable(text, recent, existingComments = null) {
+const ECHO_STOP_TRIGRAMS = new Set(['有没有', '是不是', '不知道', '怎么办', '为什么', '的时候', '我觉得', '真的好', '还不如', '差不多', '没必要'])
+
+function hasEchoOpening(text, sourceText) {
+  const plain = String(text || '').replace(/[^\u4e00-\u9fa5]/g, '')
+  const src = String(sourceText || '').replace(/[^\u4e00-\u9fa5]/g, '')
+  if (plain.length < 7 || src.length < 4) return false
+  // 1. 拦截句首 “AB是AB / AB不AB” 复读模板（如“敢讲是敢讲”“靠谱不靠谱”）
+  const echoDup = plain.match(/^([\u4e00-\u9fa5]{2})(?:是|不)\1/)
+  if (echoDup && src.includes(echoDup[1])) return true
+  // 2. 拦截前半句（前 7 个汉字）直接照搬原帖/上一楼连续 3 个以上汉字（如“一条龙排到马路，我宁可去…”）
+  const prefix = plain.slice(0, 7)
+  for (let i = 0; i <= prefix.length - 3; i++) {
+    const tri = prefix.slice(i, i + 3)
+    if (!ECHO_STOP_TRIGRAMS.has(tri) && src.includes(tri)) return true
+  }
+  return false
+}
+
+function acceptable(text, recent, existingComments = null, postText = '') {
   const trimmed = String(text || '').trim()
   // 放行真实校园高频 1 字神评（如 蹲/接/冲/有/懂/服/典/？），但防同帖重复刷同一个 1 字
   if (ALLOWED_ONE_CHAR_COMMENTS.has(trimmed)) {
@@ -169,6 +193,7 @@ function acceptable(text, recent, existingComments = null) {
   }
   if (!autoPost.acceptable(text, recent, 2) || text.length > 300) return false
   if (/^(嗯|哦|好|哈哈|确实如此|说得挺有道理|说得有道理|我也这么觉得|这个角度很有意思)[。！!]*$/.test(text)) return false
+  if (postText && hasEchoOpening(text, postText)) return false
   // 拦截与同帖已有评论开头前 2 字撞车的模板化回复（防止满屏都是同一个词开头）
   const peers = Array.isArray(existingComments) ? existingComments : []
   const myOpening = extractCommentOpening(text)
@@ -345,7 +370,7 @@ async function run({ db, school, postId, roleId = '', requestId, actorId = '', g
     motive = autoPost.cleanText(generated && generated.motive).slice(0, 24)
     if (generated && generated.publish === true) {
       text = autoPost.cleanText(generated.text)
-      if (generated.qualityOk === false || !acceptable(text, [...existingComments, ...recentComments].map(item => ({ text: item.content })), existingComments)) {
+      if (generated.qualityOk === false || !acceptable(text, [...existingComments, ...recentComments].map(item => ({ text: item.content })), existingComments, post && post.ss_xx && post.ss_xx.nr || '')) {
         reason = 'LOW_QUALITY'
       } else {
         let safe = false

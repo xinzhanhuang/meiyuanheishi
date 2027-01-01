@@ -244,11 +244,12 @@ async function generate(input) {
 async function generateComment(input) {
   const apiKey = process.env.DEEPSEEK_API_KEY
   if (!apiKey) throw new Error('MODEL_KEY_MISSING')
+  const postText = input && input.post && input.post.ss_xx && input.post.ss_xx.nr || ''
   return withModelRetry(() => modelRequest(aiComment.buildMessages(input), apiKey, 320),
     output => output && output.publish === true &&
       (output.qualityOk === false || !aiComment.acceptable(autoPost.cleanText(output.text),
         [...(input.existingComments || []), ...(input.recentComments || [])]
-          .map(item => ({ text: item.content })), input.existingComments)))
+          .map(item => ({ text: item.content })), input.existingComments, postText)))
 }
 
 async function generateReply(input) {
@@ -256,7 +257,7 @@ async function generateReply(input) {
   if (!apiKey) throw new Error('MODEL_KEY_MISSING')
   return withModelRetry(() => modelRequest(aiReply.buildMessages(input), apiKey, 300),
     output => output && output.reply === true &&
-      (output.qualityOk === false || !aiReply.acceptableReply(autoPost.cleanText(output.text), input.root)))
+      (output.qualityOk === false || !aiReply.acceptableReply(autoPost.cleanText(output.text), input.parentReply || input.root, input.post)))
 }
 
 async function generateBrowse(input) {
