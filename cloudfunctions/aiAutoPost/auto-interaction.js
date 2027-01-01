@@ -3,7 +3,13 @@ const crypto = require('node:crypto')
 const COLLECTION = 'ai_auto_post_state'
 const LEASE_MS = 180000
 const MAX_FAILURES = 2
-const PLAN_WEIGHTS = [0, 1, 1, 1, 2, 2, 2, 3, 3, 5]
+const PLAN_WEIGHTS = [1, 2, 2, 2, 3, 3, 3, 4, 4, 5]
+const DEFAULT_RUN_DUE_BATCH = 1
+
+function startOfTodayMs(now) {
+  const bj = new Date(now + 8 * 3600000)
+  return Date.UTC(bj.getUTCFullYear(), bj.getUTCMonth(), bj.getUTCDate()) - 8 * 3600000
+}
 
 function hashId(prefix, parts) {
   return `${prefix}_${crypto.createHash('sha256').update(JSON.stringify(parts)).digest('hex').slice(0, 40)}`
@@ -271,22 +277,57 @@ async function processOne({ db, school, id, generateComment, generateReply, chec
   return result
 }
 
-async function runDue({ db, school, generateComment, generateReply, checkText, now = Date.now(), random = Math.random, globalRoles = null }) {
+async function runDue({ db, school, generateComment, generateReply, checkText, now = Date.now(), random = Math.random, globalRoles = null, maxTasks = DEFAULT_RUN_DUE_BATCH }) {
   const autoPost = require('./auto-post')
   const schoolId = autoPost.resolveSchoolId(school)
   if (!autoPost.isSupportedAiSchool(school) || !autoPost.publicConfig(school, globalRoles).enabled)
     return { status: 'skipped', reason: 'DISABLED_OR_SCHOOL_UNAVAILABLE' }
-  // 优先捞取因超时或异常中断的 processing 任务，避免 pending 持续积压时造成恢复饥饿
+  const todayStart = startOfTodayMs(now)
+  const limitCount = Math.max(1, Math.min(5, Number(maxTasks) || DEFAULT_RUN_DUE_BATCH))
+  const candidates = []
+  const seenIds = new Set()
+
+  // 1. 优先捞取因超时或异常中断的 processing 任务，避免恢复饥饿
   const stale = await db.collection(COLLECTION).where({ recordType: 'auto_interaction', schoolId,
-    status: 'processing', leaseUntil: db.command.lte(now) }).orderBy('leaseUntil', 'asc').limit(1).get()
-  let task = stale.data && stale.data[0]
-  if (!task) {
-    const pending = await db.collection(COLLECTION).where({ recordType: 'auto_interaction', schoolId,
-      status: 'pending', nextAt: db.command.lte(now) }).orderBy('nextAt', 'asc').limit(1).get()
-    task = pending.data && pending.data[0]
+    status: 'processing', leaseUntil: db.command.lte(now) }).orderBy('leaseUntil', 'desc').limit(10).get()
+  for (const item of (stale.data || [])) {
+    if (!item || !item._id || seenIds.has(item._id)) continue
+    if (Number(item.createdAt) > 0 && Number(item.createdAt) < todayStart) continue
+    seenIds.add(item._id)
+    candidates.push(item)
   }
-  return task ? processOne({ db, school, id: task._id, generateComment, generateReply,
-    checkText, now, random, globalRoles }) : { status: 'skipped', reason: 'NO_DUE_TASK' }
+
+  // 2. 按 nextAt 降序捞取最新到期任务，彻底避免历史跨日 POST_NOT_TODAY 任务阻塞队列头
+  const pending = await db.collection(COLLECTION).where({ recordType: 'auto_interaction', schoolId,
+    status: 'pending', nextAt: db.command.lte(now) }).orderBy('nextAt', 'desc').limit(20).get()
+  const todayPending = (pending.data || [])
+    .filter(item => item && item._id && !seenIds.has(item._id) && !(Number(item.createdAt) > 0 && Number(item.createdAt) < todayStart))
+    .sort((a, b) => (Number(a.nextAt) || 0) - (Number(b.nextAt) || 0))
+  for (const item of todayPending) {
+    seenIds.add(item._id)
+    candidates.push(item)
+  }
+
+  if (!candidates.length) {
+    return { status: 'skipped', reason: 'NO_DUE_TASK' }
+  }
+
+  const results = []
+  let effectiveRuns = 0
+  for (const task of candidates) {
+    if (effectiveRuns >= limitCount) break
+    const res = await processOne({ db, school, id: task._id, generateComment, generateReply,
+      checkText, now, random, globalRoles })
+    results.push(res)
+    // 遇到过期老帖跳过时不消耗本次有效处理配额
+    if (res && res.reason !== 'POST_NOT_TODAY' && res.reason !== 'NOT_DUE_OR_CLAIMED') {
+      effectiveRuns += 1
+    }
+  }
+
+  if (!results.length) return { status: 'skipped', reason: 'NO_DUE_TASK' }
+  const primary = results.find(r => r && r.status === 'published') || results[0]
+  return results.length > 1 ? { ...primary, batchResults: results } : primary
 }
 
 module.exports = { enqueuePost, processOne, runDue, plannedAttempts, chooseCommenter, taskId, hashId,

@@ -336,7 +336,7 @@ exports.main = async (event = {}) => {
       for (const targetSchool of activeAiSchools) {
         const sid = autoPost.resolveSchoolId(targetSchool)
         if (timerTriggerName === INTERACTION_TRIGGER_NAME) {
-          const r = await autoInteraction.runDue({ db, school: targetSchool, generateComment, generateReply, checkText, globalRoles })
+          const r = await autoInteraction.runDue({ db, school: targetSchool, generateComment, generateReply, checkText, globalRoles, maxTasks: 2 })
           results.push({ schoolId: sid, ...r })
         } else {
           const reqId = `timer_${sid}_${autoPost.dayKey(now)}_${now}`
@@ -363,7 +363,7 @@ exports.main = async (event = {}) => {
 
   if (isTimer && timerTriggerName === INTERACTION_TRIGGER_NAME) {
     if (event.action && event.action !== 'timer') return fail('INVALID_ACTION')
-    return autoInteraction.runDue({ db, school, generateComment, generateReply, checkText, globalRoles })
+    return autoInteraction.runDue({ db, school, generateComment, generateReply, checkText, globalRoles, maxTasks: 2 })
   }
 
   if (event.action === 'getConfig' && !isTimer) {

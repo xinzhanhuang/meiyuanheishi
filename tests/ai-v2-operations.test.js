@@ -102,18 +102,18 @@ function seed(db, id = 'p1', roleId = 'amo', review = 'done') {
     ss_xx: { schoolId: 'tjarts', nr: '有什么适合边画画边听的音乐？', huifunb: 0, jubao: [[], 0] } })
 }
 
-test('post queue is created atomically, with low-count bias and 1–10 minute first delay', async () => {
+test('post queue is created atomically, with 1–5 comment plan and 1–10 minute first delay', async () => {
   const db = database()
   await db.runTransaction(tx => interaction.enqueuePost(tx, 'tjarts', 'p1', now, () => 0))
-  const zero = db.get(autoPost.COLLECTION, interaction.taskId('comment', 'tjarts', 'p1'))
-  assert.equal(zero.status, 'completed')
-  assert.equal(zero.planned, 0)
+  const low = db.get(autoPost.COLLECTION, interaction.taskId('comment', 'tjarts', 'p1'))
+  assert.equal(low.status, 'pending')
+  assert.equal(low.planned, 1)
   await db.runTransaction(tx => interaction.enqueuePost(tx, 'tjarts', 'p2', now, () => 0.99))
   const high = db.get(autoPost.COLLECTION, interaction.taskId('comment', 'tjarts', 'p2'))
   assert.equal(high.planned, 5)
   assert.ok(high.nextAt >= now + 60000 && high.nextAt <= now + 600000)
-  assert.equal(interaction.plannedAttempts(() => 0), 0)
-  assert.equal(interaction.plannedAttempts(() => 0.1), 1)
+  assert.equal(interaction.plannedAttempts(() => 0), 1)
+  assert.equal(interaction.plannedAttempts(() => 0.1), 2)
 })
 
 test('duplicate minute workers claim only once; comment is followed by at most one author reply', async () => {

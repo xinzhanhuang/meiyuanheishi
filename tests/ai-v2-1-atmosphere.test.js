@@ -389,9 +389,9 @@ test('6. Seven-day offline simulation with atmosphere distribution', () => {
   assert.equal(result.fourRoles.actualCommentCountDistribution[5] || 0, 0)
   // 二十角色时可出现 4~5 条一级评论
   assert.ok((result.twentyRoles.actualCommentCountDistribution[4] || 0) + (result.twentyRoles.actualCommentCountDistribution[5] || 0) > 0)
-  // 零评论帖比例保持在 5%~15% 少量
+  // 已取消 0 评论计划，零评论帖比例应为 0
   const zeroRate = Number(result.fourRoles.zeroCommentRate)
-  assert.ok(zeroRate >= 0.02 && zeroRate <= 0.20, `Zero comment rate ${zeroRate} is in expected small range`)
+  assert.ok(zeroRate >= 0 && zeroRate <= 0.05, `Zero comment rate ${zeroRate} is in expected range`)
 })
 
 test('7. AI Persona V2.2: 13 modern student examples, dynamic climate, peer reply (60/40) and random post like', async () => {

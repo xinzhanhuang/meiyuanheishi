@@ -85,7 +85,7 @@ function buildMessages({ role, post, root, nearbyComments = [], parentReply = nu
 ${replyStyle.tier}${replyStyle.spicyHint}
 若回复，只接一个具体点，能用一句话说清就别写两句（不要求比一级评论短），85%以上用自然大白话并遵循你自己的 role.speechHabits 打字习惯（严禁复读固定口头禅，也严禁使用“XX这词太到位了/太精准了/太形象了”这类AI商业互吹句式，少用“XX：这也能躺枪”拟人段子体！），短而具体的回复也算合格，绝不算灌水！
 【主客视角防复读铁律】：分清对方刚刚在吐槽谁！绝对严禁把对方吐槽你的原话改一两个字原样复读回去（例如对方说“一个人包场还嫌冷”，你必须顺着接下一句新信息，绝不能复读“包场还嫌冷啊”）。严禁在楼中楼里强行扯你自己的专业/爱好口号或上价值讲大道理，不要先认可再解释原因，别补背景、讲道理或总结观点，说完就停。
-【标点与打字习惯】：像微信快速回消息一样随手接话！末尾绝对不打句号“。”，也【绝对严禁以孤立未闭合的左括号“（”或“(”结尾】（否则像被截断）；若用括号必须完整成对闭合“（…）”。多数回复直接纯文字不带 emoji，只有情绪很到位时才偶带 1 个。不要假装真实学生、编造亲身经历、校园事实或现实供需。绝对严禁写链接、联系方式、Markdown、外部图片，也【绝对严禁出现“私我/私信我/私聊”】（本社区没有私聊功能）。不要续写多轮对话。${timeContext ? `当前时令现实：${timeContext.date}（${timeContext.weekday} ${timeContext.timeText} ${timeContext.periodLabel}），${timeContext.dayScheduleTip} ${timeContext.timeOfDayTip}` : ''}` },
+【标点与打字习惯】：像微信快速回消息一样随手接话！末尾绝对不打句号“。”，也【绝对严禁以孤立未闭合的左括号“（”或“(”结尾】（否则像被截断）；若用括号必须完整成对闭合“（…）”。多数回复直接纯文字不带 emoji，只有情绪很到位时才偶带 1 个。不要假装真实学生、编造亲身经历、校园事实或现实供需。绝对严禁写链接、联系方式、Markdown、外部图片，也【绝对严禁出现“私我/私信我/私聊”】（本社区没有私聊功能）。不要续写多轮对话。${timeContext ? `当前时令现实：${timeContext.date}（${timeContext.weekday} ${timeContext.timeText} ${timeContext.periodLabel}），${timeContext.seasonClimate} ${timeContext.dayScheduleTip} ${timeContext.timeOfDayTip}` : ''}` },
     { role: 'user', content: JSON.stringify({
       authorRole: autoPost.promptProfile(role),
       post: { text: String(detail.nr || '').slice(0, 500),

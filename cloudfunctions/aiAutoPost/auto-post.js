@@ -450,7 +450,7 @@ function resolveTimeContext(now = Date.now(), school = null) {
   } else {
     season = '冬季'
     seasonClimate = region === 'southern_coastal'
-      ? '沿海温和微凉，偶有弱冷空气降温大风，冬日暖阳穿大衣厚卫衣，南方无集中供暖绝无暖气，无北方严寒冰雪。'
+      ? '沿海温和微凉，气温多在10~20℃绝不结冰，偶有弱冷空气降温大风，冬日暖阳穿大衣厚卫衣；南方无集中供暖绝无暖气，绝无北方严寒冰雪，严禁出现“放室外/楼下会冻坏、结冰、下雪、零下、暖气”等北方冬季表述。'
       : region === 'northern'
         ? '北方冬季寒冷干燥，室外寒风凛冽需穿羽绒服，室内暖气充足温差大。'
         : '冬季气温偏低，寒风降温明显，出门需穿厚外套或羽绒服保暖。'
@@ -1306,7 +1306,17 @@ async function run({ db, school, mode, requestId, roleId, boardId, targetBoardId
       const freshRole = await document(roleRef)
       const prior = Array.isArray(freshRole && freshRole.recentPosts) ? freshRole.recentPosts : recent
       const authorId = `ai:${targetSchoolId}:${role.id}`
-      const publishedAt = Date.now()
+      const rawNow = Date.now()
+      // 定时触发时随机微调发帖时间戳（向前回拨 1~14 分钟，不超过当日零点），打破“整点报时”机器感
+      let publishedAt = rawNow
+      if (mode === 'timer') {
+        const bjNow = new Date(rawNow + 8 * 3600000)
+        const todayStart = Date.UTC(bjNow.getUTCFullYear(), bjNow.getUTCMonth(), bjNow.getUTCDate()) - 8 * 3600000
+        const jitterMs = (1 + Math.floor(Math.max(0, Math.min(0.999999, random())) * 13)) * 60000 +
+          Math.floor(Math.max(0, Math.min(0.999999, random())) * 55000)
+        publishedAt = Math.max(todayStart + 60000, rawNow - jitterMs)
+      }
+      const initialLook = 1 + Math.floor(Math.max(0, Math.min(0.999999, random())) * 3)
       await tx.collection('ss').doc(postId).set({ data: {
         schoolId: targetSchoolId, schoolName: school.name || '', authorSchoolId: targetSchoolId, authorId,
         identityId: authorId, isMask: false, authorType: 'ai', aiRoleId: role.id,
@@ -1323,7 +1333,7 @@ async function run({ db, school, mode, requestId, roleId, boardId, targetBoardId
             ? { authorConsciousnessCodes: role.consciousnessCodes.filter(c => typeof c === 'string' && c.trim()).slice(0, 30) }
             : {}),
           nr: text, tp: [], choosetitle: board.name, orderdetail: { openlocationtitle: '', takeorder: false },
-          huifunr: [], huifunb: 0, dianzannb: 0, jubao: [[], 0], look: 0 }
+          huifunr: [], huifunb: 0, dianzannb: 0, jubao: [[], 0], look: initialLook }
       } })
       await autoInteraction.enqueuePost(tx, targetSchoolId, postId, publishedAt, random)
       nextDay.published = (Number(day.published) || 0) + 1
