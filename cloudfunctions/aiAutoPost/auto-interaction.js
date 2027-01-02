@@ -249,9 +249,9 @@ async function processOne({ db, school, id, generateComment, generateReply, chec
   let replyTask = null
   if (successful) {
     const replyRoll = random()
-    if (replyRoll < 0.65) {
+    if (replyRoll < 0.40) {
       let chosenReplyRoleId = post.aiRoleId
-      if (replyRoll >= 0.39) {
+      if (replyRoll >= 0.24) {
         const peerCandidates = knownRoles.filter(item => item.enabled && item.id !== post.aiRoleId && item.id !== roleId)
         if (peerCandidates.length > 0) {
           chosenReplyRoleId = peerCandidates[Math.floor(random() * peerCandidates.length)].id

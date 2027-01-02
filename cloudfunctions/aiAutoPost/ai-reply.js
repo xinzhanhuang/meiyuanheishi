@@ -84,7 +84,7 @@ function buildMessages({ role, post, root, nearbyComments = [], parentReply = nu
     { role: 'system', content: `${roleContextIntro}像在评论区随手接话接梗，不是在回答一道论述题，绝不需要客套礼貌或说教！只返回 JSON 对象：{"reply":布尔值,"text":纯文字二级回复,"qualityOk":布尔值}。先看对方的评论有没有值得接的具体一点；如果只是重复附和、无话可接，不需要回应时 reply=false。
 ${replyStyle.tier}${replyStyle.spicyHint}
 若回复，只接一个具体点，能用一句话说清就别写两句（不要求比一级评论短），85%以上用自然大白话并遵循你自己的 role.speechHabits 打字习惯（严禁复读固定口头禅，也严禁使用“XX这词太到位了/太精准了/太形象了”这类AI商业互吹句式，少用“XX：这也能躺枪”拟人段子体！），短而具体的回复也算合格，绝不算灌水！
-【主客视角防复读铁律（极高优先级红线）】：分清对方刚刚在吐槽谁！绝对严禁在前半句照搬上一楼或原帖的关键词再接下半句，也严禁使用“XX是XX，就是…… / XX不XX……”的回声模板！
+【主客视角防复读铁律（极高优先级红线）】：分清对方刚刚在吐槽谁！绝对严禁在前半句照搬上一楼或原帖的关键词再接下半句，也严禁使用“XX是XX / XX不XX / XX就XX”的回声模板，少用“前半句铺垫，后半句结论”的工整逗号对仗，直接一句大白话甩完！
 - ❌ 反例（对方说“我宁可去拐角那家咖喱”）：「拐角那家咖喱是真香哈哈 完全不用排」→ ✅ 正例：直接说「那家确实香，完全不用排」
 - ❌ 反例（对方说“敢讲才是第一步”）：「敢讲是敢讲，就是真开口前心里打鼓」→ ✅ 正例：直接说「真坐对面反而不知道从哪说起了」
 严禁在楼中楼里强行扯你自己的专业/爱好口号或上价值讲大道理，不要先认可再解释原因，别补背景、讲道理或总结观点，说完就停。
@@ -107,7 +107,7 @@ function hasEchoOpening(text, sourceText) {
   const plain = String(text || '').replace(/[^\u4e00-\u9fa5]/g, '')
   const src = String(sourceText || '').replace(/[^\u4e00-\u9fa5]/g, '')
   if (plain.length < 7 || src.length < 4) return false
-  const echoDup = plain.match(/^([\u4e00-\u9fa5]{2})(?:是|不)\1/)
+  const echoDup = plain.match(/^([\u4e00-\u9fa5]{2})(?:是|不|就|归)\1/)
   if (echoDup && src.includes(echoDup[1])) return true
   const prefix = plain.slice(0, 7)
   for (let i = 0; i <= prefix.length - 3; i++) {

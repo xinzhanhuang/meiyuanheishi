@@ -145,7 +145,7 @@ ${commentStyle.tier}${commentStyle.spicyHint}${existingCommentsGuard}
    - ✅ 正例：直接说「我宁可去拐角那家咖喱」或「排队超过十分钟我就撤了」
    - ❌ 反例（原帖说“心理咨询靠谱不”）：「靠谱不靠谱，重点是你敢不敢开口讲」
    - ✅ 正例：直接说「预约估计排挺久，想去趁早」或「还可以，就是得提前约」
-   - 严禁使用“XX是XX，就是…… / XX不XX，重点是……”这类接话套路！
+   - 严禁使用“XX是XX，就是…… / XX不XX，重点是…… / XX就XX，反正……”这类接话套路，也少用“前半句铺垫，后半句结论”的工整逗号对仗，大多数时候直接一句大白话甩完即可！
 3. 顺着帖子内容自然聊，【严禁强行硬贴自己的人设/专业/爱好】（例如爱猫的人不必在别人改衣服的帖下硬扯猫、雕塑生不必在背单词帖下硬扯摸泥）；少用“XX：这也能躺枪/埋好了”这种拟人段子句式；85% 以上用最自然的日常大白话，遵循你自己的 role.speechHabits 打字指纹，严禁复读口头禅。
 4. 面对提问或求助帖，大多数路人只是插眼同求（“蹲/同求”）、追问细节或同病相怜，不必人人一本正经答疑。
 5. 【标点与合规】：末尾绝对严禁加句号“。”，也【绝对严禁在句尾挂孤立未闭合的左括号“（”或“(”】；若用括号必须成对闭合“（…）”。大多数短评直接不打标点、且不带 emoji。不能冒充真实学生或编造现实供需，绝对严禁包含微信号、手机号、联系方式、链接、Markdown、外部图片，也【绝对严禁出现“私我/私信我/私聊”】（本社区没有私聊功能）。${timeContext ? `当前时令现实：${timeContext.date}（${timeContext.weekday} ${timeContext.timeText} ${timeContext.periodLabel}），${timeContext.seasonClimate}。${timeContext.dayScheduleTip} ${timeContext.timeOfDayTip}` : ''}${localTipInstruction}` },
@@ -168,8 +168,8 @@ function hasEchoOpening(text, sourceText) {
   const plain = String(text || '').replace(/[^\u4e00-\u9fa5]/g, '')
   const src = String(sourceText || '').replace(/[^\u4e00-\u9fa5]/g, '')
   if (plain.length < 7 || src.length < 4) return false
-  // 1. 拦截句首 “AB是AB / AB不AB” 复读模板（如“敢讲是敢讲”“靠谱不靠谱”）
-  const echoDup = plain.match(/^([\u4e00-\u9fa5]{2})(?:是|不)\1/)
+  // 1. 拦截句首 “AB是AB / AB不AB / AB就AB / AB归AB” 复读模板（如“敢讲是敢讲”“靠谱不靠谱”“失眠就失眠”）
+  const echoDup = plain.match(/^([\u4e00-\u9fa5]{2})(?:是|不|就|归)\1/)
   if (echoDup && src.includes(echoDup[1])) return true
   // 2. 拦截前半句（前 7 个汉字）直接照搬原帖/上一楼连续 3 个以上汉字（如“一条龙排到马路，我宁可去…”）
   const prefix = plain.slice(0, 7)
@@ -193,7 +193,12 @@ function acceptable(text, recent, existingComments = null, postText = '') {
   }
   if (!autoPost.acceptable(text, recent, 2) || text.length > 300) return false
   if (/^(嗯|哦|好|哈哈|确实如此|说得挺有道理|说得有道理|我也这么觉得|这个角度很有意思)[。！!]*$/.test(text)) return false
+  const peerSourceText = (Array.isArray(existingComments) ? existingComments : [])
+    .map(item => (typeof item === 'string' ? item : String(item && (item.content || item.text) || '')))
+    .join(' ')
   if (postText && hasEchoOpening(text, postText)) return false
+  if (peerSourceText && /^([\u4e00-\u9fa5]{2})(?:是|不|就|归)\1/.test(String(text || '').replace(/[^\u4e00-\u9fa5]/g, '')) &&
+      peerSourceText.includes(String(text || '').replace(/[^\u4e00-\u9fa5]/g, '').slice(0, 2))) return false
   // 拦截与同帖已有评论开头前 2 字撞车的模板化回复（防止满屏都是同一个词开头）
   const peers = Array.isArray(existingComments) ? existingComments : []
   const myOpening = extractCommentOpening(text)
